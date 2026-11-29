@@ -500,7 +500,7 @@ export const CONFIG = {
       "tier": 2,
       "cost": 6500,
       "prereq": "basic",
-      "fx": "Unlocks PARRY: tap PARRY in the 0.16s strike flash to negate 100% of damage and counter for 1.5x damage with no cooldown. Mistiming locks Parry for 5s, halves combo, rushes their next swing, and leaves you EXPOSED (+35% damage taken for 3.5s)."
+      "fx": "Unlocks PARRY: tap PARRY in the 0.16s strike flash to negate 100% of damage and counter for 1.5x damage with no cooldown. Mistiming locks Parry for 5s, halves combo, rushes their next swing, and makes you take +35% damage on that attack."
     },
     {
       "id": "quickReflexes",

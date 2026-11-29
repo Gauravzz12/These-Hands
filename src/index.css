@@ -5399,3 +5399,321 @@ margin-top: 7px;
 .si-heal{font-size:12px;font-weight:800;color:#7a4a21;margin-top:9px}
 .si-btns{display:flex;gap:10px;margin-top:14px}
 .si-btns .ctl-btn{flex:1}
+
+/* ===== Battle HUD Layout & Text Polish (No Overlaps, Clamped, Hidden Enemy Timer) ===== */
+#atkRow { display: none !important; }
+
+#stageWrap { overflow: hidden; }
+
+#stageHudTop {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  right: 8px;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  pointer-events: none;
+}
+
+#stageHudHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  pointer-events: none;
+}
+
+#stageTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 0;
+}
+
+.stage-top-left,
+.stage-top-right {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+#comboTag {
+  position: static;
+  display: none;
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 11px;
+  letter-spacing: .03em;
+  color: #221407;
+  background: linear-gradient(135deg, #fff6df, #fde68a);
+  border: 2px solid #221407;
+  border-radius: 999px;
+  padding: 2px 9px;
+  box-shadow: 2px 2px 0 #221407;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+#modeHud {
+  margin: 0 auto;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+}
+
+#blitzTiersBtn {
+  position: static;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+#fxChips {
+  padding: 0;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.fx-chip {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+#bossWarn {
+  position: static;
+  left: auto;
+  top: auto;
+  transform: none;
+  display: none;
+  align-self: center;
+  max-width: 100%;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-align: center;
+  line-height: 1.25;
+  background: linear-gradient(135deg, #991b1b, #b91c1c);
+  color: #fff7e6;
+  border: 2.5px solid #ffd23e;
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 12.5px;
+  letter-spacing: .03em;
+  box-shadow: 0 3px 0 #221407, 0 6px 16px rgba(0, 0, 0, .42);
+}
+
+#bossWarn.show {
+  display: block;
+  opacity: 1;
+  transform: none;
+  animation: warnPop .22s ease-out;
+}
+
+@keyframes warnPop {
+  from { opacity: 0; transform: scale(.92) translateY(-4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+#stageBanner {
+  align-self: center;
+  max-width: min(360px, 100%);
+  background: rgba(24, 14, 4, .92);
+  color: #fff7e6;
+  border: 2.5px solid #ffd23e;
+  border-radius: 14px;
+  padding: 7px 13px;
+  box-shadow: 3px 3px 0 #221407, 0 6px 18px rgba(0, 0, 0, .42);
+  text-align: center;
+  animation: warnPop .22s ease-out;
+}
+
+#stageBanner.rush { border-color: #fbbf24; }
+#stageBanner.endless { border-color: #38bdf8; }
+
+.sb-title {
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 13px;
+  color: #ffd23e;
+  letter-spacing: .03em;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+#stageBanner.endless .sb-title { color: #7dd3fc; }
+
+.sb-sub {
+  font-family: "Nunito", sans-serif;
+  font-weight: 800;
+  font-size: 11px;
+  color: #fef3c7;
+  line-height: 1.3;
+  margin-top: 2px;
+  overflow-wrap: break-word;
+}
+
+#stageLeftFeed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: min(195px, 48%);
+  pointer-events: none;
+}
+
+#guardHud {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #0c2d4e, #075985);
+  border: 2.5px solid #221407;
+  border-radius: 12px;
+  padding: 5px 10px;
+  box-shadow: 3px 3px 0 #221407;
+  color: #e0f2fe;
+  max-width: 100%;
+  transition: transform .12s ease, border-color .12s ease;
+}
+
+#guardHud.flash {
+  background: linear-gradient(135deg, #0369a1, #38bdf8);
+  border-color: #bae6fd;
+  transform: scale(1.04);
+}
+
+#guardHud .gh-ico {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex: none;
+}
+
+#guardHud .gh-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+#guardHud .gh-lbl {
+  font-family: "Nunito", sans-serif;
+  font-weight: 900;
+  font-size: 9px;
+  letter-spacing: .08em;
+  color: #7dd3fc;
+}
+
+#guardHud .gh-hits {
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 12.5px;
+  color: #ffd23e;
+  text-shadow: 1px 1px 0 #221407;
+  white-space: nowrap;
+}
+
+#guardHud .gh-pips {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+#guardHud .gh-pips i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(125, 211, 252, .28);
+  border: 1px solid #bae6fd;
+}
+
+#guardHud .gh-pips i.on {
+  background: #38bdf8;
+  box-shadow: 0 0 6px #7dd3fc;
+}
+
+#combatFeed {
+  position: static;
+  left: auto;
+  top: auto;
+  max-width: 100%;
+  gap: 4px;
+}
+
+.feed-item {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 10.5px;
+  padding: 3px 8px;
+}
+
+#parryCallout {
+  left: 50%;
+  top: 64%;
+  max-width: calc(100% - 24px);
+  width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  white-space: normal;
+  text-align: center;
+  z-index: 10;
+  transform: translate(-50%, -50%) scale(.6) rotate(-2deg);
+}
+
+#parryCallout .pc-main {
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: clamp(23px, 6.8vw, 34px);
+  line-height: 1.05;
+  letter-spacing: .02em;
+  color: #ffd23e;
+  text-shadow: 0 3px 0 #221407, 3px 0 0 #221407, -3px 0 0 #221407, 0 -3px 0 #221407, 4px 5px 0 rgba(34, 20, 7, .88);
+  overflow-wrap: break-word;
+}
+
+#parryCallout.miss .pc-main { color: #ff5a48; }
+
+#parryCallout .pc-sub {
+  font-family: "Nunito", sans-serif;
+  font-weight: 900;
+  font-size: 11px;
+  letter-spacing: .04em;
+  color: #221407;
+  background: #fff6df;
+  border: 2px solid #221407;
+  border-radius: 999px;
+  padding: 2px 10px;
+  box-shadow: 2px 2px 0 #221407;
+  text-shadow: none;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+#parryCallout.miss .pc-sub {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+@keyframes parryCalloutAnim {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.5) rotate(-2deg); }
+  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.1) rotate(-2deg); }
+  32% { transform: translate(-50%, -50%) scale(1) rotate(-2deg); }
+  72% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -57%) scale(1) rotate(-2deg); }
+}
+
+#app[data-screen="battle"] #playerBar {
+  flex-wrap: wrap;
+}
+
+#playerTrack {
+  min-width: 120px;
+}
+
+.prec-tag, .sw-tag {
+  border: 2px solid #221407;
+  box-shadow: 2px 2px 0 #221407;
+}

@@ -282,12 +282,27 @@ export default function App() {
             <div className="fl-sub">SHARPENING THE SLAP…</div>
           </div>
         </div>
-        <div id="comboTag"></div>
-        <div id="bossWarn" role="alert"></div>
+        <div id="stageHudTop">
+          <div id="stageHudHeader">
+            <div id="stageTopRow">
+              <div className="stage-top-left">
+                <div id="comboTag"></div>
+              </div>
+              <div id="modeHud" style={{'display': 'none'}}></div>
+              <div className="stage-top-right">
+                <button id="blitzTiersBtn" type="button" style={{'display': 'none'}}>🏆 TIERS ▾</button>
+              </div>
+            </div>
+            <div id="fxChips" aria-live="polite"></div>
+            <div id="bossWarn" role="alert"></div>
+            <div id="stageBanner" aria-live="polite" style={{'display': 'none'}}></div>
+          </div>
+          <div id="stageLeftFeed">
+            <div id="guardHud" style={{'display': 'none'}} aria-live="polite"></div>
+            <div id="combatFeed" aria-hidden="true"></div>
+          </div>
+        </div>
         <div id="parryCallout" aria-hidden="true"></div>
-        <div id="combatFeed" aria-hidden="true"></div>
-        <div id="battleOverlays"><div id="modeHud" style={{'display': 'none'}}></div><div id="fxChips" aria-live="polite"></div></div>
-        <button id="blitzTiersBtn" type="button" style={{'display': 'none'}}>🏆 TIERS ▾</button>
         <div id="blitzTiersPanel" style={{'display': 'none'}}></div>
         <div id="circleRail" aria-label="Battle actions">
           <div id="railSpecs"></div>
@@ -318,7 +333,7 @@ export default function App() {
         <span id="swTag" className="sw-tag" style={{'display': 'none'}}></span>
       </div>
 
-      <div id="atkRow">
+      <div id="atkRow" style={{'display': 'none'}} aria-hidden="true">
         <span className="atk-lbl">ENEMY ATTACK</span>
         <div id="atkTrack"><div id="atkFill"></div></div>
         <span id="atkTime">4.2s</span>
@@ -527,7 +542,7 @@ export default function App() {
           <div className="help-card"><div className="help-h">2 · GROW ON THREE FRONTS</div><p><b>Attributes</b> (Power, Speed, Crit, Combo…) upgrade up to each attribute's permanent max whenever your coins allow. Prices rise steeply, and top levels cost billions, so maxing everything is a long grind. Every player level also grants a permanent perk (Iron Palm, Thick Skin, Vampire Slap…). <b>Skills</b> from the tree are the third front: Second Hand doubles your slap rate, and bosses further in are mathematically impossible without the tree. Attributes alone won't carry you. <b>Precision Instinct</b> in the tree makes a gold weak spot flash on the enemy mid-fight — tap it for a heavy 2.5× precision crit (base cap 3 per fight; Fortune Luck makes weak spots appear more frequently).</p></div>
           <div className="help-card"><div className="help-h">3 · CLIMB THE ROSTER</div><p>Beat an enemy to unlock the next — 50 of them, in 10 groups, with a boss every 10th. Beating enemies is the only thing progression ever asks for. Bosses enrage under 40% HP — faster, harder hits. Beaten enemies can be re-fought any time for coins, and clearing an enemy's group unlocks its <b>HARD</b> rematch on the Levels screen (red button): far tougher, the knockout pays 2.75× a full normal fight’s total payout (slap-coin cap + KO bonus) and a one-time +3 gem bonus.</p></div>
           <div className="help-card"><div className="help-h">4 · EVERY DAY COUNTS</div><p>Defeat the <b>Grumpy Teddy (#5)</b> to unlock the <b>daily chest</b> — a 7-day login streak that pays coins every day and gems on day 7, with amounts that grow with your progress. Defeat the <b>Mischievous Monkey (#10)</b> to unlock <b>daily quests</b>. Check <b>Awards</b> for lifetime stats and achievements (every achievement pays gems), and spend gems in the <b>Shop</b> on hand skins, coin packs and the Offline Earnings unlock.</p></div>
-          <div className="help-card"><div className="help-h">5 · WATCH THE COUNTDOWN</div><p>Enemies hit back on the timer under their HP bar. Your HP refills every fight, and levelling up is also defence. If you're walled, the answer is almost always: farm the best enemy you can beat, buy what's cheapest for damage, and come back.</p></div>
+          <div className="help-card"><div className="help-h">5 · READ THE ENEMY</div><p>Enemies strike back on their own attack rhythm — watch their windup pose and flash to time your Parry. Your HP refills every fight, and levelling up is also defence. If you're walled, the answer is almost always: farm the best enemy you can beat, buy what's cheapest for damage, and come back.</p></div>
           <div className="help-card"><div className="help-h">6 · SPECIAL SKILLS</div><p>Bosses drop <b>special skills</b>: the Mischievous Monkey (#10) grants <b>Double Slap</b> — both hands at once — Dark Knight (#20) grants <b>Guard</b>, and Pharaoh (#40) grants <b>Uppercut Punch</b>. Fire them from the specials rail in battle, and upgrade them inside the <b>Skills</b> tab. Equipped hand skins also grant bonuses — check the Shop cards.</p></div>
         </div>
       </section>
