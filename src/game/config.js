@@ -496,11 +496,11 @@ export const CONFIG = {
     },
     {
       "id": "deflect",
-      "name": "Deflect",
+      "name": "Counter-Block",
       "tier": 2,
       "cost": 6500,
       "prereq": "basic",
-      "fx": "Unlocks PARRY: tap PARRY in the 0.16s strike flash to negate 100% of damage and counter for 1.5x damage with no cooldown. Mistiming locks Parry for 5s, halves combo, rushes their next swing, and makes you take +35% damage on that attack."
+      "fx": "Passive Counter-Block: 15% chance to auto-block a normal enemy hit, negating all damage and counter-slapping for 1.5x damage. Cannot block Signature Moves or boss specials."
     },
     {
       "id": "quickReflexes",
@@ -627,12 +627,12 @@ export const CONFIG = {
     },
     {
       "id": "ironStance1",
-      "name": "Iron Stance I",
+      "name": "Counter-Block II",
       "tier": 4,
       "cost": 32000000,
       "prereq": "deflect",
       "reqBoss": 29,
-      "fx": "Reduces Parry miss lockout from 5s to 3s."
+      "fx": "Counter-Block chance rises to 25%."
     },
     {
       "id": "goldenTouch",
@@ -672,12 +672,12 @@ export const CONFIG = {
     },
     {
       "id": "ironStance2",
-      "name": "Iron Stance II",
+      "name": "Counter-Block III",
       "tier": 5,
       "cost": 220000000,
       "prereq": "ironStance1",
       "reqBoss": 39,
-      "fx": "Parry counter-slaps deal +0.5x bonus damage (2.0x base)."
+      "fx": "Counter-Block counter-slaps deal +0.5x bonus damage (2.0x total)."
     },
     {
       "id": "aegisBulwark",
@@ -699,12 +699,12 @@ export const CONFIG = {
     },
     {
       "id": "ironStance3",
-      "name": "Iron Stance III",
+      "name": "Counter-Block IV",
       "tier": 5,
       "cost": 1200000000,
       "prereq": "ironStance2",
       "reqBoss": 49,
-      "fx": "Parry timing window widens from 0.16s to 0.24s."
+      "fx": "Counter-Block chance rises to 35%."
     }
   ],
   "skillFx": {
@@ -729,12 +729,7 @@ export const CONFIG = {
     "ultMult": 8.0,
     "retaliationMitigate": 0.2,
     "retaliationMult": 3.0,
-    "parryChance": 0.15,
-    "parryDeflect": 0.5,
-    "parryWindowSec": 0.16,
-    "parryWindowWideSec": 0.24,
-    "parryCdSec": 0,
-    "parryCounterMult": 1.5, "parryWhiffLockSec": 5.0, "parryWhiffLockIS1Sec": 3.0, "parryCounterIS2Bonus": 0.5,
+    "counterBlockChance": 0.15, "counterBlockChanceIS1": 0.25, "counterBlockChanceIS3": 0.35, "counterBlockMult": 1.5, "counterBlockIS2Bonus": 0.5,
     "dizzyMult": 1.35,
     "clutchHpFrac": 0.3,
     "clutchSpeed": 0.833,
@@ -805,7 +800,7 @@ export const CONFIG = {
       "level": 20,
       "id": "riposteMastery",
       "name": "Riposte Mastery",
-      "fx": "Successful parries deal +0.5x counter damage and grant +10 Frenzy meter."
+      "fx": "When Guard blocks an enemy hit, counter-slap for 2.2x damage and gain +10 Frenzy meter."
     },
     {
       "level": 22,
@@ -841,7 +836,7 @@ export const CONFIG = {
       "level": 32,
       "id": "swiftRecovery",
       "name": "Swift Recovery",
-      "fx": "Successful Parry or Guard grants +25% slap speed for 3.0s."
+      "fx": "Successful Guard blocks grant +25% slap speed for 3.0s."
     },
     {
       "level": 34,
@@ -982,7 +977,7 @@ export const CONFIG = {
       "kind": "heavy",
       "mult": 1.5,
       "stun": 1.5,
-      "blurb": "Unblockable blade strike dealing 1.5× damage and 1.5s stagger — Parry and Guard cannot stop it!",
+      "blurb": "Unblockable blade strike dealing 1.5× damage and 1.5s stagger — Guard cannot stop it!",
       "desc": "Swift dual-blade strike leaving you staggered"
     },
     "39": {
@@ -2277,16 +2272,6 @@ export const CUMULATIVE_BOUNTY_POOL = [
     coinMult: 2.5,
     isUnlocked: (s) => Boolean(s?.skills?.precisionInstinct),
     formatDesc: (g) => `Tap ${g} Weak Spots across any fights.`,
-  },
-  {
-    id: 'parry_master',
-    title: 'Parry Master',
-    metric: 'parries',
-    goals: [3, 6, 10],
-    gems: [3, 4, 4],
-    coinMult: 2.5,
-    isUnlocked: (s) => Boolean(s?.skills?.deflect),
-    formatDesc: (g) => `Land ${g} Parries across any fights.`,
   },
   {
     id: 'frenzy_unleashed',

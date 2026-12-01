@@ -193,14 +193,6 @@ export default function App() {
               </span>
             </button>
 
-            <button className="hub-card feature" id="hubTrainCard" type="button">
-              <img className="hc-img" src="/fx/mode-training.webp" alt=""/>
-              <span className="hub-mode-badge" id="hubTrainBadge">TRAIN</span>
-              <span className="hc-main">
-                <span className="hc-title">PARRY TRAINING</span>
-                <span className="hc-sub" id="hubTrainSub">OWN DEFLECT (SKILLS) TO UNLOCK</span>
-              </span>
-            </button>
 
             <button className="hub-card worlds-card" id="hubWorldsCard" type="button">
               <span className="hc-ico purple"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.9 4.1a8 8 0 0 1 1 3.4h-3.1a13.6 13.6 0 0 0-1.3-3.9c.5-.3 1.1-.5 1.7-.7.6.3 1.2.7 1.7 1.2zM12 4.1c.7 1 1.3 2.4 1.6 4h-3.2c.3-1.6.9-3 1.6-4zM7.1 6.1c.5-.5 1.1-.9 1.7-1.2.6.2 1.2.4 1.7.7A13.6 13.6 0 0 0 9.2 9.5H6.1a8 8 0 0 1 1-3.4zM4.3 11.5h4.5c0 1.7.2 3.3.7 4.7a8.1 8.1 0 0 1-5.2-4.7zm0 2h5.2a8.1 8.1 0 0 1-2.4 3.4 10.6 10.6 0 0 1-.8-3.4H4.3zm7.7 6.4c-.7-1-1.3-2.4-1.6-4h3.2c-.3 1.6-.9 3-1.6 4zm-1.9-6.4h3.8c-.1 1.4-.3 2.6-.6 3.6h-2.6c-.3-1-.5-2.2-.6-3.6zm1.9-1.9h-3.8c.1-1.4.3-2.6.6-3.6h2.6c.3 1 .5 2.2.6 3.6zm4.9 5.3a8.1 8.1 0 0 1-2.4-3.4h5.2a8.1 8.1 0 0 1-2.8 3.4zm.9-3.4a10.6 10.6 0 0 1-.8 3.4h-2c.5-1.4.7-3 .7-4.7h4.5a8 8 0 0 1-2.4 2.1z" fill="currentColor" transform="scale(0.92) translate(1,1)"/></svg></span>
@@ -312,10 +304,6 @@ export default function App() {
               <span className="rc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.5L13 2z" fill="#ffb03a"/></svg></span>
             </button>
             <span className="rc-sub" id="frenzySub"></span>
-          </div>
-          <div className="rail-item" id="parryItem" style={{'display': 'none'}}>
-            <button id="parryBtn" className="rail-circle parry" type="button" aria-label="Parry — tap as the enemy attack lands"></button>
-            <span className="rc-sub" id="parrySub">PARRY</span>
           </div>
           <div className="rail-item" id="procItem" style={{'display': 'none'}}>
             <div id="procCircle" className="rail-circle" role="img" aria-label="Skin power charge">
@@ -542,7 +530,7 @@ export default function App() {
           <div className="help-card"><div className="help-h">2 · GROW ON THREE FRONTS</div><p><b>Attributes</b> (Power, Speed, Crit, Combo…) upgrade up to each attribute's permanent max whenever your coins allow. Prices rise steeply, and top levels cost billions, so maxing everything is a long grind. Every player level also grants a permanent perk (Iron Palm, Thick Skin, Vampire Slap…). <b>Skills</b> from the tree are the third front: Second Hand doubles your slap rate, and bosses further in are mathematically impossible without the tree. Attributes alone won't carry you. <b>Precision Instinct</b> in the tree makes a gold weak spot flash on the enemy mid-fight — tap it for a heavy 2.5× precision crit (base cap 3 per fight; Fortune Luck makes weak spots appear more frequently).</p></div>
           <div className="help-card"><div className="help-h">3 · CLIMB THE ROSTER</div><p>Beat an enemy to unlock the next — 50 of them, in 10 groups, with a boss every 10th. Beating enemies is the only thing progression ever asks for. Bosses enrage under 40% HP — faster, harder hits. Beaten enemies can be re-fought any time for coins, and clearing an enemy's group unlocks its <b>HARD</b> rematch on the Levels screen (red button): far tougher, the knockout pays 2.75× a full normal fight’s total payout (slap-coin cap + KO bonus) and a one-time +3 gem bonus.</p></div>
           <div className="help-card"><div className="help-h">4 · EVERY DAY COUNTS</div><p>Defeat the <b>Grumpy Teddy (#5)</b> to unlock the <b>daily chest</b> — a 7-day login streak that pays coins every day and gems on day 7, with amounts that grow with your progress. Defeat the <b>Mischievous Monkey (#10)</b> to unlock <b>daily quests</b>. Check <b>Awards</b> for lifetime stats and achievements (every achievement pays gems), and spend gems in the <b>Shop</b> on hand skins, coin packs and the Offline Earnings unlock.</p></div>
-          <div className="help-card"><div className="help-h">5 · READ THE ENEMY</div><p>Enemies strike back on their own attack rhythm — watch their windup pose and flash to time your Parry. Your HP refills every fight, and levelling up is also defence. If you're walled, the answer is almost always: farm the best enemy you can beat, buy what's cheapest for damage, and come back.</p></div>
+          <div className="help-card"><div className="help-h">5 · READ THE ENEMY</div><p>Enemies strike back on their own attack rhythm — Defence is passive and active: Counter-Block (Skills) can auto-block a hit and counter it, and the Guard special blocks a full hit on demand. Your HP refills every fight, and levelling up is also defence. If you're walled, the answer is almost always: farm the best enemy you can beat, buy what's cheapest for damage, and come back.</p></div>
           <div className="help-card"><div className="help-h">6 · SPECIAL SKILLS</div><p>Bosses drop <b>special skills</b>: the Mischievous Monkey (#10) grants <b>Double Slap</b> — both hands at once — Dark Knight (#20) grants <b>Guard</b>, and Pharaoh (#40) grants <b>Uppercut Punch</b>. Fire them from the specials rail in battle, and upgrade them inside the <b>Skills</b> tab. Equipped hand skins also grant bonuses — check the Shop cards.</p></div>
         </div>
       </section>
