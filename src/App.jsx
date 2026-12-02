@@ -340,10 +340,7 @@ export default function App() {
       </section>
 
       <footer id="controls">
-        <button className="ctl-btn" id="pauseBtn" aria-label="Pause fight">
-          <svg viewBox="0 0 24 24" id="pauseIco" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1" fill="currentColor"/></svg>
-          <span id="pauseLbl">Pause</span>
-        </button>
+        
         <button className="ctl-btn auto-advance-btn" id="autoAdvanceBtn" aria-label="Toggle auto advance next enemy">
           <span className="auto-ico">⚡</span>
           <span id="autoAdvanceLbl">AUTO: OFF</span>

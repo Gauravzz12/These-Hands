@@ -164,7 +164,6 @@ export const CONFIG = {
     "vampPerLevel": 0.00035,
     "speedCostLateMult": 3,
     "speedCostLatePow": 6,
-    "specialPerLevel": 0.005,
     "stunChanceBase": 0.05,
     "stunChancePerLevel": 0.004,
     "stunChanceCap": 0.15,
@@ -387,17 +386,19 @@ export const CONFIG = {
     ]
   },
   "hard": {
-    "hpMult": 1.75,
-    "bossHpMult": 1.5,
-    "atkMult": 1.25,
-    "dmgMult": 1.25,
-    "intervalMult": 1.0,
-    "coinMult": 2.75,
+    "hpMult": 2.60,
+    "bossHpMult": 2.20,
+    "atkMult": 1.50,
+    "dmgMult": 1.35,
+    "intervalMult": 0.88,
+    "coinMult": 4.25,
     "noSlapCoins": true,
-    "gemReward": 3,
+    "gemReward": 5,
     "emberBonus": 1.5,
-    "groupMasteryGems": 10,
-    "groupMasteryCoinPct": 0.04
+    "groupMasteryGems": 15,
+    "groupMasteryCoinPct": 0.06,
+    "worldMasteryCoinPct": 0.05,
+    "repeatBossGemChance": 0.2
   },
   "playerHp": {
     "base": 100,
@@ -796,7 +797,7 @@ export const CONFIG = {
       "level": 20,
       "id": "riposteMastery",
       "name": "Riposte Mastery",
-      "fx": "When Guard blocks an enemy hit, counter-slap for 2.2x damage and gain +10 Frenzy meter."
+      "fx": "When Guard blocks an enemy hit, counter-slap for 2.2x damage and gain +10 Frenzy meter. Counter-Block procs also grant +10 Frenzy."
     },
     {
       "level": 22,
@@ -880,7 +881,7 @@ export const CONFIG = {
       "level": 48,
       "id": "sovereignsGuard",
       "name": "Sovereign's Guard",
-      "fx": "Boss self-heals are reduced by 30% (15% to 10.5% HP)."
+      "fx": "Boss self-heals are cut by a further 20% (with Purple Belt: 15% to 7.5%) · Boss Specials and Group Signatures deal 15% less damage to you."
     },
     {
       "level": 50,
@@ -932,7 +933,8 @@ export const CONFIG = {
     "asuraSlayerAcc": 0.1,
     "frenzyEchoEvery": 5,
     "frenzyEchoPct": 1.0,
-    "sovereignsGuardHealCut": 0.7,
+    "sovereignsGuardHealCut": 0.20,
+    "sovereignsGuardSpecialReduction": 0.15,
     "transcendentDmg": 1.3,
     "transcendentHpPct": 0.25,
     "transcendentSpeed": 0.9,
@@ -1008,6 +1010,7 @@ export const CONFIG = {
       "mult": 1.75,
       "stun": 1.0,
       "healCut": 0.2,
+      "leechDown": 5,
       "blurb": "Unblockable moon-blade strike — 1.75× damage, a 1s stagger, and -20% healing for 5s!",
       "desc": "Ten heads howl as the crescent strike falls"
     },
@@ -1186,7 +1189,7 @@ export const CONFIG = {
       "icon": "👁️",
       "name": "Eagle Eye",
       "cost": 12,
-      "desc": "Weak spots stay open 0.6s longer."
+      "desc": "Weak-spot window +0.5s"
     },
     {
       "id": "greedMantra",
@@ -1328,7 +1331,7 @@ export const CONFIG = {
         0.45
       ],
       "fmt": "pct",
-      "desc": "Enemy specials & signature moves charge {v} slower"
+      "desc": "Boss specials charge {v} slower"
     },
     {
       "id": "venomfangCoil",
@@ -1380,9 +1383,6 @@ export const CONFIG = {
       "interstitialId": "ca-app-pub-4838625298188198/4210303088",
       "bannerId": "ca-app-pub-4838625298188198/9493052378"
     },
-    "interstitialEveryFights": 3,
-    "interstitialEveryWins": 3,
-    "interstitialFightPoints": 3.0,
     "interstitialMinGapSec": 75,
     "placements": {
       "rewarded_revive_boss": true,
@@ -1411,10 +1411,10 @@ export const CONFIG = {
     "bountyMult": 1.0
   },
   "collection": {
-    "gems": 25
+    "gems": 1000
   },
   "offline": {
-    "rate": 1.2e-05,
+    "rate": 0.00018,
     "capSeconds": 28800,
     "minAway": 60,
     "price": 200
@@ -1889,7 +1889,7 @@ export const CONFIG = {
       "ref": "gem_mountain"
     }
   ],
-  "appVersion": "3.5.0 · Combat & Blitz Balance"
+  "appVersion": "3.5.1 · Grind, Hard Mode & Ad-Pull Balance"
 };
 
 export const GROUPS = [
@@ -2038,20 +2038,9 @@ export function getLevelMasteryMultiplier(level) {
   return Math.pow(1.04, lv - 1); // +4% compounding damage EVERY level from Lv 1
 }
 
-export function getAttributeGate(level, chapterCap = 80) {
-  const lv = Math.max(1, Number(level) || 1);
-  // Shifted from (lv * 2) to (4 + lv * 2) so early Power upgrades feel great while leveling is costly
-  return Math.min(chapterCap, 4 + lv * 2);
-}
-
-export function calcAttrCap(playerLevel, dragonMastery = 0) {
-  const lv = Math.max(1, Number(playerLevel) || 1);
-  return Math.min(80, 4 + lv * 2) + (dragonMastery * 5);
-}
-
 export function getLevelUpFeedback(newLevel, chapterCap = 80) {
   const belt = BELT_RANKS[newLevel];
-  const newGate = getAttributeGate(newLevel, chapterCap);
+  const newGate = Math.min(chapterCap, 4 + newLevel * 2);
 
   if (belt) {
     return {
@@ -2123,7 +2112,7 @@ export function calcPlayerMaxHp(playerLevel, hasStamina = false, hasUnstoppable 
   return Math.max(100, Math.round(hp));
 }
 
-export function calcEnemyHp(i, isBoss = false, isElite = false) {
+function calcEnemyHpBase(i, isBoss = false, isElite = false) {
   const cfg = CONFIG.enemyProgression.hp;
   if (cfg.hpTable && i < cfg.hpTable.length) return cfg.hpTable[i];
   if (i === 0) return cfg.base0;
@@ -2143,7 +2132,31 @@ export function calcEnemyHp(i, isBoss = false, isElite = false) {
   return Math.round(h);
 }
 
-export function calcEnemyDamage(i, isBoss = false, isElite = false) {
+// v3.5.1 difficulty ramp: campaign stages 11-50 (idx 10-49) scale up in four
+// linear bands (HP x1.10->5.00, ATK x1.055->2.75); idx 0-9 stay at base values.
+// Returns [hpMult, atkMult] for a campaign idx.
+const RAMP351_BANDS = [
+  [10, 1.10, 2.00, 1.055, 1.55],
+  [20, 2.10, 3.00, 1.595, 2.00],
+  [30, 3.12, 4.20, 2.04, 2.40],
+  [40, 4.28, 5.00, 2.435, 2.75],
+];
+export function difficultyRamp351(i) {
+  if (i < 10 || i > 49) return [1, 1];
+  for (const [start, hpFrom, hpTo, atkFrom, atkTo] of RAMP351_BANDS) {
+    if (i >= start && i < start + 10) {
+      const t = (i - start) / 9;
+      return [hpFrom + (hpTo - hpFrom) * t, atkFrom + (atkTo - atkFrom) * t];
+    }
+  }
+  return [1, 1];
+}
+
+export function calcEnemyHp(i, isBoss = false, isElite = false) {
+  return Math.round(calcEnemyHpBase(i, isBoss, isElite) * difficultyRamp351(i)[0]);
+}
+
+function calcEnemyDamageBase(i, isBoss = false, isElite = false) {
   const cfg = CONFIG.enemyProgression.damage;
   if (cfg.dmgTable && i < cfg.dmgTable.length) return cfg.dmgTable[i];
   if (i < 10) return cfg.earlyDmg[i];
@@ -2155,6 +2168,10 @@ export function calcEnemyDamage(i, isBoss = false, isElite = false) {
   if (isBoss) d *= cfg.bossMult;
   else if (isElite) d *= cfg.eliteMult;
   return Math.round(d);
+}
+
+export function calcEnemyDamage(i, isBoss = false, isElite = false) {
+  return Math.round(calcEnemyDamageBase(i, isBoss, isElite) * difficultyRamp351(i)[1]);
 }
 
 export function calcEnemyInterval(i, isBoss = false, isMiniBoss = false) {
@@ -2291,7 +2308,7 @@ export const SHOWDOWN_BOUNTY_POOL = [
     gems: [3, 3, 3],
     coinMult: 3.25,
     bossOnly: false,
-    requiresMultiHit: false,
+    requiresMultiHit: true,
     isUnlocked: () => true,
     formatDesc: (target) => {
       const sec = target.isBoss ? 25 : 15;
@@ -2304,7 +2321,7 @@ export const SHOWDOWN_BOUNTY_POOL = [
     gems: [3, 3, 4],
     coinMult: 3.25,
     bossOnly: false,
-    requiresMultiHit: false,
+    requiresMultiHit: true,
     isUnlocked: () => true,
     formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) with at least 75% HP left.`,
   },
@@ -2314,7 +2331,7 @@ export const SHOWDOWN_BOUNTY_POOL = [
     gems: [3, 3, 3],
     coinMult: 3.25,
     bossOnly: false,
-    requiresMultiHit: false,
+    requiresMultiHit: true,
     isUnlocked: () => true,
     formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) without revives or ad boosts.`,
   },
@@ -2324,7 +2341,7 @@ export const SHOWDOWN_BOUNTY_POOL = [
     gems: [2, 3, 3],
     coinMult: 3.25,
     bossOnly: false,
-    requiresMultiHit: false,
+    requiresMultiHit: true,
     isUnlocked: (s) => (s?.highestStageCleared || 0) >= 10 || Boolean(s?.hasNonClassicSkin),
     formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) without Specials or Skin Powers.`,
   },
