@@ -186,6 +186,15 @@ const Ads={
   onVictory(onAdClose){
     return this.onFightEnd(true, onAdClose);
   },
+  onModeRunEnd(onAdClose){
+    const done=(shown)=>{if(onAdClose)onAdClose(shown)};
+    if(G.adsRemoved){done(false);return false}
+    if((G.stats.playTime||0)<180){done(false);return false}
+    if((G.adRewardedGraceUntil||0)>Date.now()){done(false);return false}
+    const minGap=((this.cfg().interstitialMinGapSec)||60)*1000;
+    if((Date.now()-(G.adLastShown||0))<minGap){done(false);return false}
+    return this.showInterstitial(done);
+  },
   showInterstitial(onClose){
     G.adFights=0;
     G.adWins=0;
@@ -267,8 +276,7 @@ const Ads={
   },
   refreshBanner(){
     const el=document.getElementById("adBanner");
-    const bannerTabs=["home","levels","shop"];
-    const show=!G.menuOpen&&!G.adsRemoved&&bannerTabs.includes(G.tab);
+    const show=!G.menuOpen&&!G.adsRemoved&&G.tab!=="battle";
     const isNative=!!(typeof window!=="undefined"&&window.__nativeBridge&&window.__nativeBridge.isNative);
     if(el)el.style.display=(!isNative&&IS_DEV_BUILD&&show)?"flex":"none";
     const app=document.getElementById("app");
@@ -1041,7 +1049,7 @@ function buildBlitzTiersPanel(){
 function updateBlitzPanelProgress(){const B=G.blitz;if(!B)return;const el=document.querySelector("#blitzTiersPanel .btc-prog");if(!el)return;const cur=B.tier;if(cur>=BLITZ_TIERS.length)return;const prevTh=cur>0?B.thresholds[cur-1]:0,nxTh=B.thresholds[cur];const pct=Math.max(0,Math.min(100,Math.round((B.dmg-prevTh)/Math.max(1,nxTh-prevTh)*100)));el.textContent=fmtNum(nxTh)+" DMG \u00B7 "+pct+"%"}
 function tickCharges(){const now=Date.now();if(G.blitzCharges==null)G.blitzCharges=2;if(G.blitzCharges<2){if(!G.blitzChargeAt)G.blitzChargeAt=now+2700000;while(G.blitzCharges<2&&now>=G.blitzChargeAt){G.blitzCharges++;G.blitzChargeAt=G.blitzCharges<2?G.blitzChargeAt+2700000:0}}}function startBlitz(){try{getV2Sprite(300)}catch(_){}if(!G.testMode&&G.defeated.size<10){toast("⏱ Beat the Monkey (#10) to unlock Golden Dummy Blitz!");return false}tickCharges();if(!G.testMode&&(G.blitzCharges||0)<=0){const waitS=G.blitzChargeAt?Math.max(1,Math.ceil((G.blitzChargeAt-Date.now())/1000)):0;toast(waitS?("⏱ Blitz recharging ("+fmtTime(waitS)+")"):"⏱ No Blitz charges left!");return false}if(!G.testMode){G.blitzCharges--;if(!G.blitzChargeAt)G.blitzChargeAt=Date.now()+2700000}modeSnapshot();const _rawDps=DamageCalculator.theoreticalDPS();const dps0=Math.max(50,_rawDps);const frontier=ENEMIES[Math.min(49,Math.max(0,G.unlocked-1))];G.blitz={t:20,dmg:0,tier:0,tierCoins:0,tierGems:0,thresholds:BLITZ_TIERS.map((x)=>Math.round(dps0*x.mult)),frontierBounty:frontier?frontier.bounty:30};G.fightMode={type:"blitz"};G.current=0;G.hardMode=false;G.pendingRespawn=false;G.carryHp=null;G.modeAdvance=true;Save.store();buildBlitzTiersPanel();switchTab("battle")}
 function tickBlitz(dt){const B=G.blitz;if(!B)return;B.t-=dt;B._pnT=(B._pnT||0)+dt;if(B._pnT>0.3){B._pnT=0;updateBlitzPanelProgress()}while(B.tier<BLITZ_TIERS.length&&B.dmg>=B.thresholds[B.tier]){const T=BLITZ_TIERS[B.tier];if(T.timeBonus)B.t+=T.timeBonus;B.tier+=1;buildBlitzTiersPanel();showCombatBanner("🏅 "+T.name+" TIER!"+(T.timeBonus?" +1.0s":""),"proc");try{Sound.levelup()}catch(_){}}if(B.t<=0)endBlitz()}
-function endBlitz(){const B=G.blitz;if(!B)return;G.blitz=null;G.phase="over";const hadPriorRun=(G.blitzBest||0)>0;const isBest=B.dmg>(G.blitzBest||0);if(isBest)G.blitzBest=Math.floor(B.dmg);let total=0;B.tierGems=0;B.repeatGems=0;if(B.tier>=1){const T=BLITZ_TIERS[B.tier-1];total=Math.round(B.frontierBounty*T.coins*stats().coinMult);G.totalCoins+=total;G.stats.coinsEarned+=total;if(!G.blitzGemsClaimed)G.blitzGemsClaimed=[];for(let ti=0;ti<B.tier;ti++){const tt=BLITZ_TIERS[ti];if(tt.gems>0&&G.blitzGemsClaimed.indexOf(ti+1)<0){G.blitzGemsClaimed.push(ti+1);B.tierGems+=tt.gems}}if(hadPriorRun&&B.tier>=10)B.repeatGems=(BLITZ_TIERS[B.tier-1].repeatGems||0);B.tierGems+=B.repeatGems;if(B.tierGems>0)grantGems(B.tierGems)}G.fightMode=null;Save.store();showModeResult({badge:"⏱ GOLDEN DUMMY BLITZ",head:isBest?"🏆 NEW PERSONAL BEST!":"⏱ TIME UP!",sub:"The Golden Dummy soaks it all — how hard can you slap in 20 seconds?",stats:[["TOTAL DAMAGE",fmtNum(B.dmg)],["BEST",fmtNum(G.blitzBest)],["TIERS HIT",B.tier+" / 20"],["COINS WON",fmtNum(total)],["GEMS","+"+B.tierGems]].concat(B.repeatGems?[["REPEAT BONUS (TIER 10+)","+"+B.repeatGems+" \u{1F48E}"]]:[]),primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}});updateModeHud()}
+function endBlitz(){const B=G.blitz;if(!B)return;G.blitz=null;G.phase="over";const hadPriorRun=(G.blitzBest||0)>0;const isBest=B.dmg>(G.blitzBest||0);if(isBest)G.blitzBest=Math.floor(B.dmg);let total=0;B.tierGems=0;B.repeatGems=0;if(B.tier>=1){const T=BLITZ_TIERS[B.tier-1];total=Math.round(B.frontierBounty*T.coins*stats().coinMult);G.totalCoins+=total;G.stats.coinsEarned+=total;if(!G.blitzGemsClaimed)G.blitzGemsClaimed=[];for(let ti=0;ti<B.tier;ti++){const tt=BLITZ_TIERS[ti];if(tt.gems>0&&G.blitzGemsClaimed.indexOf(ti+1)<0){G.blitzGemsClaimed.push(ti+1);B.tierGems+=tt.gems}}if(hadPriorRun&&B.tier>=10)B.repeatGems=(BLITZ_TIERS[B.tier-1].repeatGems||0);B.tierGems+=B.repeatGems;if(B.tierGems>0)grantGems(B.tierGems)}G.fightMode=null;Save.store();Ads.onModeRunEnd(()=>showModeResult({badge:"⏱ GOLDEN DUMMY BLITZ",head:isBest?"🏆 NEW PERSONAL BEST!":"⏱ TIME UP!",sub:"The Golden Dummy soaks it all — how hard can you slap in 20 seconds?",stats:[["TOTAL DAMAGE",fmtNum(B.dmg)],["BEST",fmtNum(G.blitzBest)],["TIERS HIT",B.tier+" / 20"],["COINS WON",fmtNum(total)],["GEMS","+"+B.tierGems]].concat(B.repeatGems?[["REPEAT BONUS (TIER 10+)","+"+B.repeatGems+" \u{1F48E}"]]:[]),primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}}));updateModeHud()}
 function unclaimedSpecials(){return (CONFIG.specials||[]).filter((sp)=>sp.boss!=null&&G.defeated&&G.defeated.has(sp.boss)&&(G.claimedSpecials||[]).indexOf(sp.id)<0)}
 function acknowledgeSpecialUnlock(id){if(!id)return;G.claimedSpecials=G.claimedSpecials||[];if(G.claimedSpecials.indexOf(id)<0)G.claimedSpecials.push(id);if(G.pendingSpecialUnlock===id)G.pendingSpecialUnlock=null}
 let _suTimer=null;
@@ -2440,6 +2448,7 @@ function setEndBadge(txt,cls){const el=$("endBadge");if(!el)return;if(!txt){el.s
 function showEndOverlay(win){
   const e=G.enemy;
   if(!e||G.over)return;
+  const _fm=G.fightMode;const _runEnd=_fm&&(_fm.type==="bossrush"||(_fm.type==="endless"&&!win));if(_runEnd&&!G.__meAdBypass&&!G.__meAdPending){G.__meAdPending=true;Ads.onModeRunEnd(()=>{G.__meAdPending=false;G.__meAdBypass=true;try{showEndOverlay(win)}finally{G.__meAdBypass=false}});return}
   G.over=win?"victory":"lose";if(win){try{Sound.victory()}catch(_){}}
   atkRowEl.classList.remove("warn","imminent");
   if(endTrophyEl)endTrophyEl.style.display="none";
