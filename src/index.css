@@ -5717,3 +5717,7 @@ margin-top: 7px;
   border: 2px solid #221407;
   box-shadow: 2px 2px 0 #221407;
 }
+
+/* Panel-open pause (variant A) */
+body.panel-open #game { filter: brightness(.68) saturate(.85); }
+body.panel-open #stageWrap::after { content: "⏸ PAUSED — UPGRADING"; position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 30; font-family: "Bungee", "Nunito", sans-serif; font-size: 12px; letter-spacing: .06em; color: #fff; background: rgba(24,14,4,.85); border: 2px solid #221407; border-radius: 999px; padding: 5px 12px; pointer-events: none; box-shadow: 0 3px 0 rgba(0,0,0,.35); white-space: nowrap; }
