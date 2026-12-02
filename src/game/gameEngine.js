@@ -159,11 +159,10 @@ const Ads={
   cfg(){return CONFIG.ads||{}},
   eligible(){
     if(G.adsRemoved)return false;
-    if(!G.defeated.has(4)&&(G.stats.playTime||0)<180)return false;
+    if((G.stats.playTime||0)<180)return false;
     if((G.adRewardedGraceUntil||0)>Date.now())return false;
-    const isAct1=(G.enemy&&G.enemy.world==null&&(G.enemy.idx||0)<25);
-    const threshold=isAct1?4:3;
-    const minGap=(isAct1?90:75)*1000;
+    const threshold=3;
+    const minGap=((this.cfg().interstitialMinGapSec)||60)*1000;
     if((G.adFights||0)<threshold)return false;
     if((Date.now()-(G.adLastShown||0))<minGap)return false;
     return true;
