@@ -2,9 +2,11 @@
 // Two original realms, 6 enemies each: slot 3 (index 2) is the mini-boss,
 // slot 6 (index 5) is the world final boss. Virtual idx 200-205 / 210-215
 // keep world enemies clear of the main roster (0-49) and the reserved
-// 50-99 expansion. Stats scale above the Dragon Lord (4.6B HP / 20,125 ATK):
-// W0 Asura Realm spans 6.5B - 55B HP (60M - 215M bounty) and
-// W1 Shadow Verse spans 65B - 420B HP (300M - 1.38B bounty). Guardian
+// 50-99 expansion. Base stats below are pre-scaling; worldEnemyDef applies
+// the v3.5.1 world scale (HP x4.5, ATK x2.5) on top, so effective stats sit
+// above the scaled Dragon Lord (23B HP / 55,344 ATK): W0 Asura Realm spans
+// 29.25B - 247.5B HP (60M - 215M bounty) and W1 Shadow Verse spans
+// 292.5B - 1.89T HP (300M - 1.38B bounty). Guardian
 // names/sprites stay with the shipped art (Ravana, Dark Slapper et al.).
 import { getV2Sprite } from './enemySpritesV2.js';
 
@@ -66,13 +68,13 @@ export function worldEnemyDef(w, s) {
     boss: mini || boss, // mini-bosses also get boss intro + special treatment
     miniBoss: mini,
     worldBoss: boss,
-    hp: e.hp,
+    hp: Math.round(e.hp * 4.5), // v3.5.1: world HP x4.5
     coinRate: e.hp ? (e.bounty || 0) / e.hp : 0.286,
     bounty: e.bounty,
     embersFirst: e.embersFirst,
     embersRepeat: e.embersRepeat,
     atkInterval: e.atkInterval,
-    atkDmg: e.atkDmg,
+    atkDmg: Math.round(e.atkDmg * 2.5), // v3.5.1: world ATK x2.5
     evasion: e.evasion || 0,
     bossAnim: null,
     scale: e.scale,
