@@ -42,7 +42,7 @@ export const CONFIG = {
       "name": "Crit Chance",
       "baseCost": 150,
       "growth": 1.5307,
-      "maxLevel": 45
+      "maxLevel": 35
     },
     "critDamage": {
       "name": "Crit Damage",
@@ -54,13 +54,13 @@ export const CONFIG = {
       "name": "Defense",
       "baseCost": 190,
       "growth": 1.5522,
-      "maxLevel": 40
+      "maxLevel": 30
     },
     "stun": {
       "name": "Stun",
       "baseCost": 150,
       "growth": 1.52,
-      "maxLevel": 50
+      "maxLevel": 25
     },
     "combo": {
       "name": "Combo",
@@ -84,7 +84,7 @@ export const CONFIG = {
       "name": "Giant Slayer",
       "baseCost": 200,
       "growth": 1.5629,
-      "maxLevel": 40
+      "maxLevel": 20
     },
     "vampirism": {
       "name": "Life Leech",
@@ -136,7 +136,6 @@ export const CONFIG = {
     "luckChanceCap": 0.25,
     "luckDmgMult": 1.5,
     "strikeCoinMult": 0.32,
-    "killBountyMult": 1.3,
     "critCoinMult": 0.5,
     "slapBaseFrac": 0.1,
     "slapEarlyBaseFrac": 0.07,
@@ -146,7 +145,6 @@ export const CONFIG = {
     "slapDmgBonusCap": 1,
     "slapFightCapFrac": 0.85,
     "slapTaperFrac": 0.25,
-    "stunCooldownSec": 4.0,
     "stunImmunitySec": 2.5,
     "bossStunMult": 0.5,
     "slapEarlyMult": 2.0,
@@ -727,8 +725,6 @@ export const CONFIG = {
     "barrageMult": 0.4,
     "ultEvery": 20,
     "ultMult": 8.0,
-    "retaliationMitigate": 0.2,
-    "retaliationMult": 3.0,
     "counterBlockChance": 0.15, "counterBlockChanceIS1": 0.25, "counterBlockChanceIS3": 0.35, "counterBlockMult": 1.5, "counterBlockIS2Bonus": 0.5,
     "dizzyMult": 1.35,
     "clutchHpFrac": 0.3,
@@ -836,7 +832,7 @@ export const CONFIG = {
       "level": 32,
       "id": "swiftRecovery",
       "name": "Swift Recovery",
-      "fx": "Successful Guard blocks grant +25% slap speed for 3.0s."
+      "fx": "Successful Guard blocks grant +25% slap speed for 2.5s."
     },
     {
       "level": 34,
@@ -920,7 +916,7 @@ export const CONFIG = {
     "overchargeCap": 0.32,
     "titanStatureHpPct": 0.25,
     "swiftRecoverySpeed": 0.8,
-    "swiftRecoveryDur": 3.0,
+    "swiftRecoveryDur": 2.5,
     "midasRhythmWindow": 0.6,
     "midasRhythmCoins": 1.6,
     "midasRhythmDmg": 1.2,
@@ -991,6 +987,7 @@ export const CONFIG = {
     "49": {
       "name": "DRAGON HELLFIRE",
       "kind": "burn",
+      "exposed": true,
       "dur": 5,
       "mult": 8.0,
       "pctPerSec": 0.012,
@@ -1940,31 +1937,16 @@ export const GROUPS = [
 
 
 // Centralized formula calculators driven entirely by CONFIG
-export const CHAPTER_CAPS = [
-  { reqBossIdx: -1, maxPlayerLv: 10, maxPowerLv: 12, caps: { power: 12, speed: 8,  critChance: 10, critDamage: 12, combo: 12, coinMult: 12, defense: 10, bossDamage: 10, vampirism: 10, stun: 10, luck: 10, accuracy: 4 },  lockLabel: "DEFEAT STAGE #10 TO UNLOCK" },
-  { reqBossIdx: 9,  maxPlayerLv: 18, maxPowerLv: 24, caps: { power: 24, speed: 13, critChance: 18, critDamage: 22, combo: 22, coinMult: 22, defense: 18, bossDamage: 18, vampirism: 18, stun: 18, luck: 18, accuracy: 6 },  lockLabel: "DEFEAT STAGE #20 TO UNLOCK" },
-  { reqBossIdx: 19, maxPlayerLv: 26, maxPowerLv: 36, caps: { power: 36, speed: 18, critChance: 26, critDamage: 32, combo: 32, coinMult: 32, defense: 26, bossDamage: 26, vampirism: 26, stun: 26, luck: 26, accuracy: 8 },  lockLabel: "DEFEAT STAGE #30 TO UNLOCK" },
-  { reqBossIdx: 29, maxPlayerLv: 35, maxPowerLv: 48, caps: { power: 48, speed: 21, critChance: 33, critDamage: 42, combo: 42, coinMult: 42, defense: 32, bossDamage: 32, vampirism: 36, stun: 34, luck: 34, accuracy: 11 }, lockLabel: "DEFEAT STAGE #40 TO UNLOCK" },
-  { reqBossIdx: 39, maxPlayerLv: 40, maxPowerLv: 60, caps: { power: 60, speed: 23, critChance: 39, critDamage: 52, combo: 52, coinMult: 52, defense: 36, bossDamage: 36, vampirism: 36, stun: 42, luck: 42, accuracy: 13 }, lockLabel: "DEFEAT DRAGON LORD (#50) TO UNLOCK" },
-  { reqBossIdx: 49, maxPlayerLv: 45, maxPowerLv: 70, caps: { power: 70, speed: 25, critChance: 45, critDamage: 60, combo: 60, coinMult: 60, defense: 40, bossDamage: 40, vampirism: 40, stun: 47, luck: 47, accuracy: 14 }, lockLabel: "DEFEAT RAVANA (ASURA REALM) TO UNLOCK" },
-];
-export function getProgressionCaps(defeated, asuraFinal) {
-  if (asuraFinal) return { maxPlayerLv: 50, maxPowerLv: 80, caps: { power: 80, speed: 25, critChance: 45, critDamage: 65, combo: 65, coinMult: 65, defense: 40, bossDamage: 40, vampirism: 40, stun: 50, luck: 50, accuracy: 14 }, lockLabel: "MAX CHAPTER REACHED" };
-  const has = (i) => defeated && (typeof defeated.has === "function" ? defeated.has(i) : (defeated.indexOf ? defeated.indexOf(i) >= 0 : false));
-  let active = CHAPTER_CAPS[0];
-  for (const tier of CHAPTER_CAPS) { if (tier.reqBossIdx === -1 || has(tier.reqBossIdx)) active = tier; }
-  return active;
-}
 
 export const BELT_RANKS = {
   5:  { id: 'yellow',      name: 'Yellow Belt — Shockwave',      reqStage: 5,   desc: 'Every 5th slap deals 2x damage + screen shake.' },
-  10: { id: 'orange',      name: 'Orange Belt — Vampire Grip',   reqStage: 10,  desc: 'Every 8th slap heals 3% Max HP.' },
+  10: { id: 'orange',      name: 'Orange Belt — Vampire Grip',   reqStage: 10,  desc: 'Every 8th slap heals 1% Max HP.' },
   15: { id: 'green',       name: 'Green Belt — Second Wind',     reqStage: 15,  desc: 'Survive a fatal blow once per fight at 30% HP + 1.5s invulnerability.' },
-  20: { id: 'blue',        name: 'Blue Belt — Counter Slap',     reqStage: 20,  desc: 'Taking an un-parried hit charges your next slap to 2x damage.' },
+  20: { id: 'blue',        name: 'Blue Belt — Counter Slap',     reqStage: 20,  desc: 'Taking a hit charges your next slap to 1.8x damage.' },
   25: { id: 'purple',      name: 'Purple Belt — Boss Breaker',   reqStage: 25,  desc: '+25% damage vs Elites/Bosses & reduces boss self-heals by 30%.' },
   30: { id: 'brown',       name: "Brown Belt — Titan's Guard",   reqStage: 30,  desc: 'Below 40% HP: take -25% damage & slap +15% faster.' },
-  35: { id: 'red',         name: 'Red Belt — Executioner',       reqStage: 35,  desc: '+40% damage against enemies below 30% HP.' },
-  40: { id: 'black',       name: 'Black Belt — Godhand',         reqStage: 40,  desc: 'Every 20th slap unleashes a 3x Thunder Slap + 1s stun.' },
+  35: { id: 'red',         name: 'Red Belt — Executioner',       reqStage: 35,  desc: '+35% damage against enemies below 30% HP.' },
+  40: { id: 'black',       name: 'Black Belt — Godhand',         reqStage: 40,  desc: 'Every 25th slap unleashes a 3x Thunder Slap + 1s stun.' },
   45: { id: 'master',      name: 'Master Belt — Realm Breaker',  reqStage: 50,  desc: '+30% damage in Worlds + 25% Crit Damage.' },
   50: { id: 'grandmaster', name: 'Grandmaster — Transcendent',   reqStage: 106, desc: '1.30x Damage, 1.25x Max HP, permanent Golden Aura.' }, // 106 = Beat W1 Ravana
 };
@@ -1972,17 +1954,14 @@ export const BELT_RANKS = {
 export const ATTRIBUTE_COSTS_V33 = {
   power:       { base: 85,  growth: 1.2693, max: 80 },
   speed:       { base: 135, growth: 1.9837,  max: 25 },
-  critChance:  { base: 150, growth: 1.5307,  max: 45 },
+  critChance:  { base: 150, growth: 1.5307,  max: 35 },
   critDamage:  { base: 110, growth: 1.3385,  max: 65 },
-  defense:     { base: 190, growth: 1.5522,  max: 40 },
-  stun:        { base: 150, growth: 1.52,  max: 50 },
+  defense:     { base: 190, growth: 1.5522,  max: 30 },
+  stun:        { base: 150, growth: 1.52,  max: 25 },
   combo:       { base: 95,  growth: 1.3385,  max: 65 },
   coinMult:    { base: 100, growth: 1.3491,  max: 65 },
   accuracy:    { base: 200, growth: 3.0032,  max: 14 },
-  giantSlayer: { base: 200, growth: 1.5629,  max: 40 },
-  lifeLeech:   { base: 270, growth: 1.5522,  max: 40 },
-  fortuneLuck: { base: 160, growth: 1.4451,  max: 50 },
-  bossDamage:  { base: 200, growth: 1.5629,  max: 40 },
+  bossDamage:  { base: 200, growth: 1.5629,  max: 20 },
   vampirism:   { base: 270, growth: 1.5522,  max: 40 },
   luck:        { base: 160, growth: 1.4451,  max: 50 },
 };
@@ -2549,9 +2528,12 @@ export function calcAvgUpgradeCost(playerLevel = 1, attrs = {}) {
     const c = getAttributeCost(key, cur);
     if (Number.isFinite(c) && c > 0) attrCosts.push(c);
   }
-  const avgAttrCost = attrCosts.length > 0
-    ? attrCosts.reduce((sum, c) => sum + c, 0) / attrCosts.length
-    : lvCost;
+  let avgAttrCost = lvCost;
+  if (attrCosts.length > 0) {
+    const sorted = [...attrCosts].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    avgAttrCost = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
   return Math.max(100, Math.round((lvCost + avgAttrCost) / 2));
 }
 
