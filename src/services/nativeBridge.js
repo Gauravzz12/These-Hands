@@ -368,7 +368,7 @@ export const NativeBridge = {
     };
   },
 
-  // Banner: shown on Home, Stages, and Shop screens
+  // Banner: shown on all menu screens (every tab except Battle)
   async showBanner() {
     if (!this.isNative) return false;
     this._wantBanner = true;

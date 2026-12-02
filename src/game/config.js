@@ -1383,7 +1383,7 @@ export const CONFIG = {
       "interstitialId": "ca-app-pub-4838625298188198/4210303088",
       "bannerId": "ca-app-pub-4838625298188198/9493052378"
     },
-    "interstitialMinGapSec": 75,
+    "interstitialMinGapSec": 60,
     "placements": {
       "rewarded_revive_boss": true,
       "rewarded_offline_double": true
