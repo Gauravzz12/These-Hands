@@ -4725,6 +4725,7 @@ margin-top: 7px;
 }
 /* ===== WORLDS (Round 34) ===== */
 #worldsList { padding: 10px 12px 90px; overflow-y: auto; }
+#sanctuaryList { padding: 10px 12px 90px; overflow-y: auto; flex: 1; min-height: 0; }
 .world-block { margin-bottom: 22px; }
 .ecard img.sil { filter: brightness(0); opacity: 0.5; }
 .world-poster-boss.sil { filter: brightness(0) drop-shadow(0 6px 14px rgba(0,0,0,0.45)); }
@@ -4732,7 +4733,7 @@ margin-top: 7px;
 #debugPanel .set-row { border-top: 1px dashed #cbbfa5; }
 .wg-head { font-family: var(--disp); font-size: 17px; letter-spacing: 0.06em; color: var(--ink); margin: 4px 2px 10px; }
 .wg-sub { font-family: var(--body); font-size: 11.5px; letter-spacing: 0; color: #8a7a63; font-weight: 600; }
-.arts-bal { display: inline-block; font-family: var(--disp); font-size: 14px; color: #b3541e; background: #fdeeda; border: 2px solid #e8a35c; border-radius: 999px; padding: 4px 14px; margin: 0 2px 12px; }
+.arts-bal { display: inline-flex; align-items: center; gap: 14px; font-family: var(--disp); font-size: 14px; color: #b3541e; background: #fdeeda; border: 2px solid #e8a35c; border-radius: 999px; padding: 4px 14px; margin: 0 2px 12px; }
 .art-ic { font-size: 34px; line-height: 1.15; text-align: center; padding-top: 8px; }
 .ecard .stars { text-align: center; color: #d99a17; font-size: 15px; letter-spacing: 3px; margin-top: 2px; }
 .ecard.relic-card.equipped { border-color: #d99a17; box-shadow: 0 0 0 2px #d99a17 inset; }
@@ -4773,7 +4774,7 @@ margin-top: 7px;
 .hub-card.worlds-card{border:2px solid #ffcf3f;background:#22123f}
 .hub-card.worlds-card .hc-title{color:#ffe98a}
 .hc-tag{display:inline-block;color:#170a2e;background:#ffcf3f;border-radius:6px;font-size:9.5px;font-weight:900;letter-spacing:.12em;padding:2px 6px;margin-bottom:3px}
-.arts-owned{float:right;color:#ffcf3f;font-size:12px;letter-spacing:.06em}
+.arts-owned{color:#b3541e;font-size:12px;letter-spacing:.06em;white-space:nowrap}
 .arts-sub{color:#8d81ad;font-size:12px;padding:2px 14px 10px}
 
 /* Round 43: deflect chip + between-battle loader */
