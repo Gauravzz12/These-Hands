@@ -858,6 +858,7 @@ export default function App() {
           <div className="mr-head" id="mrHead">RESULT</div>
           <div className="mr-sub" id="mrSub"></div>
           <div className="mr-stats" id="mrStats"></div>
+          <button className="ctl-btn mr-ad" id="mrAdDoubleBtn" type="button" style={{'display': 'none'}}>🎬 DOUBLE COINS (AD)</button>
           <button className="ctl-btn mr-primary" id="mrPrimaryBtn" type="button">CONTINUE</button>
           <button className="ctl-btn mr-home" id="mrHomeBtn" type="button">BACK TO HUB</button>
         </div>
