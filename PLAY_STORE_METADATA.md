@@ -2,7 +2,7 @@
 
 Use the text and assets below when filling out your Google Play Console store presence.
 
-> **ASO update 2026-12-03:** Title and short description replaced with the ASO-optimized copy (see the ASO pass doc). Full description scrubbed of IP character names and stale claims (the removed counter mechanic, the inflated boss count); the ASO pass's fully rewritten full description is still to be applied.
+> **ASO update 2026-12-03:** Title and short description replaced with the ASO-optimized copy (see the ASO pass doc). Full description scrubbed of IP character names and stale claims (the removed counter mechanic, the inflated boss count), then replaced with the ASO pass's fully rewritten description (regenerated 2026-12-03; 2,398/4,000 chars).
 
 ---
 
@@ -15,43 +15,32 @@ Use the text and assets below when filling out your Google Play Console store pr
 `A silly idle slap game: big bosses, belt ranks and coins while you're away`  *(74 / 80 chars)*
 
 ### Full Description (Up to 4,000 characters)
+*(2,398 / 4,000 chars)*
 
 ```markdown
-Step into the ultimate slap battle arena! In **Idle Slapper**, your hands are the ultimate weapon. Face off against dozens of eccentric, hilarious bosses across vibrant biomes, upgrade your slap attributes, unleash devastating special abilities, and collect legendary hero hands.
+This is an idle slap game built around one simple joy: slapping ridiculous bosses until they fall over — and getting paid for every slap. No skill required. Timing helps. A grudge against a mime helps more.
 
-Whether you prefer furious high-speed tapping or relaxing idle progression, Idle Slapper packs nonstop action, satisfying retro pixel art, and punchy combat sound effects.
+🥊 50 STAGES OF BOSS FIGHTS
+Work through 50 stages in 10 groups, from a humble Training Dummy all the way up to the Dragon Lord. Every fifth fight is a mini-boss, every tenth is a boss with a telegraphed special move — when the warning flashes, get ready. Expect banana barrages, iron bulwark shields, and bosses who really should have seen the slap coming. Fill the Frenzy gauge as you slap, then let loose a supersonic barrage when it pops.
 
-🥊 INTENSE SLAP COMBAT & BOSS FIGHTS
-Take on 50 stages of bosses—from the Street Gang and Neon Brawlers to Mystic Samurai and Mythic Titans. Time your slaps and land critical strikes to break their guard!
+🌋 TWO MORE WORLDS
+Finish the campaign and the portals open. The Asura Realm and the Shadow Verse add 12 more enemies, including a ten-headed demon king and the Dark Slapper himself. They hit much harder. By then, so do you. World fights also pay out in embers, the worlds' own currency.
 
-⚡ SUPERCHARGED FRENZY MODE
-Fill your Frenzy gauge with rapid-fire slaps and activate Frenzy Overcharge! Unleash blinding supersonic slap barrages that shred boss health bars in seconds.
+⚡ MODES FOR EVERY MOOD
+Blitz for pure speed. Boss Rush for back-to-back bosses. Endless to find out how long you last. And daily Dojo contracts when you want a bounty with your name on it — they refresh every day and pay out properly.
 
-🧤 UNLOCK & EVOLVE HERO HANDS
-Equip a massive wardrobe of legendary gauntlets and hero-themed hands, including:
-• The Webbed Crusader – Web stun and rapid reflexes
-• Adamantium Rage – Razor claws and bleeding criticals
-• Thunder God – Lightning strike shockwaves
-• Gamma Breaker – Seismic boss tremor damage
-• Solar Paragon – Heat vision incinerator strikes
-• The Cosmic Gauntlet – Reality-snapping supreme power
+📈 NUMBERS THAT GO SILLY
+Level up 12 attributes, unlock skills and abilities, and climb the belt ranks from Yellow all the way to Grandmaster. Counter-Block turns incoming hits into free counter-slaps, crits land in the billions, and your coin pile stops making sense in the best way.
 
-📈 DEEP ATTRIBUTE & SKILL PROGRESSION
-Upgrade your core stats to match your combat style:
-• Power & Attack Speed: Boost raw DPS and strike velocity
-• Critical Chance & Multiplier: Land crushing heavy blows
-• Stun & Defense: Shrug off boss damage and leave enemies dizzy
-• Combo Multiplier & Coin Mastery: Maximize gold earnings per victory
+🧤 HERO HANDS
+Unlock superhero-style hand skins, each with a tap-to-fire power: snare a boss in webs, call down thunder, smash with gamma fists, or stop time mid-fight. Half the fun is the build. The other half is the outfit. New hands turn up from bosses, chests and the shop — collecting the whole set is a problem you will enjoy having.
 
-🎁 THE BAZAAR & REWARD VAULT
-• Daily Streak Chests: Log in daily to claim escalating gold and gem rewards
-• Lifetime Awards & Achievements: Complete milestones and tap "Claim All" for instant rewards
-• 10-Minute Ad Boosters: Watch optional sponsored ads for 10 minutes of continuous 2X Coins or 2X Damage
-• Post-Match 2X Rewards: Double your victory bounty or consolation coins after every match!
+💤 IT PLAYS WHILE YOU DON'T
+Your hands keep earning coins offline, so you always come back to a pile. Daily quests, daily rewards and streak chests keep it growing — check in, cash in, slap on.
 
-Offline progress support lets your hands keep mining coins while you're away!
+The honest bit: Idle Slapper is free. There are ads and optional purchases, but nothing you actually need is locked behind paying. Slapping is free forever.
 
-Do you have what it takes to slap your way into legend? Download **Idle Slapper** now and start slapping!
+So — ready to climb from dummy-slapper to legend? If your perfect idle slap game has real boss fights, clicker RPG progression, offline earnings and a sense of humor, you just found it. This is that idle slap game. Download it and start slapping.
 ```
 
 ---
