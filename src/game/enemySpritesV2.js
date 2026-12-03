@@ -2060,17 +2060,17 @@ export const V2_CONFIGS = [
   "poses": {
     "idle": {
       "src": "/enemy-sprites-v2/poses/w2-05-hollow-monk-idle.webp",
-      "w": 451,
+      "w": 524,
       "h": 900
     },
     "attack": {
       "src": "/enemy-sprites-v2/poses/w2-05-hollow-monk-attack.webp",
-      "w": 467,
+      "w": 524,
       "h": 900
     },
     "dizzy": {
       "src": "/enemy-sprites-v2/poses/w2-05-hollow-monk-dizzy.webp",
-      "w": 455,
+      "w": 532,
       "h": 939
     }
   },
