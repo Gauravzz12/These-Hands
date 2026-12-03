@@ -2916,6 +2916,8 @@ margin-top: 7px;
   to { opacity: 1; }
 }
 .more-sheet {
+  max-height: 92vh;
+  overflow-y: auto;
   background: var(--chrome);
   border-top: 3px solid var(--chrome-edge);
   border-radius: 20px 20px 0 0;
@@ -3010,7 +3012,7 @@ margin-top: 7px;
 #pageHome:not(.active) {
   display: none !important;
 }
-#pageAttrs, #pageLevels, #pageSkills, #pageShop, #pageSpecials, #pageAwards, #pageQuests, #pageSettings, #pageHelp {
+#pageAttrs, #pageLevels, #pageSkills, #pageShop, #pageSpecials, #pageAwards, #pageQuests, #pageSettings, #pageHelp, #pageWorlds, #pageSanctuary {
   padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
 }
 #app.has-banner #pageHome {
@@ -3021,6 +3023,12 @@ margin-top: 7px;
 }
 #app.has-banner #shopScroll {
   padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
+#app.has-banner #attrsScroll, #app.has-banner #skillsScroll, #app.has-banner #awardsScroll, #app.has-banner #questsScroll, #app.has-banner #helpScroll, #app.has-banner #settingsBody {
+  padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+}
+#app.has-banner #worldsList, #app.has-banner #sanctuaryList {
+  padding-bottom: 140px;
 }
 
 /* ─── Hub Stats Card ─── */
@@ -5385,7 +5393,7 @@ margin-top: 7px;
 /* === Enemy intel sheet (pre-fight special-attack info) === */
 .sig-intel{position:fixed;inset:0;background:rgba(24,12,2,.55);display:none;align-items:center;justify-content:center;z-index:90;padding:18px}
 .sig-intel.open{display:flex}
-.si-card{background:#fff6e5;border:3px solid #221407;border-radius:18px;box-shadow:6px 6px 0 #221407;max-width:340px;width:100%;padding:18px 16px 16px;text-align:center}
+.si-card{background:#fff6e5;border:3px solid #221407;border-radius:18px;box-shadow:6px 6px 0 #221407;max-width:340px;width:100%;max-height:92vh;overflow-y:auto;padding:18px 16px 16px;text-align:center}
 .si-card img{width:96px;height:96px;object-fit:contain}
 .si-card img.sil{filter:brightness(0)}
 .si-name{font-family:Bungee,cursive;font-size:20px;color:#221407;margin-top:4px}
