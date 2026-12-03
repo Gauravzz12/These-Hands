@@ -958,7 +958,8 @@ export const CONFIG = {
       "kind": "acc",
       "dur": 5,
       "amt": 0.4,
-      "blurb": "Accuracy -40% for 5s — your slaps can MISS!",
+      "dmgMult": 1.5,
+      "blurb": "Banana barrage dealing 1.5× damage and Accuracy -40% for 5s — your slaps can MISS!",
       "desc": "Launches slippery bananas that blur your vision"
     },
     "19": {
