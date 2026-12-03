@@ -2,15 +2,17 @@
 
 Use the text and assets below when filling out your Google Play Console store presence.
 
+> **ASO update 2026-12-03:** Title and short description replaced with the ASO-optimized copy (see the ASO pass doc). Full description scrubbed of IP character names and stale claims (the removed counter mechanic, the inflated boss count); the ASO pass's fully rewritten full description is still to be applied.
+
 ---
 
 ## 1. Store Text & Descriptions
 
 ### App Name (Max 30 characters)
-`Idle Slapper: Slap Idle RPG`  *(26 / 30 chars)*
+`Idle Slapper: Clicker RPG`  *(25 / 30 chars)*
 
 ### Short Description (Max 80 characters)
-`Slap bosses, unlock superhero hands, trigger Frenzy, and conquer epic stages!`  *(79 / 80 chars)*
+`A silly idle slap game: big bosses, belt ranks and coins while you're away`  *(74 / 80 chars)*
 
 ### Full Description (Up to 4,000 characters)
 
@@ -20,19 +22,19 @@ Step into the ultimate slap battle arena! In **Idle Slapper**, your hands are th
 Whether you prefer furious high-speed tapping or relaxing idle progression, Idle Slapper packs nonstop action, satisfying retro pixel art, and punchy combat sound effects.
 
 🥊 INTENSE SLAP COMBAT & BOSS FIGHTS
-Take on over 50 unique bosses—from the Street Gang and Neon Brawlers to Mystic Samurai and Mythic Titans. Time your slaps, counter incoming enemy attacks, and land critical strikes to break their guard!
+Take on 50 stages of bosses—from the Street Gang and Neon Brawlers to Mystic Samurai and Mythic Titans. Time your slaps and land critical strikes to break their guard!
 
 ⚡ SUPERCHARGED FRENZY MODE
 Fill your Frenzy gauge with rapid-fire slaps and activate Frenzy Overcharge! Unleash blinding supersonic slap barrages that shred boss health bars in seconds.
 
 🧤 UNLOCK & EVOLVE HERO HANDS
 Equip a massive wardrobe of legendary gauntlets and hero-themed hands, including:
-• The Webbed Crusader (Spider-Man) – Web stun and rapid reflexes
-• Adamantium Rage (Wolverine) – Razor claws and bleeding criticals
-• Thunder God (Thor) – Lightning strike shockwaves
-• Gamma Breaker (Hulk) – Seismic boss tremor damage
-• Solar Paragon (Superman) – Heat vision incinerator strikes
-• The Cosmic Gauntlet (Thanos) – Reality-snapping supreme power
+• The Webbed Crusader – Web stun and rapid reflexes
+• Adamantium Rage – Razor claws and bleeding criticals
+• Thunder God – Lightning strike shockwaves
+• Gamma Breaker – Seismic boss tremor damage
+• Solar Paragon – Heat vision incinerator strikes
+• The Cosmic Gauntlet – Reality-snapping supreme power
 
 📈 DEEP ATTRIBUTE & SKILL PROGRESSION
 Upgrade your core stats to match your combat style:
@@ -79,7 +81,7 @@ Do you have what it takes to slap your way into legend? Download **Idle Slapper*
 
 ### Recommended Screenshot Captures:
 1. **Battle Screen**: Live slap combat showing floating damage numbers, combo counter, and boss HP bar.
-2. **Hero Hand Wardrobe**: The skin selector showcasing Spider-Man, Wolverine, Thor, Hulk, and Infinity Gauntlet.
+2. **Hero Hand Wardrobe**: The skin selector showcasing the unlockable hero hand skins and their tap-to-fire powers.
 3. **Attribute Upgrade Tree**: Upgrading Power, Speed, Crit, and Defense.
 4. **Bazaar / Vault**: Gem packs, Starter Bundles, and Daily Chest streak.
 5. **Main Menu / Hub**: Showing the circular 2X Coin & 2X Damage ad boosters and active passive showcase.
