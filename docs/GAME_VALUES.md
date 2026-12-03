@@ -133,7 +133,7 @@ $$\text{MaxHP} = \text{round}\left(120 \times 1.135^{\text{Lv}-1}\right) \times 
 | **Lv 18** | Golden Aura | $1.20\times$ Coins from all sources (multiplicative w/ Greed) |
 | **Lv 20** | Counter Cadence | After an un-parried hit, next slap deals $1.80\times$ damage |
 | **Lv 22** | Battle Focus | At $10+$ Combo, $+10\%$ Slap Speed & stuns last $+0.25\text{s}$ |
-| **Lv 24** | Tough Grit | Below $40\%$ HP, take $-20\%$ damage & $+15\%$ Lifesteal |
+| **Lv 24** | Tough Grit | Below $40\%$ HP, take $-20\%$ damage & lifesteal $15\%$ of damage (max $5\%$ Max HP per slap) |
 | **Lv 26** | Iron Resolve | Every 20th slap cleanses debuffs & grants a $10\%$ Max HP shield |
 | **Lv 28** | Overcharge | Crit Damage multiplied by $1 + 0.008 \times \text{Defense Lvl}$ (up to $1.32\times$) |
 | **Lv 30** | Titan Stature | $1.25\times$ Max HP & $+1$ extra Combo stack on Elite/Boss hits |
