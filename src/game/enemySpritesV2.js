@@ -327,58 +327,65 @@ export const V2_CONFIGS = [
   "poses": {
     "idle": {
       "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-idle.webp",
-      "w": 908,
+      "w": 812,
       "h": 908,
-      "gCx": 0.488,
+      "gCx": 0.499,
       "gFull": 1
     },
     "attack1": {
       "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp",
-      "w": 965,
+      "w": 861,
       "h": 908,
-      "gCx": 0.636,
+      "gCx": 0.498,
       "gFull": 1
     },
     "attack": {
       "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp",
-      "w": 984,
+      "w": 877,
       "h": 925,
-      "gCx": 0.636,
+      "gCx": 0.498,
+      "gFull": 1
+    },
+    "attack2": {
+      "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack2.webp",
+      "w": 877,
+      "h": 925,
+      "gCx": 0.498,
       "gFull": 1
     },
     "dizzy": {
       "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-dizzy.webp",
-      "w": 948,
+      "w": 895,
       "h": 908,
-      "gCx": 0.501,
+      "gCx": 0.499,
       "gFull": 1
     },
     "bananaSling": {
       "src": "/enemy-sprites-v2/poses/10-monkey-extras-banana-throw.webp",
-      "w": 911,
+      "w": 861,
       "h": 908,
-      "gCx": 0.524,
+      "gCx": 0.498,
       "gFull": 1
     },
     "spPose": {
       "src": "/enemy-sprites-v2/poses/10-monkey-extras-banana-throw.webp",
-      "w": 911,
+      "w": 861,
       "h": 908,
-      "gCx": 0.524,
+      "gCx": 0.498,
       "gFull": 1
     },
     "atkWindup": {
       "src": "/enemy-sprites-v2/poses/10-monkey-anim-atk-windup.webp",
-      "w": 1009,
+      "w": 861,
       "h": 908,
-      "gCx": 0.5,
+      "gCx": 0.498,
       "gFull": 1
     },
     "atkFollow": {
       "src": "/enemy-sprites-v2/poses/10-monkey-anim-atk-follow.webp",
-      "w": 1032,
+      "w": 877,
       "h": 925,
-      "gCx": 0.503,
+      "gCx": 0.498,
       "gFull": 1
     }
   },
@@ -572,10 +579,10 @@ export const V2_CONFIGS = [
     "cheekY": 0.3,
     "colors": ["#2f5d8a", "#7a4a21", "#8b93a0", "#3b2a1a", "#101820"],
     "poses": {
-      "idle": {"src": "/enemy-sprites-v2/poses/16-castle-guard-idle.webp", "w": 530, "h": 900},
-      "attack1": {"src": "/enemy-sprites-v2/poses/16-castle-guard-attack.webp", "w": 520, "h": 900},
-      "attack": {"src": "/enemy-sprites-v2/poses/16-castle-guard-attack.webp", "w": 530, "h": 917},
-      "dizzy": {"src": "/enemy-sprites-v2/poses/16-castle-guard-dizzy.webp", "w": 554, "h": 943}
+      "idle": {"src": "/enemy-sprites-v2/poses/16-castle-guard-idle.webp", "w": 370, "h": 900},
+      "attack1": {"src": "/enemy-sprites-v2/poses/16-castle-guard-attack.webp", "w": 554, "h": 900},
+      "attack": {"src": "/enemy-sprites-v2/poses/16-castle-guard-attack.webp", "w": 564, "h": 917},
+      "dizzy": {"src": "/enemy-sprites-v2/poses/16-castle-guard-dizzy.webp", "w": 656, "h": 943}
     },
     "thumb": "/enemy-sprites-v2/thumbs/16-castle-guard-thumb.webp"
   },
@@ -588,15 +595,15 @@ export const V2_CONFIGS = [
     "cheekY": 0.56,
     "colors": ["#000000", "#503030", "#303030", "#101010", "#301010"],
     "poses": {
-      "attack1": {"src": "/enemy-sprites-v2/poses/17-royal-executioner-attack.webp", "w": 991, "h": 906},
+      "attack1": {"src": "/enemy-sprites-v2/poses/17-royal-executioner-attack.webp", "w": 583, "h": 906},
       "attack2": {
         "src": "/enemy-sprites-v2/poses/17-royal-executioner-attack.webp",
-        "w": 266,
+        "w": 271,
         "h": 421
       },
-      "dizzy": {"src": "/enemy-sprites-v2/poses/17-royal-executioner-dizzy.webp", "w": 1400, "h": 900},
-      "idle": {"src": "/enemy-sprites-v2/poses/17-royal-executioner-idle.webp", "w": 778, "h": 900},
-      "attack": {"src": "/enemy-sprites-v2/poses/17-royal-executioner-attack.webp", "w": 991, "h": 906}
+      "dizzy": {"src": "/enemy-sprites-v2/poses/17-royal-executioner-dizzy.webp", "w": 560, "h": 900},
+      "idle": {"src": "/enemy-sprites-v2/poses/17-royal-executioner-idle.webp", "w": 568, "h": 900},
+      "attack": {"src": "/enemy-sprites-v2/poses/17-royal-executioner-attack.webp", "w": 583, "h": 906}
     },
     "thumb": "/enemy-sprites-v2/thumbs/17-royal-executioner-thumb.webp"
   },
@@ -1711,17 +1718,17 @@ export const V2_CONFIGS = [
   "poses": {
     "idle": {
       "src": "/enemy-sprites-v2/poses/w1-01-asura-footman-idle.webp",
-      "w": 424,
+      "w": 659,
       "h": 900
     },
     "attack": {
       "src": "/enemy-sprites-v2/poses/w1-01-asura-footman-attack.webp",
-      "w": 415,
+      "w": 832,
       "h": 915
     },
     "dizzy": {
       "src": "/enemy-sprites-v2/poses/w1-01-asura-footman-dizzy.webp",
-      "w": 439,
+      "w": 683,
       "h": 913
     }
   },
@@ -1743,17 +1750,17 @@ export const V2_CONFIGS = [
   "poses": {
     "idle": {
       "src": "/enemy-sprites-v2/poses/w1-02-rakshasa-huntress-idle.webp",
-      "w": 352,
+      "w": 476,
       "h": 900
     },
     "attack": {
       "src": "/enemy-sprites-v2/poses/w1-02-rakshasa-huntress-attack.webp",
-      "w": 391,
+      "w": 458,
       "h": 915
     },
     "dizzy": {
       "src": "/enemy-sprites-v2/poses/w1-02-rakshasa-huntress-dizzy.webp",
-      "w": 335,
+      "w": 461,
       "h": 900
     }
   },
@@ -2053,17 +2060,17 @@ export const V2_CONFIGS = [
   "poses": {
     "idle": {
       "src": "/enemy-sprites-v2/poses/w2-05-hollow-monk-idle.webp",
-      "w": 451,
+      "w": 524,
       "h": 900
     },
     "attack": {
       "src": "/enemy-sprites-v2/poses/w2-05-hollow-monk-attack.webp",
-      "w": 467,
+      "w": 524,
       "h": 900
     },
     "dizzy": {
       "src": "/enemy-sprites-v2/poses/w2-05-hollow-monk-dizzy.webp",
-      "w": 455,
+      "w": 532,
       "h": 939
     }
   },
