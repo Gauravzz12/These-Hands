@@ -486,14 +486,6 @@ export const CONFIG = {
       "fx": "Off-hand slaps strike +25% faster and grant +10% combo charge."
     },
     {
-      "id": "onTarget",
-      "name": "On Target",
-      "tier": 2,
-      "cost": 5000,
-      "prereq": "twinMastery",
-      "fx": "Combo stacks survive switching enemies (resets on loss)."
-    },
-    {
       "id": "deflect",
       "name": "Counter-Block",
       "tier": 2,
@@ -550,7 +542,7 @@ export const CONFIG = {
       "name": "Combo Mastery",
       "tier": 3,
       "cost": 220000,
-      "prereq": "onTarget",
+      "prereq": "twinMastery",
       "reqBoss": 9,
       "fx": "Combo cap +5 stacks and +0.5% damage per stack."
     },
@@ -2297,8 +2289,8 @@ export const CUMULATIVE_BOUNTY_POOL = [
     goals: [15, 30, 60],
     gems: [2, 3, 4],
     coinMult: 2.5,
-    isUnlocked: (s) => Boolean(s?.skills?.onTarget),
-    formatDesc: (g) => `Reach a ${g}-hit combo streak across fights.`,
+    isUnlocked: () => true,
+    formatDesc: (g) => `Reach a ${g}-hit combo in a single fight.`,
   },
 ];
 
