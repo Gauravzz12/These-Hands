@@ -6,24 +6,8 @@ export const CONFIG = {
     "critChance": 0.15,
     "critMult": 2.0
   },
-  "capPerLevel": 2,
-  "levelUp": {
-    "base": 150,
-    "growth": 1.95,
-    "rampStart": 9,
-    "midAnchor": 46000,
-    "midGrowth": 1.33,
-    "midStart": 25,
-    "lateAnchor": 4400000,
-    "lateGrowth": 1.21,
-    "grindStart": 45,
-    "endAnchor": 240000000,
-    "endGrowth": 1.26,
-    "worldStart": 50,
-    "worldGrowth": 1.22,
-    "worldCap": 50,
-    "mortalCap": 35
-  },
+  
+  
   "levelCap": 50,
   "attrs": {
     "power": {
@@ -355,37 +339,7 @@ export const CONFIG = {
       "hardKillBonusMult": 1.25
     }
   },
-  "enemyScale": {
-    "hpBase": 65,
-    "hpEarly": [
-      1.38,
-      1.34,
-      1.35,
-      1.42
-    ],
-    "hpLateStart": 1.28,
-    "hpLateEnd": 1.2,
-    "eliteHp": 1.65,
-    "hpTailStart": 1.18,
-    "hpTailMid": 1.15,
-    "hpTailMid2": 1.13,
-    "hpTailEnd2": 1.12,
-    "rateBase": 1.05,
-    "rateGrowth": 1.05,
-    "rateTailGrowth": 1.24,
-    "bossSteps": [
-      2.5,
-      3.2,
-      4,
-      4.5,
-      5,
-      5.5,
-      6,
-      6.5,
-      7.5,
-      10
-    ]
-  },
+  
   "hard": {
     "hpMult": 1.88,
     "bossHpMult": 1.98,
@@ -414,17 +368,7 @@ export const CONFIG = {
     "expBase": 15,
     "expGrowth": 1.212
   },
-  "enemyAttack": {
-    "intervalStart": 3,
-    "intervalFloor": 1.1,
-    "eliteIntervalMult": 0.88,
-    "eliteIntervalFloor": 1,
-    "ratioBase": 2,
-    "ratioSlope": 1.2,
-    "bossRatioBonus": 1.2,
-    "ratioCap": 4.5,
-    "intervalDecay": 0.985
-  },
+  
   "expectedBuild": {
     "levelCap": 25,
     "mainFrac": 0.92,
@@ -927,14 +871,14 @@ export const CONFIG = {
     "godhandMult": 3.0,
     "godhandStun": 1.0,
     "momentumSurgePer10": 0.05,
-    "asuraSlayerDmg": 1.25,
+    
     "asuraSlayerAcc": 0.1,
     "frenzyEchoEvery": 5,
     "frenzyEchoPct": 1.0,
     "sovereignsGuardHealCut": 0.20,
     "sovereignsGuardSpecialReduction": 0.15,
-    "transcendentDmg": 1.3,
-    "transcendentHpPct": 0.25,
+    
+    
     "transcendentSpeed": 0.9,
     "ironWillHpPct": 0.15,
     "ironWillHealPct": 0.20,
@@ -1748,43 +1692,7 @@ export const CONFIG = {
       "desc": "Wield the Mythic Infinity Gauntlet (all 6 stones, true Time Stop) with ultimate coin and gem fortune!"
     }
   ],
-  "features": [
-    {
-      "id": "offline",
-      "name": "Offline Slap Miner",
-      "badge": "PASSIVE INCOME",
-      "cur": "gems",
-      "price": 200,
-      "desc": "Earn coins while away at 0.0012% of your Frontier Full Payout per second, up to 34.56% over 8 hours (doubleable to 69.12% with a rewarded ad)."
-    },
-    {
-      "id": "vip",
-      "name": "Golden Slapper VIP Pass",
-      "badge": "PERMANENT VIP",
-      "cur": "money",
-      "price": "₹199",
-      "valPrice": "₹599",
-      "desc": "Permanent +25% bonus coins from all enemy knockouts, prestige golden frame on your battle hand, and golden player crown!"
-    },
-    {
-      "id": "frenzy_boost",
-      "name": "Frenzy Overcharge Booster",
-      "badge": "TURBO BOOST",
-      "cur": "money",
-      "price": "₹99",
-      "valPrice": "₹299",
-      "desc": "Frenzy charges 25% faster from inactive slaps (26 slaps instead of 35), and Frenzy duration extends to 13 seconds (normally 10s)!"
-    },
-    {
-      "id": "remove_ads",
-      "name": "Remove Ads",
-      "badge": "NO ADS",
-      "cur": "money",
-      "price": "₹199",
-      "valPrice": "₹499",
-      "desc": "No more interstitial or banner ads, forever. Optional rewarded ads stay available whenever you want a boost."
-    }
-  ],
+  
   "frenzy": {
     "cadence": 35,
     "duration": 10,
@@ -2199,31 +2107,7 @@ export function calcEnemyBounty(hp, i, isBoss = false) {
 export { ROSTER } from './roster.js';
 export { ALL_ENEMIES, ENEMIES } from './enemies.js';
 
-// Lazy-mapped ENEMY_GROUPS ensuring each group always has .enemies populated
-export const ENEMY_GROUPS = new Proxy(GROUPS, {
-  get(target, prop, receiver) {
-    if (prop === 'map') {
-      return (cb) => target.map((g, gi) => {
-        const enriched = {
-          ...g,
-          enemies: Array.isArray(ALL_ENEMIES) ? ALL_ENEMIES.slice(gi * 5, gi * 5 + 5).map((e, idx) => ({ ...e, id: gi * 5 + idx })) : []
-        };
-        return cb(enriched, gi, target);
-      });
-    }
-    const val = Reflect.get(target, prop, receiver);
-    if (typeof prop === 'string' && !isNaN(Number(prop))) {
-      const gi = Number(prop);
-      if (val && !val.enemies) {
-        return {
-          ...val,
-          enemies: Array.isArray(ALL_ENEMIES) ? ALL_ENEMIES.slice(gi * 5, gi * 5 + 5).map((e, idx) => ({ ...e, id: gi * 5 + idx })) : []
-        };
-      }
-    }
-    return val;
-  }
-});
+
 
 // ============================================================================
 // 6. DOJO BOUNTIES 2.0 (2 Cumulative + 2 Showdown, Zero Impossible Contracts)

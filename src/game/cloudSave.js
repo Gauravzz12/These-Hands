@@ -58,6 +58,11 @@ export function compareSaveObjs(a, b) {
   if (!a && !b) return 0;
   if (!a) return -1;
   if (!b) return 1;
+  // Reset tombstone: a save wiped at wipedAt is authoritative over any save
+  // that has not been touched since before the wipe (prevents a stale rich
+  // cloud save from resurrecting a reset the player deliberately made).
+  if ((a.wipedAt || 0) > (b.lastSeen || 0)) return 1;
+  if ((b.wipedAt || 0) > (a.lastSeen || 0)) return -1;
   const ka = [clearedCount(a), a.level || 1, a.coins || 0, a.lastSeen || 0];
   const kb = [clearedCount(b), b.level || 1, b.coins || 0, b.lastSeen || 0];
   for (let i = 0; i < ka.length; i++) {
@@ -113,6 +118,14 @@ async function pushNow() {
     setStatus({ state: 'error', text: 'Cloud sync failed (' + shortErr(e) + ') — will retry.', canSync: true, canGoogle: !!(user && user.isAnonymous), canSignOut: !!(user && !user.isAnonymous) });
     return false;
   }
+}
+
+// Immediate push (clears any pending debounce) — used after save wipes and
+// offline-earnings claims, where the 4s debounce window could let another
+// device / a relaunch resurrect or double-claim the pre-change state.
+export async function cloudFlushPush() {
+  if (pushTimer) { clearTimeout(pushTimer); pushTimer = 0; }
+  return pushNow();
 }
 
 // Debounced push, called by the engine after every local save write.
