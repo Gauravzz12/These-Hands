@@ -192,14 +192,13 @@ Total full-tree cost: $\approx 2.65\text{B}$ coins (eliminates the old Ch4/Ch5 s
 | 1 | Stronger Hands | $500$ | Basic | $+20\%$ slap damage |
 | 1 | Second Hand | $900$ | Basic + #5 | Alternating hands — cycle rate $2\times$ |
 | 2 | Twin Mastery | $2{,}500$ | Second Hand | Off-hand $+25\%$ faster, $+10\%$ combo charge |
-| 2 | On Target | $5{,}000$ | Twin Mastery | Combo survives enemy switches (resets on loss) |
 | 2 | Deflect | $6{,}500$ | Basic | Unlocks PARRY + Parry Training |
 | 2 | Quick Reflexes | $12\text{K}$ | Twin + #10 | $+10\%$ attack speed |
 | 2 | Critical Slaps | $22\text{K}$ | Stronger | $+5\%$ crit chance |
 | 2 | Seismic Slam | $35\text{K}$ | Stamina + #10 | Every 5th slap: $3\times$ dmg + $0.8\text{s}$ daze |
 | 2 | Heavy Slap | $55\text{K}$ | Stronger + #10 | $12\%$ chance of HEAVY slap ($2.5\times$) |
 | 2 | Precision Instinct | $80\text{K}$ | Stronger + #10 | Weak spots: $4.5\times$ crit, max 3/fight ($+1$ per **5 Luck**, max 6) |
-| 3 | Combo Mastery | $220\text{K}$ | On Target + #10 | $+5$ combo stacks, $+0.5\%$ dmg/stack |
+| 3 | Combo Mastery | $220\text{K}$ | Twin Mastery + #10 | $+5$ combo stacks, $+0.5\%$ dmg/stack |
 | 3 | Opportunist | $450\text{K}$ | Quick Reflexes | $+35\%$ dmg vs stunned enemies |
 | 3 | Adrenaline Rush | $850\text{K}$ | Seismic Slam | Below $30\%$ HP: $+20\%$ speed, $+25\%$ dmg |
 | 3 | Coin Magnet | $1.6\text{M}$ | Critical + #20 | $+20\%$ coins from KOs |
@@ -401,7 +400,7 @@ Progress accumulates across Campaign, Hard Mode, Worlds, Blitz, and Endless. Sca
 | `parry_master` | Land **3 / 6 / 10** Parries | Deflect | $1.25\times$ frontier + $3/4/4\text{💎}$ |
 | `frenzy_unleashed` | Activate Frenzy **1 / 2 / 3** times | Frenzy | $1.25\times$ frontier + $3/4/5\text{💎}$ |
 | `win_streak` | Win **3 / 5 / 8** fights in a row | None | $1.25\times$ frontier + $2/3/4\text{💎}$ |
-| `combo_streak` | Reach a **15 / 30 / 60** combo streak | On Target | $1.25\times$ frontier + $2/3/4\text{💎}$ |
+| `combo_streak` | Reach a **15 / 30 / 60** combo in a single fight | None | $1.25\times$ frontier + $2/3/4\text{💎}$ |
 
 ### 9.2 Bucket B — Showdown Contracts (2 slots/day, single-fight skill checks)
 - **Target Selection Rule:** Pick strictly from the player's **top 4 beaten stages** ($\max(3, \text{highestCleared} - 4)$ to $\text{highestCleared}$) or their **highest beaten Boss** (`#10, #20, #30, #40, #50`).
