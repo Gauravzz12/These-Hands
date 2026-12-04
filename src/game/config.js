@@ -801,7 +801,7 @@ export const CONFIG = {
       "level": 24,
       "id": "toughGrit",
       "name": "Tough Grit",
-      "fx": "Below 40% HP: take -20% damage & +15% Lifesteal sustain."
+      "fx": "Below 40% HP: take -20% damage & lifesteal 15% of damage (max 5% Max HP per slap)."
     },
     {
       "level": 26,
@@ -1000,11 +1000,11 @@ export const CONFIG = {
     "205": {
       "name": "CHANDRAHASA STRIKE",
       "kind": "heavy",
-      "mult": 1.75,
+      "mult": 1.15,
       "stun": 1.0,
       "healCut": 0.2,
       "leechDown": 5,
-      "blurb": "Unblockable moon-blade strike — 1.75× damage, a 1s stagger, and -20% healing for 5s!",
+      "blurb": "Unblockable moon-blade strike — 1.15× damage, a 1s stagger, and -20% healing for 5s!",
       "desc": "Ten heads howl as the crescent strike falls"
     },
     "212": {
@@ -2164,6 +2164,7 @@ function calcEnemyDamageBase(i, isBoss = false, isElite = false) {
 }
 
 export function calcEnemyDamage(i, isBoss = false, isElite = false) {
+  if (i === 49) return 46000;
   return Math.round(calcEnemyDamageBase(i, isBoss, isElite) * difficultyRamp351(i)[1]);
 }
 
