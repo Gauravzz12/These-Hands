@@ -144,6 +144,7 @@ export const CONFIG = {
     "slapDmgBonusScale": 4,
     "slapDmgBonusCap": 1,
     "slapFightCapFrac": 0.85,
+    "modeSlapCapFrac": 0.85,
     "slapTaperFrac": 0.25,
     "stunImmunitySec": 2.5,
     "bossStunMult": 0.5,
@@ -386,11 +387,16 @@ export const CONFIG = {
     ]
   },
   "hard": {
-    "hpMult": 2.60,
-    "bossHpMult": 2.20,
-    "atkMult": 1.50,
+    "hpMult": 1.88,
+    "bossHpMult": 1.98,
+    "atkMult": 1.29,
     "dmgMult": 1.35,
     "intervalMult": 0.88,
+    "hpMultLate": 1.32,
+    "bossHpMultLate": 1.28,
+    "atkMultLate": 0.90,
+    "dmgMultLate": 1.0,
+    "intervalMultLate": 1.0,
     "coinMult": 4.25,
     "noSlapCoins": true,
     "gemReward": 5,
@@ -2457,11 +2463,18 @@ export function generateDailyDojoBounties(state, enemiesByStage = {}, rng = Math
       capStage = Math.floor((state?.highestStageCleared || 0) / 5) * 5;
       if (capStage < 3) { showPool.splice(idx, 1); continue; }
     }
-    const target = pickShowdownTarget(state, enemiesByStage, tpl.bossOnly, rng, capStage);
+    let target = pickShowdownTarget(state, enemiesByStage, tpl.bossOnly, rng, capStage);
 
-    // TTK Safety Guard: never assign multi-hit single-fight contracts if target dies in < 8 slaps
-    const estHitsToKill = target.hp / avgSlapDmg;
-    if (tpl.requiresMultiHit && estHitsToKill < 8) continue;
+    // TTK Safety Guard: multi-hit showdowns (speed / no-damage / no-specials)
+    // need a target that survives a real fight. If the random pick would melt,
+    // escalate to the toughest candidate in range (highest cleared stage)
+    // instead of silently dropping the contract; only drop the template when
+    // even that target dies in under 3 slaps.
+    if (tpl.requiresMultiHit && target.hp / avgSlapDmg < 8) {
+      const tough = pickShowdownTarget(state, enemiesByStage, tpl.bossOnly, () => 0.999999, capStage);
+      if (tough && tough.hp / avgSlapDmg >= 3) target = tough;
+      else continue;
+    }
 
     showPool.splice(idx, 1);
     showPicked.push(buildShowdownContract(tpl, tierIndex, target));
