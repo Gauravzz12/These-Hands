@@ -377,7 +377,7 @@ Unlock: Beat **#50 Dragon Lord** (grants Dragon Mastery 1: $1.25\times$ dmg, ope
 
 ## 8. Side Modes, Skins, Shop & Cloud Saves (Retained)
 
-- **Side Modes:** Golden Dummy Blitz (geometric curve $2.8 \times 1.233^{\text{tier}}$), Trio Gauntlet, Boss Rush (5 campaign bosses), Endless, Reflex Duel, Parry Training, Dojo Bounties 2.0 (4/day: 2 Cumulative + 2 Showdown, TTK safety guard — multi-hit showdowns escalate to the toughest cleared target instead of silently vanishing from the board, 1 Free + 2 Ad rerolls, 4/4 Dojo Master Chest paying $3\times$ Frontier Bounty $+ 10\text{ gems}$, doubleable to $6\times + 20\text{ gems}$ via Rewarded Ad).
+- **Side Modes:** Golden Dummy Blitz (geometric curve $2.8 \times 1.233^{\text{tier}}$), Trio Gauntlet, Boss Rush (5 campaign bosses), Endless, Reflex Duel, Parry Training, Dojo Bounties 3.0 (unlocks at **Group 2 — Backyard Bunch** after beating `#5 Grumpy Teddy`; always **3 contracts**: **Easy / Medium / Tough**, strictly preserved on rerolls, level-scaled bounded coin rewards, 1 Free + 2 Ad rerolls, 3/3 Dojo Master Chest paying $2.2\times$ level anchor $+ 5\text{ gems}$, doubleable to $10\text{ gems}$ via Rewarded Ad).
 - **Mode reward identities (progression overhaul, 2026-12-04):** each mode pays in its own currency so post-stage-20 progression requires diversifying — **Blitz = coins** (tier payouts, plus a rewarded-ad "double coins" offer on the result screen), **Boss Rush = gems** (completion pays 5💎 campaign / 10💎 Asura / 15💎 Shadow; the 1h recharge now starts on ANY run end, win or lose, so failed runs can't be farmed), **Endless = Soul Embers** (+1🔥 every 5th wave, no longer gated behind the Dragon Lord; +1💎 still every 5th wave), **Hard Mode = the gem/ember prestige path**. Slap coins inside Boss Rush/Endless are capped per step/wave at $0.85\times$ bounty (same room rule as campaign). Boss Rush and Endless defeats offer **one rewarded-ad revive per run**. Mode run ends fire the standard interstitial (180s playtime lock, 60s gap, removed by Remove Ads).
 - **Hard Mode stage scaling (progression overhaul, 2026-12-04):** Hard multipliers now ease with campaign stage — full strength through stage 21 (HP $\times1.88$, boss HP $\times1.98$, ATK $\times1.29$, damage taken $\times1.35$, swing $\times0.88$), easing linearly to the late floors by stage 41 (HP $\times1.32$, boss HP $\times1.28$, ATK $\times0.90$, damage taken $\times1.00$, swing $\times1.00$). The v3.5.1 difficulty ramp already steepens late stages, so flat multipliers made Hard 35+ unbeatable; the scaled curve is tuned so the build that just cleared Normal N loses Hard N, while the build that cleared N+2 wins it below ~70% HP. World enemies (`idx >= 200`) use dedicated World Hard multipliers (HP $\times1.55$, boss HP $\times1.65$, ATK $\times1.15$, damage taken $\times1.10$, swing $\times0.94$). Payout stays $\times4.25$ coins, 5💎 first clear.
 - **Skins (Tap-to-Fire, 11 slaps base):** Classic, Web Slinger (300💎), Claw Brawler (1,000💎), Storm God (2,000💎), Gamma Titan (3,500💎), Cosmic Gauntlet (9,000💎).
@@ -386,39 +386,11 @@ Unlock: Beat **#50 Dragon Lord** (grants Dragon Mastery 1: $1.25\times$ dmg, ope
 
 ---
 
-## 9. Dojo Bounties 2.0 (v3.3 Daily Contracts Architecture)
+## 9. Dojo Bounties 3.0 (Group 2 Unlock · Always 3: Easy / Medium / Tough)
 
-Unlocks after beating **Stage 3**. Refreshes daily with **4 contracts** split into **2 Cumulative Contracts** (Bucket A) + **2 Showdown Contracts** (Bucket B) so players can never get stuck with an impossible multi-hit contract on an enemy they kill in 3 slaps.
+Unlocks upon entering **Group 2 (Backyard Bunch)** after defeating **Grumpy Teddy (#5)**. Refreshes daily with **3 contracts** strictly occupying **EASY**, **MEDIUM**, and **TOUGH** slots; rerolling a slot replaces it strictly within that same difficulty tier.
 
-### 9.1 Bucket A — Cumulative Contracts (2 slots/day, progress across ANY fight)
-Progress accumulates across Campaign, Hard Mode, Worlds, Blitz, and Endless. Scales into 3 tiers based on progression: **Early** (Stages 3–15), **Mid** (16–35), **Late** (36–50 & Worlds).
-
-| Contract ID | Goal (Early / Mid / Late) | Unlock Requirement | Reward |
-|---|---|---|---|
-| `crit_hunter` | Land **15 / 30 / 50** total Crits | None | $1.25\times$ frontier + $2/3/4\text{💎}$ |
-| `stun_brawler` | Trigger **4 / 8 / 15** total Stuns | Stun Lv $\ge 1$ | $1.25\times$ frontier + $2/3/4\text{💎}$ |
-| `special_show` | Fire **3 / 6 / 10** Specials or Skin Powers | Beat #10 or own Skin | $1.25\times$ frontier + $2/3/3\text{💎}$ |
-| `bullseye` | Tap **3 / 6 / 10** Weak Spots | Precision Instinct | $1.25\times$ frontier + $3/3/4\text{💎}$ |
-| `parry_master` | Land **3 / 6 / 10** Parries | Deflect | $1.25\times$ frontier + $3/4/4\text{💎}$ |
-| `frenzy_unleashed` | Activate Frenzy **1 / 2 / 3** times | Frenzy | $1.25\times$ frontier + $3/4/5\text{💎}$ |
-| `win_streak` | Win **3 / 5 / 8** fights in a row | None | $1.25\times$ frontier + $2/3/4\text{💎}$ |
-| `combo_streak` | Reach a **15 / 30 / 60** combo in a single fight | None | $1.25\times$ frontier + $2/3/4\text{💎}$ |
-
-### 9.2 Bucket B — Showdown Contracts (2 slots/day, single-fight skill checks)
-- **Target Selection Rule:** Pick strictly from the player's **top 4 beaten stages** ($\max(3, \text{highestCleared} - 4)$ to $\text{highestCleared}$) or their **highest beaten Boss** (`#10, #20, #30, #40, #50`).
-- **No High-Count Conditions:** Only speed, survival, or restriction checks—never "land 12 crits in one fight."
-- **TTK Safety Guard:** If any single-fight contract requires multi-hit interaction (`requiresMultiHit: true`), verify $\text{targetHP} / \text{avgSlapDmg} \ge 8$ before assigning.
-
-| Contract ID | Single-Fight Condition | Unlock Requirement | Reward |
-|---|---|---|---|
-| `no_specials` | Beat `[Target]` without using Specials or Skin Powers | Beat #10 or own Skin | $1.50\times$ frontier + $2\text{–}3\text{💎}$ |
-| `speed_blitz` | Beat `[Target]` in under **$15\text{s}$** ($25\text{s}$ for a Boss) | None | $1.50\times$ frontier + $3\text{💎}$ |
-| `untouchable` | Beat `[Target]` finishing with **$\ge 75\%$ HP** | None | $1.50\times$ frontier + $3\text{–}4\text{💎}$ |
-| `hardcore_clear` | Beat `[Target]` on **Hard Mode** | Beat #5 | $1.75\times$ frontier + $4\text{–}5\text{💎}$ |
-| `boss_rematch` | Defeat your **highest beaten Boss** | Beat #10 | $1.75\times$ frontier + $4\text{–}5\text{💎}$ |
-| `clean_hands` | Beat `[Target]` without triggering a revive or ad boost | None | $1.50\times$ frontier + $3\text{💎}$ |
-
-### 9.3 Dojo Master Chest & Daily Rerolls
-- **Dojo Master Chest (4/4 Clear):** Completing all 4 contracts unlocks a bonus chest paying **$3\times$ frontier bounty $+ 10\text{💎}$**.
-- **2× Master Chest Ad:** One optional Rewarded Ad doubles the chest payout to **$6\times$ frontier bounty $+ 20\text{💎}$**.
-- **Rerolls:** **1 free reroll/day** on any uncompleted slot, plus **up to 2 extra rerolls/day via Rewarded Ad** (never rolls a duplicate of an existing contract on the board).
+- **Level-Adjusted Bounded Coin Formula:** Anchored to player level via $\text{anchor} = \min(\text{round}(240 \times 1.275^{\text{lv}-1}), \text{round}(\text{frontierBounty} \times 1.75))$, scaled by $\text{EASY } (0.55\times + 1\text{💎})$, $\text{MEDIUM } (0.95\times + 2\text{💎})$, $\text{TOUGH } (1.55\times + 3\text{–}5\text{💎})$, and $\min(2, \sqrt{\text{coinMult}})$.
+- **Dojo Master Chest (3/3 Clear):** Pays $2.20\times$ bounded level anchor $+ 5\text{💎}$ (doubleable to $4.40\times + 10\text{💎}$ via Rewarded Ad).
+- **Rerolls:** **1 free reroll/day** + **up to 2 AD rerolls/day**, preserving each slot's Easy/Medium/Tough category.
+- **Active Indicators:** Shown directly on the **Home Hub** tracker bar, live in-battle **Dojo HUD strip**, and on the **Stages** board.

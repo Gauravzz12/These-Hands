@@ -140,6 +140,14 @@ export default function App() {
             </span>
           </button>
 
+          <button className="hub-dojo-strip" id="hubDojoCard" type="button">
+            <div className="hds-top">
+              <span className="hds-title">📜 DOJO BOUNTIES</span>
+              <span className="hds-badge" id="hubDojoBadge">LOCKED</span>
+            </div>
+            <div className="hds-chips" id="hubDojoChips"></div>
+          </button>
+
           <div className="hub-grid">
             <button className="hub-card" data-goto="attrs" type="button">
               <span className="hc-ico red"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3l7 7h-4v11h-6V10H5l7-7z" fill="currentColor"/></svg></span>
@@ -293,6 +301,7 @@ export default function App() {
                 <button id="blitzTiersBtn" type="button" style={{'display': 'none'}}>🏆 TIERS ▾</button>
               </div>
             </div>
+            <div id="dojoHudStrip" aria-live="polite" style={{'display': 'none'}}></div>
             <div id="fxChips" aria-live="polite"></div>
             <div id="bossWarn" role="alert"></div>
             <div id="stageBanner" aria-live="polite" style={{'display': 'none'}}></div>
@@ -303,6 +312,13 @@ export default function App() {
           </div>
         </div>
         <div id="parryCallout" aria-hidden="true"></div>
+        <div id="pauseOverlay" style={{'display': 'none'}} role="dialog" aria-label="Fight paused">
+          <div className="po-card">
+            <div className="po-badge">⏸ PAUSED</div>
+            <div className="po-sub">Slaps &amp; enemy attacks are on hold.</div>
+            <button className="ctl-btn po-resume" id="pauseResumeBtn" type="button">▶ RESUME</button>
+          </div>
+        </div>
         <div id="blitzTiersPanel" style={{'display': 'none'}}></div>
         <div id="circleRail" aria-label="Battle actions">
           <div id="railSpecs"></div>
@@ -357,6 +373,10 @@ export default function App() {
           <div id="killCount">KOs 0</div>
         </div>
         <div className="ctl-right">
+          <button className="ctl-btn pause-btn" id="pauseBtn" type="button" aria-label="Pause or resume fight" aria-pressed="false">
+            <span className="pause-ico" id="pauseIco">⏸</span>
+            <span id="pauseLbl">PAUSE</span>
+          </button>
           <button className="ctl-btn icon-btn" id="soundBtn" aria-label="Toggle sound">
             <svg viewBox="0 0 24 24" id="soundIco" aria-hidden="true"><path d="M4 9v6h4l6 5V4L8 9H4z" fill="currentColor"/><path className="wave" d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><path className="wave" d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
           </button>

@@ -127,7 +127,7 @@ export const CONFIG = {
     "slapLateBaseFrac": 0.055,
     "slapDmgBonusScale": 4,
     "slapDmgBonusCap": 1,
-    "slapFightCapFrac": 0.85,
+    "slapFightCapFrac": 0.70,
     "modeSlapCapFrac": 0.85,
     "slapTaperFrac": 0.25,
     "stunImmunitySec": 2.5,
@@ -139,11 +139,11 @@ export const CONFIG = {
     "slapLateMult": 1.3,
     "slapLateBossMult": 1.1,
     "worldSlapCapFrac": 1.35,
-    "slapEarlyCapFrac": 1.75,
-    "slapEarlyFrontierCapFrac": 2.0,
-    "slapFrontierCapFrac": 1.35,
+    "slapEarlyCapFrac": 0.75,
+    "slapEarlyFrontierCapFrac": 1.0,
+    "slapFrontierCapFrac": 0.95,
     "worldSlapFrontierCapFrac": 1.75,
-    "slapMidCapFrac": 0.85,
+    "slapMidCapFrac": 0.70,
     "slapCritPayFrac": 0.35,
     "luckCoinMult": 2.5,
     "vampPerLevel": 0.00035,
@@ -174,7 +174,7 @@ export const CONFIG = {
         1300,
         2415
       ],
-      "hpTable": [55,105,190,350,640,980,1650,2950,5200,11000,17000,29000,50000,80000,138000,210000,310000,440000,620000,1050000,1200000,1800000,2650000,3800000,5600000,7800000,10800000,14500000,19500000,27000000,31000000,42000000,57000000,76000000,102000000,128000000,158000000,192000000,230000000,275000000,350000000,510000000,740000000,1080000000,1550000000,2050000000,2600000000,3200000000,3850000000,4600000000],
+      "hpTable": [55,245,370,460,700,2500,3900,6000,8800,14500,20500,29000,50000,80000,138000,210000,310000,440000,620000,1050000,1200000,1800000,2650000,3800000,5600000,7800000,10800000,14500000,19500000,27000000,31000000,42000000,57000000,76000000,102000000,128000000,158000000,192000000,230000000,275000000,350000000,510000000,740000000,1080000000,1550000000,2050000000,2600000000,3200000000,3850000000,4600000000],
       "base10": 3200,
       "growth": 1.255,
       "tailStart": 30,
@@ -195,7 +195,7 @@ export const CONFIG = {
         46,
         54
       ],
-      "dmgTable": [6,9,13,18,22,24,27,31,35,38,53,62,77,89,103,115,127,139,154,168,204,248,302,369,451,539,644,759,891,1045,1180,1450,1750,2080,2450,2900,3400,3950,4550,5200,6100,7100,8200,9400,10800,13915,15410,16905,18515,20125],
+      "dmgTable": [6,15,18,20,24,32,37,43,46,50,56,62,77,89,103,115,127,139,154,168,204,248,302,369,451,539,644,759,891,1045,1180,1450,1750,2080,2450,2900,3400,3950,4550,5200,6100,7100,8200,9400,10800,13915,15410,16905,18515,20125],
       "base10": 64,
       "growth": 1.11,
       "tailStart": 30,
@@ -284,15 +284,15 @@ export const CONFIG = {
       "scale": 0.52,
       "bossBonusMult": 1.35,
       "bountyTable": [
-        80,
-        125,
-        190,
-        285,
-        450,
-        650,
-        950,
-        1400,
-        2000,
+        55,
+        95,
+        145,
+        215,
+        340,
+        560,
+        840,
+        1260,
+        1850,
         3000,
         4500,
         6500,
@@ -1056,43 +1056,43 @@ export const CONFIG = {
   },
   "firstClearChests": {
     "4": {
-      "coins": 300,
+      "coins": 150,
       "gems": 2
     },
     "9": {
-      "coins": 3000,
+      "coins": 1400,
       "gems": 5
     },
     "14": {
-      "coins": 18000,
+      "coins": 9000,
       "gems": 2
     },
     "19": {
-      "coins": 85000,
+      "coins": 42500,
       "gems": 5
     },
     "24": {
-      "coins": 350000,
+      "coins": 175000,
       "gems": 2
     },
     "29": {
-      "coins": 1800000,
+      "coins": 900000,
       "gems": 5
     },
     "34": {
-      "coins": 9000000,
+      "coins": 4500000,
       "gems": 3
     },
     "39": {
-      "coins": 48000000,
+      "coins": 24000000,
       "gems": 5
     },
     "44": {
-      "coins": 175000000,
+      "coins": 85000000,
       "gems": 3
     },
     "49": {
-      "coins": 900000000,
+      "coins": 450000000,
       "gems": 15
     }
   },
@@ -1356,7 +1356,7 @@ export const CONFIG = {
     "finalDragon": 100
   },
   "groupReward": {
-    "bountyMult": 1.0
+    "bountyMult": 0.35
   },
   "collection": {
     "gems": 1000
@@ -2115,144 +2115,223 @@ export { ALL_ENEMIES, ENEMIES } from './enemies.js';
 
 
 // ============================================================================
-// 6. DOJO BOUNTIES 2.0 (2 Cumulative + 2 Showdown, Zero Impossible Contracts)
+// 6. DOJO BOUNTIES 3.0 (Unlocked at Group 2 Backyard Bunch, Always 3: EASY / MEDIUM / TOUGH)
 // ============================================================================
+export const DOJO_DIFFICULTIES = ['EASY', 'MEDIUM', 'TOUGH'];
+
+export const DOJO_DIFF_COIN_MULTS = {
+  EASY: 0.55,
+  MEDIUM: 0.95,
+  TOUGH: 1.55,
+};
+
+export const DOJO_DIFF_GEMS = {
+  EASY: [1, 1, 2],
+  MEDIUM: [2, 2, 3],
+  TOUGH: [3, 4, 5],
+};
+
 export const CUMULATIVE_BOUNTY_POOL = [
   {
     id: 'crit_hunter',
+    difficulty: 'EASY',
     title: 'Crit Hunter',
     metric: 'crits',
-    goals: [15, 30, 50],
-    gems: [2, 3, 4],
-    coinMult: 2.5,
+    goals: [12, 22, 36],
+    gems: [1, 1, 2],
+    coinMult: 0.55,
     isUnlocked: () => true,
     formatDesc: (g) => `Land ${g} total Crits across any fights.`,
   },
   {
-    id: 'stun_brawler',
-    title: 'Stun Brawler',
-    metric: 'stuns',
-    goals: [4, 8, 15],
-    gems: [2, 3, 4],
-    coinMult: 2.5,
-    isUnlocked: (s) => (s?.attrs?.stun || 0) >= 1,
-    formatDesc: (g) => `Trigger ${g} total Stuns across any fights.`,
-  },
-  {
-    id: 'special_show',
-    title: 'Special Show',
-    metric: 'specialsUsed',
-    goals: [3, 6, 10],
-    gems: [2, 3, 3],
-    coinMult: 2.5,
-    isUnlocked: (s) => (s?.highestStageCleared || 0) >= 10 || Boolean(s?.hasNonClassicSkin),
-    formatDesc: (g) => `Fire ${g} Specials or Skin Powers across any fights.`,
-  },
-  {
-    id: 'bullseye',
-    title: 'Bullseye',
-    metric: 'weakSpotsHit',
-    goals: [3, 6, 10],
-    gems: [3, 3, 4],
-    coinMult: 2.5,
-    isUnlocked: (s) => Boolean(s?.skills?.precisionInstinct),
-    formatDesc: (g) => `Tap ${g} Weak Spots across any fights.`,
-  },
-  {
-    id: 'frenzy_unleashed',
-    title: 'Frenzy Unleashed',
-    metric: 'frenzies',
-    goals: [1, 2, 3],
-    gems: [3, 4, 5],
-    coinMult: 2.5,
-    isUnlocked: (s) => Boolean(s?.skills?.frenzy),
-    formatDesc: (g) => `Activate Frenzy ${g} time${g > 1 ? 's' : ''}.`,
+    id: 'combo_streak',
+    difficulty: 'EASY',
+    title: 'Combo Streak',
+    metric: 'maxCombo',
+    goals: [12, 24, 42],
+    gems: [1, 1, 2],
+    coinMult: 0.55,
+    isUnlocked: () => true,
+    formatDesc: (g) => `Reach a ${g}-hit combo in a single fight.`,
   },
   {
     id: 'win_streak',
+    difficulty: 'EASY',
     title: 'Win Streak',
     metric: 'winStreak',
-    goals: [3, 5, 8],
-    gems: [2, 3, 4],
-    coinMult: 2.5,
+    goals: [2, 4, 6],
+    gems: [1, 1, 2],
+    coinMult: 0.55,
     isUnlocked: () => true,
     formatDesc: (g) => `Win ${g} fights in a row.`,
   },
   {
-    id: 'combo_streak',
-    title: 'Combo Streak',
-    metric: 'maxCombo',
-    goals: [15, 30, 60],
-    gems: [2, 3, 4],
-    coinMult: 2.5,
-    isUnlocked: () => true,
-    formatDesc: (g) => `Reach a ${g}-hit combo in a single fight.`,
+    id: 'stun_brawler',
+    difficulty: 'EASY',
+    title: 'Stun Brawler',
+    metric: 'stuns',
+    goals: [3, 6, 10],
+    gems: [1, 1, 2],
+    coinMult: 0.55,
+    isUnlocked: (s) => (s?.attrs?.stun || 0) >= 1,
+    formatDesc: (g) => `Trigger ${g} total Stuns across any fights.`,
+  },
+  {
+    id: 'bullseye',
+    difficulty: 'MEDIUM',
+    title: 'Bullseye',
+    metric: 'weakSpotsHit',
+    goals: [3, 6, 9],
+    gems: [2, 2, 3],
+    coinMult: 0.95,
+    isUnlocked: (s) => Boolean(s?.skills?.precisionInstinct),
+    formatDesc: (g) => `Tap ${g} Weak Spots across any fights.`,
+  },
+  {
+    id: 'special_show',
+    difficulty: 'MEDIUM',
+    title: 'Special Show',
+    metric: 'specialsUsed',
+    goals: [3, 6, 9],
+    gems: [2, 2, 3],
+    coinMult: 0.95,
+    isUnlocked: (s) => (s?.highestStageCleared || 0) >= 10 || Boolean(s?.hasNonClassicSkin),
+    formatDesc: (g) => `Fire ${g} Specials or Skin Powers across any fights.`,
+  },
+  {
+    id: 'frenzy_unleashed',
+    difficulty: 'MEDIUM',
+    title: 'Frenzy Unleashed',
+    metric: 'frenzies',
+    goals: [1, 2, 3],
+    gems: [2, 2, 3],
+    coinMult: 0.95,
+    isUnlocked: (s) => Boolean(s?.skills?.frenzy),
+    formatDesc: (g) => `Activate Frenzy ${g} time${g > 1 ? 's' : ''}.`,
   },
 ];
 
 export const SHOWDOWN_BOUNTY_POOL = [
   {
+    id: 'easy_rematch',
+    difficulty: 'EASY',
+    title: 'Warm-Up Brawler',
+    gems: [1, 1, 2],
+    coinMult: 0.55,
+    bossOnly: false,
+    requiresMultiHit: false,
+    minOffset: 4,
+    maxOffset: 1,
+    isUnlocked: (s) => (s?.highestStageCleared || 0) >= 5,
+    formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) in combat.`,
+  },
+  {
     id: 'speed_blitz',
+    difficulty: 'MEDIUM',
     title: 'Speed Blitz',
-    gems: [3, 3, 3],
-    coinMult: 3.25,
+    gems: [2, 2, 3],
+    coinMult: 0.95,
     bossOnly: false,
     requiresMultiHit: true,
+    minOffset: 2,
+    maxOffset: 0,
     isUnlocked: () => true,
     formatDesc: (target) => {
-      const sec = target.isBoss ? 25 : 15;
+      const sec = target.isBoss ? 25 : 16;
       return `Defeat ${target.name} (#${target.stage}) in under ${sec}s.`;
     },
   },
   {
-    id: 'untouchable',
-    title: 'Untouchable',
-    gems: [3, 3, 4],
-    coinMult: 3.25,
-    bossOnly: false,
-    requiresMultiHit: true,
-    isUnlocked: () => true,
-    formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) with at least 75% HP left.`,
-  },
-  {
     id: 'clean_hands',
+    difficulty: 'MEDIUM',
     title: 'Clean Hands',
-    gems: [3, 3, 3],
-    coinMult: 3.25,
+    gems: [2, 2, 3],
+    coinMult: 0.95,
     bossOnly: false,
     requiresMultiHit: true,
+    minOffset: 2,
+    maxOffset: 0,
     isUnlocked: () => true,
     formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) without revives or ad boosts.`,
   },
   {
-    id: 'no_specials',
-    title: 'No Specials',
-    gems: [2, 3, 3],
-    coinMult: 3.25,
+    id: 'steady_guard',
+    difficulty: 'MEDIUM',
+    title: 'Steady Guard',
+    gems: [2, 2, 3],
+    coinMult: 0.95,
     bossOnly: false,
     requiresMultiHit: true,
+    minOffset: 2,
+    maxOffset: 0,
+    isUnlocked: () => true,
+    formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) with at least 50% HP left.`,
+  },
+  {
+    id: 'no_specials',
+    difficulty: 'MEDIUM',
+    title: 'Pure Hands',
+    gems: [2, 2, 3],
+    coinMult: 0.95,
+    bossOnly: false,
+    requiresMultiHit: true,
+    minOffset: 2,
+    maxOffset: 0,
     isUnlocked: (s) => (s?.highestStageCleared || 0) >= 10 || Boolean(s?.hasNonClassicSkin),
     formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) without Specials or Skin Powers.`,
   },
   {
+    id: 'untouchable',
+    difficulty: 'TOUGH',
+    title: 'Untouchable',
+    gems: [3, 3, 4],
+    coinMult: 1.55,
+    bossOnly: false,
+    requiresMultiHit: true,
+    minOffset: 1,
+    maxOffset: 0,
+    isUnlocked: () => true,
+    formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) with at least 80% HP left.`,
+  },
+  {
     id: 'hardcore_clear',
+    difficulty: 'TOUGH',
     title: 'Hardcore Clear',
-    gems: [4, 4, 5],
-    coinMult: 4.0,
+    gems: [3, 4, 4],
+    coinMult: 1.55,
     bossOnly: false,
     requiresMultiHit: false,
+    minOffset: 2,
+    maxOffset: 0,
     isUnlocked: (s) => (s?.highestStageCleared || 0) >= 5,
     formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) on Hard Mode.`,
   },
   {
     id: 'boss_rematch',
-    title: 'Boss Rematch',
-    gems: [4, 5, 5],
-    coinMult: 4.0,
+    difficulty: 'TOUGH',
+    title: 'Boss Hunter',
+    gems: [3, 4, 5],
+    coinMult: 1.55,
     bossOnly: true,
     requiresMultiHit: false,
-    isUnlocked: (s) => (s?.highestStageCleared || 0) >= 10,
+    isUnlocked: (s) => (s?.highestStageCleared || 0) >= 5,
     formatDesc: (target) => `Defeat Boss ${target.name} (#${target.stage}).`,
+  },
+  {
+    id: 'blitz_sovereign',
+    difficulty: 'TOUGH',
+    title: 'Blitz Sovereign',
+    gems: [3, 4, 4],
+    coinMult: 1.55,
+    bossOnly: false,
+    requiresMultiHit: true,
+    minOffset: 0,
+    maxOffset: 0,
+    isUnlocked: () => true,
+    formatDesc: (target) => {
+      const sec = target.isBoss ? 18 : 10;
+      return `Defeat ${target.name} (#${target.stage}) in under ${sec}s without revives or ad boosts.`;
+    },
   },
 ];
 
@@ -2266,25 +2345,28 @@ function pickRandom(list, rng = Math.random) {
   return list[Math.floor(rng() * list.length)];
 }
 
-export function pickShowdownTarget(state, enemiesByStage = {}, bossOnly = false, rng = Math.random, capStage = 0) {
-  let highest = Math.min(50, state?.highestStageCleared || 3);
+export function pickShowdownTarget(state, enemiesByStage = {}, bossOnly = false, rng = Math.random, capStage = 0, offsets = null) {
+  let highest = Math.min(50, Math.max(5, state?.highestStageCleared || 5));
   if (capStage > 0) highest = Math.min(highest, capStage);
 
   if (bossOnly) {
-    const bossStage = Math.max(10, Math.floor(highest / 10) * 10);
+    const bossStage = highest >= 10 ? Math.floor(highest / 10) * 10 : 5;
     const boss = enemiesByStage[bossStage] || enemiesByStage[bossStage - 1];
     return { stage: bossStage, name: boss?.name || `Stage ${bossStage} Boss`, hp: boss?.hp || 1, isBoss: true };
   }
 
-  const minStage = Math.max(3, highest - 4);
+  const minOff = offsets?.minOffset != null ? offsets.minOffset : 2;
+  const maxOff = offsets?.maxOffset != null ? offsets.maxOffset : 0;
+  const minStage = Math.max(1, highest - minOff);
+  const maxStage = Math.max(minStage, highest - maxOff);
   const candidates = [];
-  for (let st = minStage; st <= highest; st++) {
+  for (let st = minStage; st <= maxStage; st++) {
     const enemy = enemiesByStage[st] || enemiesByStage[st - 1];
     candidates.push({
       stage: st,
       name: enemy?.name || `Stage ${st}`,
       hp: enemy?.hp || 1,
-      isBoss: st % 10 === 0,
+      isBoss: st % 10 === 0 || st === 5,
     });
   }
   return pickRandom(candidates, rng);
@@ -2292,8 +2374,10 @@ export function pickShowdownTarget(state, enemiesByStage = {}, bossOnly = false,
 
 export function buildCumulativeContract(template, tierIndex) {
   const goal = template.goals[tierIndex];
+  const diff = template.difficulty || 'EASY';
   return {
     bucket: 'CUMULATIVE',
+    difficulty: diff,
     id: template.id,
     title: template.title,
     metric: template.metric,
@@ -2301,15 +2385,17 @@ export function buildCumulativeContract(template, tierIndex) {
     progress: 0,
     completed: false,
     claimed: false,
-    coinMult: template.coinMult,
-    gems: template.gems[tierIndex],
+    coinMult: DOJO_DIFF_COIN_MULTS[diff] || template.coinMult,
+    gems: template.gems[tierIndex] ?? DOJO_DIFF_GEMS[diff][tierIndex],
     desc: template.formatDesc(goal),
   };
 }
 
 export function buildShowdownContract(template, tierIndex, target) {
+  const diff = template.difficulty || 'MEDIUM';
   return {
     bucket: 'SHOWDOWN',
+    difficulty: diff,
     id: template.id,
     title: template.title,
     targetStage: target.stage,
@@ -2319,58 +2405,80 @@ export function buildShowdownContract(template, tierIndex, target) {
     progress: 0,
     completed: false,
     claimed: false,
-    coinMult: template.coinMult,
-    gems: template.gems[tierIndex],
+    coinMult: DOJO_DIFF_COIN_MULTS[diff] || template.coinMult,
+    gems: template.gems[tierIndex] ?? DOJO_DIFF_GEMS[diff][tierIndex],
     desc: template.formatDesc(target),
   };
 }
 
+function resolveShowdownCandidate(tpl, state, enemiesByStage, tierIndex, rng) {
+  const avgSlapDmg = Math.max(1, state?.avgSlapDmg || 1);
+  let capStage = 0;
+  if (tpl.id === 'hardcore_clear') {
+    capStage = Math.floor((state?.highestStageCleared || 0) / 5) * 5;
+    if (capStage < 5) return null;
+  }
+  let target = pickShowdownTarget(state, enemiesByStage, tpl.bossOnly, rng, capStage, tpl);
+  if (tpl.requiresMultiHit && target.hp / avgSlapDmg < 5) {
+    const tough = pickShowdownTarget(state, enemiesByStage, tpl.bossOnly, () => 0.999999, capStage, { minOffset: 1, maxOffset: 0 });
+    if (tough && tough.hp / avgSlapDmg >= 3) target = tough;
+    else return null;
+  }
+  return buildShowdownContract(tpl, tierIndex, target);
+}
+
+function pickBountyForDifficulty(difficulty, state, enemiesByStage, excludeIds, tierIndex, rng = Math.random) {
+  const candidates = [...CUMULATIVE_BOUNTY_POOL, ...SHOWDOWN_BOUNTY_POOL].filter(
+    (t) => t.difficulty === difficulty && t.isUnlocked(state) && !excludeIds.has(t.id)
+  );
+  const pool = [...candidates];
+  while (pool.length > 0) {
+    const idx = Math.floor(rng() * pool.length);
+    const tpl = pool.splice(idx, 1)[0];
+    if (tpl.metric) {
+      return buildCumulativeContract(tpl, tierIndex);
+    }
+    const built = resolveShowdownCandidate(tpl, state, enemiesByStage, tierIndex, rng);
+    if (built) return built;
+  }
+  // Safe cumulative fallback strictly inside same difficulty tier if multi-hit TTK filtered all showdowns
+  const cumFallback = CUMULATIVE_BOUNTY_POOL.filter(
+    (t) => t.difficulty === difficulty && t.isUnlocked(state) && !excludeIds.has(t.id)
+  );
+  if (cumFallback.length > 0) {
+    return buildCumulativeContract(pickRandom(cumFallback, rng), tierIndex);
+  }
+  const anyShowFallback = SHOWDOWN_BOUNTY_POOL.filter(
+    (t) => t.difficulty === difficulty && t.isUnlocked(state) && !excludeIds.has(t.id)
+  );
+  if (anyShowFallback.length > 0) {
+    const tpl = pickRandom(anyShowFallback, rng);
+    const target = pickShowdownTarget(state, enemiesByStage, tpl.bossOnly, rng, tpl.id === 'hardcore_clear' ? Math.floor((state?.highestStageCleared || 5) / 5) * 5 : 0, tpl);
+    return buildShowdownContract(tpl, tierIndex, target);
+  }
+  return null;
+}
+
 export function generateDailyDojoBounties(state, enemiesByStage = {}, rng = Math.random) {
   const highest = state?.highestStageCleared || 0;
-  if (highest < 3) return null;
+  // Unlocks starting from Group 2 (Backyard Bunch / Sassy Goblin Sprout, after clearing #5 Grumpy Teddy)
+  if (highest < 5) return null;
 
   const tierIndex = getBountyTierIndex(highest);
-  const avgSlapDmg = Math.max(1, state?.avgSlapDmg || 1);
+  const excludeIds = new Set();
+  const contracts = [];
 
-  // 1. Pick 2 distinct Cumulative contracts
-  const cumPool = CUMULATIVE_BOUNTY_POOL.filter((c) => c.isUnlocked(state));
-  const cumPicked = [];
-  while (cumPicked.length < 2 && cumPool.length > 0) {
-    const idx = Math.floor(rng() * cumPool.length);
-    cumPicked.push(buildCumulativeContract(cumPool.splice(idx, 1)[0], tierIndex));
-  }
-
-  // 2. Pick 2 distinct Showdown contracts with TTK safety guard
-  const showPool = SHOWDOWN_BOUNTY_POOL.filter((c) => c.isUnlocked(state));
-  const showPicked = [];
-  let attempts = 0;
-  while (showPicked.length < 2 && showPool.length > 0 && attempts++ < 20) {
-    const idx = Math.floor(rng() * showPool.length);
-    const tpl = showPool[idx];
-    let capStage = 0;
-    if (tpl.id === 'hardcore_clear') {
-      capStage = Math.floor((state?.highestStageCleared || 0) / 5) * 5;
-      if (capStage < 3) { showPool.splice(idx, 1); continue; }
+  for (const diff of DOJO_DIFFICULTIES) {
+    const picked = pickBountyForDifficulty(diff, state, enemiesByStage, excludeIds, tierIndex, rng);
+    if (picked) {
+      excludeIds.add(picked.id);
+      contracts.push(picked);
     }
-    let target = pickShowdownTarget(state, enemiesByStage, tpl.bossOnly, rng, capStage);
-
-    // TTK Safety Guard: multi-hit showdowns (speed / no-damage / no-specials)
-    // need a target that survives a real fight. If the random pick would melt,
-    // escalate to the toughest candidate in range (highest cleared stage)
-    // instead of silently dropping the contract; only drop the template when
-    // even that target dies in under 3 slaps.
-    if (tpl.requiresMultiHit && target.hp / avgSlapDmg < 8) {
-      const tough = pickShowdownTarget(state, enemiesByStage, tpl.bossOnly, () => 0.999999, capStage);
-      if (tough && tough.hp / avgSlapDmg >= 3) target = tough;
-      else continue;
-    }
-
-    showPool.splice(idx, 1);
-    showPicked.push(buildShowdownContract(tpl, tierIndex, target));
   }
 
   return {
-    contracts: [...cumPicked, ...showPicked],
+    v: 3,
+    contracts,
     freeRerollsLeft: 1,
     adRerollsLeft: 2,
     masterChestClaimed: false,
@@ -2389,30 +2497,13 @@ export function rerollDojoBounty(board, slotIndex, state, enemiesByStage = {}, m
     return { ok: false, reason: 'NO_AD_REROLLS' };
   }
 
-  const tierIndex = getBountyTierIndex(state?.highestStageCleared || 3);
+  const tierIndex = getBountyTierIndex(state?.highestStageCleared || 5);
+  const targetDiff = current.difficulty || DOJO_DIFFICULTIES[slotIndex] || 'EASY';
   const activeIds = new Set(board.contracts.map((c) => c.id));
 
-  let replacement = null;
-  if (current.bucket === 'CUMULATIVE') {
-    const options = CUMULATIVE_BOUNTY_POOL.filter((c) => c.isUnlocked(state) && !activeIds.has(c.id));
-    if (options.length === 0) return { ok: false, reason: 'NO_ALTERNATIVES' };
-    replacement = buildCumulativeContract(pickRandom(options, rng), tierIndex);
-  } else {
-    const options = SHOWDOWN_BOUNTY_POOL.filter((c) => c.isUnlocked(state) && !activeIds.has(c.id));
-    if (options.length === 0) return { ok: false, reason: 'NO_ALTERNATIVES' };
-    let tpl = pickRandom(options, rng);
-    let capStage = 0;
-    if (tpl.id === 'hardcore_clear') {
-      capStage = Math.floor((state?.highestStageCleared || 0) / 5) * 5;
-      if (capStage < 3) {
-        const rest = options.filter((o) => o.id !== 'hardcore_clear');
-        if (rest.length === 0) return { ok: false, reason: 'NO_ALTERNATIVES' };
-        tpl = pickRandom(rest, rng);
-        capStage = 0;
-      }
-    }
-    const target = pickShowdownTarget(state, enemiesByStage, tpl.bossOnly, rng, capStage);
-    replacement = buildShowdownContract(tpl, tierIndex, target);
+  const replacement = pickBountyForDifficulty(targetDiff, state, enemiesByStage, activeIds, tierIndex, rng);
+  if (!replacement) {
+    return { ok: false, reason: 'NO_ALTERNATIVES' };
   }
 
   board.contracts[slotIndex] = replacement;
@@ -2424,8 +2515,7 @@ export function rerollDojoBounty(board, slotIndex, state, enemiesByStage = {}, m
 
 /**
  * Returns the average coin cost across the player's current next level-up and
- * all un-maxed attribute upgrades so bounties and daily rewards stay proportional
- * to the player's current upgrade economy.
+ * all un-maxed attribute upgrades (retained for general economy helpers).
  */
 export function calcAvgUpgradeCost(playerLevel = 1, attrs = {}) {
   const maxLv = CONFIG.levelCap || 50;
@@ -2450,10 +2540,39 @@ export function calcAvgUpgradeCost(playerLevel = 1, attrs = {}) {
   return Math.max(100, Math.round((lvCost + avgAttrCost) / 2));
 }
 
-export function getDojoMasterChestReward(upgradeCostAnchor, doubledByAd = false) {
+/**
+ * Player-level-adjusted coin anchor for Dojo Bounties, bounded against the current
+ * frontier enemy bounty so bounties help steady upgrades without letting players cheese stages.
+ */
+export function getDojoLevelCoinAnchor(playerLevel = 1, frontierBounty = 0) {
+  const lv = Math.max(1, Math.min(CONFIG.levelCap || 50, Math.floor(playerLevel || 1)));
+  const levelCurve = Math.round(240 * Math.pow(1.275, lv - 1));
+  if (frontierBounty > 0) {
+    return Math.min(levelCurve, Math.round(frontierBounty * 1.75));
+  }
+  return levelCurve;
+}
+
+export function getDojoBountyCoinReward(playerLevel = 1, difficulty = 'EASY', frontierBounty = 0, playerCoinMult = 1.0) {
+  const anchor = getDojoLevelCoinAnchor(playerLevel, frontierBounty);
+  const diffMult = DOJO_DIFF_COIN_MULTS[difficulty] || 0.55;
+  const cmBoost = Math.min(2.0, Math.sqrt(Math.max(1, playerCoinMult || 1)));
+  return Math.max(60, Math.round(anchor * diffMult * cmBoost));
+}
+
+export function getDojoMasterChestReward(playerLevelOrAnchor = 1, frontierOrDoubled = false, playerCoinMult = 1.0, doubledByAd = false) {
+  if (typeof frontierOrDoubled === 'boolean') {
+    const mult = frontierOrDoubled ? 2 : 1;
+    return {
+      coins: Math.round(playerLevelOrAnchor * 2.2 * mult),
+      gems: 5 * mult,
+    };
+  }
+  const anchor = getDojoLevelCoinAnchor(playerLevelOrAnchor, frontierOrDoubled);
+  const cmBoost = Math.min(2.0, Math.sqrt(Math.max(1, playerCoinMult || 1)));
   const mult = doubledByAd ? 2 : 1;
   return {
-    coins: Math.round(upgradeCostAnchor * 7.5 * mult),
-    gems: 10 * mult,
+    coins: Math.max(150, Math.round(anchor * 2.2 * cmBoost * mult)),
+    gems: 5 * mult,
   };
 }
