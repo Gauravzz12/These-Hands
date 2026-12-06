@@ -384,14 +384,17 @@ Unlock: Beat **#50 Dragon Lord** (grants Dragon Mastery 1: $1.25\times$ dmg, ope
 - **Shop & IAP (INR via Google Play):** Spotlight $70\%$-off first unowned bundle, Store Master ($+25\%$ VIP KO coins), 5 Coin Packs, 6 Gem Packs (₹49–₹3,499), 5 Bundles (₹149–₹2,499), Offline Miner (200💎), VIP Pass (₹199), Frenzy Booster (₹99), Remove Ads (₹199).
 - **Saves:** Signed local `TH3.` blob + Firebase Firestore guest sync + Google Account link (`LINK GOOGLE` / `SYNC`).
 
+- **Daily Quests (Unlocked at #10 Monkey):** 3 fresh daily quests picked from a **17-quest pool** (`defeats`, `battleCoins`, `crits`, `slaps`, `hardClear`, `frenzies`, `buys`, `bossKills`, `specials`, `weakHits`, `stuns`, `parries`, `heavies`, `starClears`, `luckyHits`, `worldKills`, plus `watchAds`). **`watchAds`** appears on a deterministic 2-to-3-day cadence (never consecutive days), is strictly capped at **4–5 rewarded ads max** (2–5 depending on progression tier), and **always pays Gems** (`4–15💎`).
+
 ---
 
 ## 9. Clearance Stars & Gem Gates (Replacing Dojo Bounties)
 
-Every standard Campaign (`#1–#50`) and World (`W1-1–W2-6`) fight evaluates **1★–3★ Clearance Stars** on victory:
+Every standard Campaign (`#1–#50`) and World (`W1-1–W2-6`) fight evaluates **1★–3★ Clearance Stars** on victory across **14 stage-specific scenario types** (zero restrictions against watching or reviving via ads):
 
 - **1★ (Victory):** Defeat the challenger $\to 0.80\times$ KO bonus coins.
-- **2★ (Clean Finish OR Speed Clear):** Win with either $\ge 50\%$ Max HP remaining + **no Ad Revive**, OR finish within Time Par $\to 1.00\times$ KO bonus coins + unlocks Stage/Chest/World Gem drops ($\ge 2\text{★}$ gate).
-- **3★ (Clean Finish + Speed Clear):** Achieve **both** ($\ge 50\%$ HP, no Ad Revive, **and** within Time Par: $18\text{s}$ regular, $22\text{s}$ elite, $28\text{s}$ boss/mini-boss; Worlds $22\text{s}/28\text{s}/34\text{s}$) $\to 1.30\times$ KO bonus coins.
+- **2★ (+1 Stage Goal):** Complete either of the stage's two bespoke Clear Scenarios $\to 1.00\times$ KO bonus coins + unlocks Stage/Chest/World Gem drops ($\ge 2\text{★}$ gate).
+- **3★ (Both Stage Goals):** Complete **both** of the stage's Clear Scenarios $\to 1.30\times$ KO bonus coins.
+- **Scenario Variety:** Stages mix survival (`Finish ≥50%–80% HP`, `Take ≤25%–45% HP damage`), tempo (`Win ≤12s–34s`, `Win ≤5–16 enemy swings`, `KO ≤14–58 slaps`), precision (`Miss ≤0–2 slaps`, `Hit ≥1–2 Weak Spots`), combat mastery (`Reach 6×–25× Combo`, `Land ≥3–12 Crits`, `Land ≥2–6 Heavy/Special hits`, `Stun foe ≥1–2×`, `Block/Counter ≥1–2 hits`), and style (`Cast ≥1–2 Specials`, `Pure Hands / 0 Specials`). On `#5+`, instant overpower KOs (`≤3.0s` & `≤4 slaps`) auto-satisfy cumulative hit/proc goals so later rematches never lock out stars.
 - **Stage Gem Gates ($\ge 2\text{★}$):** Elite drops ($+1\text{💎}$), Pair Bosses ($+3\text{💎}$), Dragon Lord milestone ($+100\text{💎}$ + $+100\text{💎}$ stage), First-Clear Chest gems ($+2\text{–}15\text{💎}$), and World guardian gems ($+5\text{💎}$ / $+30\text{💎}$) only pay once the stage achieves $\ge 2\text{★}$ (held safely until replayed at $\ge 2\text{★}$).
 - **Group & World Clear Bonuses:** Group Clear Bonus (`groupRewardCoins + 3💎`) unlocks when all $5/5$ foes in a Group are beaten **and** total Group stars reach $10\text{★}/15$ (Group 1), $11\text{★}/15$ (Groups 2–5), or $12\text{★}/15$ (Groups 6–10). Realm Clear Bonus unlocks at $13\text{★}/18$ (`Asura Realm`, $+325\text{M}$ coins $+ 15\text{💎}$) and $14\text{★}/18$ (`Shadow Verse`, $+2.07\text{B}$ coins $+ 25\text{💎}$).

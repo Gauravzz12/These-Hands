@@ -1715,13 +1715,27 @@ export const CONFIG = {
     "chestDay7Mult": 7.5,
     "chestDay7Gems": 25,
     "chestMinCoins": 150,
+    "adQuestCycleDays": 19,
+    "adQuestActiveOffsets": [0, 2, 4, 7, 9, 12, 14, 16],
+    "adQuestAnchorEpochDay": 20793,
+    "adQuestMaxAds": 5,
     "questPool": [
       "defeats",
       "battleCoins",
       "crits",
+      "slaps",
       "hardClear",
       "frenzies",
-      "buys"
+      "buys",
+      "bossKills",
+      "specials",
+      "weakHits",
+      "stuns",
+      "parries",
+      "heavies",
+      "starClears",
+      "luckyHits",
+      "worldKills"
     ]
   },
   "products": [
@@ -2133,6 +2147,140 @@ export const WORLD_CLEAR_REWARDS = [
 
 export const CLEAN_FINISH_HP_FRAC = 0.50;
 
+export const CAMPAIGN_STAR_SCENARIOS = [
+  // Group 1: Cozy Corner (0..4)
+  [{ type: 'hpMin', val: 60 },        { type: 'timeMax', val: 12 }],
+  [{ type: 'slapsMax', val: 14 },     { type: 'dmgTakenMax', val: 30 }],
+  [{ type: 'enemyAtksMax', val: 5 },  { type: 'hpMin', val: 75 }],
+  [{ type: 'missesMax', val: 1 },     { type: 'timeMax', val: 14 }],
+  [{ type: 'hpMin', val: 50 },        { type: 'enemyAtksMax', val: 7 }],
+  // Group 2: Backyard Bunch (5..9)
+  [{ type: 'comboMin', val: 6 },      { type: 'missesMax', val: 1 }],
+  [{ type: 'dmgTakenMax', val: 35 },  { type: 'slapsMax', val: 24 }],
+  [{ type: 'critsMin', val: 3 },      { type: 'hpMin', val: 70 }],
+  [{ type: 'hpMin', val: 55 },        { type: 'timeMax', val: 18 }],
+  [{ type: 'hpMin', val: 50 },        { type: 'missesMax', val: 2 }],
+  // Group 3: Fight Club (10..14)
+  [{ type: 'specialsMin', val: 1 },   { type: 'hpMin', val: 65 }],
+  [{ type: 'comboMin', val: 10 },     { type: 'dmgTakenMax', val: 30 }],
+  [{ type: 'timeMax', val: 20 },      { type: 'noSpecials' }],
+  [{ type: 'stunsMin', val: 1 },      { type: 'slapsMax', val: 32 }],
+  [{ type: 'powerHitsMin', val: 2 },  { type: 'timeMax', val: 24 }],
+  // Group 4: Castle Guard (15..19)
+  [{ type: 'hpMin', val: 60 },        { type: 'critsMin', val: 5 }],
+  [{ type: 'dmgTakenMax', val: 35 },  { type: 'enemyAtksMax', val: 9 }],
+  [{ type: 'noSpecials' },            { type: 'hpMin', val: 75 }],
+  [{ type: 'timeMax', val: 22 },      { type: 'weakHitsMin', val: 1 }],
+  [{ type: 'hpMin', val: 50 },        { type: 'timeMax', val: 26 }],
+  // Group 5: Graveyard Shift (20..24)
+  [{ type: 'parriesMin', val: 1 },    { type: 'slapsMax', val: 42 }],
+  [{ type: 'hpMin', val: 60 },        { type: 'enemyAtksMax', val: 10 }],
+  [{ type: 'powerHitsMin', val: 4 },  { type: 'dmgTakenMax', val: 25 }],
+  [{ type: 'missesMax', val: 2 },     { type: 'comboMin', val: 14 }],
+  [{ type: 'specialsMin', val: 2 },   { type: 'hpMin', val: 70 }],
+  // Group 6: Shadow Dojo (25..29)
+  [{ type: 'missesMax', val: 1 },     { type: 'timeMax', val: 16 }],
+  [{ type: 'critsMin', val: 6 },      { type: 'dmgTakenMax', val: 30 }],
+  [{ type: 'parriesMin', val: 2 },    { type: 'weakHitsMin', val: 1 }],
+  [{ type: 'hpMin', val: 60 },        { type: 'missesMax', val: 1 }],
+  [{ type: 'dmgTakenMax', val: 45 },  { type: 'timeMax', val: 28 }],
+  // Group 7: Dark Woods (30..34)
+  [{ type: 'comboMin', val: 16 },     { type: 'hpMin', val: 75 }],
+  [{ type: 'stunsMin', val: 2 },      { type: 'enemyAtksMax', val: 11 }],
+  [{ type: 'noSpecials' },            { type: 'slapsMax', val: 48 }],
+  [{ type: 'specialsMin', val: 2 },   { type: 'dmgTakenMax', val: 25 }],
+  [{ type: 'hpMin', val: 55 },        { type: 'timeMax', val: 24 }],
+  // Group 8: Pharaoh's Tomb (35..39)
+  [{ type: 'slapsMax', val: 52 },     { type: 'missesMax', val: 2 }],
+  [{ type: 'powerHitsMin', val: 5 },  { type: 'hpMin', val: 70 }],
+  [{ type: 'weakHitsMin', val: 2 },   { type: 'comboMin', val: 18 }],
+  [{ type: 'dmgTakenMax', val: 35 },  { type: 'timeMax', val: 20 }],
+  [{ type: 'hpMin', val: 55 },        { type: 'enemyAtksMax', val: 16 }],
+  // Group 9: Mountain Stronghold (40..44)
+  [{ type: 'critsMin', val: 8 },      { type: 'hpMin', val: 75 }],
+  [{ type: 'stunsMin', val: 2 },      { type: 'slapsMax', val: 55 }],
+  [{ type: 'parriesMin', val: 2 },    { type: 'dmgTakenMax', val: 25 }],
+  [{ type: 'missesMax', val: 1 },     { type: 'weakHitsMin', val: 2 }],
+  [{ type: 'powerHitsMin', val: 5 },  { type: 'timeMax', val: 25 }],
+  // Group 10: Dragon Lair (45..49)
+  [{ type: 'hpMin', val: 60 },        { type: 'comboMin', val: 20 }],
+  [{ type: 'specialsMin', val: 2 },   { type: 'timeMax', val: 20 }],
+  [{ type: 'dmgTakenMax', val: 30 },  { type: 'noSpecials' }],
+  [{ type: 'critsMin', val: 10 },     { type: 'hpMin', val: 80 }],
+  [{ type: 'hpMin', val: 50 },        { type: 'timeMax', val: 28 }],
+];
+
+export const WORLD_STAR_SCENARIOS = [
+  // World 0: Asura Realm
+  [
+    [{ type: 'missesMax', val: 2 },     { type: 'timeMax', val: 20 }],
+    [{ type: 'comboMin', val: 22 },     { type: 'hpMin', val: 75 }],
+    [{ type: 'hpMin', val: 55 },        { type: 'stunsMin', val: 2 }],
+    [{ type: 'parriesMin', val: 2 },    { type: 'dmgTakenMax', val: 25 }],
+    [{ type: 'weakHitsMin', val: 2 },   { type: 'noSpecials' }],
+    [{ type: 'hpMin', val: 50 },        { type: 'timeMax', val: 32 }],
+  ],
+  // World 1: Shadow Verse
+  [
+    [{ type: 'missesMax', val: 1 },     { type: 'slapsMax', val: 58 }],
+    [{ type: 'critsMin', val: 12 },     { type: 'dmgTakenMax', val: 25 }],
+    [{ type: 'powerHitsMin', val: 6 },  { type: 'timeMax', val: 26 }],
+    [{ type: 'comboMin', val: 25 },     { type: 'hpMin', val: 80 }],
+    [{ type: 'parriesMin', val: 2 },    { type: 'enemyAtksMax', val: 16 }],
+    [{ type: 'hpMin', val: 55 },        { type: 'timeMax', val: 34 }],
+  ],
+];
+
+const ACCUMULATION_STAR_TYPES = new Set([
+  'comboMin',
+  'critsMin',
+  'powerHitsMin',
+  'specialsMin',
+  'weakHitsMin',
+  'stunsMin',
+  'parriesMin',
+]);
+
+function formatStarScenarioMeta(cond) {
+  const v = cond.val || 0;
+  switch (cond.type) {
+    case 'hpMin':
+      return { ...cond, label: `Finish with ≥${v}% HP`, shortLabel: `≥${v}% HP` };
+    case 'timeMax':
+      return { ...cond, label: `Win in ≤${v}s`, shortLabel: `≤${v}s` };
+    case 'dmgTakenMax':
+      return { ...cond, label: `Take ≤${v}% HP damage`, shortLabel: `≤${v}% Dmg` };
+    case 'enemyAtksMax':
+      return { ...cond, label: `Win in ≤${v} enemy swings`, shortLabel: `≤${v} Swings` };
+    case 'slapsMax':
+      return { ...cond, label: `KO in ≤${v} slaps`, shortLabel: `≤${v} Slaps` };
+    case 'missesMax':
+      return {
+        ...cond,
+        label: v === 0 ? 'Land every slap (0 misses)' : `Miss ≤${v} slap${v > 1 ? 's' : ''}`,
+        shortLabel: v === 0 ? '0 Misses' : `≤${v} Miss`,
+      };
+    case 'comboMin':
+      return { ...cond, label: `Reach ${v}× Combo`, shortLabel: `${v}× Combo` };
+    case 'critsMin':
+      return { ...cond, label: `Land ≥${v} Critical Slap${v > 1 ? 's' : ''}`, shortLabel: `≥${v} Crits` };
+    case 'powerHitsMin':
+      return { ...cond, label: `Land ≥${v} Heavy/Special hits`, shortLabel: `≥${v} Power` };
+    case 'specialsMin':
+      return { ...cond, label: `Cast ≥${v} Special Skill${v > 1 ? 's' : ''}`, shortLabel: `≥${v} Spec` };
+    case 'noSpecials':
+      return { ...cond, label: 'Pure Hands (0 Specials cast)', shortLabel: '0 Specials' };
+    case 'weakHitsMin':
+      return { ...cond, label: `Hit ≥${v} Weak Spot${v > 1 ? 's' : ''}`, shortLabel: `≥${v} Weak` };
+    case 'stunsMin':
+      return { ...cond, label: `Stun foe ≥${v}×`, shortLabel: `≥${v} Stun` };
+    case 'parriesMin':
+      return { ...cond, label: `Block/Counter ≥${v} hit${v > 1 ? 's' : ''}`, shortLabel: `≥${v} Block` };
+    default:
+      return { ...cond, label: 'Complete Stage Goal', shortLabel: 'Goal' };
+  }
+}
+
 export function getFightStarPar(enemy) {
   if (!enemy) return 18;
   const hardBonus = enemy.hard ? 6 : 0;
@@ -2144,6 +2292,28 @@ export function getFightStarPar(enemy) {
   if (enemy.boss || enemy.miniBoss) return 28 + hardBonus;
   if (enemy.elite) return 22 + hardBonus;
   return 18 + hardBonus;
+}
+
+export function getStageStarScenarios(enemy) {
+  if (!enemy) {
+    return [
+      formatStarScenarioMeta({ type: 'hpMin', val: 50 }),
+      formatStarScenarioMeta({ type: 'timeMax', val: 18 }),
+    ];
+  }
+  let pair = null;
+  if (enemy.world != null) {
+    pair = WORLD_STAR_SCENARIOS[enemy.world]?.[enemy.wslot] || null;
+  } else if (enemy.idx != null && enemy.idx >= 0 && enemy.idx < CAMPAIGN_STAR_SCENARIOS.length) {
+    pair = CAMPAIGN_STAR_SCENARIOS[enemy.idx];
+  }
+  if (!pair) {
+    pair = [
+      { type: 'hpMin', val: 50 },
+      { type: 'timeMax', val: getFightStarPar(enemy) },
+    ];
+  }
+  return [formatStarScenarioMeta(pair[0]), formatStarScenarioMeta(pair[1])];
 }
 
 export function getRequiredStarsForStageGems(enemy) {
@@ -2168,17 +2338,166 @@ export function getWorldClearReward(worldIndex) {
   return WORLD_CLEAR_REWARDS[worldIndex] || { coins: 0, gems: 0 };
 }
 
-export function evaluateFightStars(enemy, { fightTime = 0, hpFrac = 1, revived = false } = {}) {
-  const parSec = getFightStarPar(enemy);
-  const cleanFinish = !revived && hpFrac >= CLEAN_FINISH_HP_FRAC;
-  const speedClear = (fightTime || 0) <= parSec;
-  const stars = 1 + (cleanFinish ? 1 : 0) + (speedClear ? 1 : 0);
+function evalSingleStarScenario(cond, m, overpowerKo) {
+  const hpPct = Math.ceil(Math.max(0, Math.min(1, m.hpFrac)) * 100);
+  const tDisp = (m.fightTime || 0).toFixed(1);
+  const dmgTakenPct = Math.round(((m.damageTaken || 0) / Math.max(1, m.maxHp || 1)) * 100);
+  const slaps = m.slaps || 0;
+  const misses = m.misses || 0;
+  const enemyAtks = m.enemyAttacks || 0;
+  const maxCombo = m.maxCombo || 0;
+  const crits = m.crits || 0;
+  const powerHits = (m.heavies || 0) + (m.specialsUsed || 0);
+  const specialsUsed = m.specialsUsed || 0;
+  const weakHits = m.weakHits || 0;
+  const stuns = m.stuns || 0;
+  const parries = m.parries || 0;
+  const v = cond.val || 0;
+  const autoPass = overpowerKo && ACCUMULATION_STAR_TYPES.has(cond.type);
+
+  switch (cond.type) {
+    case 'hpMin': {
+      const met = m.hpFrac * 100 >= v - 1e-6;
+      return {
+        met,
+        hud: `❤️${hpPct}%/${v}%`,
+        result: `${cond.shortLabel} (${hpPct}%)`,
+      };
+    }
+    case 'timeMax': {
+      const met = (m.fightTime || 0) <= v + 1e-6;
+      return {
+        met,
+        hud: `⏱${tDisp}s/${v}s`,
+        result: `${cond.shortLabel} (${tDisp}s)`,
+      };
+    }
+    case 'dmgTakenMax': {
+      const met = ((m.damageTaken || 0) / Math.max(1, m.maxHp || 1)) * 100 <= v + 1e-6;
+      return {
+        met,
+        hud: `🛡️${dmgTakenPct}%/${v}% DMG`,
+        result: `${cond.shortLabel} (${dmgTakenPct}%)`,
+      };
+    }
+    case 'enemyAtksMax': {
+      const met = enemyAtks <= v;
+      return {
+        met,
+        hud: `👊${enemyAtks}/${v} Swings`,
+        result: `${cond.shortLabel} (${enemyAtks})`,
+      };
+    }
+    case 'slapsMax': {
+      const met = slaps <= v;
+      return {
+        met,
+        hud: `🖐️${slaps}/${v} Slaps`,
+        result: `${cond.shortLabel} (${slaps})`,
+      };
+    }
+    case 'missesMax': {
+      const met = misses <= v;
+      return {
+        met,
+        hud: v === 0 ? `🎯${misses}/0 Miss` : `🎯${misses}/${v} Miss`,
+        result: `${cond.shortLabel} (${misses})`,
+      };
+    }
+    case 'comboMin': {
+      const met = maxCombo >= v || autoPass;
+      return {
+        met,
+        hud: `🔥${maxCombo}/${v} Combo`,
+        result: autoPass && maxCombo < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${maxCombo}×)`,
+      };
+    }
+    case 'critsMin': {
+      const met = crits >= v || autoPass;
+      return {
+        met,
+        hud: `💥${crits}/${v} Crits`,
+        result: autoPass && crits < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${crits})`,
+      };
+    }
+    case 'powerHitsMin': {
+      const met = powerHits >= v || autoPass;
+      return {
+        met,
+        hud: `💢${powerHits}/${v} Power`,
+        result: autoPass && powerHits < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${powerHits})`,
+      };
+    }
+    case 'specialsMin': {
+      const met = specialsUsed >= v || autoPass;
+      return {
+        met,
+        hud: `⚡${specialsUsed}/${v} Spec`,
+        result: autoPass && specialsUsed < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${specialsUsed})`,
+      };
+    }
+    case 'noSpecials': {
+      const met = specialsUsed === 0;
+      return {
+        met,
+        hud: met ? '✊0 Spec' : `✊${specialsUsed} Spec!`,
+        result: met ? '0 Specials' : `0 Specials (used ${specialsUsed})`,
+      };
+    }
+    case 'weakHitsMin': {
+      const met = weakHits >= v || autoPass;
+      return {
+        met,
+        hud: `🎯${weakHits}/${v} Weak`,
+        result: autoPass && weakHits < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${weakHits})`,
+      };
+    }
+    case 'stunsMin': {
+      const met = stuns >= v || autoPass;
+      return {
+        met,
+        hud: `💫${stuns}/${v} Stun`,
+        result: autoPass && stuns < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${stuns})`,
+      };
+    }
+    case 'parriesMin': {
+      const met = parries >= v || autoPass;
+      return {
+        met,
+        hud: `🛡️${parries}/${v} Block`,
+        result: autoPass && parries < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${parries})`,
+      };
+    }
+    default:
+      return { met: false, hud: cond.shortLabel, result: cond.shortLabel };
+  }
+}
+
+export function evaluateFightStars(enemy, metrics = {}) {
+  const [cond2, cond3] = getStageStarScenarios(enemy);
+  const fightTime = metrics.fightTime || 0;
+  const slaps = metrics.slaps || 0;
+  const isVictory = !!metrics.isVictory;
+  const allowOverpower = !enemy || enemy.world != null || (enemy.idx != null && enemy.idx >= 4);
+  const overpowerKo = isVictory && allowOverpower && fightTime <= 3.0 && slaps <= 4;
+
+  const r2 = evalSingleStarScenario(cond2, { ...metrics, fightTime, slaps }, overpowerKo);
+  const r3 = evalSingleStarScenario(cond3, { ...metrics, fightTime, slaps }, overpowerKo);
+  const stars = 1 + (r2.met ? 1 : 0) + (r3.met ? 1 : 0);
+  const parSec = cond2.type === 'timeMax' ? cond2.val : (cond3.type === 'timeMax' ? cond3.val : getFightStarPar(enemy));
+
   return {
     stars,
-    cleanFinish,
-    speedClear,
+    cond2,
+    cond3,
+    cond2Met: r2.met,
+    cond3Met: r3.met,
+    cond2Hud: r2.hud,
+    cond3Hud: r3.hud,
+    cond2Result: r2.result,
+    cond3Result: r3.result,
+    overpowerKo,
     parSec,
-    hpReqPct: Math.round(CLEAN_FINISH_HP_FRAC * 100),
     coinMult: STAR_COIN_MULTS[stars] ?? 1.0,
   };
 }
