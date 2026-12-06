@@ -30,13 +30,17 @@ export default function App() {
           <svg className="gem-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="#39c2d8" stroke="#177e96" strokeWidth="1.6" strokeLinejoin="round"/><path d="M3 9h18M12 21 8.5 9 12 3l3.5 6L12 21" fill="none" stroke="#177e96" strokeWidth="1.3" strokeLinejoin="round"/></svg>
           <span id="gemCount">0</span>
         </div>
+        <div className="pill embers" id="hudEmbersPill" aria-label="Soul Embers" style={{'display': 'none'}}>
+          <span className="ember-ico" aria-hidden="true">🔥</span>
+          <span id="hudEmbersCount">0</span>
+        </div>
         <div className="pill level" id="levelPill" aria-label="Player level">LV <span id="levelVal">1</span></div>
         <div className="hud-boosters" id="hudBoosters" style={{'display': 'none'}}>
           <span className="hud-boost-pill coin" id="hudBoostCoinPill" style={{'display': 'none'}}>
-            💰 2x <b id="hudBoostCoinTime">10:00</b>
+            💰 <b id="hudBoostCoinTime">10:00</b>
           </span>
           <span className="hud-boost-pill dmg" id="hudBoostDmgPill" style={{'display': 'none'}}>
-            💥 2x <b id="hudBoostDmgTime">10:00</b>
+            💥 <b id="hudBoostDmgTime">5W</b>
           </span>
         </div>
       </header>
@@ -62,7 +66,29 @@ export default function App() {
           <div className="hub-hand-wrap left"><img id="hubHandL" src="data:," alt="" /></div>
           <div className="hub-hand-wrap right"><img id="hubHandR" src="data:," alt="" /></div>
 
-          <div className="hub-side-boosters" id="hubSideBoosters">
+          <div className="hub-side-boosters hub-side-left" id="hubSideLeft">
+            <div className="booster-slot">
+              <button className="booster-circle-btn chest" id="hubChestBtn" type="button" aria-label="Open 7-Day Daily Rewards">
+                <span className="b-ico">🎁</span>
+                <span className="b-mult" id="hubChestDay">7-DAY</span>
+                <span className="b-ad-badge ready" id="hubChestBadge" style={{ display: 'none' }}>!</span>
+              </button>
+              <div className="b-name">REWARDS</div>
+              <div className="b-timer" id="hubChestTimer">DAILY</div>
+            </div>
+
+            <div className="booster-slot">
+              <button className="booster-circle-btn quests" id="hubQuestsBtn" data-goto="quests" type="button" aria-label="Open Daily Quests">
+                <span className="b-ico">📜</span>
+                <span className="b-mult">DAILY</span>
+                <span className="b-ad-badge ready" id="hubQuestBadge" style={{ display: 'none' }}>0</span>
+              </button>
+              <div className="b-name">QUESTS</div>
+              <div className="b-timer" id="hubQuestsSub">LOCKED</div>
+            </div>
+          </div>
+
+          <div className="hub-side-boosters hub-side-right" id="hubSideBoosters">
             <div className="booster-slot">
               <button className="booster-circle-btn coin" id="boostCoinBtn" type="button" aria-label="Watch Ad for 10 min 2x Coins">
                 <span className="b-ring-svg-wrap">
@@ -95,38 +121,9 @@ export default function App() {
               <div className="b-timer" id="boostDmgTimer">WATCH AD</div>
             </div>
           </div>
-
-          <div className="hub-side-shop" id="hubSideShop">
-            <div className="booster-slot">
-              <button className="booster-circle-btn noads" id="hubRemoveAdsBtn" type="button" aria-label="Remove Ads">
-                <span className="b-ring-svg-wrap">
-                  <svg viewBox="0 0 54 54" className="b-ring-svg">
-                    <circle className="b-ring-bg" cx="27" cy="27" r="23" />
-                    <circle className="b-ring-fill" cx="27" cy="27" r="23" />
-                  </svg>
-                </span>
-                <span className="b-ico">🚫</span>
-                <span className="b-mult" id="hubRemoveAdsPrice">₹199</span>
-              </button>
-              <div className="b-name">REMOVE ADS</div>
-              <div className="b-timer" id="hubRemoveAdsSub">ONE-TIME</div>
-            </div>
-          </div>
         </div>
 
         <div className="hub-content">
-          <div id="awayCard" role="dialog" aria-label="Offline earnings">
-            <div className="away-inner">
-              <div className="away-head">WHILE YOU WERE AWAY</div>
-              <div className="away-sub" id="awayText"></div>
-              <div className="away-amt" id="awayAmt"></div>
-              <button id="awayClaim">CLAIM</button>
-              <button id="awayDoubleBtn" className="away-double-btn">📺 WATCH AD TO DOUBLE (2X)</button>
-            </div>
-          </div>
-
-          <div id="chestCard" className="chest-card-wrap" style={{'display': 'none'}} role="region" aria-label="Daily rewards calendar"></div>
-
           <button className="hub-battle-cta" data-goto="battle" id="hubBattleCta">
             <span className="hbc-ico">
               <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M7 3 4 6l4 4 3-3-4-4zm10 0-4 4 3 3 4-4-3-3zM5 13c-1.2 1.5-2 3.4-2 5 1.9-.1 3.6-.8 5-2l-3-3zm14 0-3 3c1.4 1.2 3.1 1.9 5 2-.1-1.6-.8-3.5-2-5zM12 8l-2.5 2.5L12 13l2.5-2.5L12 8z" fill="currentColor"/></svg>
@@ -140,40 +137,10 @@ export default function App() {
             </span>
           </button>
 
-          <div className="hub-grid">
-            <button className="hub-card" data-goto="attrs" type="button">
-              <span className="hc-ico red"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3l7 7h-4v11h-6V10H5l7-7z" fill="currentColor"/></svg></span>
-              <span className="hc-main">
-                <span className="hc-title">ATTRIBUTES</span>
-                <span className="hc-sub" id="hubAttrsSub">DPS 0</span>
-              </span>
-            </button>
+          <div id="chestCard" className="chest-card-wrap chest-banner" style={{'display': 'none'}} role="region" aria-label="Daily rewards banner"></div>
 
-            <button className="hub-card" data-goto="levels" type="button">
-              <span className="hc-ico blue"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor"/></svg></span>
-              <span className="hc-main">
-                <span className="hc-title">STAGES</span>
-                <span className="hc-sub" id="hubLevelsSub">1 / 50 UNLOCKED</span>
-              </span>
-            </button>
-
-            <button className="hub-card" data-goto="skills" type="button">
-              <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z" fill="currentColor"/></svg></span>
-              <span className="hc-main">
-                <span className="hc-title">SKILLS</span>
-                <span className="hc-sub" id="hubSkillsSub">1 / 30 OWNED</span>
-              </span>
-            </button>
-
-            <button className="hub-card" data-goto="quests" type="button" style={{ position: 'relative' }}>
-              <span className="hc-ico purple"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 3h14a1 1 0 0 1 1 1v13.2a2 2 0 0 1-3.2 1.6L12 15.6l-4.8 3.2A2 2 0 0 1 4 17.2V4a1 1 0 0 1 1-1zm3 4v2h8V7H8zm0 4v2h5v-2H8z" fill="currentColor"/></svg></span>
-              <span className="hc-main">
-                <span className="hc-title">QUESTS</span>
-                <span className="hc-sub" id="hubQuestsSub">DAILY CHALLENGES</span>
-              </span>
-              <span className="hi-badge" id="hubQuestBadge" style={{ display: 'none', position: 'absolute', top: '6px', right: '6px' }}></span>
-            </button>
-
+          <div className="hub-sec-label">SPECIAL MODES</div>
+          <div className="hub-grid hub-modes-grid">
             <button className="hub-card" id="hubRushCard" type="button">
               <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M1.6 9.2h3M1.6 13.4h3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" fill="none"/><path fillRule="evenodd" d="M5.2 7.6 8.6 11 13 4.8l4.4 6.2 3.4-3.4-1.5 8.6a2 2 0 0 1-2 1.8H8.7a2 2 0 0 1-2-1.8L5.2 7.6zm8.3 2.4-2.4 4h2.1l-1.6 4 3.6-5h-2.2l1.8-2.9h-1.3z" fill="currentColor"/><path d="M8.2 20.6h9.6v1.6H8.2z" fill="currentColor"/></svg></span>
               <span className="hc-main">
@@ -182,13 +149,11 @@ export default function App() {
               </span>
             </button>
 
-            
-
             <button className="hub-card feature gold" id="hubBlitzCard" type="button">
               <img className="hc-img" src="/fx/mode-blitz.webp" alt=""/>
-              <span className="hub-mode-badge" id="hubBlitzBadge">NEW</span>
               <span className="hc-main">
-                <span className="hc-title">GOLDEN DUMMY BLITZ</span>
+                <span className="hub-mode-badge" id="hubBlitzBadge">NEW</span>
+                <span className="hc-title">GOLDEN BLITZ</span>
                 <span className="hc-sub" id="hubBlitzSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
               </span>
             </button>
@@ -201,20 +166,11 @@ export default function App() {
               </span>
             </button>
 
-
             <button className="hub-card worlds-card" id="hubWorldsCard" type="button">
               <span className="hc-ico purple"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.9 4.1a8 8 0 0 1 1 3.4h-3.1a13.6 13.6 0 0 0-1.3-3.9c.5-.3 1.1-.5 1.7-.7.6.3 1.2.7 1.7 1.2zM12 4.1c.7 1 1.3 2.4 1.6 4h-3.2c.3-1.6.9-3 1.6-4zM7.1 6.1c.5-.5 1.1-.9 1.7-1.2.6.2 1.2.4 1.7.7A13.6 13.6 0 0 0 9.2 9.5H6.1a8 8 0 0 1 1-3.4zM4.3 11.5h4.5c0 1.7.2 3.3.7 4.7a8.1 8.1 0 0 1-5.2-4.7zm0 2h5.2a8.1 8.1 0 0 1-2.4 3.4 10.6 10.6 0 0 1-.8-3.4H4.3zm7.7 6.4c-.7-1-1.3-2.4-1.6-4h3.2c-.3 1.6-.9 3-1.6 4zm-1.9-6.4h3.8c-.1 1.4-.3 2.6-.6 3.6h-2.6c-.3-1-.5-2.2-.6-3.6zm1.9-1.9h-3.8c.1-1.4.3-2.6.6-3.6h2.6c.3 1 .5 2.2.6 3.6zm4.9 5.3a8.1 8.1 0 0 1-2.4-3.4h5.2a8.1 8.1 0 0 1-2.8 3.4zm.9-3.4a10.6 10.6 0 0 1-.8 3.4h-2c.5-1.4.7-3 .7-4.7h4.5a8 8 0 0 1-2.4 2.1z" fill="currentColor" transform="scale(0.92) translate(1,1)"/></svg></span>
               <span className="hc-main">
-                <span className="hc-tag">✦ SPECIAL</span><span className="hc-title">WORLDS</span>
+                <span className="hc-tag">✦ REALMS</span><span className="hc-title">WORLDS</span>
                 <span className="hc-sub" id="hubWorldsSub">DEFEAT THE DRAGON LORD TO OPEN</span>
-              </span>
-            </button>
-
-            <button className="hub-card" data-goto="shop" type="button">
-              <span className="hc-ico green"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7 5.6 3h12.8L20 7H4zm0 2v10a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19V9h-5.5a2.75 2.75 0 0 1-5 0H4zm5.5 2.2a.8.8 0 0 1 1.5 0V13H9.5v-1.8z" fill="currentColor"/></svg></span>
-              <span className="hc-main">
-                <span className="hc-title">SHOP</span>
-                <span className="hc-sub" id="hubShopSub">SKINS & GEMS</span>
               </span>
             </button>
           </div>
@@ -270,6 +226,12 @@ export default function App() {
         <div id="enemyName">Training Dummy</div>
         <div id="enemyMeta"></div>
         <div id="hpTrack"><div id="hpFill"></div><span id="hpText"></span><span id="bossMark"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M3 18h18l-1.5-9L14 13l-2-6-2 6-5.5-4L3 18zm0 2.2h18V22H3v-1.8z" fill="currentColor"/></svg></span></div>
+        <div id="atkRow" style={{'display': 'none'}} aria-hidden="true">
+          <span className="atk-lbl">⚔ SWING</span>
+          <div id="atkTrack"><div id="atkFill"></div></div>
+          <span id="atkTime">4.2s</span>
+        </div>
+        <div id="starLiveHud" aria-live="polite" style={{'display': 'none'}}></div>
       </div>
 
 
@@ -293,7 +255,6 @@ export default function App() {
                 <button id="blitzTiersBtn" type="button" style={{'display': 'none'}}>🏆 TIERS ▾</button>
               </div>
             </div>
-            <div id="starLiveHud" aria-live="polite" style={{'display': 'none'}}></div>
             <div id="fxChips" aria-live="polite"></div>
             <div id="bossWarn" role="alert"></div>
             <div id="stageBanner" aria-live="polite" style={{'display': 'none'}}></div>
@@ -312,21 +273,22 @@ export default function App() {
           </div>
         </div>
         <div id="blitzTiersPanel" style={{'display': 'none'}}></div>
-        <div id="circleRail" aria-label="Battle actions">
-          <div id="railSpecs"></div>
-          <div className="rail-item" id="frenzyItem" style={{'display': 'none'}}>
-            <button id="frenzyCircle" className="rail-circle" type="button" aria-label="Trigger FRENZY">
-              <span className="rc-ring" aria-hidden="true"></span>
-              <span className="rc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.5L13 2z" fill="#ffb03a"/></svg></span>
-            </button>
-            <span className="rc-sub" id="frenzySub"></span>
+      </div>
+
+      <div id="circleRail" style={{'display': 'none'}} aria-label="Battle actions">
+        <div id="railSpecs"></div>
+        <div className="rail-item" id="frenzyItem" style={{'display': 'none'}}>
+          <button id="frenzyCircle" className="rail-circle" type="button" aria-label="Trigger FRENZY">
+            <span className="rc-ring" aria-hidden="true"></span>
+            <span className="rc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.5L13 2z" fill="#ffb03a"/></svg></span>
+          </button>
+          <span className="rc-sub" id="frenzySub"></span>
+        </div>
+        <div className="rail-item" id="procItem" style={{'display': 'none'}}>
+          <div id="procCircle" className="rail-circle" role="img" aria-label="Skin power charge">
+            <img id="procCircImg" alt="" />
           </div>
-          <div className="rail-item" id="procItem" style={{'display': 'none'}}>
-            <div id="procCircle" className="rail-circle" role="img" aria-label="Skin power charge">
-              <img id="procCircImg" alt="" />
-            </div>
-            <span className="rc-sub" id="procCircTxt"></span>
-          </div>
+          <span className="rc-sub" id="procCircTxt"></span>
         </div>
       </div>
 
@@ -335,12 +297,6 @@ export default function App() {
         <div id="playerTrack"><div id="playerFill"></div><span id="playerText"></span></div>
         <span id="precTag" className="prec-tag" style={{'display': 'none'}}></span>
         <span id="swTag" className="sw-tag" style={{'display': 'none'}}></span>
-      </div>
-
-      <div id="atkRow" style={{'display': 'none'}} aria-hidden="true">
-        <span className="atk-lbl">ENEMY ATTACK</span>
-        <div id="atkTrack"><div id="atkFill"></div></div>
-        <span id="atkTime">4.2s</span>
       </div>
 
       <section id="attrPanel" aria-label="Attributes">
@@ -356,10 +312,13 @@ export default function App() {
       </section>
 
       <footer id="controls">
-        
         <button className="ctl-btn auto-advance-btn" id="autoAdvanceBtn" aria-label="Toggle auto advance next enemy">
           <span className="auto-ico">⚡</span>
           <span id="autoAdvanceLbl">AUTO: OFF</span>
+        </button>
+        <button className="ctl-btn stages-shortcut-btn" data-goto="levels" type="button" aria-label="Choose stage">
+          <span>📋</span>
+          <span>STAGES</span>
         </button>
         <div className="mid">
           <div id="killCount">KOs 0</div>
@@ -377,62 +336,35 @@ export default function App() {
 
       </section>
 
-      <section id="pageAttrs" className="page" aria-label="Attributes">
+      <section id="pageAttrs" className="page" aria-label="Grow">
         <div className="sel-head">
           <button className="home-btn" data-goto="home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7L12 3z" fill="currentColor"/></svg></button>
           <div>
-            <div className="sel-title">ATTRIBUTES</div>
+            <div className="sel-title" id="attrsPageTitle">GROW STATS</div>
             <div className="sel-sub" id="attrsSub"></div>
           </div>
-          <div className="pill mini" id="attrsCoins" style={{'marginLeft': 'auto'}} aria-label="Coins"></div>
+        </div>
+        <div className="subtab-bar grow-subnav" id="attrsGrowNav" role="tablist" aria-label="Growth sections">
+          <button type="button" className="subtab-btn active" data-growtab="stats">📊 STATS</button>
+          <button type="button" className="subtab-btn" data-growtab="tree" data-goto="skills">🌳 TREE</button>
+          <button type="button" className="subtab-btn" data-growtab="specials">⚡ SPECIALS</button>
+          <button type="button" className="subtab-btn" data-growtab="perks">✨ PERKS</button>
         </div>
         <div id="attrsScroll">
-          <div className="attrs-top">
-            <div className="atop-line">PLAYER LEVEL <b id="attrsLevelVal">1</b> · MAX LEVEL <b id="attrsCapVal">50</b></div>
-            <div className="atop-line" id="attrsDps"></div>
-            <button id="attrsLevelUpBtn"></button><div className="qty-bar" data-qtybar><span className="qty-lbl">BUY</span><button type="button" data-qty="1" className="active">×1</button><button type="button" data-qty="5">×5</button><button type="button" data-qty="10">×10</button><button type="button" data-qty="max">MAX</button></div>
-            <div className="attrs-booster-banner" id="attrsBoosterBanner">
-              <div className="abb-left">
-                <span className="abb-ico">💰</span>
-                <div>
-                  <div className="abb-title" id="attrsBoosterTitle">2× COINS BOOST (10 MINS)</div>
-                  <div className="abb-sub" id="attrsBoosterSub">Double all coin rewards</div>
-                </div>
+          <div id="attrsMainPane">
+            <div className="attrs-top">
+              <div className="atop-line" id="attrsDps"></div>
+              <div className="attrs-lu-row">
+                <button id="attrsLevelUpBtn"></button>
+                <div className="qty-bar" data-qtybar><button type="button" data-qty="1" className="active">×1</button><button type="button" data-qty="5">×5</button><button type="button" data-qty="10">×10</button><button type="button" data-qty="max">MAX</button></div>
               </div>
-              <button className="abb-btn" id="attrsBoostBtn" type="button">WATCH AD</button>
             </div>
+            <div id="attrsList"></div>
           </div>
-          <div id="pageAttrsAccordion" className="perks-accordion open">
-            <button type="button" id="pageAttrsToggle" className="perks-toggle" aria-expanded="true" aria-controls="pageAttrsCollapse">
-              <div className="perks-toggle-left">
-                <span className="perks-toggle-title">ATTRIBUTES (12)</span>
-                <span className="perks-toggle-sub" id="pageAttrsToggleSub">TAP TO UPGRADE STATS</span>
-              </div>
-              <div className="perks-toggle-right">
-                <span className="perks-toggle-hint" id="pageAttrsToggleHint">HIDE</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="perks-chevron"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              </div>
-            </button>
-            <div id="pageAttrsCollapse" className="perks-collapse">
-              <div id="attrsList"></div>
-            </div>
-          </div>
-          <div id="perksAccordion" className="perks-accordion">
-            <button type="button" id="perksToggle" className="perks-toggle" aria-expanded="false" aria-controls="perksCollapse">
-              <div className="perks-toggle-left">
-                <span className="perks-toggle-title">LEVEL PERKS &amp; ABILITIES</span>
-                <span className="perks-toggle-sub" id="perksToggleSub">LV 2 TO 50 · 0/25 ACTIVE</span>
-              </div>
-              <div className="perks-toggle-right">
-                <span className="perks-toggle-hint" id="perksToggleHint">SHOW</span>
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="perks-chevron"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-              </div>
-            </button>
-            <div id="perksCollapse" className="perks-collapse">
-              <div id="perksHead"></div>
-              <div id="perksIcons"></div>
-              <div id="perksList"></div>
-            </div>
+          <div id="perksMainPane" style={{ display: 'none' }}>
+            <div id="perksHead"></div>
+            <div id="perksIcons"></div>
+            <div id="perksList"></div>
           </div>
         </div>
       </section>
@@ -441,10 +373,15 @@ export default function App() {
         <div className="sel-head">
           <button className="home-btn" data-goto="home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7L12 3z" fill="currentColor"/></svg></button>
           <div>
-            <div className="sel-title">CHOOSE YOUR VICTIM</div>
+            <div className="sel-title">STAGES</div>
             <div className="sel-sub" id="selProgress"></div>
           </div>
-                  </div>
+        </div>
+        <div className="subtab-bar" role="tablist" aria-label="Stage mode">
+          <button type="button" className="subtab-btn active" data-goto="levels">⚔ CAMPAIGN (50)</button>
+          <button type="button" className="subtab-btn" data-goto="worlds" id="levelsWorldsTab">🌀 WORLDS (12)</button>
+        </div>
+        <div className="chap-bar" id="levelsChapterBar" aria-label="Jump to chapter"></div>
         <div id="selList"></div>
       </section>
 
@@ -453,9 +390,12 @@ export default function App() {
           <button className="home-btn" data-goto="home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7L12 3z" fill="currentColor"/></svg></button>
           <div>
             <div className="sel-title">WORLDS</div>
-            <div className="sel-sub">BEYOND THE DRAGON LORD</div>
-            <div className="pill" id="worldsEmbers" style={{'marginTop': '6px', 'display': 'inline-block'}}>🔥 0 EMBERS</div>
+            <div className="sel-sub" id="worldsSub">BEYOND THE DRAGON LORD</div>
           </div>
+        </div>
+        <div className="subtab-bar" role="tablist" aria-label="Stage mode">
+          <button type="button" className="subtab-btn" data-goto="levels">⚔ CAMPAIGN (50)</button>
+          <button type="button" className="subtab-btn active" data-goto="worlds">🌀 WORLDS (12)</button>
         </div>
         <div id="worldsList"></div>
       </section>
@@ -464,10 +404,17 @@ export default function App() {
         <div className="sel-head">
           <button className="home-btn" data-goto="home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7L12 3z" fill="currentColor"/></svg></button>
           <div>
-            <div className="sel-title">SANCTUARY</div>
-            <div className="sel-sub">ARTIFACTS SANCTUARY — WORLD ARTS & RELICS</div>
-            <div className="pill" id="sanctuaryEmbers" style={{'marginTop': '6px', 'display': 'inline-block'}}>🔥 0 EMBERS</div>
+            <div className="sel-title">EMBER SHOP</div>
+            <div className="sel-sub" id="sanctuarySub">WORLD ARTS &amp; RELIC VAULT</div>
           </div>
+        </div>
+        <div className="subtab-bar" role="tablist" aria-label="Store mode">
+          <button type="button" className="subtab-btn" data-goto="shop">🏪 BAZAAR</button>
+          <button type="button" className="subtab-btn active" data-goto="sanctuary">🔥 EMBER SHOP</button>
+        </div>
+        <div className="sanc-tabs" id="sancTabs" role="tablist" aria-label="Sanctuary sections">
+          <button type="button" className="sanc-tab active" data-sanctab="arts" id="sancTabArts">🔥 WORLD ARTS (0/8)</button>
+          <button type="button" className="sanc-tab" data-sanctab="relics" id="sancTabRelics">🌀 RELIC VAULT (0/12)</button>
         </div>
         <div id="sanctuaryList"></div>
       </section>
@@ -476,46 +423,55 @@ export default function App() {
         <div className="sel-head">
           <button className="home-btn" data-goto="home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7L12 3z" fill="currentColor"/></svg></button>
           <div>
-            <div className="sel-title">SKILL TREE</div>
+            <div className="sel-title" id="skillsPageTitle">SKILL TREE</div>
             <div className="sel-sub" id="skillOwned"></div>
           </div>
-          <div className="pill" id="skillCoins" aria-label="Coins"></div>
+        </div>
+        <div className="subtab-bar grow-subnav" id="skillsGrowNav" role="tablist" aria-label="Growth sections">
+          <button type="button" className="subtab-btn" data-growtab="stats">📊 STATS</button>
+          <button type="button" className="subtab-btn active" data-growtab="tree">🌳 TREE</button>
+          <button type="button" className="subtab-btn" data-growtab="specials">⚡ SPECIALS</button>
+          <button type="button" className="subtab-btn" data-growtab="perks">✨ PERKS</button>
         </div>
         <div id="skillsScroll">
           <div id="skillTreeWrap"></div>
-          <div id="skillDetail"></div>
-          
-
+        </div>
+        <div id="skillDetail"></div>
+        <div id="specialsScroll" style={{ display: 'none' }}>
           <div id="specialsWrap">
-            <div className="aw-sec" style={{'marginTop': '22px'}}>SPECIAL SKILLS</div>
             <div className="sel-sub" style={{'marginBottom': '8px'}} id="specSub">Unlocked by defeating bosses. Tap to upgrade.</div>
             <div id="specList"></div>
-            <div className="pack-note" style={{'marginTop': '12px'}}>Each upgrade increases damage and reduces cooldown down to the max rank.</div>
+            <div className="pack-note" style={{'marginTop': '12px'}}>Each upgrade boosts damage and reduces cooldown down to max rank.</div>
           </div>
         </div>
       </section>
 
-            <section id="pageAwards" className="page" aria-label="Awards and stats">
+      <section id="pageAwards" className="page" aria-label="Awards and stats">
         <div className="sel-head">
           <button className="home-btn" data-goto="home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7L12 3z" fill="currentColor"/></svg></button>
           <div>
             <div className="sel-title">AWARDS</div>
-            <div className="sel-sub">LIFETIME STATS + ACHIEVEMENTS</div>
+            <div className="sel-sub" id="awardsHeaderSub">ACHIEVEMENTS &amp; LIFETIME STATS</div>
           </div>
-          <button id="claimAllAwardsBtn" className="claim-all-btn" style={{'marginLeft': 'auto', 'display': 'none'}} aria-label="Claim all completed achievements">
-            CLAIM ALL
-          </button>
+        </div>
+        <div className="subtab-bar" id="awardsTabs" role="tablist" aria-label="Awards sections">
+          <button type="button" className="subtab-btn active" data-awtab="ach">🏆 ACHIEVEMENTS</button>
+          <button type="button" className="subtab-btn" data-awtab="stats">📈 LIFETIME STATS</button>
         </div>
         <div id="awardsScroll">
-          <div className="aw-sec">LIFETIME STATS</div>
-          <div id="statsGrid"></div>
-          <div className="ach-head-row">
-            <div className="aw-sec" id="achSecHead" style={{'margin': 0}}>ACHIEVEMENTS</div>
-            <button id="claimAllAchBtn" className="claim-all-btn" style={{'display': 'none'}} aria-label="Claim all completed achievements">
-              CLAIM ALL
-            </button>
+          <div id="achTabPane">
+            <div className="ach-head-row">
+              <div className="aw-sec" id="achSecHead" style={{'margin': 0}}>ACHIEVEMENTS</div>
+              <button id="claimAllAchBtn" className="claim-all-btn" style={{'display': 'none'}} aria-label="Claim all completed achievements">
+                CLAIM ALL
+              </button>
+            </div>
+            <div id="achList"></div>
           </div>
-          <div id="achList"></div>
+          <div id="statsTabPane" style={{ display: 'none' }}>
+            <div className="aw-sec">LIFETIME STATS (20)</div>
+            <div id="statsGrid"></div>
+          </div>
         </div>
       </section>
 
@@ -528,9 +484,12 @@ export default function App() {
           </div>
         </div>
         <div id="questsScroll">
+          <div className="quests-meta-bar" id="questsMetaBar">
+            <span className="qm-reset" id="questsResetTxt">RESETS AT MIDNIGHT</span>
+            <button type="button" className="claim-all-btn" id="claimAllQuestsBtn" style={{ display: 'none' }}>CLAIM ALL</button>
+          </div>
           <div id="questList"></div>
-          <div className="pack-note">Quest progress counts today's play only. Rewards land the moment you claim; a new day brings a new set.</div>
-          <button className="quest-done-btn" id="questsDoneBtn">DONE</button>
+          <div className="pack-note">Quest progress counts today's play only. Rewards land the moment you claim.</div>
         </div>
       </section>
 
@@ -543,12 +502,44 @@ export default function App() {
           </div>
         </div>
         <div id="helpScroll">
-          <div className="help-card"><div className="help-h">1 · YOUR HANDS DO THE WORK</div><p>Your hands slap on their own — your job is to make every slap count. Coins are paid on <b>every strike</b>, so even a fight you lose still earns. Unlock <b>FRENZY</b> in the skill tree, then land hits to charge its meter — misses don't charge it. When the meter is full, tap the glowing <b>FRENZY!</b> button mid-fight: 10 seconds of +50% damage and +30% speed, unleashed when YOU say so.</p></div>
-          <div className="help-card"><div className="help-h">2 · GROW ON THREE FRONTS</div><p><b>Attributes</b> (Power, Speed, Crit, Combo…) upgrade up to each attribute's permanent max whenever your coins allow. Prices rise steeply, and top levels cost billions, so maxing everything is a long grind. Every player level also grants a permanent perk (Iron Palm, Thick Skin, Vampire Slap…). <b>Skills</b> from the tree are the third front: Second Hand doubles your slap rate, and bosses further in are mathematically impossible without the tree. Attributes alone won't carry you. <b>Precision Instinct</b> in the tree makes a gold weak spot flash on the enemy mid-fight — tap it for a heavy 2.5× precision crit (base cap 3 per fight; Fortune Luck makes weak spots appear more frequently).</p></div>
-          <div className="help-card"><div className="help-h">3 · CLIMB THE ROSTER</div><p>Beat an enemy to unlock the next — 50 of them, in 10 groups, with a boss every 10th. Beating enemies is the only thing progression ever asks for. Bosses enrage under 40% HP — faster, harder hits. Beaten enemies can be re-fought any time for coins, and clearing an enemy's group unlocks its <b>HARD</b> rematch on the Levels screen (red button): far tougher, the knockout pays 2.75× a full normal fight’s total payout (slap-coin cap + KO bonus) and a one-time +3 gem bonus.</p></div>
-          <div className="help-card"><div className="help-h">4 · EVERY DAY COUNTS</div><p>Defeat the <b>Grumpy Teddy (#5)</b> to unlock the <b>daily chest</b> — a 7-day login streak that pays coins every day and gems on day 7, with amounts that grow with your progress. Defeat the <b>Mischievous Monkey (#10)</b> to unlock <b>daily quests</b>. Check <b>Awards</b> for lifetime stats and achievements (every achievement pays gems), and spend gems in the <b>Shop</b> on hand skins, coin packs and the Offline Earnings unlock.</p></div>
-          <div className="help-card"><div className="help-h">5 · READ THE ENEMY</div><p>Enemies strike back on their own attack rhythm — Defence is passive and active: Counter-Block (Skills) can auto-block a hit and counter it, and the Guard special blocks a full hit on demand. Your HP refills every fight, and levelling up is also defence. If you're walled, the answer is almost always: farm the best enemy you can beat, buy what's cheapest for damage, and come back.</p></div>
-          <div className="help-card"><div className="help-h">6 · SPECIAL SKILLS</div><p>Bosses drop <b>special skills</b>: the Mischievous Monkey (#10) grants <b>Double Slap</b> — both hands at once — Dark Knight (#20) grants <b>Guard</b>, and Pharaoh (#40) grants <b>Uppercut Punch</b>. Fire them from the specials rail in battle, and upgrade them inside the <b>Skills</b> tab. Equipped hand skins also grant bonuses — check the Shop cards.</p></div>
+          <div className="help-card">
+            <div className="help-h"><span>👊</span> 1 · AUTO SLAPS &amp; FRENZY</div>
+            <ul className="help-bullets">
+              <li><b>Auto-Slapping:</b> Your hands attack automatically and earn coins on every hit — even losses grow your wallet.</li>
+              <li><b>Frenzy Mode:</b> Land hits to charge the Frenzy ring (misses don't charge). Tap to unleash <b>+50% DMG &amp; +30% Speed</b> for 10s.</li>
+            </ul>
+          </div>
+          <div className="help-card">
+            <div className="help-h"><span>📈</span> 2 · GROW ON THREE FRONTS</div>
+            <ul className="help-bullets">
+              <li><b>Attributes:</b> Permanent coin upgrades for Power, Speed, Crit, Defense &amp; Utility.</li>
+              <li><b>Skill Tree:</b> Unlock <b>Second Hand</b> (#5) to double slap speed and <b>Precision Instinct</b> for glowing 2.5× Weak Spots.</li>
+              <li><b>Level Perks:</b> Leveling up raises Max HP and grants passive combat perks (LV 2–50).</li>
+            </ul>
+          </div>
+          <div className="help-card">
+            <div className="help-h"><span>🗺️</span> 3 · STAGES, STARS &amp; HARD MODE</div>
+            <ul className="help-bullets">
+              <li><b>50 Campaign Foes:</b> Bosses appear every 10th stage and enrage below 40% HP.</li>
+              <li><b>Clearance Stars:</b> Earn 1★–3★ per stage for up to <b>3× Coin Multipliers</b> and Stage 💎 rewards.</li>
+              <li><b>🔥 Hard Mode:</b> Beat a foe to unlock its tougher rematch paying bonus coins and Gems.</li>
+            </ul>
+          </div>
+          <div className="help-card">
+            <div className="help-h"><span>⚡</span> 4 · SPECIALS &amp; HAND SKINS</div>
+            <ul className="help-bullets">
+              <li><b>Boss Specials:</b> Monkey (#10) drops Double Slap, Dark Knight (#20) drops Guard, Pharaoh (#40) drops Uppercut.</li>
+              <li><b>Skins:</b> Visit <b>The Bazaar</b> to unlock hand skins with passive stats and an 11th-slap special proc.</li>
+            </ul>
+          </div>
+          <div className="help-card">
+            <div className="help-h"><span>🎁</span> 5 · MODES, QUESTS &amp; WORLDS</div>
+            <ul className="help-bullets">
+              <li><b>Daily Rewards:</b> Clear #5 for the 7-Day Chest Calendar and #10 for Daily Quests &amp; Golden Blitz.</li>
+              <li><b>Boss Rush &amp; Endless:</b> Climb waves or chain bosses with Hades-style Cornerman Draft buffs.</li>
+              <li><b>Worlds &amp; Ember Shop:</b> Defeat Dragon Lord (#50) to enter Asura &amp; Shadow Realms for Soul Embers &amp; Relics.</li>
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -559,18 +550,16 @@ export default function App() {
             <div className="sel-title shop-title">THE BAZAAR</div>
             <div className="sel-sub" id="shopSub">VAULT · OFFERS · SKINS · PERKS</div>
           </div>
-          <div style={{'marginLeft': 'auto', 'display': 'flex', 'gap': '6px', 'alignItems': 'center'}}>
-            <div className="pill mini" id="shopCoins" aria-label="Coins"></div>
-            <div className="pill gem mini" id="shopGems" aria-label="Gems"></div>
-          </div>
+        </div>
+        <div className="subtab-bar" role="tablist" aria-label="Store mode">
+          <button type="button" className="subtab-btn active" data-goto="shop">🏪 BAZAAR</button>
+          <button type="button" className="subtab-btn" data-goto="sanctuary" id="shopSanctuaryTab">🔥 EMBER SHOP</button>
         </div>
         <div className="shop-filter-bar" id="shopFilterBar" role="tablist">
-          <button className="shop-filter-btn active" data-filter="all">ALL</button>
-          <button className="shop-filter-btn" data-filter="gems">💎 GEMS</button>
-          <button className="shop-filter-btn" data-filter="bundles">🎁 BUNDLES</button>
-          <button className="shop-filter-btn" data-filter="perks">⚡ PERKS</button>
+          <button className="shop-filter-btn active" data-filter="all">⭐ FEATURED</button>
           <button className="shop-filter-btn" data-filter="skins">🥊 SKINS</button>
-          <button className="shop-filter-btn" data-filter="coins">🪙 COIN PACKS</button><span id="shopFilterMore" aria-hidden="true">›</span>
+          <button className="shop-filter-btn" data-filter="gems">💎 GEMS</button>
+          <button className="shop-filter-btn" data-filter="coins">🪙 COINS</button>
         </div>
         <div id="shopScroll">
           <div id="shopPromo"></div>
@@ -597,8 +586,9 @@ export default function App() {
           </div>
         </div>
         <div id="settingsBody">
+          <div className="set-sec-head">🔊 AUDIO</div>
           <div className="set-row">
-            <div className="set-main"><div className="set-name">MUSIC</div><div className="set-desc">Synthesised loops — a calm one for the menus, a driving one for battle.</div></div>
+            <div className="set-main"><div className="set-name">MUSIC</div><div className="set-desc">Background arcade soundtrack loops.</div></div>
             <button className="set-toggle" id="setMusicBtn" aria-pressed="true">ON</button>
           </div>
           <div className="set-row set-slider-row">
@@ -606,21 +596,24 @@ export default function App() {
               <div className="set-name">MUSIC VOLUME</div>
               <div id="musicVolVal" style={{fontFamily: 'Bungee, Nunito, sans-serif', color: 'var(--gold-dark)', fontSize: '14px'}}>70%</div>
             </div>
-            <div className="set-desc">Adjust background music volume in battle and menus.</div>
             <input type="range" id="musicVolSlider" min="0" max="100" defaultValue="70" className="set-slider" aria-label="Music volume" />
           </div>
           <div className="set-row">
-            <div className="set-main"><div className="set-name">SOUND FX</div><div className="set-desc">Slaps, coins, roars and clicks. The battle mute button is this same switch.</div></div>
+            <div className="set-main"><div className="set-name">SOUND FX</div><div className="set-desc">Slaps, coins, roars and menu clicks.</div></div>
             <button className="set-toggle" id="setSfxBtn" aria-pressed="true">ON</button>
           </div>
+
+          <div className="set-sec-head">📖 GUIDE &amp; WALKTHROUGH</div>
           <div className="set-row">
-            <div className="set-main"><div className="set-name">HOW TO PLAY</div><div className="set-desc">The rules of slapping — frenzy, growth, bosses and hard mode, explained.</div></div>
+            <div className="set-main"><div className="set-name">HOW TO PLAY</div><div className="set-desc">Quick visual rules for slapping, frenzy, stars &amp; bosses.</div></div>
             <button className="set-toggle" data-goto="help">READ</button>
           </div>
           <div className="set-row">
-            <div className="set-main"><div className="set-name">GUIDED TOUR</div><div className="set-desc">Replay the first-loss walkthrough: attributes, levels and the skill tree, spotlighted step by step.</div></div>
+            <div className="set-main"><div className="set-name">GUIDED TOUR</div><div className="set-desc">Replay the step-by-step Growth &amp; Skills spotlight.</div></div>
             <button className="set-toggle" id="tutReplayBtn">START</button>
           </div>
+
+          <div className="set-sec-head">☁️ ACCOUNT &amp; DATA</div>
           <div className="set-row">
             <div className="set-main"><div className="set-name">CLOUD SAVE</div><div className="set-desc" id="cloudStatus">Progress lives on this device only.</div></div>
             <button className="set-toggle" id="cloudSyncBtn" style={{display: 'none'}}>SYNC</button>
@@ -628,22 +621,26 @@ export default function App() {
             <button className="set-toggle" id="cloudOutBtn" style={{display: 'none'}}>SIGN OUT</button>
           </div>
           <div className="set-row">
-            <div className="set-main"><div className="set-name">🐞 DEBUG MODE</div><div className="set-desc">Playtest tools — unlocks, grants and boss shortcuts. Grants save like normal progress; god mode lasts one session only.</div></div>
+            <div className="set-main"><div className="set-name">🐞 DEBUG MODE</div><div className="set-desc">Playtest tools — unlocks, resource grants &amp; boss jumps.</div></div>
             <button className="set-toggle" id="dbgToggleBtn" aria-pressed="false">OFF</button>
           </div>
-          <div id="debugPanel" style={{'display': 'none'}}>
-            <div className="set-row"><div className="set-main"><div className="set-name">GOD MODE</div><div className="set-desc">You take no damage in fights.</div></div><button className="set-toggle" id="dbgGodBtn" aria-pressed="false">OFF</button></div>
-            <div className="set-row"><div className="set-main"><div className="set-name">TEST UNLOCK</div><div className="set-desc">Every enemy, stage and world slot becomes fightable.</div></div><button className="set-toggle" id="dbgTestBtn" aria-pressed="false">OFF</button></div>
-            <div className="set-row"><div className="set-main"><div className="set-name">+1 BILLION COINS</div><div className="set-desc">Grant coins for shop and upgrade testing.</div></div><button className="set-toggle" id="dbgCoinsBtn">GRANT</button></div>
-            <div className="set-row"><div className="set-main"><div className="set-name">+1,000 GEMS</div><div className="set-desc">Grant gems for skin and vault testing.</div></div><button className="set-toggle" id="dbgGemsBtn">GRANT</button></div>
-            <div className="set-row"><div className="set-main"><div className="set-name">+100 SOUL EMBERS</div><div className="set-desc">Grant embers for World Arts testing.</div></div><button className="set-toggle" id="dbgEmbersBtn">GRANT</button></div>
-            <div className="set-row"><div className="set-main"><div className="set-name">MAX BUILD</div><div className="set-desc">Level 50, maxed attributes, all skills, specials Lv5, all arts, all relics ★3, Dragon Mastery 10.</div></div><button className="set-toggle" id="dbgMaxBtn">APPLY</button></div>
-            <div className="set-row"><div className="set-main"><div className="set-name">FIGHT — DRAGON LORD</div><div className="set-desc">Jump straight into the final boss fight.</div></div><button className="set-toggle" id="dbgFight49Btn">FIGHT</button></div>
-            <div className="set-row"><div className="set-main"><div className="set-name">FIGHT — RAVANA</div><div className="set-desc">Jump straight into the Asura Realm final boss.</div></div><button className="set-toggle" id="dbgFightW05Btn">FIGHT</button></div>
-            <div className="set-row"><div className="set-main"><div className="set-name">FIGHT — DARK SLAPPER</div><div className="set-desc">Jump straight into the Shadow Verse final boss.</div></div><button className="set-toggle" id="dbgFightW15Btn">FIGHT</button></div>
+          <div id="debugPanel" className="dbg-panel-grid" style={{'display': 'none'}}>
+            <div className="dbg-toggles-row">
+              <div className="set-row"><div className="set-main"><div className="set-name">GOD MODE</div></div><button className="set-toggle" id="dbgGodBtn" aria-pressed="false">OFF</button></div>
+              <div className="set-row"><div className="set-main"><div className="set-name">TEST UNLOCK</div></div><button className="set-toggle" id="dbgTestBtn" aria-pressed="false">OFF</button></div>
+            </div>
+            <div className="dbg-actions-grid">
+              <button className="set-toggle" id="dbgCoinsBtn">+1B COINS</button>
+              <button className="set-toggle" id="dbgGemsBtn">+1K GEMS</button>
+              <button className="set-toggle" id="dbgEmbersBtn">+100 EMBERS</button>
+              <button className="set-toggle" id="dbgMaxBtn">MAX BUILD</button>
+              <button className="set-toggle" id="dbgFight49Btn">🐉 DRAGON</button>
+              <button className="set-toggle" id="dbgFightW05Btn">👹 RAVANA</button>
+              <button className="set-toggle" id="dbgFightW15Btn">🌑 DARK SLAPPER</button>
+            </div>
           </div>
-                    <div className="set-row danger">
-            <div className="set-main"><div className="set-name">RESET SAVE</div><div className="set-desc">Wipe coins, gems, progress, skills and skins — everything. Can't be undone.</div></div>
+          <div className="set-row danger">
+            <div className="set-main"><div className="set-name">RESET SAVE</div><div className="set-desc">Wipe all progress, coins, gems, skills &amp; skins permanently.</div></div>
             <button className="set-toggle danger-btn" id="setResetBtn">RESET SAVE</button>
           </div>
           <div className="about-block">
@@ -659,12 +656,17 @@ export default function App() {
       <div id="endOverlay" role="dialog" aria-label="Fight result">
         <div className="end-rays" aria-hidden="true"></div>
         <div className="end-card">
-          <div id="endTrophy" style={{'display': 'none'}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2zm-2 5a3 3 0 0 0 3 3V7H4zm16 0h-3v3a3 3 0 0 0 3-3z" fill="currentColor"/></svg></div>
-          <div className="end-badge" id="endBadge" style={{'display': 'none'}}></div>
-          <div className="end-head" id="endHead">KNOCKOUT!</div>
-          <img id="endSprite" alt="" />
-          
-          <div className="end-sub" id="endSub"></div>
+          <div className="end-hero">
+            <div className="end-hero-art">
+              <div id="endTrophy" style={{'display': 'none'}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2zm-2 5a3 3 0 0 0 3 3V7H4zm16 0h-3v3a3 3 0 0 0 3-3z" fill="currentColor"/></svg></div>
+              <img id="endSprite" alt="" />
+            </div>
+            <div className="end-hero-txt">
+              <div className="end-badge" id="endBadge" style={{'display': 'none'}}></div>
+              <div className="end-head" id="endHead">KNOCKOUT!</div>
+              <div className="end-sub" id="endSub"></div>
+            </div>
+          </div>
           <div className="end-stars-box" id="endStars" style={{'display': 'none'}}></div>
           <div className="end-unlock" id="endUnlock"></div>
           <div className="end-stats" id="endStats"></div>
@@ -688,7 +690,7 @@ export default function App() {
           <div className="end-btns">
             <button className="ctl-btn end-next" id="nextBtn">NEXT VICTIM →</button>
             <button className="ctl-btn end-again" id="againBtn">FIGHT AGAIN</button>
-            <button className="ctl-btn end-choose" id="chooseBtn">CHOOSE ENEMY</button>
+            <button className="ctl-btn end-choose" id="chooseBtn">STAGES</button>
             <button className="ctl-btn end-home" id="endHomeBtn" style={{'display': 'none'}}>HOME</button>
           </div>
         </div>
@@ -710,14 +712,38 @@ export default function App() {
           <div className="menu-tagline">★ TAP · SLAP · WIN! ★</div>
         </div>
         <div className="menu-actions">
-          <div className="menu-feats">
-            <span className="mf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="currentColor"/></svg>50+ FOES</span>
-            <span className="mf"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.2"/><ellipse cx="12" cy="12" rx="4.2" ry="9" fill="none" stroke="currentColor" strokeWidth="1.8"/><path d="M3.5 9h17M3.5 15h17" stroke="currentColor" strokeWidth="1.8"/></svg>2 WORLDS</span>
-            <span className="mf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.1 6.9L21 4l-2.9 6.9L24 12l-5.9 1.1L21 20l-6.9-2.9L12 24l-2.1-6.9L3 20l2.9-6.9L0 12l5.9-1.1L3 4l6.9 2.9z" fill="currentColor"/></svg>30 SKILLS</span>
+          <div className="menu-resume-pill" id="menuResumePill" style={{ display: 'none' }}></div>
+          <div className="menu-feats" id="menuFeats">
+            <span className="mf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="currentColor"/></svg>50 FOES</span>
+            <span className="mf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.1 6.9L21 4l-2.9 6.9L24 12l-5.9 1.1L21 20l-6.9-2.9L12 24l-2.1-6.9L3 20l2.9-6.9L0 12l5.9-1.1L3 4l6.9 2.9z" fill="currentColor"/></svg>29 SKILLS</span>
+            <span className="mf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2z" fill="currentColor"/></svg>DAILY LOOT</span>
           </div>
           <button id="playBtn" className="play-btn-arcade">
             <span className="pb-text">PLAY</span>
           </button>
+        </div>
+      </div>
+
+      <div id="chestModalOverlay" className="sheet-overlay chest-overlay" style={{ display: 'none' }} role="dialog" aria-label="7-Day Daily Rewards">
+        <div className="chest-modal-card" id="chestModalCard">
+          <div className="chest-modal-head">
+            <span className="cm-title">🎁 7-DAY REWARDS</span>
+            <button type="button" className="cm-close" id="chestModalClose" aria-label="Close">✕</button>
+          </div>
+          <div id="chestModalBody"></div>
+        </div>
+      </div>
+
+      <div id="awayCard" role="dialog" aria-label="Offline earnings">
+        <div className="away-inner">
+          <div className="away-ico">🌙</div>
+          <div className="away-head">WELCOME BACK!</div>
+          <div className="away-sub" id="awayText"></div>
+          <div className="away-amt" id="awayAmt"></div>
+          <div className="away-btns">
+            <button id="awayClaim">CLAIM</button>
+            <button id="awayDoubleBtn" className="away-double-btn">📺 2× AD</button>
+          </div>
         </div>
       </div>
 
@@ -735,6 +761,7 @@ export default function App() {
 <div id="introOverlay" role="dialog" aria-label="Welcome to Idle Slapper">
         <div className="intro-card" id="introCard">
           <div className="intro-k" id="introK">1 / 3</div>
+          <div className="intro-ico" id="introIco">⚡</div>
           <div className="intro-h" id="introH"></div>
           <p className="intro-p" id="introP"></p>
           <div className="intro-dots" id="introDots"><i className="on"></i><i></i><i></i></div>
@@ -821,15 +848,24 @@ export default function App() {
       </div>
 
       <div id="rushTierOverlay" className="sig-intel" role="dialog" aria-label="Boss Rush tier">
-        <div className="si-card">
+        <div className="si-card rt-card">
           <div className="si-name">👑 BOSS RUSH</div>
-          <div className="si-meta">PICK YOUR TIER · ONE 1H COOLDOWN, SHARED BY ALL TIERS</div>
-          <div className="si-btns" style={{'flexDirection': 'column'}}>
-            <button className="ctl-btn primary" id="rtCampaign" type="button">👑 CAMPAIGN RUSH · ×2.00 BONUS</button>
-            <button className="ctl-btn primary" id="rtAsura" type="button">🔥 ASURA RUSH · ×2.50 · +10 EMBERS</button>
-            <button className="ctl-btn primary" id="rtShadow" type="button">🌑 SHADOW RUSH · ×3.00 · +20 EMBERS</button>
-            <button className="ctl-btn" id="rtBack" type="button">← BACK</button>
+          <div className="si-meta">PICK YOUR TIER · 1H COOLDOWN SHARED ACROSS TIERS</div>
+          <div className="rt-list">
+            <button className="rt-tier-btn camp" id="rtCampaign" type="button">
+              <div className="rt-left"><span className="rt-t">👑 CAMPAIGN RUSH</span><span className="rt-s">Defeated Campaign Bosses · 5% corner heal</span></div>
+              <span className="rt-mult">×2.00 · +5 💎</span>
+            </button>
+            <button className="rt-tier-btn asura" id="rtAsura" type="button">
+              <div className="rt-left"><span className="rt-t">🔥 ASURA RUSH</span><span className="rt-s">Stage 20–50 Bosses + Asura Guardian · 0% heal</span></div>
+              <span className="rt-mult">×2.50 · +10 🔥</span>
+            </button>
+            <button className="rt-tier-btn shadow" id="rtShadow" type="button">
+              <div className="rt-left"><span className="rt-t">🌑 SHADOW RUSH</span><span className="rt-s">All End-Game Bosses + Void Sovereign · 0% heal</span></div>
+              <span className="rt-mult">×3.00 · +20 🔥</span>
+            </button>
           </div>
+          <button className="ctl-btn rt-back-btn" id="rtBack" type="button">← BACK</button>
         </div>
       </div>
 
@@ -903,69 +939,42 @@ export default function App() {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7L12 3z" fill="currentColor"/></svg>
           <span>HOME</span>
         </button>
-        <button className="bnav-btn" data-tab="attrs" data-goto="attrs" aria-label="Attributes">
+        <button className="bnav-btn" data-tab="attrs" data-goto="attrs" aria-label="Grow stats and skills">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 7h-4v11h-6V10H5l7-7z" fill="currentColor"/></svg>
-          <span>ATTRS</span><span className="bnav-badge" id="bnavAttrsBadge" style={{ display: 'none' }}>0</span>
-        </button>
-        <button className="bnav-btn" data-tab="skills" data-goto="skills" aria-label="Skills">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z" fill="currentColor"/></svg>
-          <span>SKILLS</span><span className="bnav-badge" id="bnavSkillsBadge" style={{ display: 'none' }}>0</span>
+          <span>GROW</span><span className="bnav-badge" id="bnavGrowBadge" style={{ display: 'none' }}>0</span>
         </button>
         <button className="bnav-btn" data-tab="levels" data-goto="levels" aria-label="Stages">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor"/></svg>
           <span>STAGES</span>
         </button>
-        <button className="bnav-btn" data-tab="awards" data-goto="awards" id="bnavAwardsBtn" aria-label="Achievements">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2zm-2 5a3 3 0 0 0 3 3V7H4zm16 0h-3v3a3 3 0 0 0 3-3z" fill="currentColor"/></svg>
-          <span>AWARDS</span>
-          <span className="bnav-badge" id="bnavAwardsBadge" style={{ display: 'none' }}>0</span>
+        <button className="bnav-btn" data-tab="shop" data-goto="shop" aria-label="Shop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 5.6 3h12.8L20 7H4zm0 2v10a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19V9h-5.5a2.75 2.75 0 0 1-5 0H4zm5.5 2.2a.8.8 0 0 1 1.5 0V13H9.5v-1.8z" fill="currentColor"/></svg>
+          <span>SHOP</span>
         </button>
         <button className="bnav-btn" data-tab="more" id="bnavMoreBtn" aria-label="More sections">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.2" fill="currentColor"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><circle cx="19" cy="12" r="2.2" fill="currentColor"/></svg>
-          <span>MORE</span>
+          <span>MORE</span><span className="bnav-badge" id="bnavMoreBadge" style={{ display: 'none' }}>0</span>
         </button>
       </nav>
 
       <div id="moreSheetOverlay" className="sheet-overlay" style={{'display': 'none'}}>
         <div id="moreSheet" className="more-sheet" role="dialog" aria-label="More options">
           <div className="sheet-handle"></div>
+          <div className="more-sheet-head">MORE &amp; ARCHIVES</div>
           <div className="more-list">
-            <button className="more-row" data-goto="shop">
-              <span className="mr-ico gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7 5.6 3h12.8L20 7H4zm0 2v10a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19V9h-5.5a2.75 2.75 0 0 1-5 0H4zm5.5 2.2a.8.8 0 0 1 1.5 0V13H9.5v-1.8z" fill="currentColor"/></svg></span>
-              <span className="mr-main">
-                <span className="mr-title">SHOP</span>
-                <span className="mr-sub">SKINS, GEMS & BUNDLES</span>
-              </span>
-              <span className="mr-arrow">›</span>
-            </button>
-            <button className="more-row" data-goto="sanctuary">
-              <span className="mr-ico gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v2h18V7l-9-5zM5 11v8H3v-8h2zm4 0v8H7v-8h2zm6 0v8h-2v-8h2zm6 0v8h-2v-8h2zM3 21h18v-2H3v2z" fill="currentColor"/></svg></span>
-              <span className="mr-main">
-                <span className="mr-title">SANCTUARY</span>
-                <span className="mr-sub">WORLD ARTS, RELICS & ASCENSION</span>
-              </span>
-              <span className="mr-arrow">›</span>
-            </button>
-            <button className="more-row" data-goto="attrs">
-              <span className="mr-ico orange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 7h-4v11h-6V10H5l7-7z" fill="currentColor"/></svg></span>
-              <span className="mr-main">
-                <span className="mr-title">ATTRIBUTES</span>
-                <span className="mr-sub" id="moreAttrsSub">LEVEL 1 · DPS 5</span>
-              </span>
-              <span className="mr-arrow">›</span>
-            </button>
             <button className="more-row" data-goto="quests">
               <span className="mr-ico orange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a1 1 0 0 1 1 1v13.2a2 2 0 0 1-3.2 1.6L12 15.6l-4.8 3.2A2 2 0 0 1 4 17.2V4a1 1 0 0 1 1-1zm3 4v2h8V7H8zm0 4v2h5v-2H8z" fill="currentColor"/></svg></span>
               <span className="mr-main">
-                <span className="mr-title">QUESTS</span>
+                <span className="mr-title">DAILY QUESTS</span>
                 <span className="mr-sub" id="moreQuestsSub">🔒 DEFEAT THE MONKEY (#10)</span>
               </span>
+              <span className="mr-badge" id="moreQuestsBadge" style={{ display: 'none' }}>0</span>
               <span className="mr-arrow">›</span>
             </button>
             <button className="more-row" data-goto="awards">
               <span className="mr-ico gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2zm-2 5a3 3 0 0 0 3 3V7H4zm16 0h-3v3a3 3 0 0 0 3-3z" fill="currentColor"/></svg></span>
               <span className="mr-main">
-                <span className="mr-title">AWARDS</span>
+                <span className="mr-title">AWARDS &amp; STATS</span>
                 <span className="mr-sub" id="moreAwardsSub">0 / 131 DONE</span>
               </span>
               <span className="mr-badge" id="moreAwardsBadge" style={{ display: 'none' }}>0</span>
