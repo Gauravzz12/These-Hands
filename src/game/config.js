@@ -2115,403 +2115,99 @@ export { ALL_ENEMIES, ENEMIES } from './enemies.js';
 
 
 // ============================================================================
-// 6. DOJO BOUNTIES 3.0 (Unlocked at Group 2 Backyard Bunch, Always 3: EASY / MEDIUM / TOUGH)
+// 6. CLEARANCE STARS (1★ / 2★ / 3★) & GROUP / WORLD STAR GATES
 // ============================================================================
-export const DOJO_DIFFICULTIES = ['EASY', 'MEDIUM', 'TOUGH'];
-
-export const DOJO_DIFF_COIN_MULTS = {
-  EASY: 0.55,
-  MEDIUM: 0.95,
-  TOUGH: 1.55,
+export const STAR_COIN_MULTS = {
+  1: 0.80,
+  2: 1.00,
+  3: 1.30,
 };
 
-export const DOJO_DIFF_GEMS = {
-  EASY: [1, 1, 2],
-  MEDIUM: [2, 2, 3],
-  TOUGH: [3, 4, 5],
-};
+export const CAMPAIGN_GROUP_STAR_REQS = [10, 11, 11, 11, 11, 12, 12, 12, 12, 12];
+export const WORLD_STAR_REQS = [13, 14];
 
-export const CUMULATIVE_BOUNTY_POOL = [
-  {
-    id: 'crit_hunter',
-    difficulty: 'EASY',
-    title: 'Crit Hunter',
-    metric: 'crits',
-    goals: [12, 22, 36],
-    gems: [1, 1, 2],
-    coinMult: 0.55,
-    isUnlocked: () => true,
-    formatDesc: (g) => `Land ${g} total Crits across any fights.`,
-  },
-  {
-    id: 'combo_streak',
-    difficulty: 'EASY',
-    title: 'Combo Streak',
-    metric: 'maxCombo',
-    goals: [12, 24, 42],
-    gems: [1, 1, 2],
-    coinMult: 0.55,
-    isUnlocked: () => true,
-    formatDesc: (g) => `Reach a ${g}-hit combo in a single fight.`,
-  },
-  {
-    id: 'win_streak',
-    difficulty: 'EASY',
-    title: 'Win Streak',
-    metric: 'winStreak',
-    goals: [2, 4, 6],
-    gems: [1, 1, 2],
-    coinMult: 0.55,
-    isUnlocked: () => true,
-    formatDesc: (g) => `Win ${g} fights in a row.`,
-  },
-  {
-    id: 'stun_brawler',
-    difficulty: 'EASY',
-    title: 'Stun Brawler',
-    metric: 'stuns',
-    goals: [3, 6, 10],
-    gems: [1, 1, 2],
-    coinMult: 0.55,
-    isUnlocked: (s) => (s?.attrs?.stun || 0) >= 1,
-    formatDesc: (g) => `Trigger ${g} total Stuns across any fights.`,
-  },
-  {
-    id: 'bullseye',
-    difficulty: 'MEDIUM',
-    title: 'Bullseye',
-    metric: 'weakSpotsHit',
-    goals: [3, 6, 9],
-    gems: [2, 2, 3],
-    coinMult: 0.95,
-    isUnlocked: (s) => Boolean(s?.skills?.precisionInstinct),
-    formatDesc: (g) => `Tap ${g} Weak Spots across any fights.`,
-  },
-  {
-    id: 'special_show',
-    difficulty: 'MEDIUM',
-    title: 'Special Show',
-    metric: 'specialsUsed',
-    goals: [3, 6, 9],
-    gems: [2, 2, 3],
-    coinMult: 0.95,
-    isUnlocked: (s) => (s?.highestStageCleared || 0) >= 10 || Boolean(s?.hasNonClassicSkin),
-    formatDesc: (g) => `Fire ${g} Specials or Skin Powers across any fights.`,
-  },
-  {
-    id: 'frenzy_unleashed',
-    difficulty: 'MEDIUM',
-    title: 'Frenzy Unleashed',
-    metric: 'frenzies',
-    goals: [1, 2, 3],
-    gems: [2, 2, 3],
-    coinMult: 0.95,
-    isUnlocked: (s) => Boolean(s?.skills?.frenzy),
-    formatDesc: (g) => `Activate Frenzy ${g} time${g > 1 ? 's' : ''}.`,
-  },
+export const WORLD_CLEAR_REWARDS = [
+  { coins: 325000000, gems: 15 },
+  { coins: 2070000000, gems: 25 },
 ];
 
-export const SHOWDOWN_BOUNTY_POOL = [
-  {
-    id: 'easy_rematch',
-    difficulty: 'EASY',
-    title: 'Warm-Up Brawler',
-    gems: [1, 1, 2],
-    coinMult: 0.55,
-    bossOnly: false,
-    requiresMultiHit: false,
-    minOffset: 4,
-    maxOffset: 1,
-    isUnlocked: (s) => (s?.highestStageCleared || 0) >= 5,
-    formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) in combat.`,
-  },
-  {
-    id: 'speed_blitz',
-    difficulty: 'MEDIUM',
-    title: 'Speed Blitz',
-    gems: [2, 2, 3],
-    coinMult: 0.95,
-    bossOnly: false,
-    requiresMultiHit: true,
-    minOffset: 2,
-    maxOffset: 0,
-    isUnlocked: () => true,
-    formatDesc: (target) => {
-      const sec = target.isBoss ? 25 : 16;
-      return `Defeat ${target.name} (#${target.stage}) in under ${sec}s.`;
-    },
-  },
-  {
-    id: 'clean_hands',
-    difficulty: 'MEDIUM',
-    title: 'Clean Hands',
-    gems: [2, 2, 3],
-    coinMult: 0.95,
-    bossOnly: false,
-    requiresMultiHit: true,
-    minOffset: 2,
-    maxOffset: 0,
-    isUnlocked: () => true,
-    formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) without revives or ad boosts.`,
-  },
-  {
-    id: 'steady_guard',
-    difficulty: 'MEDIUM',
-    title: 'Steady Guard',
-    gems: [2, 2, 3],
-    coinMult: 0.95,
-    bossOnly: false,
-    requiresMultiHit: true,
-    minOffset: 2,
-    maxOffset: 0,
-    isUnlocked: () => true,
-    formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) with at least 50% HP left.`,
-  },
-  {
-    id: 'no_specials',
-    difficulty: 'MEDIUM',
-    title: 'Pure Hands',
-    gems: [2, 2, 3],
-    coinMult: 0.95,
-    bossOnly: false,
-    requiresMultiHit: true,
-    minOffset: 2,
-    maxOffset: 0,
-    isUnlocked: (s) => (s?.highestStageCleared || 0) >= 10 || Boolean(s?.hasNonClassicSkin),
-    formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) without Specials or Skin Powers.`,
-  },
-  {
-    id: 'untouchable',
-    difficulty: 'TOUGH',
-    title: 'Untouchable',
-    gems: [3, 3, 4],
-    coinMult: 1.55,
-    bossOnly: false,
-    requiresMultiHit: true,
-    minOffset: 1,
-    maxOffset: 0,
-    isUnlocked: () => true,
-    formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) with at least 80% HP left.`,
-  },
-  {
-    id: 'hardcore_clear',
-    difficulty: 'TOUGH',
-    title: 'Hardcore Clear',
-    gems: [3, 4, 4],
-    coinMult: 1.55,
-    bossOnly: false,
-    requiresMultiHit: false,
-    minOffset: 2,
-    maxOffset: 0,
-    isUnlocked: (s) => (s?.highestStageCleared || 0) >= 5,
-    formatDesc: (target) => `Defeat ${target.name} (#${target.stage}) on Hard Mode.`,
-  },
-  {
-    id: 'boss_rematch',
-    difficulty: 'TOUGH',
-    title: 'Boss Hunter',
-    gems: [3, 4, 5],
-    coinMult: 1.55,
-    bossOnly: true,
-    requiresMultiHit: false,
-    isUnlocked: (s) => (s?.highestStageCleared || 0) >= 5,
-    formatDesc: (target) => `Defeat Boss ${target.name} (#${target.stage}).`,
-  },
-  {
-    id: 'blitz_sovereign',
-    difficulty: 'TOUGH',
-    title: 'Blitz Sovereign',
-    gems: [3, 4, 4],
-    coinMult: 1.55,
-    bossOnly: false,
-    requiresMultiHit: true,
-    minOffset: 0,
-    maxOffset: 0,
-    isUnlocked: () => true,
-    formatDesc: (target) => {
-      const sec = target.isBoss ? 18 : 10;
-      return `Defeat ${target.name} (#${target.stage}) in under ${sec}s without revives or ad boosts.`;
-    },
-  },
-];
+export const CLEAN_FINISH_HP_FRAC = 0.50;
 
-export function getBountyTierIndex(highestStageCleared) {
-  if (highestStageCleared >= 36) return 2; // Late
-  if (highestStageCleared >= 16) return 1; // Mid
-  return 0;                                // Early
-}
-
-function pickRandom(list, rng = Math.random) {
-  return list[Math.floor(rng() * list.length)];
-}
-
-export function pickShowdownTarget(state, enemiesByStage = {}, bossOnly = false, rng = Math.random, capStage = 0, offsets = null) {
-  let highest = Math.min(50, Math.max(5, state?.highestStageCleared || 5));
-  if (capStage > 0) highest = Math.min(highest, capStage);
-
-  if (bossOnly) {
-    const bossStage = highest >= 10 ? Math.floor(highest / 10) * 10 : 5;
-    const boss = enemiesByStage[bossStage] || enemiesByStage[bossStage - 1];
-    return { stage: bossStage, name: boss?.name || `Stage ${bossStage} Boss`, hp: boss?.hp || 1, isBoss: true };
+export function getFightStarPar(enemy) {
+  if (!enemy) return 18;
+  const hardBonus = enemy.hard ? 6 : 0;
+  if (enemy.world != null) {
+    if (enemy.worldBoss || enemy.wslot === 5) return 34 + hardBonus;
+    if (enemy.miniBoss || enemy.wslot === 2) return 28 + hardBonus;
+    return 22 + hardBonus;
   }
-
-  const minOff = offsets?.minOffset != null ? offsets.minOffset : 2;
-  const maxOff = offsets?.maxOffset != null ? offsets.maxOffset : 0;
-  const minStage = Math.max(1, highest - minOff);
-  const maxStage = Math.max(minStage, highest - maxOff);
-  const candidates = [];
-  for (let st = minStage; st <= maxStage; st++) {
-    const enemy = enemiesByStage[st] || enemiesByStage[st - 1];
-    candidates.push({
-      stage: st,
-      name: enemy?.name || `Stage ${st}`,
-      hp: enemy?.hp || 1,
-      isBoss: st % 10 === 0 || st === 5,
-    });
-  }
-  return pickRandom(candidates, rng);
+  if (enemy.boss || enemy.miniBoss) return 28 + hardBonus;
+  if (enemy.elite) return 22 + hardBonus;
+  return 18 + hardBonus;
 }
 
-export function buildCumulativeContract(template, tierIndex) {
-  const goal = template.goals[tierIndex];
-  const diff = template.difficulty || 'EASY';
+export function getRequiredStarsForStageGems(enemy) {
+  if (!enemy) return 0;
+  if (enemy.world != null) {
+    return (enemy.wslot === 2 || enemy.wslot === 5) ? 2 : 0;
+  }
+  const hasChestGems = (CONFIG.firstClearChests?.[enemy.idx]?.gems || 0) > 0;
+  const hasVictoryGems = enemy.idx === 49 || enemy.idx % 10 === 9 || Boolean(enemy.elite);
+  return (hasChestGems || hasVictoryGems) ? 2 : 0;
+}
+
+export function getGroupStarReq(groupIndex) {
+  return CAMPAIGN_GROUP_STAR_REQS[groupIndex] ?? 12;
+}
+
+export function getWorldStarReq(worldIndex) {
+  return WORLD_STAR_REQS[worldIndex] ?? 14;
+}
+
+export function getWorldClearReward(worldIndex) {
+  return WORLD_CLEAR_REWARDS[worldIndex] || { coins: 0, gems: 0 };
+}
+
+export function evaluateFightStars(enemy, { fightTime = 0, hpFrac = 1, revived = false } = {}) {
+  const parSec = getFightStarPar(enemy);
+  const cleanFinish = !revived && hpFrac >= CLEAN_FINISH_HP_FRAC;
+  const speedClear = (fightTime || 0) <= parSec;
+  const stars = 1 + (cleanFinish ? 1 : 0) + (speedClear ? 1 : 0);
   return {
-    bucket: 'CUMULATIVE',
-    difficulty: diff,
-    id: template.id,
-    title: template.title,
-    metric: template.metric,
-    goal,
-    progress: 0,
-    completed: false,
-    claimed: false,
-    coinMult: DOJO_DIFF_COIN_MULTS[diff] || template.coinMult,
-    gems: template.gems[tierIndex] ?? DOJO_DIFF_GEMS[diff][tierIndex],
-    desc: template.formatDesc(goal),
+    stars,
+    cleanFinish,
+    speedClear,
+    parSec,
+    hpReqPct: Math.round(CLEAN_FINISH_HP_FRAC * 100),
+    coinMult: STAR_COIN_MULTS[stars] ?? 1.0,
   };
 }
 
-export function buildShowdownContract(template, tierIndex, target) {
-  const diff = template.difficulty || 'MEDIUM';
-  return {
-    bucket: 'SHOWDOWN',
-    difficulty: diff,
-    id: template.id,
-    title: template.title,
-    targetStage: target.stage,
-    targetName: target.name,
-    isBossTarget: target.isBoss,
-    goal: 1,
-    progress: 0,
-    completed: false,
-    claimed: false,
-    coinMult: DOJO_DIFF_COIN_MULTS[diff] || template.coinMult,
-    gems: template.gems[tierIndex] ?? DOJO_DIFF_GEMS[diff][tierIndex],
-    desc: template.formatDesc(target),
-  };
+
+
+
+export function getWorldSlotGemReward(wslot) {
+  if (wslot === 5) return 30;
+  if (wslot === 2) return 5;
+  return 0;
 }
 
-function resolveShowdownCandidate(tpl, state, enemiesByStage, tierIndex, rng) {
-  const avgSlapDmg = Math.max(1, state?.avgSlapDmg || 1);
-  let capStage = 0;
-  if (tpl.id === 'hardcore_clear') {
-    capStage = Math.floor((state?.highestStageCleared || 0) / 5) * 5;
-    if (capStage < 5) return null;
-  }
-  let target = pickShowdownTarget(state, enemiesByStage, tpl.bossOnly, rng, capStage, tpl);
-  if (tpl.requiresMultiHit && target.hp / avgSlapDmg < 5) {
-    const tough = pickShowdownTarget(state, enemiesByStage, tpl.bossOnly, () => 0.999999, capStage, { minOffset: 1, maxOffset: 0 });
-    if (tough && tough.hp / avgSlapDmg >= 3) target = tough;
-    else return null;
-  }
-  return buildShowdownContract(tpl, tierIndex, target);
+export function getStageVictoryBaseGems(enemy) {
+  if (!enemy) return 0;
+  if (enemy.world != null) return getWorldSlotGemReward(enemy.wslot);
+  if (enemy.idx === 49) return CONFIG.gems?.finalDragon || 100;
+  if (enemy.idx % 10 === 9) return CONFIG.gems?.pairBoss || 3;
+  if (enemy.elite) return CONFIG.gems?.elite || 1;
+  return 0;
 }
 
-function pickBountyForDifficulty(difficulty, state, enemiesByStage, excludeIds, tierIndex, rng = Math.random) {
-  const candidates = [...CUMULATIVE_BOUNTY_POOL, ...SHOWDOWN_BOUNTY_POOL].filter(
-    (t) => t.difficulty === difficulty && t.isUnlocked(state) && !excludeIds.has(t.id)
-  );
-  const pool = [...candidates];
-  while (pool.length > 0) {
-    const idx = Math.floor(rng() * pool.length);
-    const tpl = pool.splice(idx, 1)[0];
-    if (tpl.metric) {
-      return buildCumulativeContract(tpl, tierIndex);
-    }
-    const built = resolveShowdownCandidate(tpl, state, enemiesByStage, tierIndex, rng);
-    if (built) return built;
-  }
-  // Safe cumulative fallback strictly inside same difficulty tier if multi-hit TTK filtered all showdowns
-  const cumFallback = CUMULATIVE_BOUNTY_POOL.filter(
-    (t) => t.difficulty === difficulty && t.isUnlocked(state) && !excludeIds.has(t.id)
-  );
-  if (cumFallback.length > 0) {
-    return buildCumulativeContract(pickRandom(cumFallback, rng), tierIndex);
-  }
-  const anyShowFallback = SHOWDOWN_BOUNTY_POOL.filter(
-    (t) => t.difficulty === difficulty && t.isUnlocked(state) && !excludeIds.has(t.id)
-  );
-  if (anyShowFallback.length > 0) {
-    const tpl = pickRandom(anyShowFallback, rng);
-    const target = pickShowdownTarget(state, enemiesByStage, tpl.bossOnly, rng, tpl.id === 'hardcore_clear' ? Math.floor((state?.highestStageCleared || 5) / 5) * 5 : 0, tpl);
-    return buildShowdownContract(tpl, tierIndex, target);
-  }
-  return null;
+export function getStageChestGems(enemy) {
+  if (!enemy || enemy.world != null) return 0;
+  return CONFIG.firstClearChests?.[enemy.idx]?.gems || 0;
 }
 
-export function generateDailyDojoBounties(state, enemiesByStage = {}, rng = Math.random) {
-  const highest = state?.highestStageCleared || 0;
-  // Unlocks starting from Group 2 (Backyard Bunch / Sassy Goblin Sprout, after clearing #5 Grumpy Teddy)
-  if (highest < 5) return null;
 
-  const tierIndex = getBountyTierIndex(highest);
-  const excludeIds = new Set();
-  const contracts = [];
 
-  for (const diff of DOJO_DIFFICULTIES) {
-    const picked = pickBountyForDifficulty(diff, state, enemiesByStage, excludeIds, tierIndex, rng);
-    if (picked) {
-      excludeIds.add(picked.id);
-      contracts.push(picked);
-    }
-  }
-
-  return {
-    v: 3,
-    contracts,
-    freeRerollsLeft: 1,
-    adRerollsLeft: 2,
-    masterChestClaimed: false,
-  };
-}
-
-export function rerollDojoBounty(board, slotIndex, state, enemiesByStage = {}, method = 'FREE', rng = Math.random) {
-  const current = board?.contracts?.[slotIndex];
-  if (!current || current.completed || current.claimed) {
-    return { ok: false, reason: 'ALREADY_COMPLETED' };
-  }
-  if (method === 'FREE' && board.freeRerollsLeft <= 0) {
-    return { ok: false, reason: 'NO_FREE_REROLLS' };
-  }
-  if (method === 'AD' && board.adRerollsLeft <= 0) {
-    return { ok: false, reason: 'NO_AD_REROLLS' };
-  }
-
-  const tierIndex = getBountyTierIndex(state?.highestStageCleared || 5);
-  const targetDiff = current.difficulty || DOJO_DIFFICULTIES[slotIndex] || 'EASY';
-  const activeIds = new Set(board.contracts.map((c) => c.id));
-
-  const replacement = pickBountyForDifficulty(targetDiff, state, enemiesByStage, activeIds, tierIndex, rng);
-  if (!replacement) {
-    return { ok: false, reason: 'NO_ALTERNATIVES' };
-  }
-
-  board.contracts[slotIndex] = replacement;
-  if (method === 'FREE') board.freeRerollsLeft -= 1;
-  if (method === 'AD') board.adRerollsLeft -= 1;
-
-  return { ok: true, contract: replacement };
-}
 
 /**
  * Returns the average coin cost across the player's current next level-up and
@@ -2540,39 +2236,4 @@ export function calcAvgUpgradeCost(playerLevel = 1, attrs = {}) {
   return Math.max(100, Math.round((lvCost + avgAttrCost) / 2));
 }
 
-/**
- * Player-level-adjusted coin anchor for Dojo Bounties, bounded against the current
- * frontier enemy bounty so bounties help steady upgrades without letting players cheese stages.
- */
-export function getDojoLevelCoinAnchor(playerLevel = 1, frontierBounty = 0) {
-  const lv = Math.max(1, Math.min(CONFIG.levelCap || 50, Math.floor(playerLevel || 1)));
-  const levelCurve = Math.round(240 * Math.pow(1.275, lv - 1));
-  if (frontierBounty > 0) {
-    return Math.min(levelCurve, Math.round(frontierBounty * 1.75));
-  }
-  return levelCurve;
-}
 
-export function getDojoBountyCoinReward(playerLevel = 1, difficulty = 'EASY', frontierBounty = 0, playerCoinMult = 1.0) {
-  const anchor = getDojoLevelCoinAnchor(playerLevel, frontierBounty);
-  const diffMult = DOJO_DIFF_COIN_MULTS[difficulty] || 0.55;
-  const cmBoost = Math.min(2.0, Math.sqrt(Math.max(1, playerCoinMult || 1)));
-  return Math.max(60, Math.round(anchor * diffMult * cmBoost));
-}
-
-export function getDojoMasterChestReward(playerLevelOrAnchor = 1, frontierOrDoubled = false, playerCoinMult = 1.0, doubledByAd = false) {
-  if (typeof frontierOrDoubled === 'boolean') {
-    const mult = frontierOrDoubled ? 2 : 1;
-    return {
-      coins: Math.round(playerLevelOrAnchor * 2.2 * mult),
-      gems: 5 * mult,
-    };
-  }
-  const anchor = getDojoLevelCoinAnchor(playerLevelOrAnchor, frontierOrDoubled);
-  const cmBoost = Math.min(2.0, Math.sqrt(Math.max(1, playerCoinMult || 1)));
-  const mult = doubledByAd ? 2 : 1;
-  return {
-    coins: Math.max(150, Math.round(anchor * 2.2 * cmBoost * mult)),
-    gems: 5 * mult,
-  };
-}

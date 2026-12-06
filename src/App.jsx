@@ -140,14 +140,6 @@ export default function App() {
             </span>
           </button>
 
-          <button className="hub-dojo-strip" id="hubDojoCard" type="button">
-            <div className="hds-top">
-              <span className="hds-title">📜 DOJO BOUNTIES</span>
-              <span className="hds-badge" id="hubDojoBadge">LOCKED</span>
-            </div>
-            <div className="hds-chips" id="hubDojoChips"></div>
-          </button>
-
           <div className="hub-grid">
             <button className="hub-card" data-goto="attrs" type="button">
               <span className="hc-ico red"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3l7 7h-4v11h-6V10H5l7-7z" fill="currentColor"/></svg></span>
@@ -301,7 +293,7 @@ export default function App() {
                 <button id="blitzTiersBtn" type="button" style={{'display': 'none'}}>🏆 TIERS ▾</button>
               </div>
             </div>
-            <div id="dojoHudStrip" aria-live="polite" style={{'display': 'none'}}></div>
+            <div id="starLiveHud" aria-live="polite" style={{'display': 'none'}}></div>
             <div id="fxChips" aria-live="polite"></div>
             <div id="bossWarn" role="alert"></div>
             <div id="stageBanner" aria-live="polite" style={{'display': 'none'}}></div>
@@ -673,6 +665,7 @@ export default function App() {
           <img id="endSprite" alt="" />
           
           <div className="end-sub" id="endSub"></div>
+          <div className="end-stars-box" id="endStars" style={{'display': 'none'}}></div>
           <div className="end-unlock" id="endUnlock"></div>
           <div className="end-stats" id="endStats"></div>
           <div className="end-tip" id="endTip"></div>
@@ -812,6 +805,7 @@ export default function App() {
           <div className="si-name" id="siName"></div>
           <div className="si-meta" id="siMeta"></div>
           <div className="si-stats" id="siStats"></div>
+          <div className="si-stars" id="siStars" style={{'display': 'none'}}></div>
           <div className="si-spec">
             <div className="si-spec-name" id="siSpecName"></div>
             <div className="si-spec-full" id="siSpecFull"></div>
