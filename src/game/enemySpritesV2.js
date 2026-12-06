@@ -58,8 +58,8 @@ export const V2_CONFIGS = [
       },
       "attack1": {
         "src": "/enemy-sprites-v2/poses/02-rubber-duck-attack-water.webp",
-        "w": 1086,
-        "h": 623
+        "w": 868,
+        "h": 805
       },
       "attack2": {
         "src": "/enemy-sprites-v2/poses/02-rubber-duck-attack-water.webp",
@@ -590,7 +590,7 @@ export const V2_CONFIGS = [
     "idx": 16,
     "id": "17-royal-executioner",
     "name": "Royal Executioner",
-    "refH": 521,
+    "refH": 900,
     "cheekX": 0.2,
     "cheekY": 0.56,
     "colors": ["#000000", "#503030", "#303030", "#101010", "#301010"],
@@ -598,8 +598,8 @@ export const V2_CONFIGS = [
       "attack1": {"src": "/enemy-sprites-v2/poses/17-royal-executioner-attack.webp", "w": 583, "h": 906},
       "attack2": {
         "src": "/enemy-sprites-v2/poses/17-royal-executioner-attack.webp",
-        "w": 271,
-        "h": 421
+        "w": 583,
+        "h": 906
       },
       "dizzy": {"src": "/enemy-sprites-v2/poses/17-royal-executioner-dizzy.webp", "w": 560, "h": 900},
       "idle": {"src": "/enemy-sprites-v2/poses/17-royal-executioner-idle.webp", "w": 568, "h": 900},
@@ -742,7 +742,7 @@ export const V2_CONFIGS = [
     "idx": 20,
     "id": "21-skeleton-warrior",
     "name": "Skeleton Warrior",
-    "refH": 620,
+    "refH": 900,
     "cheekX": 0.22,
     "cheekY": 0.52,
     "colors": ["#000000",
@@ -762,7 +762,7 @@ export const V2_CONFIGS = [
     "idx": 21,
     "id": "22-zombie",
     "name": "Zombie",
-    "refH": 620,
+    "refH": 900,
     "cheekX": 0.25,
     "cheekY": 0.54,
     "colors": ["#000000",
@@ -782,7 +782,7 @@ export const V2_CONFIGS = [
     "idx": 22,
     "id": "23-armored-skeleton",
     "name": "Armored Skeleton",
-    "refH": 640,
+    "refH": 900,
     "cheekX": 0.22,
     "cheekY": 0.54,
     "colors": ["#000000", "#f0f0e0", "#100000", "#503020", "#f0f0f0"],
@@ -798,7 +798,7 @@ export const V2_CONFIGS = [
     "idx": 23,
     "id": "24-tomb-ghoul",
     "name": "Scarab Swarm",
-    "refH": 600,
+    "refH": 900,
     "cheekX": 0.25,
     "cheekY": 0.54,
     "colors": ["#000000",
@@ -818,7 +818,7 @@ export const V2_CONFIGS = [
     "idx": 24,
     "id": "25-mummy-guard",
     "name": "Mummy Guard",
-    "refH": 640,
+    "refH": 926,
     "cheekX": 0.22,
     "cheekY": 0.55,
     "colors": ["#000000", "#f0f0d0", "#908060", "#d0c090", "#f0e0c0"],

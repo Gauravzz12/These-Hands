@@ -351,6 +351,11 @@ export const CONFIG = {
     "atkMultLate": 0.90,
     "dmgMultLate": 1.0,
     "intervalMultLate": 1.0,
+    "worldHpMult": 1.55,
+    "worldBossHpMult": 1.65,
+    "worldAtkMult": 1.15,
+    "worldDmgMult": 1.10,
+    "worldIntervalMult": 0.94,
     "coinMult": 4.25,
     "noSlapCoins": true,
     "gemReward": 5,
@@ -968,10 +973,10 @@ export const CONFIG = {
     "215": {
       "name": "COUNTER SLAP",
       "kind": "heavy",
-      "mult": 1.75,
+      "mult": 1.4,
       "stun": 1.2,
       "stripShield": true,
-      "blurb": "Unblockable perfected slap, returned — 1.75× damage, a 1.2s stagger, and strips your shields!",
+      "blurb": "Unblockable perfected slap, returned — 1.40× damage, a 1.2s stagger, and strips your shields!",
       "desc": "The shadow slaps back with your own technique"
     }
   },
@@ -1373,9 +1378,9 @@ export const CONFIG = {
     },
     {
       "id": "spidey",
-      "name": "Spider-Man",
+      "name": "Web Slinger",
       "rarity": "RARE",
-      "desc": "The friendly neighbourhood slapper. Red webbed glove, reflexes included.",
+      "desc": "Neighborhood webbed brawler. Crimson webbed glove, lightning reflexes included.",
       "bonus": {
         "stat": "speed",
         "amt": 0.1,
@@ -1393,9 +1398,9 @@ export const CONFIG = {
     },
     {
       "id": "logan",
-      "name": "Wolverine",
+      "name": "Claw Brawler",
       "rarity": "EPIC",
-      "desc": "Three adamantium claws and a very bad temper. The slap IS the snikt.",
+      "desc": "Three forged alloy claws and a ferocious temper. The slap IS the slash.",
       "bonus": {
         "stat": "critDmg",
         "amt": 0.15,
@@ -1413,7 +1418,7 @@ export const CONFIG = {
     },
     {
       "id": "thor",
-      "name": "Thor",
+      "name": "Storm God",
       "rarity": "LEGENDARY",
       "desc": "The storm answers this hand. Every slap smells faintly of thunder.",
       "bonus": {
@@ -1438,7 +1443,7 @@ export const CONFIG = {
     },
     {
       "id": "hulk",
-      "name": "Hulk",
+      "name": "Gamma Titan",
       "rarity": "LEGENDARY",
       "desc": "The biggest hand in the game. It does not knock. It claps.",
       "bonus": {
@@ -1463,9 +1468,9 @@ export const CONFIG = {
     },
     {
       "id": "gauntlet",
-      "name": "Infinity Gauntlet",
+      "name": "Cosmic Gauntlet",
       "rarity": "MYTHIC",
-      "desc": "Six stones. One gauntlet. Half of everything gets slapped.",
+      "desc": "Six astral gems. One mythic gauntlet. Half the arena gets flattened.",
       "bonus": {
         "stat": "dmg",
         "amt": 0.35,
@@ -1637,11 +1642,11 @@ export const CONFIG = {
       "frontierMult": 4,
       "gems": 200,
       "tagline": "The Webbed Crusader Set",
-      "desc": "Equip the Spider-Man glove plus instant coin and gem boost!"
+      "desc": "Equip the Web Slinger glove plus instant coin and gem boost!"
     },
     {
       "id": "weapon_x",
-      "name": "Weapon X Bundle",
+      "name": "Feral Claw Bundle",
       "badge": "FEROCIOUS DEAL",
       "price": "₹249",
       "valPrice": "₹799",
@@ -1649,8 +1654,8 @@ export const CONFIG = {
       "coins": 80000,
       "frontierMult": 10,
       "gems": 400,
-      "tagline": "Adamantium Rage Set",
-      "desc": "Unleash Wolverine with heavy gold and gems."
+      "tagline": "Alloy Claw Rage Set",
+      "desc": "Unleash the Claw Brawler with heavy gold and gems."
     },
     {
       "id": "inferno",
@@ -1662,8 +1667,8 @@ export const CONFIG = {
       "coins": 250000,
       "frontierMult": 22,
       "gems": 800,
-      "tagline": "Lord of Asgard Set",
-      "desc": "Harness Thor with massive coin and gem reserves."
+      "tagline": "Storm Sovereign Set",
+      "desc": "Harness the Storm God with massive coin and gem reserves."
     },
     {
       "id": "dragon",
@@ -1676,11 +1681,11 @@ export const CONFIG = {
       "frontierMult": 45,
       "gems": 1600,
       "tagline": "Gamma Breaker Set",
-      "desc": "Smash obstacles with Hulk alongside a colossal treasury."
+      "desc": "Smash obstacles with the Gamma Titan alongside a colossal treasury."
     },
     {
       "id": "cosmic",
-      "name": "Cosmic Infinity Bundle",
+      "name": "Cosmic Gauntlet Bundle",
       "badge": "SUPREME · 5X VALUE",
       "price": "₹2,499",
       "valPrice": "₹9,999",
@@ -1688,8 +1693,8 @@ export const CONFIG = {
       "coins": 10000000,
       "frontierMult": 90,
       "gems": 3000,
-      "tagline": "Omnipotent Snap Set",
-      "desc": "Wield the Mythic Infinity Gauntlet (all 6 stones, true Time Stop) with ultimate coin and gem fortune!"
+      "tagline": "Astral Sovereign Set",
+      "desc": "Wield the Mythic Cosmic Gauntlet (true Time Stop & bonus damage) with ultimate coin and gem fortune!"
     }
   ],
   
@@ -1962,7 +1967,7 @@ export function getLevelUpFeedback(newLevel, chapterCap = 80) {
 
   return {
     type: 'TOAST',
-    text: `LEVEL ${newLevel}! +13.5% HP · +4% DMG · GATE ${newGate}`,
+    text: `LEVEL ${newLevel}! +12.5% HP · +4% DMG · GATE ${newGate}`,
   };
 }
 
@@ -1990,8 +1995,8 @@ export function calculateSlapCoins({
 export function getPlayerMaxHP(state) {
   const level = Math.max(1, state.level || state.playerLevel || 1);
 
-  // Smooth geometric base HP: Lv1 = 120, Lv7 = 257, Lv20 = 1,330, Lv50 = 59,360
-  let hp = Math.round(120 * Math.pow(1.135, level - 1));
+  // Smooth geometric base HP matching calcPlayerMaxHp: 120 * 1.125^(level - 1)
+  let hp = Math.round(120 * Math.pow(1.125, level - 1));
 
   // IMPORTANT: Always multiply by (1 + bonus), NEVER by 0.15!
   if (state.skills?.staminaTraining) {

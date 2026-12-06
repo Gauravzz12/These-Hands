@@ -1,7 +1,7 @@
-import { CONFIG, GROUPS, ROSTER, ENEMIES, ALL_ENEMIES, calcLevelUpCost, calcAttrCost, calcEnemyHp, calcEnemyDamage, calcEnemyInterval, calcEnemyBounty, calcPlayerMaxHp, BELT_RANKS, getLevelUpCost, canLevelUp, getLevelUpFeedback, getLevelMasteryMultiplier, calculateSlapCoins, getPlayerMaxHP, ATTRIBUTE_COSTS_V33, getAttributeCost, calcAvgUpgradeCost, CUMULATIVE_BOUNTY_POOL, SHOWDOWN_BOUNTY_POOL, generateDailyDojoBounties, rerollDojoBounty, getDojoMasterChestReward, getBountyTierIndex } from './config.js';
+import { CONFIG, GROUPS, ROSTER, ENEMIES, calcAttrCost, calcPlayerMaxHp, BELT_RANKS, getLevelUpCost, getLevelMasteryMultiplier, calculateSlapCoins, calcAvgUpgradeCost, CUMULATIVE_BOUNTY_POOL, SHOWDOWN_BOUNTY_POOL, generateDailyDojoBounties, rerollDojoBounty, getDojoMasterChestReward } from './config.js';
 import { cloudBoot, cloudNotifySaved, cloudFlushPush, cloudSyncNow, cloudGoogle, cloudSignOut, cloudGetStatus, compareSaveObjs } from './cloudSave.js';
 import { ENEMY_ART } from './artData.js';
-import { getV2Sprite, isV2Enemy, preloadV2Sprites, healV2Sprites } from './enemySpritesV2.js';
+import { getV2Sprite, preloadV2Sprites, healV2Sprites } from './enemySpritesV2.js';
 import { WORLDS, worldEnemyDef } from './worlds.js';
 // These Hands — Authentic Game Engine
 // Preserves 100% of the original canvas rendering, pixel art sprites, sound synthesis, and mechanics.
@@ -333,6 +333,14 @@ function hideFightLoader(){const el=document.getElementById("fightLoader");if(el
 // idx 40. World fights (no campaign idx) keep full-strength multipliers.
 function hardMultsFor(idx,isBoss){
   const H=CONFIG.hard||{};
+  if(typeof idx==="number"&&idx>=200){
+    return {
+      hp:isBoss?(H.worldBossHpMult||1.65):(H.worldHpMult||1.55),
+      atk:H.worldAtkMult||1.15,
+      dmg:H.worldDmgMult||1.10,
+      interval:H.worldIntervalMult||0.94
+    };
+  }
   const t=(typeof idx==="number"&&idx>20)?Math.min(1,(idx-20)/20):0;
   const L=(a,b)=>a+(b-a)*t;
   return {

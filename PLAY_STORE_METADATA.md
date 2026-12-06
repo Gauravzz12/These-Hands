@@ -33,7 +33,7 @@ Blitz for pure speed. Boss Rush for back-to-back bosses. Endless to find out how
 Level up 12 attributes, unlock skills and abilities, and climb the belt ranks from Yellow all the way to Grandmaster. Counter-Block turns incoming hits into free counter-slaps, crits land in the billions, and your coin pile stops making sense in the best way.
 
 🧤 HERO HANDS
-Unlock superhero-style hand skins, each with a tap-to-fire power: snare a boss in webs, call down thunder, smash with gamma fists, or stop time mid-fight. Half the fun is the build. The other half is the outfit. New hands turn up from bosses, chests and the shop — collecting the whole set is a problem you will enjoy having.
+Unlock superhero-style hand skins, each with a tap-to-fire power: snare a boss in webs, call down thunder, unleash titan fists, or stop time mid-fight. Half the fun is the build. The other half is the outfit. New hands turn up from bosses, chests and the shop — collecting the whole set is a problem you will enjoy having.
 
 💤 IT PLAYS WHILE YOU DON'T
 Your hands keep earning coins offline, so you always come back to a pile. Daily quests, daily rewards and streak chests keep it growing — check in, cash in, slap on.
