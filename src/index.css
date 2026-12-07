@@ -7236,3 +7236,28 @@ margin-top: 7px;
   0%, 100% { box-shadow: 1.5px 1.5px 0 var(--ap-ink), 0 0 0 0 rgba(55,178,77,.5); }
   50% { box-shadow: 1.5px 1.5px 0 var(--ap-ink), 0 0 0 5px rgba(55,178,77,0); }
 }
+/* ACTIVE banner (2026-12-07): a READY mode swaps its pill for this full-width
+   strip flush with the card's bottom edge, so a playable mode is unmissable
+   at a glance. Margins cancel the card's 10px/9px padding to reach the edges. */
+.hub-modes-grid .hub-card { flex-wrap: wrap; }
+.hc-banner {
+  flex: 0 0 calc(100% + 18px);
+  margin: 7px -9px -10px;
+  padding: 6px 4px 5px;
+  text-align: center;
+  font-family: "Bungee", sans-serif; font-size: 11.5px; letter-spacing: .16em; line-height: 1.15;
+  color: #fff; background: #2f9e44;
+  border-top: 2px solid var(--ap-ink);
+  border-radius: 0 0 12px 12px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.35);
+  animation: hcBannerPulse 1.6s ease-in-out infinite;
+}
+.hc-banner-play { display: inline-block; animation: hcBannerPlay 1.6s ease-in-out infinite; }
+@keyframes hcBannerPulse {
+  0%, 100% { box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 0 0 0 rgba(255,255,255,0); }
+  50% { box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 0 14px 3px rgba(255,255,255,.45); }
+}
+@keyframes hcBannerPlay {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.35); }
+}

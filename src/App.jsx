@@ -144,6 +144,7 @@ export default function App() {
                 <span className="hc-sub" id="hubRushSub">BEAT THE DARK KNIGHT (#20) TO UNLOCK</span>
                 <span className="hc-status" id="hubRushStatus" style={{ display: 'none' }}></span>
               </span>
+              <span className="hc-banner" id="hubRushBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
             <button className="hub-card feature gold" id="hubBlitzCard" type="button">
@@ -154,6 +155,7 @@ export default function App() {
                 <span className="hc-sub" id="hubBlitzSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
                 <span className="hc-status" id="hubBlitzStatus" style={{ display: 'none' }}></span>
               </span>
+              <span className="hc-banner" id="hubBlitzBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
             <button className="hub-card" id="hubEndlessCard" type="button">
@@ -164,6 +166,7 @@ export default function App() {
                 <span className="hc-sub" id="hubEndlessSub">DEFEAT THE MIME (#7) TO UNLOCK</span>
                 <span className="hc-status" id="hubEndlessStatus" style={{ display: 'none' }}></span>
               </span>
+              <span className="hc-banner" id="hubEndlessBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
             <button className="hub-card worlds-card" id="hubWorldsCard" type="button">
@@ -173,6 +176,7 @@ export default function App() {
                 <span className="hc-sub" id="hubWorldsSub">DEFEAT THE DRAGON LORD TO OPEN</span>
                 <span className="hc-status" id="hubWorldsStatus" style={{ display: 'none' }}></span>
               </span>
+              <span className="hc-banner" id="hubWorldsBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
           </div>
 
