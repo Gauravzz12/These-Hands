@@ -2409,7 +2409,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       return {
         met,
         hud: `🔥${maxCombo}/${v} Combo`,
-        result: autoPass && maxCombo < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${maxCombo}×)`,
+        result: autoPass && maxCombo < v ? `${cond.shortLabel} (${maxCombo}×) ⚡ Blitz KO` : `${cond.shortLabel} (${maxCombo}×)`,
       };
     }
     case 'critsMin': {
@@ -2417,7 +2417,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       return {
         met,
         hud: `💥${crits}/${v} Crits`,
-        result: autoPass && crits < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${crits})`,
+        result: autoPass && crits < v ? `${cond.shortLabel} (${crits}) ⚡ Blitz KO` : `${cond.shortLabel} (${crits})`,
       };
     }
     case 'powerHitsMin': {
@@ -2425,7 +2425,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       return {
         met,
         hud: `💢${powerHits}/${v} Power`,
-        result: autoPass && powerHits < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${powerHits})`,
+        result: autoPass && powerHits < v ? `${cond.shortLabel} (${powerHits}) ⚡ Blitz KO` : `${cond.shortLabel} (${powerHits})`,
       };
     }
     case 'specialsMin': {
@@ -2433,7 +2433,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       return {
         met,
         hud: `⚡${specialsUsed}/${v} Spec`,
-        result: autoPass && specialsUsed < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${specialsUsed})`,
+        result: autoPass && specialsUsed < v ? `${cond.shortLabel} (${specialsUsed}) ⚡ Blitz KO` : `${cond.shortLabel} (${specialsUsed})`,
       };
     }
     case 'noSpecials': {
@@ -2449,7 +2449,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       return {
         met,
         hud: `🎯${weakHits}/${v} Weak`,
-        result: autoPass && weakHits < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${weakHits})`,
+        result: autoPass && weakHits < v ? `${cond.shortLabel} (${weakHits}) ⚡ Blitz KO` : `${cond.shortLabel} (${weakHits})`,
       };
     }
     case 'stunsMin': {
@@ -2457,7 +2457,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       return {
         met,
         hud: `💫${stuns}/${v} Stun`,
-        result: autoPass && stuns < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${stuns})`,
+        result: autoPass && stuns < v ? `${cond.shortLabel} (${stuns}) ⚡ Blitz KO` : `${cond.shortLabel} (${stuns})`,
       };
     }
     case 'parriesMin': {
@@ -2465,7 +2465,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       return {
         met,
         hud: `🛡️${parries}/${v} Block`,
-        result: autoPass && parries < v ? `${cond.shortLabel} (Blitz KO)` : `${cond.shortLabel} (${parries})`,
+        result: autoPass && parries < v ? `${cond.shortLabel} (${parries}) ⚡ Blitz KO` : `${cond.shortLabel} (${parries})`,
       };
     }
     default:
