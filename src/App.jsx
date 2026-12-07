@@ -35,14 +35,6 @@ export default function App() {
           <span id="hudEmbersCount">0</span>
         </div>
         <div className="pill level" id="levelPill" aria-label="Player level">LV <span id="levelVal">1</span></div>
-        <div className="hud-boosters" id="hudBoosters" style={{'display': 'none'}}>
-          <span className="hud-boost-pill coin" id="hudBoostCoinPill" style={{'display': 'none'}}>
-            💰 <b id="hudBoostCoinTime">10:00</b>
-          </span>
-          <span className="hud-boost-pill dmg" id="hudBoostDmgPill" style={{'display': 'none'}}>
-            💥 <b id="hudBoostDmgTime">5W</b>
-          </span>
-        </div>
         <button className="icon-btn" id="soundBtn" aria-label="Toggle sound">
           <svg viewBox="0 0 24 24" id="soundIco" aria-hidden="true"><path d="M4 9v6h4l6 5V4L8 9H4z" fill="currentColor"/><path className="wave" d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><path className="wave" d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
         </button>

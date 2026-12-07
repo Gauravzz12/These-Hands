@@ -4019,58 +4019,6 @@ margin-top: 7px;
   100% { box-shadow: 0 0 22px rgba(234, 179, 8, 0.6); }
 }
 
-/* 3. Global HUD Header Booster Pills */
-.hud-boosters {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  flex-shrink: 1;
-  min-width: 0;
-}
-
-.hud-boost-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 3px 6px;
-  border-radius: 10px;
-  font-family: "Bungee", system-ui, sans-serif;
-  font-size: 9.5px;
-  font-weight: 900;
-  letter-spacing: 0.02em;
-  border: 1.5px solid;
-  white-space: nowrap;
-  animation: hudPillPulse 2s infinite ease-in-out;
-}
-
-.hud-boost-pill.coin {
-  background: #92400e;
-  border-color: #f59e0b;
-  color: #fffbeb;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.6);
-  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.45);
-}
-
-.hud-boost-pill.dmg {
-  background: #991b1b;
-  border-color: #ef4444;
-  color: #fff1f2;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.6);
-  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.45);
-}
-
-.hud-boost-pill b {
-  font-family: monospace;
-  font-size: 10.5px;
-}
-
-@keyframes hudPillPulse {
-  0% { opacity: 0.88; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.04); }
-  100% { opacity: 0.88; transform: scale(1); }
-}
-
 /* 4. Round-End Ad Double Rewards Button */
 .end-revive-wrap {
   width: 100%;
@@ -5466,7 +5414,7 @@ margin-top: 7px;
 }
 
 /* — Pills & chips — */
-.pill, .hud-boost-pill, .fx-chip, #procChip, .quest-row .q-chip, .ch-day-tag {
+.pill, .fx-chip, #procChip, .quest-row .q-chip, .ch-day-tag {
   border: 2.5px solid var(--ap-ink);
   box-shadow: 3px 3px 0 var(--ap-ink);
 }
@@ -6077,12 +6025,13 @@ margin-top: 7px;
 
 #fxChips {
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  overflow: visible;
   scrollbar-width: none;
   padding: 0;
-  gap: 4px;
+  gap: 3px;
   max-width: 100%;
+  justify-content: center;
 }
 #fxChips::-webkit-scrollbar { display: none; }
 
