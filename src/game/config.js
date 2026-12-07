@@ -915,7 +915,8 @@ export const CONFIG = {
       "hits": 6,
       "shieldAmt": 0.65,
       "reflect": 0.1,
-      "blurb": "Iron fortress — absorbs 6 slaps at 65% damage and reflects 10% back!",
+      "dmgMult": 1.2,
+      "blurb": "Shield-slam for 1.2× damage as the fortress rises — absorbs 6 slaps at 65% damage and reflects 10% back!",
       "desc": "Raises an impenetrable iron shield"
     },
     "29": {
@@ -931,7 +932,8 @@ export const CONFIG = {
       "kind": "slow",
       "dur": 5,
       "amt": 0.35,
-      "blurb": "Ancient sands reduce your slap speed by 35% for 5s!",
+      "dmgMult": 1.0,
+      "blurb": "Sand blast dealing 1.0× damage — ancient sands reduce your slap speed by 35% for 5s!",
       "desc": "Ancient cursed sands drag down your arms"
     },
     "49": {
@@ -967,7 +969,8 @@ export const CONFIG = {
       "kind": "shield",
       "hits": 5,
       "slowAmt": 0.2,
-      "blurb": "Strings weave into a barrier — absorbs 5 slaps at 50% damage and slows your slaps by 20%!",
+      "dmgMult": 1.1,
+      "blurb": "String-yank for 1.1× damage — strings weave into a barrier absorbing 5 slaps at 50% damage and slowing your slaps by 20%!",
       "desc": "The puppet lunges as a web of strings seals the Puppeteer"
     },
     "215": {
