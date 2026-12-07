@@ -915,7 +915,8 @@ export const CONFIG = {
       "hits": 6,
       "shieldAmt": 0.65,
       "reflect": 0.1,
-      "blurb": "Iron fortress — absorbs 6 slaps at 65% damage and reflects 10% back!",
+      "dmgMult": 1.2,
+      "blurb": "Shield-slam for 1.2× damage as the fortress rises — absorbs 6 slaps at 65% damage and reflects 10% back!",
       "desc": "Raises an impenetrable iron shield"
     },
     "29": {
@@ -931,7 +932,8 @@ export const CONFIG = {
       "kind": "slow",
       "dur": 5,
       "amt": 0.35,
-      "blurb": "Ancient sands reduce your slap speed by 35% for 5s!",
+      "dmgMult": 1.0,
+      "blurb": "Sand blast dealing 1.0× damage — ancient sands reduce your slap speed by 35% for 5s!",
       "desc": "Ancient cursed sands drag down your arms"
     },
     "49": {
@@ -967,7 +969,8 @@ export const CONFIG = {
       "kind": "shield",
       "hits": 5,
       "slowAmt": 0.2,
-      "blurb": "Strings weave into a barrier — absorbs 5 slaps at 50% damage and slows your slaps by 20%!",
+      "dmgMult": 1.1,
+      "blurb": "String-yank for 1.1× damage — strings weave into a barrier absorbing 5 slaps at 50% damage and slowing your slaps by 20%!",
       "desc": "The puppet lunges as a web of strings seals the Puppeteer"
     },
     "215": {
@@ -1525,6 +1528,27 @@ export const CONFIG = {
       "kind": "instant",
       "stun": 2.5,
       "desc": "A ferocious rising uppercut that deals massive damage and knocks the enemy dizzy!"
+    },
+    {
+      "id": "goldHand",
+      "name": "Gold Hand",
+      "boss": 49,
+      "cd": 40,
+      "cdMax": 30,
+      "kind": "coinbuff",
+      "desc": "Your hands turn to solid gold — every coin you earn is boosted by +75% for 12s. KO bounty coins count too!"
+    },
+    {
+      "id": "whistle",
+      "name": "Referee's Whistle",
+      "cd": 40,
+      "cdMax": 30,
+      "kind": "freeze",
+      "dur": 3,
+      "durMax": 4.5,
+      "unlockHint": "Clear World 1 — defeat Ravana, the Ten-Headed King, to unlock this special.",
+      "bossName": "RAVANA",
+      "desc": "TWEET! A referee's timeout — the enemy can't swing and its boss-special charge freezes for 3s while you keep slapping. Deals no damage."
     }
   ],
   "coinPacks": [
