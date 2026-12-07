@@ -521,7 +521,7 @@ export default function App() {
           <div className="help-card">
             <div className="help-h"><span>⚡</span> 4 · SPECIALS &amp; HAND SKINS</div>
             <ul className="help-bullets">
-              <li><b>Boss Specials:</b> Monkey (#10) drops Double Slap, Dark Knight (#20) drops Guard, Pharaoh (#40) drops Uppercut.</li>
+              <li><b>Boss Specials:</b> Monkey (#10) drops Double Slap, Dark Knight (#20) drops Guard, Pharaoh (#40) drops Uppercut, Dragon Lord (#50) drops Gold Hand. Clearing World 1 (Ravana) drops the Referee's Whistle.</li>
               <li><b>Skins:</b> Visit <b>The Bazaar</b> to unlock hand skins with passive stats and an 11th-slap special proc.</li>
             </ul>
           </div>

@@ -1456,7 +1456,7 @@ display: flex; justify-content: space-between; gap: 8px; align-items: center;
 .set-slider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:var(--gold);border:2px solid var(--gold-dark);cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,.3)}
 .set-slider::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--gold);border:2px solid var(--gold-dark);cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,.3)}
 .ecard-blitz{margin-top:6px;width:100%;padding:6px 4px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;border:2px solid #0f6f5c;border-radius:8px;background:rgba(15,111,92,.08);color:#0b5a4a;font-family:"Nunito",sans-serif;font-weight:900;font-size:12px;letter-spacing:.05em}
-.ecard-blitz:active{transform:scale(.96)}.fx-chip.acc{background:#b97e08}.fx-chip.slow{background:#3f6fb5}.fx-chip.lock{background:#5b4a8a}.fx-chip.burn{background:#d63c30}.fx-chip.shield{background:#177e96}
+.ecard-blitz:active{transform:scale(.96)}.fx-chip.acc{background:#b97e08}.fx-chip.slow{background:#3f6fb5}.fx-chip.lock{background:#5b4a8a}.fx-chip.burn{background:#d63c30}.fx-chip.shield{background:#177e96}.fx-chip.goldhand{background:linear-gradient(135deg,#b97e08,#eab308);color:#fff}.fx-chip.freeze{background:#0369a1;color:#fff}
 .bi-spec{margin-top:10px;white-space:pre-line;font-weight:800;font-size:12.5px;letter-spacing:.03em;color:#ffe9bd;background:rgba(20,6,4,.82);border:2px solid #f59e0b;border-radius:12px;text-align:center;padding:8px 14px;line-height:1.45;max-width:340px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .ecard .st.spec-line{color:#d63c30;font-weight:900}
 .rail-circle.spec.locked{filter:grayscale(1);opacity:.45}
@@ -5899,6 +5899,7 @@ margin-top: 7px;
   padding: 20px 16px; background: rgba(24, 12, 4, 0.72);
 }
 .sr-icon.big img { width: 52px; height: 52px; image-rendering: auto; border-radius: 12px; }
+#suMono { width: 52px; height: 52px; border-radius: 50%; color: #fff; font-family: "Bungee", sans-serif; font-size: 19px; align-items: center; justify-content: center; border: 3px solid var(--ap-ink); }
 /* === Enemy intel sheet (pre-fight special-attack info) === */
 .sig-intel{position:fixed;inset:0;background:rgba(24,12,2,.55);display:none;align-items:center;justify-content:center;z-index:120;padding:18px}
 .sig-intel.open{display:flex}
