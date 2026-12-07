@@ -1108,10 +1108,11 @@ function updateStarLiveHud(force){
   // Blitz-KO (overpower) auto-pass shows live exactly as the result screen awards it.
   _sm.isVictory=true;
   const ev=evaluateFightStars(e,_sm);
-  const html='<span class="slh-pace">ON PACE</span>'+'<span class="slh-stars">'+starsInlineHtml(ev.stars)+'</span>'+
-    '<span class="slh-cond '+(ev.cond2Met?'ok':'fail')+'">'+(ev.cond2Met?'✓':'✗')+' '+ev.cond2Hud+'</span>'+
-    '<span class="slh-cond '+(ev.cond3Met?'ok':'fail')+'">'+(ev.cond3Met?'✓':'✗')+' '+ev.cond3Hud+'</span>'+
-    '<span class="slh-mult">×'+ev.coinMult.toFixed(1)+' KO</span>';
+  // Owner call 2026-12-07: no star-clear criteria in the live strip — players
+  // discover the conditions on the intel card / result screen. The strip keeps
+  // only the ON PACE projection (pill + stars); the criteria chips and the
+  // star-derived KO coin-mult readout are gone from the in-fight display.
+  const html='<span class="slh-pace">ON PACE</span>'+'<span class="slh-stars">'+starsInlineHtml(ev.stars)+'</span>';
   if(force||html!==_starHudCache){
     _starHudCache=html;
     el.innerHTML=html;

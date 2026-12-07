@@ -6022,7 +6022,6 @@ margin-top: 7px;
   margin-top: 4px;
 }
 #app[data-screen="battle"] #starLiveHud::-webkit-scrollbar { display: none; }
-#app[data-screen="battle"] .slh-cond { font-size: 9.5px; padding: 1px 6px; }
 #app[data-screen="battle"] .slh-pace { font-size: 9px; padding: 1px 6px; }
 /* Option A (owner pick 2026-12-07): the battle override that flattened #circleRail into an
    under-stage cream strip is deleted — the rail keeps its original design (index.css B1 block):
@@ -6471,16 +6470,6 @@ margin-top: 7px;
 }
 .slh-stars .st-star { font-size: 12px; color: #786956; }
 .slh-stars .st-star.on { color: #fbbf24; }
-.slh-cond {
-  font-size: 10px;
-  font-weight: 900;
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1.5px solid #221407;
-  white-space: nowrap;
-}
-.slh-cond.ok { background: #dcfce7; color: #166534; }
-.slh-cond.fail { background: #fee2e2; color: #991b1b; }
 .slh-pace {
   font-family: "Bungee", cursive;
   font-size: 9.5px;
@@ -6491,16 +6480,6 @@ margin-top: 7px;
   color: #fef3c7;
   white-space: nowrap;
 }
-.slh-mult {
-  font-family: "Bungee", cursive;
-  font-size: 9.5px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1.5px solid #221407;
-  background: #fef3c7;
-  color: #92400e;
-}
-
 .star-guide-banner {
   background: #fff8e7;
   border: 2.5px solid #221407;
