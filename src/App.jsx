@@ -23,11 +23,11 @@ export default function App() {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7L12 3z" fill="currentColor"/></svg>
         </button>
         <div className="pill" id="coinPill" aria-label="Coins">
-          <svg className="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#fde047" stroke="#652b00" strokeWidth="1.8"/><circle cx="12" cy="12" r="6.5" fill="#eab308" stroke="#a16207" strokeWidth="1.1"/><path d="M12 8.5v7M8.5 12h7" stroke="#fef08a" strokeWidth="1.8" strokeLinecap="round"/><circle cx="12" cy="12" r="1.5" fill="#ffffff"/><path d="M6 10a7 7 0 0 1 8-4" fill="none" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" opacity="0.9"/></svg>
+          <svg className="coin-ico" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="coinGold" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stopColor="#fff8c4"/><stop offset="0.45" stopColor="#ffdf4d"/><stop offset="1" stopColor="#f6ad1f"/></radialGradient></defs><circle cx="12" cy="12" r="9.3" fill="url(#coinGold)" stroke="#652b00" strokeWidth="1.9"/><circle cx="12" cy="12" r="6.9" fill="#ffcf3d" stroke="#c47f0a" strokeWidth="1"/><path d="M12.0 8.6L12.9 11.1L15.5 11.2L13.4 12.8L14.2 15.3L12.0 13.8L9.8 15.3L10.6 12.8L8.5 11.2L11.1 11.1z" fill="#fff3ae" stroke="#a16207" strokeWidth="0.9" strokeLinejoin="round"/><ellipse cx="8.4" cy="7.4" rx="3.2" ry="1.9" fill="#ffffff" opacity="0.55" transform="rotate(-32 8.4 7.4)"/><path d="M19.4 1.9l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#ffffff" stroke="#d97706" strokeWidth="0.6" strokeLinejoin="round"/></svg>
           <span id="coinCount">0</span>
         </div>
         <div className="pill gem" id="gemPill" aria-label="Gems">
-          <svg className="gem-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="#39c2d8" stroke="#177e96" strokeWidth="1.6" strokeLinejoin="round"/><path d="M3 9h18M12 21 8.5 9 12 3l3.5 6L12 21" fill="none" stroke="#177e96" strokeWidth="1.3" strokeLinejoin="round"/></svg>
+          <svg className="gem-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="#29b7d8"/><path d="M7 3h10l-1.6 2.4H8.6z" fill="#8fe9fb"/><path d="M7 3l1.6 2.4L5.8 9H3z" fill="#5fd7f2"/><path d="M17 3l4 6h-2.8L15.4 5.4z" fill="#1aa8cc"/><path d="M8.6 5.4h6.8L18.2 9H5.8z" fill="#cdf6ff"/><path d="M5.8 9h3.8L12 21z" fill="#17a2c6"/><path d="M9.6 9h4.8L12 21z" fill="#79e2f7"/><path d="M14.4 9h3.8L12 21z" fill="#0d84a8"/><path d="M3 9h18M9.6 9l2.4 12M14.4 9L12 21M5.8 9L7 3M18.2 9L17 3" fill="none" stroke="#0b4f63" strokeWidth="0.7" opacity="0.5"/><path d="M9.6 6.1h2.3l-.8 2H9z" fill="#ffffff" opacity="0.85"/><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="none" stroke="#0b4f63" strokeWidth="1.6" strokeLinejoin="round"/><path d="M20.7 1.3l.55 1.45L22.7 3.3l-1.45.55L20.7 5.3l-.55-1.45L18.7 3.3l1.45-.55z" fill="#ffffff" stroke="#0e7ea3" strokeWidth="0.5" strokeLinejoin="round"/></svg>
           <span id="gemCount">0</span>
         </div>
         <div className="pill embers" id="hudEmbersPill" aria-label="Soul Embers" style={{'display': 'none'}}>
@@ -916,7 +916,7 @@ export default function App() {
       <div id="draftOverlay" role="dialog" aria-label="Cornerman draft" style={{'display': 'none'}}>
         <div className="draft-card-wrap">
           <div className="draft-badge">🥊 YOUR CORNERMAN SAYS…</div>
-          <div className="draft-title">PICK A FIGHT BUFF</div>
+          <div className="draft-title" id="draftTitle">PICK A FIGHT BUFF</div>
           <div className="draft-sub" id="draftSub">It lasts for the rest of this run.</div>
           <div className="draft-cards" id="draftCards"></div>
         </div>
