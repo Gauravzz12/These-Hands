@@ -554,7 +554,7 @@ padding: 8px 4px;
 #controls {
 display: flex;
 align-items: center;
-justify-content: flex-end;
+justify-content: space-between;
 gap: 8px;
 padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
 }
@@ -584,7 +584,7 @@ color: var(--ink);
 border: 2px solid var(--chrome-edge);
 }
 .icon-btn svg { width: 21px; height: 21px; }
-.ctl-right { display: flex; gap: 8px; }
+.ctl-right { display: flex; flex: 1; justify-content: space-between; gap: 8px; }
 #resetBtn {
 background: none; border: none; cursor: pointer;
 font-family: "Nunito", sans-serif; font-weight: 800; font-size: 12px;
