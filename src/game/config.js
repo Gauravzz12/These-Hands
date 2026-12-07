@@ -1715,9 +1715,8 @@ export const CONFIG = {
     "chestDay7Mult": 7.5,
     "chestDay7Gems": 25,
     "chestMinCoins": 150,
-    "adQuestCycleDays": 19,
-    "adQuestActiveOffsets": [0, 2, 4, 7, 9, 12, 14, 16],
-    "adQuestAnchorEpochDay": 20793,
+    "adQuestBoardChance": 0.7,
+    "adQuestRerollChance": 0.5,
     "adQuestMaxAds": 5,
     "questPool": [
       "defeats",
