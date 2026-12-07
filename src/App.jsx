@@ -277,6 +277,8 @@ export default function App() {
           <div className="po-card">
             <div className="po-badge">⏸ PAUSED</div>
             <div className="po-sub">Slaps &amp; enemy attacks are on hold.</div>
+            <button className="ctl-btn po-row" id="pauseAutoBtn" type="button" aria-pressed="false">⚡ AUTO BATTLE · <span id="pauseAutoState">OFF</span></button>
+            <button className="ctl-btn po-row" id="pauseStagesBtn" type="button">📋 STAGE SELECT</button>
             <button className="ctl-btn po-resume" id="pauseResumeBtn" type="button">▶ RESUME</button>
           </div>
         </div>
@@ -319,17 +321,6 @@ export default function App() {
       </section>
 
       <footer id="controls">
-        <button className="ctl-btn auto-advance-btn" id="autoAdvanceBtn" aria-label="Toggle auto advance next enemy">
-          <span className="auto-ico">⚡</span>
-          <span id="autoAdvanceLbl">AUTO: OFF</span>
-        </button>
-        <button className="ctl-btn stages-shortcut-btn" data-goto="levels" type="button" aria-label="Choose stage">
-          <span>📋</span>
-          <span>STAGES</span>
-        </button>
-        <div className="mid">
-          <div id="killCount">KOs 0</div>
-        </div>
         <div className="ctl-right">
           <button className="ctl-btn pause-btn" id="pauseBtn" type="button" aria-label="Pause or resume fight" aria-pressed="false">
             <span className="pause-ico" id="pauseIco">⏸</span>
