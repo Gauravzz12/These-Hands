@@ -7200,3 +7200,64 @@ margin-top: 7px;
   width: 17px; height: 17px; border-radius: 50%; background: #16a34a; color: #fff;
   display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; line-height: 1;
 }
+
+/* ===== BUYABLE & READY INDICATORS (2026-12-07): grow subtab count badges, buyable
+   summary line, LVL UP affordable glow, hub mode status pills ===== */
+.gtab-badge {
+  align-items: center; justify-content: center;
+  min-width: 16px; height: 16px; padding: 0 4px; margin-left: 4px;
+  border-radius: 999px; vertical-align: 2px;
+  background: linear-gradient(180deg, #f87171 0%, #ef4444 60%, #dc2626 100%);
+  color: #fff; font-family: "Bungee", sans-serif; font-size: 9px; line-height: 1;
+  border: 1.5px solid #fff; box-shadow: 0 1px 4px rgba(220,38,38,.55);
+}
+.buyable-line {
+  color: #b97e08; font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 11px; letter-spacing: .02em; margin-top: 2px;
+}
+#attrsLevelUpBtn.afford-glow, #levelUpBtn.afford-glow {
+  animation: luAffordGlow 1.6s ease-in-out infinite;
+}
+@keyframes luAffordGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(242,176,30,0), 0 0 5px 1px rgba(242,176,30,.4); }
+  50% { box-shadow: 0 0 0 2px rgba(242,176,30,.55), 0 0 15px 5px rgba(242,176,30,.75); }
+}
+.hc-status {
+  align-self: flex-start; margin-top: 3px;
+  font-family: "Bungee", sans-serif; font-size: 8.5px; letter-spacing: .04em; line-height: 1;
+  padding: 4px 8px 3px; border-radius: 999px; white-space: nowrap;
+  border: 1.5px solid var(--ap-ink); box-shadow: 1.5px 1.5px 0 var(--ap-ink);
+}
+.hc-status.ready { background: #37b24d; color: #fff; animation: hcReadyPulse 1.6s ease-in-out infinite; }
+.hc-status.locked { background: #e3d9c6; color: #6b5b3e; border-color: #b8a678; box-shadow: none; }
+.hc-status.recharging { background: #f2b01e; color: #221407; }
+.hc-status.nocharges { background: #e8590c; color: #fff; }
+@keyframes hcReadyPulse {
+  0%, 100% { box-shadow: 1.5px 1.5px 0 var(--ap-ink), 0 0 0 0 rgba(55,178,77,.5); }
+  50% { box-shadow: 1.5px 1.5px 0 var(--ap-ink), 0 0 0 5px rgba(55,178,77,0); }
+}
+/* ACTIVE banner (2026-12-07): a READY mode swaps its pill for this full-width
+   strip flush with the card's bottom edge, so a playable mode is unmissable
+   at a glance. Margins cancel the card's 10px/9px padding to reach the edges. */
+.hub-modes-grid .hub-card { flex-wrap: wrap; }
+.hc-banner {
+  flex: 0 0 calc(100% + 18px);
+  margin: 7px -9px -10px;
+  padding: 6px 4px 5px;
+  text-align: center;
+  font-family: "Bungee", sans-serif; font-size: 11.5px; letter-spacing: .16em; line-height: 1.15;
+  color: #fff; background: #2f9e44;
+  border-top: 2px solid var(--ap-ink);
+  border-radius: 0 0 12px 12px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.35);
+  animation: hcBannerPulse 1.6s ease-in-out infinite;
+}
+.hc-banner-play { display: inline-block; animation: hcBannerPlay 1.6s ease-in-out infinite; }
+@keyframes hcBannerPulse {
+  0%, 100% { box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 0 0 0 rgba(255,255,255,0); }
+  50% { box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 0 14px 3px rgba(255,255,255,.45); }
+}
+@keyframes hcBannerPlay {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.35); }
+}

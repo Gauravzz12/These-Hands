@@ -142,7 +142,9 @@ export default function App() {
                 <span className="hub-mode-badge mode-new-badge" id="hubRushBadge" style={{'display': 'none'}}>NEW</span>
                 <span className="hc-title">BOSS RUSH</span>
                 <span className="hc-sub" id="hubRushSub">BEAT THE DARK KNIGHT (#20) TO UNLOCK</span>
+                <span className="hc-status" id="hubRushStatus" style={{ display: 'none' }}></span>
               </span>
+              <span className="hc-banner" id="hubRushBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
             <button className="hub-card feature gold" id="hubBlitzCard" type="button">
@@ -151,7 +153,9 @@ export default function App() {
                 <span className="hub-mode-badge" id="hubBlitzBadge">NEW</span>
                 <span className="hc-title">GOLDEN BLITZ</span>
                 <span className="hc-sub" id="hubBlitzSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
+                <span className="hc-status" id="hubBlitzStatus" style={{ display: 'none' }}></span>
               </span>
+              <span className="hc-banner" id="hubBlitzBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
             <button className="hub-card" id="hubEndlessCard" type="button">
@@ -160,7 +164,9 @@ export default function App() {
                 <span className="hub-mode-badge mode-new-badge" id="hubEndlessBadge" style={{'display': 'none'}}>NEW</span>
                 <span className="hc-title">ENDLESS</span>
                 <span className="hc-sub" id="hubEndlessSub">DEFEAT THE MIME (#7) TO UNLOCK</span>
+                <span className="hc-status" id="hubEndlessStatus" style={{ display: 'none' }}></span>
               </span>
+              <span className="hc-banner" id="hubEndlessBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
             <button className="hub-card worlds-card" id="hubWorldsCard" type="button">
@@ -168,7 +174,9 @@ export default function App() {
               <span className="hc-main">
                 <span className="hc-tag">✦ REALMS</span><span className="hc-title">WORLDS</span>
                 <span className="hc-sub" id="hubWorldsSub">DEFEAT THE DRAGON LORD TO OPEN</span>
+                <span className="hc-status" id="hubWorldsStatus" style={{ display: 'none' }}></span>
               </span>
+              <span className="hc-banner" id="hubWorldsBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
           </div>
 
@@ -329,13 +337,14 @@ export default function App() {
           <div>
             <div className="sel-title" id="attrsPageTitle">GROW STATS</div>
             <div className="sel-sub" id="attrsSub"></div>
+            <div className="sel-sub buyable-line" id="attrsBuyableLine" style={{ display: 'none' }}></div>
           </div>
         </div>
         <div className="subtab-bar grow-subnav" id="attrsGrowNav" role="tablist" aria-label="Growth sections">
-          <button type="button" className="subtab-btn active" data-growtab="stats">📊 STATS</button>
-          <button type="button" className="subtab-btn" data-growtab="tree" data-goto="skills">🌳 TREE</button>
-          <button type="button" className="subtab-btn" data-growtab="specials">⚡ SPECIALS</button>
-          <button type="button" className="subtab-btn" data-growtab="perks">✨ PERKS</button>
+          <button type="button" className="subtab-btn active" data-growtab="stats">📊 STATS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="subtab-btn" data-growtab="tree" data-goto="skills">🌳 TREE<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="subtab-btn" data-growtab="specials">⚡ SPECIALS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="subtab-btn" data-growtab="perks">✨ PERKS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
         </div>
         <div id="attrsScroll">
           <div id="attrsMainPane">
@@ -412,13 +421,14 @@ export default function App() {
           <div>
             <div className="sel-title" id="skillsPageTitle">SKILL TREE</div>
             <div className="sel-sub" id="skillOwned"></div>
+            <div className="sel-sub buyable-line" id="skillsBuyableLine" style={{ display: 'none' }}></div>
           </div>
         </div>
         <div className="subtab-bar grow-subnav" id="skillsGrowNav" role="tablist" aria-label="Growth sections">
-          <button type="button" className="subtab-btn" data-growtab="stats">📊 STATS</button>
-          <button type="button" className="subtab-btn active" data-growtab="tree">🌳 TREE</button>
-          <button type="button" className="subtab-btn" data-growtab="specials">⚡ SPECIALS</button>
-          <button type="button" className="subtab-btn" data-growtab="perks">✨ PERKS</button>
+          <button type="button" className="subtab-btn" data-growtab="stats">📊 STATS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="subtab-btn active" data-growtab="tree">🌳 TREE<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="subtab-btn" data-growtab="specials">⚡ SPECIALS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="subtab-btn" data-growtab="perks">✨ PERKS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
         </div>
         <div id="skillsScroll">
           <div id="skillTreeWrap"></div>
