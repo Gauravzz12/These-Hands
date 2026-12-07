@@ -554,7 +554,7 @@ padding: 8px 4px;
 #controls {
 display: flex;
 align-items: center;
-justify-content: space-between;
+justify-content: flex-end;
 gap: 8px;
 padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
 }
@@ -584,38 +584,12 @@ color: var(--ink);
 border: 2px solid var(--chrome-edge);
 }
 .icon-btn svg { width: 21px; height: 21px; }
-.auto-advance-btn {
-  padding: 8px 12px;
-  font-family: "Bungee", system-ui, sans-serif;
-  font-size: 11.5px;
-  letter-spacing: 0.05em;
-  background: var(--chrome, #fff8ea);
-  color: var(--ink, #2b1c10);
-  border: 2px solid var(--chrome-edge, #d8c49a);
-  border-radius: 12px;
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.auto-advance-btn .auto-ico {
-  font-size: 13px;
-  line-height: 1;
-}
-.auto-advance-btn.active {
-  background: #15803d !important;
-  color: #ffffff !important;
-  border-color: #4ade80 !important;
-  box-shadow: 0 0 12px rgba(74, 222, 128, 0.6);
-}
 .ctl-right { display: flex; gap: 8px; }
-#killCount { font-weight: 800; font-size: 13px; color: var(--ink-soft); text-align: center; }
 #resetBtn {
 background: none; border: none; cursor: pointer;
 font-family: "Nunito", sans-serif; font-weight: 800; font-size: 12px;
 color: var(--ink-soft); text-decoration: underline; padding: 6px 2px;
 }
-.mid { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 #selectOverlay {
 position: absolute;
 inset: 0;
@@ -6344,25 +6318,9 @@ margin-top: 7px;
   gap: 6px;
   padding: 4px 10px 0;
 }
-.stages-shortcut-btn {
-  padding: 7px 9px !important;
-  font-family: "Bungee", system-ui, sans-serif !important;
-  font-size: 10.5px !important;
-  letter-spacing: 0.04em;
-  background: var(--chrome, #fff8ea) !important;
-  color: var(--ink, #2b1c10) !important;
-  border: 2.5px solid var(--ap-ink) !important;
-  box-shadow: 3px 3px 0 var(--ap-ink) !important;
-  gap: 4px !important;
-}
-#app[data-screen="battle"] .auto-advance-btn,
 #app[data-screen="battle"] .pause-btn {
   padding: 7px 8px;
   font-size: 10.5px;
-  white-space: nowrap;
-}
-#app[data-screen="battle"] #killCount {
-  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -6437,6 +6395,22 @@ margin-top: 7px;
   box-shadow: 0 3px 0 #221407;
   font-family: "Bungee", cursive;
   font-size: 13px;
+}
+.po-row {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 8px;
+  background: var(--chrome, #fff8ea);
+  color: var(--ink, #2b1c10);
+  border: 2.5px solid #221407;
+  box-shadow: 0 3px 0 #221407;
+  font-family: "Bungee", cursive;
+  font-size: 13px;
+}
+#pauseAutoBtn.active {
+  background: #15803d;
+  color: #ffffff;
+  box-shadow: 0 3px 0 #221407, 0 0 12px rgba(74, 222, 128, 0.6);
 }
 
 /* Clearance Stars System (Live Battle HUD, Stages, Worlds, Pre-Fight Intel, Victory) */
@@ -7053,9 +7027,5 @@ margin-top: 7px;
   #app[data-screen="battle"] #controls .ctl-right {
     gap: 5px;
     flex: none;
-  }
-  #app[data-screen="battle"] #killCount {
-    font-size: 10.5px;
-    white-space: nowrap;
   }
 }
