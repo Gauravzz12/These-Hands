@@ -2380,28 +2380,6 @@ function updateAdBoostersUi() {
     }
   }
 
-  // 4. Global HUD Header Pills
-  const hudBoosters = $("hudBoosters");
-  const hudCoin = $("hudBoostCoinPill");
-  const hudCoinT = $("hudBoostCoinTime");
-  const hudDmg = $("hudBoostDmgPill");
-  const hudDmgT = $("hudBoostDmgTime");
-  if (hudBoosters) {
-    if (coinActive || dmgActive) {
-      hudBoosters.style.display = "flex";
-      if (hudCoin) {
-        hudCoin.style.display = coinActive ? "inline-flex" : "none";
-        if (hudCoinT) hudCoinT.textContent = fmtMinSec(coinLeft);
-      }
-      if (hudDmg) {
-        hudDmg.style.display = dmgActive ? "inline-flex" : "none";
-        if (hudDmgT) hudDmgT.textContent = dmgWins + "W";
-      }
-    } else {
-      hudBoosters.style.display = "none";
-    }
-  }
-
   // 5. Attrs Screen Booster Banner
   const abb = $("attrsBoosterBanner");
   const abbTitle = $("attrsBoosterTitle");
