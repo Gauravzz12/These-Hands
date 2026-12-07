@@ -2372,7 +2372,8 @@ const AdsManager = {
 };
 function todayKey(offsetDays){const d=new Date;if(offsetDays)d.setDate(d.getDate()+offsetDays);const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(!offsetDays){if(G.lastDayKey&&k<G.lastDayKey)return G.lastDayKey;if(!G.lastDayKey||k>G.lastDayKey)G.lastDayKey=k}return k}function dailyStage(){return Math.max(1,Math.min(10,Math.floor(((G.unlocked||1)-1)/5)+1))}function dailyTier(){const n=G.defeated.size;return n<10?0:n<20?1:n<35?2:3}function highestDefeatedBounty(){let best=-1;for(const idx of G.defeated)if(idx>best)best=idx;return ENEMIES[Math.max(0,best)].bounty}function seededPick(seedStr,pool,count){let h=2166136261;for(let i=0;i<seedStr.length;i++){h^=seedStr.charCodeAt(i);h=Math.imul(h,16777619)}const rnd=()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296};const arr=pool.slice();for(let i=arr.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=arr[i];arr[i]=arr[j];arr[j]=t}return arr.slice(0,count)}
 function parseEpochDay(dateStr){const p=String(dateStr||"").split("-");if(p.length!==3)return 0;const y=parseInt(p[0],10),m=parseInt(p[1],10),d=parseInt(p[2],10);if(!y||!m||!d)return 0;return Math.floor(Date.UTC(y,m-1,d)/86400000)}
-function shouldIncludeAdQuest(dateStr){const cfg=CONFIG.daily||{};const cycle=cfg.adQuestCycleDays||19;const offsets=cfg.adQuestActiveOffsets||[0,2,4,7,9,12,14,16];const anchor=cfg.adQuestAnchorEpochDay||20793;const dayIdx=parseEpochDay(dateStr);const mod=(((dayIdx-anchor)%cycle)+cycle)%cycle;return offsets.indexOf(mod)>=0}
+function seededUnit(seedStr){let h=2166136261;for(let i=0;i<seedStr.length;i++){h^=seedStr.charCodeAt(i);h=Math.imul(h,16777619)}h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}
+function shouldIncludeAdQuest(dateStr){const cfg=CONFIG.daily||{};const chance=typeof cfg.adQuestBoardChance==="number"?cfg.adQuestBoardChance:0.7;return seededUnit("adQuestDay-"+dateStr)<chance}
 function allUpgradesMaxed(){if((G.level||1)<(CONFIG.levelCap||50))return false;for(const k of (CONFIG.attrOrder||[])){if((G.attrs[k]||0)<attrPermanentMax(k))return false}return true}
 function anySpecialOwned(){return (CONFIG.specials||[]).some((sp)=>specLevel(sp.id)>0)}
 const QUEST_DEFS={
@@ -2418,8 +2419,8 @@ function buildQuest(id,dateStr){
     let adTarget=[2,3,4,4][tier];
     if(tier>=3)adTarget=seededPick("adTarget-"+dateStr,[4,maxAdCap],1)[0];
     adTarget=Math.min(maxAdCap,Math.max(2,adTarget));
-    const baseAdGems=adTarget<=2?4:adTarget===3?5:adTarget===4?7:9;
-    const gems=Math.min(15,Math.max(3,baseAdGems+bonusGems));
+    const baseAdGems=adTarget<=2?5:adTarget===3?6:adTarget===4?8:10;
+    const gems=Math.min(10,baseAdGems);
     return{id,target:adTarget,coins:0,gems};
   }
   let target=0;
@@ -2451,6 +2452,14 @@ function genQuests(dateStr){
   return chosenIds.map((id)=>buildQuest(id,dateStr));
 }
 function questProg(d,q){return Math.max(0,(d.counters[q.id]||0)-(q.base||0))}
+function pickRerollQuestId(curId,onBoard){
+  const pool=questPoolIds().filter((id)=>id!==curId&&!onBoard[id]);
+  const adsAvail=curId!=="watchAds"&&!onBoard["watchAds"];
+  const chance=(CONFIG.daily&&typeof CONFIG.daily.adQuestRerollChance==="number")?CONFIG.daily.adQuestRerollChance:0.5;
+  if(adsAvail&&(!pool.length||Math.random()<chance))return "watchAds";
+  if(!pool.length)return null;
+  return pool[Math.floor(Math.random()*pool.length)];
+}
 function rerollQuest(i){
   if(!questsUnlocked())return;
   const d=ensureDaily();
@@ -2460,7 +2469,8 @@ function rerollQuest(i){
   if(G._questRerollBusy)return;
   const onBoard={};d.quests.forEach((x)=>{onBoard[x.id]=true});
   const candidates=questPoolIds().filter((id)=>id!==q.id&&!onBoard[id]);
-  if(!candidates.length){toast("\u{1F3B2} No other quests available today.",2600);return}
+  const adsAvail=q.id!=="watchAds"&&!onBoard["watchAds"];
+  if(!candidates.length&&!adsAvail){toast("\u{1F3B2} No other quests available today.",2600);return}
   G._questRerollBusy=true;
   Sound.unlock();
   playRewardedAd((ok)=>{
@@ -2470,9 +2480,8 @@ function rerollQuest(i){
     const cur=dd.quests[i];
     if(!cur||dd.claimed.indexOf(i)>=0||cur.id!==q.id){if(G.tab==="quests")renderQuests();return}
     const boardNow={};dd.quests.forEach((x)=>{boardNow[x.id]=true});
-    const poolNow=questPoolIds().filter((id)=>id!==cur.id&&!boardNow[id]);
-    if(!poolNow.length){toast("\u{1F3B2} No other quests available today.",2600);if(G.tab==="quests")renderQuests();return}
-    const nid=poolNow[Math.floor(Math.random()*poolNow.length)];
+    const nid=pickRerollQuestId(cur.id,boardNow);
+    if(!nid){toast("\u{1F3B2} No other quests available today.",2600);if(G.tab==="quests")renderQuests();return}
     const nq=buildQuest(nid,dd.date);
     nq.base=dd.counters[nid]||0;
     dd.quests[i]=nq;
