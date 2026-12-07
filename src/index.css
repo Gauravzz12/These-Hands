@@ -6025,12 +6025,13 @@ margin-top: 7px;
 
 #fxChips {
   display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  overflow: visible;
   scrollbar-width: none;
   padding: 0;
-  gap: 4px;
+  gap: 3px;
   max-width: 100%;
+  justify-content: center;
 }
 #fxChips::-webkit-scrollbar { display: none; }
 
