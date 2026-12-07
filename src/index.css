@@ -7182,16 +7182,17 @@ margin-top: 7px;
 .quest-row.done .quest-medal { background: radial-gradient(circle at 32% 28%, #fff3ae, #ffd23e 65%, #f2b01e); }
 .quest-row.claimable .quest-medal { background: radial-gradient(circle at 32% 28%, #dcfce7, #86efac 65%, #4ade80); }
 .quest-top { align-items: center; }
-.quest-reward { gap: 5px; }
+.quest-reward { gap: 6px; }
 .quest-row .q-chip {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 2px 8px 2px 3px; border-radius: 999px;
-  font-size: 12px; font-weight: 900; line-height: 1.15; white-space: nowrap;
-  box-shadow: 2px 2px 0 var(--ap-ink);
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 13px 4px 5px; border-radius: 999px;
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 17px; line-height: 1.15; white-space: nowrap;
+  box-shadow: 3px 3px 0 var(--ap-ink);
 }
 .quest-row .q-chip.coin { background: #fdf0c0; color: #8a5a00; }
 .quest-row .q-chip.gem { background: #d9f6fd; color: #0b5a6d; }
-.quest-row .q-chip .coin-ico, .quest-row .q-chip .gem-ico { width: 16px; height: 16px; }
+.quest-row .q-chip .coin-ico, .quest-row .q-chip .gem-ico { width: 26px; height: 26px; }
 .quest-bar { height: 14px; border-radius: 8px; margin-top: 9px; }
 .quest-bar i {
   border-radius: 6px;
