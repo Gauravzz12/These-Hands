@@ -897,7 +897,7 @@ export default function App() {
       <div id="draftOverlay" role="dialog" aria-label="Cornerman draft" style={{'display': 'none'}}>
         <div className="draft-card-wrap">
           <div className="draft-badge">🥊 YOUR CORNERMAN SAYS…</div>
-          <div className="draft-title">PICK A FIGHT BUFF</div>
+          <div className="draft-title" id="draftTitle">PICK A FIGHT BUFF</div>
           <div className="draft-sub" id="draftSub">It lasts for the rest of this run.</div>
           <div className="draft-cards" id="draftCards"></div>
         </div>
