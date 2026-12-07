@@ -1525,6 +1525,27 @@ export const CONFIG = {
       "kind": "instant",
       "stun": 2.5,
       "desc": "A ferocious rising uppercut that deals massive damage and knocks the enemy dizzy!"
+    },
+    {
+      "id": "goldHand",
+      "name": "Gold Hand",
+      "boss": 49,
+      "cd": 40,
+      "cdMax": 30,
+      "kind": "coinbuff",
+      "desc": "Your hands turn to solid gold — every coin you earn is boosted by +75% for 12s. KO bounty coins count too!"
+    },
+    {
+      "id": "whistle",
+      "name": "Referee's Whistle",
+      "cd": 40,
+      "cdMax": 30,
+      "kind": "freeze",
+      "dur": 3,
+      "durMax": 4.5,
+      "unlockHint": "Clear World 1 — defeat Ravana, the Ten-Headed King, to unlock this special.",
+      "bossName": "RAVANA",
+      "desc": "TWEET! A referee's timeout — the enemy can't swing and its boss-special charge freezes for 3s while you keep slapping. Deals no damage."
     }
   ],
   "coinPacks": [
