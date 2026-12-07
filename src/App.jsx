@@ -43,6 +43,9 @@ export default function App() {
             💥 <b id="hudBoostDmgTime">5W</b>
           </span>
         </div>
+        <button className="icon-btn" id="soundBtn" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24" id="soundIco" aria-hidden="true"><path d="M4 9v6h4l6 5V4L8 9H4z" fill="currentColor"/><path className="wave" d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><path className="wave" d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+        </button>
       </header>
 
       <main id="pages">
@@ -316,21 +319,13 @@ export default function App() {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </button>
           <button id="levelUpBtn"></button>
-        </div>
-        <div className="qty-bar" data-qtybar><span className="qty-lbl">BUY</span><button type="button" data-qty="1" className="active">×1</button><button type="button" data-qty="5">×5</button><button type="button" data-qty="10">×10</button><button type="button" data-qty="max">MAX</button></div><div id="attrList"></div>
-      </section>
-
-      <footer id="controls">
-        <div className="ctl-right">
           <button className="ctl-btn pause-btn" id="pauseBtn" type="button" aria-label="Pause or resume fight" aria-pressed="false">
             <span className="pause-ico" id="pauseIco">⏸</span>
             <span id="pauseLbl">PAUSE</span>
           </button>
-          <button className="ctl-btn icon-btn" id="soundBtn" aria-label="Toggle sound">
-            <svg viewBox="0 0 24 24" id="soundIco" aria-hidden="true"><path d="M4 9v6h4l6 5V4L8 9H4z" fill="currentColor"/><path className="wave" d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/><path className="wave" d="M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
-          </button>
         </div>
-      </footer>
+        <div className="qty-bar" data-qtybar><span className="qty-lbl">BUY</span><button type="button" data-qty="1" className="active">×1</button><button type="button" data-qty="5">×5</button><button type="button" data-qty="10">×10</button><button type="button" data-qty="max">MAX</button></div><div id="attrList"></div>
+      </section>
 
       </section>
 
