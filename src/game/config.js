@@ -1342,15 +1342,15 @@ export const CONFIG = {
   },
   "weakSpot": {
     "mult": 2.5,
-    "dur": 0.9,
-    "durHard": 0.75,
+    "dur": 1.25,
+    "durHard": 1.0,
     "firstAt": 2.2,
     "everyMin": 5,
     "everyMax": 8,
     "frenzyGain": 5,
     "capBase": 3,
     "capPerLuck": 5,
-    "capMax": 3,
+    "capMax": 6,
     "luckScale": 0.06
   },
   "gems": {
@@ -2506,14 +2506,31 @@ export function evaluateFightStars(enemy, metrics = {}) {
   const [cond2, cond3] = getStageStarScenarios(enemy);
   const fightTime = metrics.fightTime || 0;
   const slaps = metrics.slaps || 0;
+  const hpFrac = metrics.hpFrac != null ? metrics.hpFrac : 1;
   const isVictory = !!metrics.isVictory;
-  const allowOverpower = !enemy || enemy.world != null || (enemy.idx != null && enemy.idx >= 4);
-  const overpowerKo = isVictory && allowOverpower && fightTime <= 3.0 && slaps <= 4;
-
-  const r2 = evalSingleStarScenario(cond2, { ...metrics, fightTime, slaps }, overpowerKo);
-  const r3 = evalSingleStarScenario(cond3, { ...metrics, fightTime, slaps }, overpowerKo);
-  const stars = 1 + (r2.met ? 1 : 0) + (r3.met ? 1 : 0);
+  const isLivePace = !!metrics.isLivePace;
   const parSec = cond2.type === 'timeMax' ? cond2.val : (cond3.type === 'timeMax' ? cond3.val : getFightStarPar(enemy));
+  const allowOverpower = !enemy || enemy.world != null || (enemy.idx != null && enemy.idx >= 4);
+  // Allow both ultra-fast KOs (<=4s, <=6 slaps) and clean fast overpowers (<=8s, <=18 slaps, >=50% HP)
+  // to pass accumulation criteria, closing the 3.1s-8s dead zone on replays.
+  const overpowerKo = isVictory && allowOverpower && ((fightTime <= 4.0 && slaps <= 6) || (fightTime <= 8.0 && slaps <= 18 && hpFrac >= 0.5));
+
+  let r2 = evalSingleStarScenario(cond2, { ...metrics, fightTime, slaps }, overpowerKo);
+  let r3 = evalSingleStarScenario(cond3, { ...metrics, fightTime, slaps }, overpowerKo);
+  if (isLivePace && !isVictory) {
+    // While fighting, accumulation stars stay "on pace" only until the par window expires
+    // (or once directly achieved), while fail-if-exceeded conditions drop live immediately.
+    const liveProj = (cond, res) => {
+      if (res.met) return res;
+      if (ACCUMULATION_STAR_TYPES.has(cond.type)) {
+        return { ...res, met: fightTime <= parSec };
+      }
+      return res;
+    };
+    r2 = liveProj(cond2, r2);
+    r3 = liveProj(cond3, r3);
+  }
+  const stars = 1 + (r2.met ? 1 : 0) + (r3.met ? 1 : 0);
 
   return {
     stars,

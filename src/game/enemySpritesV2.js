@@ -2244,9 +2244,15 @@ export function isV2Enemy(index) {
   return typeof index === 'number' && ((index >= 0 && index <= 49) || (index >= 200 && index <= 205) || (index >= 210 && index <= 215) || index === 300);
 }
 
-export function preloadV2Sprites(targetIndex = 0) {
+export function preloadV2Sprites(targetIndex = 0, extraKeep = null) {
   const current = typeof targetIndex === 'number' ? targetIndex : 0;
-  const toLoad = new Set([0, current, Math.min(49, current + 1)]);
+  let nextIdx = current;
+  if (current >= 0 && current < 49) nextIdx = current + 1;
+  else if ((current >= 200 && current < 205) || (current >= 210 && current < 215)) nextIdx = current + 1;
+  const toLoad = new Set([0, current, nextIdx]);
+  if (Array.isArray(extraKeep)) {
+    for (const k of extraKeep) if (typeof k === 'number') toLoad.add(k);
+  }
   for (const idx of toLoad) {
     if (isV2Enemy(idx)) {
       getV2Sprite(idx);
@@ -2260,7 +2266,11 @@ export function preloadV2Sprites(targetIndex = 0) {
   // main low-end RAM/lag driver. Evicted enemies simply re-decode on
   // demand via getV2Sprite; poses mid-load write into orphaned objects
   // and are garbage-collected harmlessly.
-  const mine = new Set([0, current - 1, current, current + 1]);
+  const prevIdx = (current > 0 && current <= 49) || (current > 200 && current <= 205) || (current > 210 && current <= 215) ? current - 1 : current;
+  const mine = new Set([0, prevIdx, current, nextIdx]);
+  if (Array.isArray(extraKeep)) {
+    for (const k of extraKeep) if (typeof k === 'number') mine.add(k);
+  }
   for (const key of Object.keys(SPRITE_CACHE)) {
     const idx = +key;
     if (!mine.has(idx) && !_prevKeep.has(idx)) delete SPRITE_CACHE[key];
@@ -2298,6 +2308,9 @@ export function healV2Sprites() {
       if (pose.ready && canvasBlank(pose.img)) {
         pose.ready = false; pose.loading = false;
         loadPoseImage(pose);
+        healed++;
+      } else if (pose.ready && pose.imgWhite && canvasBlank(pose.imgWhite)) {
+        pose.imgWhite = buildSilhouetteCanvas(pose.img);
         healed++;
       }
     }

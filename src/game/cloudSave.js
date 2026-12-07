@@ -20,6 +20,7 @@ let user = null;
 let booted = false;
 let reconciled = false;
 let pushTimer = 0;
+let pendingCloudApplyRaw = null;
 let lastPushedRaw = null;
 let lastSyncLabel = '';
 
@@ -53,6 +54,25 @@ function clearedCount(o) {
   return n;
 }
 
+function attrAndSkillScore(o) {
+  if (!o) return 0;
+  let score = 0;
+  if (o.attrs && typeof o.attrs === 'object') {
+    for (const k of Object.keys(o.attrs)) score += Math.max(0, o.attrs[k] | 0);
+  }
+  if (Array.isArray(o.skills)) score += o.skills.length * 5;
+  if (o.specials && typeof o.specials === 'object') {
+    for (const k of Object.keys(o.specials)) score += Math.max(0, o.specials[k] | 0) * 10;
+  }
+  return score;
+}
+
+function lifetimeCoinsScore(o) {
+  if (!o) return 0;
+  const earned = (o.stats && typeof o.stats.coinsEarned === 'number') ? o.stats.coinsEarned : 0;
+  return Math.max(earned, typeof o.coins === 'number' ? o.coins : 0);
+}
+
 // 1 = a is further ahead, -1 = b is, 0 = equal. null loses to anything.
 export function compareSaveObjs(a, b) {
   if (!a && !b) return 0;
@@ -63,8 +83,10 @@ export function compareSaveObjs(a, b) {
   // cloud save from resurrecting a reset the player deliberately made).
   if ((a.wipedAt || 0) > (b.lastSeen || 0)) return 1;
   if ((b.wipedAt || 0) > (a.lastSeen || 0)) return -1;
-  const ka = [clearedCount(a), a.level || 1, a.coins || 0, a.lastSeen || 0];
-  const kb = [clearedCount(b), b.level || 1, b.coins || 0, b.lastSeen || 0];
+  // Compare monotonic milestones + cumulative investment + lifetime coins before lastSeen
+  // so spending coins on upgrades never causes an older unspent save to win.
+  const ka = [clearedCount(a), a.level || 1, attrAndSkillScore(a), lifetimeCoinsScore(a), a.lastSeen || 0];
+  const kb = [clearedCount(b), b.level || 1, attrAndSkillScore(b), lifetimeCoinsScore(b), b.lastSeen || 0];
   for (let i = 0; i < ka.length; i++) {
     if (ka[i] !== kb[i]) return ka[i] > kb[i] ? 1 : -1;
   }
@@ -135,6 +157,17 @@ export function cloudNotifySaved() {
   pushTimer = setTimeout(() => { pushNow(); }, 4000);
 }
 
+export function cloudFlushPendingApply() {
+  if (!pendingCloudApplyRaw || !hooks || !hooks.applyCloudRaw) return false;
+  const canApply = typeof hooks.allowApply === 'function' ? hooks.allowApply() : !!hooks.allowApply;
+  if (!canApply) return false;
+  const raw = pendingCloudApplyRaw;
+  pendingCloudApplyRaw = null;
+  setStatus({ state: 'syncing', text: 'Applying cloud save…' });
+  hooks.applyCloudRaw(raw);
+  return true;
+}
+
 async function reconcile() {
   if (reconciled || !user || !db || !fb) return;
   reconciled = true;
@@ -144,13 +177,20 @@ async function reconcile() {
       const data = snap.data();
       const cloudObj = hooks.parseRaw(data.save);
       const localObj = hooks.getLocalObj();
-      if (cloudObj && compareSaveObjs(cloudObj, localObj) > 0 && hooks.allowApply) {
+      const canApply = typeof hooks.allowApply === 'function' ? hooks.allowApply() : !!hooks.allowApply;
+      if (cloudObj && compareSaveObjs(cloudObj, localObj) > 0) {
         const mergedCloudRaw = (hooks.mergeIapRaw && localObj) ? hooks.mergeIapRaw(data.save, localObj) : data.save;
-        setStatus({ state: 'syncing', text: 'Found a further-ahead cloud save — loading it…' });
-        hooks.applyCloudRaw(mergedCloudRaw || data.save);
-        return; // page reloads with the cloud save as local
+        const rawToApply = mergedCloudRaw || data.save;
+        if (canApply) {
+          setStatus({ state: 'syncing', text: 'Found a further-ahead cloud save — loading it…' });
+          hooks.applyCloudRaw(rawToApply);
+          return; // page reloads with the cloud save as local
+        }
+        pendingCloudApplyRaw = rawToApply;
+        setStatus({ state: 'ready', text: 'Cloud save ready — will sync when leaving battle.', canSync: true, canGoogle: !!user.isAnonymous, canSignOut: !user.isAnonymous });
+        return;
       }
-      if (cloudObj && hooks.mergeIapRaw && hooks.allowApply) {
+      if (cloudObj && hooks.mergeIapRaw && canApply) {
         const localRaw = hooks.getRaw();
         const mergedLocalRaw = localRaw ? hooks.mergeIapRaw(localRaw, cloudObj) : null;
         if (mergedLocalRaw && mergedLocalRaw !== localRaw) {
@@ -196,6 +236,11 @@ export async function cloudBoot(h) {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') pushNow();
     });
+    window.addEventListener('online', () => {
+      if (FIREBASE_CONFIG && fb && auth && !user) {
+        fb.authM.signInAnonymously(auth).catch(() => {});
+      }
+    });
   } catch (e) {
     setStatus({ state: 'error', text: 'Cloud save unavailable (' + shortErr(e) + ') — game continues offline.' });
   }
@@ -203,7 +248,21 @@ export async function cloudBoot(h) {
 
 export async function cloudSyncNow() {
   if (!FIREBASE_CONFIG) return;
-  if (!user) { setStatus({ state: 'error', text: 'Cloud is still connecting — try again in a moment.' }); return; }
+  if (!booted || !fb || !auth) {
+    if (hooks) await cloudBoot(hooks);
+    else return;
+  }
+  if (!user && auth && fb) {
+    try {
+      setStatus({ state: 'booting', text: 'Signing in to cloud save…' });
+      const res = await fb.authM.signInAnonymously(auth);
+      user = (res && res.user) || auth.currentUser || user;
+    } catch (e) {
+      setStatus({ state: 'error', text: 'Cloud sign-in failed (' + shortErr(e) + ') — check connection.', canSync: true });
+      return;
+    }
+  }
+  if (!user) { setStatus({ state: 'error', text: 'Cloud is still connecting — try again in a moment.', canSync: true }); return; }
   reconciled = false;
   await reconcile();
   if (user) await pushNow();

@@ -1,7 +1,6 @@
 /* ─────────────────────────────────────────────────────────────
    These Hands — Complete Authentic CSS (from Phase 1 Original)
    ───────────────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800&display=swap');
 
 /* Boot: a branded loading screen is ALL the player sees while the
          game opens. The game fills in real progress (code + save loaded,
@@ -21,6 +20,7 @@
       @media (prefers-reduced-motion:reduce){#bootShell .bs-hand{animation:none}}
 
 :root {
+--sab: env(safe-area-inset-bottom, 0px);
 --page-bg: #e9dcc3;
 --chrome: #fff8ea;
 --chrome-edge: #d8c49a;
@@ -108,8 +108,8 @@ padding: 6px 12px;
 .pill.mini .coin-ico { width: 18px; height: 18px; }
 .pill.mini .gem-ico { width: 16px; height: 16px; }
 #app[data-screen="home"] #hudHomeBtn { display: none; }
-#hud { gap: 5px; padding: 8px 10px 6px; flex-wrap: nowrap; overflow: hidden; }
-#hud .pill { min-width: 0; font-size: 14px; padding: 5px 8px 5px 5px; gap: 4px; white-space: nowrap; }
+#hud { gap: 5px; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 6px; flex-wrap: nowrap; overflow: hidden; }
+#hud .pill { min-width: 0; flex: 0 1 auto; font-size: 14px; padding: 5px 8px 5px 5px; gap: 4px; white-space: nowrap; overflow: hidden; }
 #hud .pill.embers { background: #43180b; color: #ffedd5; font-size: 13px; padding: 5px 8px; }
 #hud .ember-ico { font-size: 13px; line-height: 1; }
 #hud .pill.level { font-size: 12px; padding: 5px 8px; }
@@ -145,13 +145,15 @@ padding: 0;
 #hud .home-btn { width: 34px; height: 34px; }
 }
 @media (max-width: 374px) {
-#hud { gap: 4px; padding-left: 6px; padding-right: 6px; }
-#hud .pill { font-size: 12.5px; padding: 4px 7px 4px 4px; gap: 4px; }
-#hud .pill.embers { font-size: 12px; padding: 4px 7px; }
-#hud .pill.dps { font-size: 12px; }
-#hud .pill.level { font-size: 11px; padding: 4px 6px; }
-#hud .coin-ico { width: 17px; height: 17px; }
-#hud .home-btn { width: 34px; height: 34px; }
+#hud { gap: 3px; padding-left: 6px; padding-right: 6px; }
+#hud .pill { font-size: 11.5px; padding: 4px 6px 4px 4px; gap: 3px; }
+#hud .pill.embers { font-size: 11px; padding: 4px 6px; }
+#hud .pill.dps { font-size: 11.5px; }
+#hud .pill.level { font-size: 10.5px; padding: 4px 6px; }
+#hud .coin-ico { width: 15px; height: 15px; }
+#hud .gem-ico { width: 14px; height: 14px; }
+#hud .home-btn { width: 32px; height: 32px; }
+#hud #soundBtn { width: 32px; height: 32px; }
 }
 .home-btn {
 width: 42px; height: 42px; flex: none;
@@ -3141,22 +3143,22 @@ margin-top: 7px;
   padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
 }
 #app.has-banner #pageHome {
-  padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(74px + var(--banner-h, 64px) + env(safe-area-inset-bottom, 0px));
 }
 #app.has-banner #pageLevels #selList {
-  padding-bottom: 112px;
+  padding-bottom: calc(64px + var(--banner-h, 64px) + env(safe-area-inset-bottom, 0px));
 }
 #app.has-banner #shopScroll {
-  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(64px + var(--banner-h, 64px) + env(safe-area-inset-bottom, 0px));
 }
 #app.has-banner #attrsScroll, #app.has-banner #skillsScroll, #app.has-banner #awardsScroll, #app.has-banner #questsScroll, #app.has-banner #helpScroll, #app.has-banner #settingsBody {
-  padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(70px + var(--banner-h, 64px) + env(safe-area-inset-bottom, 0px));
 }
 #app.has-banner #worldsList, #app.has-banner #sanctuaryList {
-  padding-bottom: 140px;
+  padding-bottom: calc(80px + var(--banner-h, 64px) + env(safe-area-inset-bottom, 0px));
 }
 #app.has-banner .si-card {
-  max-height: calc(92dvh - 60px);
+  max-height: calc(92dvh - var(--banner-h, 64px));
 }
 
 /* ─── Hub Stats Card ─── */
@@ -3221,7 +3223,7 @@ margin-top: 7px;
 /* ─── Start Menu Improvements ─── */
 #startMenu {
   justify-content: space-between;
-  padding: 16px 18px calc(18px + env(safe-area-inset-bottom));
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px));
   background: radial-gradient(circle at 50% 25%, #fffdf7 0%, #f7ecd5 40%, #ebd4aa 100%) !important;
 }
 .menu-top-bar {

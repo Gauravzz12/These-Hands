@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
-import { AdMob, RewardAdPluginEvents, InterstitialAdPluginEvents } from '@capacitor-community/admob';
+import { AdMob, RewardAdPluginEvents, InterstitialAdPluginEvents, BannerAdPluginEvents } from '@capacitor-community/admob';
 import { Purchases, PRODUCT_CATEGORY, LOG_LEVEL } from '@revenuecat/purchases-capacitor';
 import { CONFIG } from '../game/config.js';
 
@@ -48,17 +48,73 @@ export function getCandidateIds(id) {
 
 export const NativeBridge = {
   isNative: Capacitor.isNativePlatform(),
+  getCandidateIds,
   admobInitialized: false,
   purchasesInitialized: false,
   rewardedPrepared: false,
   interstitialPrepared: false,
   bannerVisible: false,
+  bannerHeight: 0,
+  _bannerMargin: 60,
   activeRewardCallback: null,
   activeRewardDismissTimer: null,
+  activeRewardWatchdog: null,
+  activeRewardResumeTimer: null,
+  activeRewardShowing: false,
   activeInterstitialCallback: null,
+  activeInterstitialWatchdog: null,
+  activeInterstitialResumeTimer: null,
   activeInterstitialShowing: false,
   productsMap: {},
   packagesMap: {},
+
+  settleReward(ok) {
+    if (this.activeRewardDismissTimer) { clearTimeout(this.activeRewardDismissTimer); this.activeRewardDismissTimer = null; }
+    if (this.activeRewardWatchdog) { clearTimeout(this.activeRewardWatchdog); this.activeRewardWatchdog = null; }
+    if (this.activeRewardResumeTimer) { clearTimeout(this.activeRewardResumeTimer); this.activeRewardResumeTimer = null; }
+    this.activeRewardShowing = false;
+    const cb = this.activeRewardCallback;
+    this.activeRewardCallback = null;
+    if (cb) {
+      try { cb(!!ok); } catch (e) { console.warn('Reward callback error:', e); }
+    }
+  },
+
+  settleInterstitial(ok) {
+    if (this.activeInterstitialWatchdog) { clearTimeout(this.activeInterstitialWatchdog); this.activeInterstitialWatchdog = null; }
+    if (this.activeInterstitialResumeTimer) { clearTimeout(this.activeInterstitialResumeTimer); this.activeInterstitialResumeTimer = null; }
+    this.activeInterstitialShowing = false;
+    const cb = this.activeInterstitialCallback;
+    this.activeInterstitialCallback = null;
+    if (cb) {
+      try { cb(!!ok); } catch (e) { console.warn('Interstitial callback error:', e); }
+    }
+  },
+
+  syncBannerHeightCss(px) {
+    try {
+      const h = Math.max(0, Math.ceil(Number(px) || 0));
+      const root = document.getElementById('app') || document.documentElement;
+      if (root) root.style.setProperty('--banner-h', h + 'px');
+    } catch {}
+  },
+
+  computeBannerMargin() {
+    try {
+      const nav = document.getElementById('bottomNav');
+      if (nav) {
+        const rect = nav.getBoundingClientRect();
+        if (rect && rect.height > 0) {
+          return Math.max(60, Math.ceil(rect.height));
+        }
+      }
+      const rootStyle = getComputedStyle(document.documentElement);
+      const sab = parseFloat(rootStyle.getPropertyValue('--sab')) || 0;
+      return Math.max(60, Math.ceil(60 + sab));
+    } catch {
+      return 60;
+    }
+  },
 
   async init() {
     if (!this.isNative) {
@@ -75,56 +131,199 @@ export const NativeBridge = {
       }
       await SplashScreen.hide();
 
-      // App state change (Mute audio on minimize / background)
+      // App state change (Mute audio / pause on minimize, recover ad locks on return)
       App.addListener('appStateChange', ({ isActive }) => {
         if (!isActive) {
           if (typeof window.__handleAppHide === 'function') window.__handleAppHide();
         } else {
           if (typeof window.__handleAppShow === 'function') window.__handleAppShow();
           StatusBar.hide().catch(() => {});
+          // If the native ad Activity closed without delivering Dismissed/FailedToShow,
+          // give callbacks a short grace window after WebView regain-focus then unlock.
+          if (this.activeRewardShowing && this.activeRewardCallback && !this.activeRewardResumeTimer) {
+            this.activeRewardResumeTimer = setTimeout(() => {
+              this.activeRewardResumeTimer = null;
+              if (this.activeRewardShowing && this.activeRewardCallback) {
+                console.warn('AdMob rewarded callback missing after resume — unlocking safely.');
+                this.rewardedPrepared = false;
+                this.settleReward(false);
+                this.prepareRewardedAd();
+              }
+            }, 2500);
+          }
+          if (this.activeInterstitialShowing && this.activeInterstitialCallback && !this.activeInterstitialResumeTimer) {
+            this.activeInterstitialResumeTimer = setTimeout(() => {
+              this.activeInterstitialResumeTimer = null;
+              if (this.activeInterstitialShowing && this.activeInterstitialCallback) {
+                console.warn('AdMob interstitial callback missing after resume — unlocking safely.');
+                this.interstitialPrepared = false;
+                this.settleInterstitial(false);
+                this.prepareInterstitialAd();
+              }
+            }, 2500);
+          }
         }
       });
 
       // 2. Hardware Back Button Handling
       App.addListener('backButton', () => {
-        const mockModal = document.getElementById('mockCheckout');
+        const isShown = (el) => !!el && (el.classList.contains('open') || (el.style.display && el.style.display !== 'none'));
         const adModal = document.getElementById('adModal');
-        const rushTier = document.getElementById('rushTierOverlay');
-        const moreSheet = document.getElementById('moreSheetOverlay');
-        const levelUp = document.getElementById('levelUpOverlay');
-        const modeResult = document.getElementById('modeResultOverlay');
-        const awayCard = document.getElementById('awayCard');
+        if (this.activeRewardShowing || this.activeInterstitialShowing || (adModal && adModal.style.display !== 'none')) {
+          return; // Don't interrupt active ad playback
+        }
 
+        const mockModal = document.getElementById('mockCheckout');
         if (mockModal && mockModal.classList.contains('open')) {
-          mockModal.classList.remove('open');
+          const cancelBtn = document.getElementById('mockCancel');
+          if (cancelBtn) cancelBtn.click();
+          else mockModal.classList.remove('open');
           return;
         }
-        if (adModal && adModal.style.display !== 'none') {
-          return; // Don't interrupt rewarded ad
-        }
+
+        const rushTier = document.getElementById('rushTierOverlay');
         if (rushTier && rushTier.classList.contains('open')) {
-          rushTier.classList.remove('open');
+          const rtBack = document.getElementById('rtBack');
+          if (rtBack) rtBack.click();
+          else rushTier.classList.remove('open');
           return;
         }
+
+        const moreSheet = document.getElementById('moreSheetOverlay');
         if (moreSheet && moreSheet.style.display !== 'none') {
           moreSheet.style.display = 'none';
           return;
         }
-        if (levelUp && levelUp.classList.contains('open')) {
-          levelUp.click();
+
+        const chestModal = document.getElementById('chestModalOverlay');
+        if (chestModal && chestModal.style.display !== 'none') {
+          const closeBtn = document.getElementById('chestModalClose');
+          if (closeBtn) closeBtn.click();
+          else chestModal.style.display = 'none';
           return;
         }
-        if (modeResult && modeResult.style.display !== 'none') {
-          const mrHome = document.getElementById('mrHomeBtn');
-          if (mrHome) mrHome.click();
+
+        const recordsModal = document.getElementById('recordsOverlay');
+        if (recordsModal && recordsModal.style.display !== 'none') {
+          const closeBtn = document.getElementById('recordsCloseBtn');
+          if (closeBtn) closeBtn.click();
+          else recordsModal.style.display = 'none';
           return;
         }
+
+        const sigIntel = document.getElementById('sigIntel');
+        if (sigIntel && sigIntel.classList.contains('open')) {
+          const backBtn = document.getElementById('siBack');
+          if (backBtn) backBtn.click();
+          else sigIntel.classList.remove('open');
+          return;
+        }
+
+        const blitzTiers = document.getElementById('blitzTiersPanel');
+        if (isShown(blitzTiers)) {
+          blitzTiers.style.display = 'none';
+          return;
+        }
+
+        const tutOverlay = document.getElementById('tutOverlay');
+        if (tutOverlay && tutOverlay.classList.contains('on')) {
+          if (window.__th?.tutEnd) window.__th.tutEnd();
+          else tutOverlay.classList.remove('on');
+          return;
+        }
+
+        const introOverlay = document.getElementById('introOverlay');
+        if (introOverlay && introOverlay.classList.contains('open')) {
+          const skipBtn = document.getElementById('introSkip');
+          if (skipBtn) skipBtn.click();
+          else introOverlay.classList.remove('open');
+          return;
+        }
+
+        const awayCard = document.getElementById('awayCard');
         if (awayCard && awayCard.classList.contains('open')) {
           awayCard.classList.remove('open');
           return;
         }
 
-        // Navigate back to Home if on another tab
+        const levelUp = document.getElementById('levelUpOverlay');
+        if (levelUp && levelUp.classList.contains('open')) {
+          levelUp.click();
+          return;
+        }
+
+        const skillReward = document.getElementById('skillRewardOverlay');
+        if (skillReward && skillReward.style.display !== 'none') {
+          const srClaim = document.getElementById('srClaimBtn');
+          if (srClaim) srClaim.click();
+          return;
+        }
+
+        const specialUnlock = document.getElementById('specialUnlockOverlay');
+        if (specialUnlock && specialUnlock.style.display !== 'none') {
+          const suClaim = document.getElementById('suClaimBtn');
+          if (suClaim) suClaim.click();
+          return;
+        }
+
+        const modeUnlock = document.getElementById('modeUnlockOverlay');
+        if (modeUnlock && modeUnlock.style.display !== 'none') {
+          const muLater = document.getElementById('muLaterBtn');
+          if (muLater) muLater.click();
+          return;
+        }
+
+        const draftOverlay = document.getElementById('draftOverlay');
+        if (draftOverlay && draftOverlay.style.display !== 'none') {
+          return; // Draft choice requires picking a buff so mode cooldown isn't wasted
+        }
+
+        const bossIntro = document.getElementById('bossIntro');
+        if (bossIntro && bossIntro.classList.contains('open')) {
+          bossIntro.click();
+          return;
+        }
+
+        const endOverlay = document.getElementById('endOverlay');
+        if (endOverlay && endOverlay.classList.contains('open')) {
+          const homeBtn = document.getElementById('endHomeBtn');
+          if (homeBtn) homeBtn.click();
+          return;
+        }
+
+        const modeResult = document.getElementById('modeResultOverlay');
+        if (modeResult && modeResult.style.display !== 'none') {
+          const mrHome = document.getElementById('mrHomeBtn');
+          if (mrHome) mrHome.click();
+          return;
+        }
+
+        const pauseOverlay = document.getElementById('pauseOverlay');
+        if (pauseOverlay && pauseOverlay.style.display !== 'none') {
+          const resumeBtn = document.getElementById('pauseResumeBtn');
+          if (resumeBtn) resumeBtn.click();
+          return;
+        }
+
+        const gState = window.__th?.G;
+        if (gState && gState.tab === 'battle' && !gState.menuOpen) {
+          const attrPanel = document.getElementById('attrPanel');
+          if (attrPanel && attrPanel.classList.contains('open')) {
+            const toggle = document.getElementById('attrToggle');
+            if (toggle) toggle.click();
+            return;
+          }
+          if (gState.phase === 'fighting' && gState.running) {
+            const pauseBtn = document.getElementById('pauseBtn');
+            if (pauseBtn) { pauseBtn.click(); return; }
+          }
+          if (window.__th?.switchTab) {
+            window.__th.switchTab('home');
+            return;
+          }
+        }
+
+        // Navigate back to Home if on another menu tab
         const activePage = document.querySelector('.page.active');
         if (activePage && activePage.id !== 'pageHome' && window.__th?.switchTab) {
           window.__th.switchTab('home');
@@ -154,29 +353,13 @@ export const NativeBridge = {
       // Setup Rewarded Ad listeners
       AdMob.addListener(RewardAdPluginEvents.Rewarded, (reward) => {
         console.log('Native AdMob Reward granted:', reward);
-        if (this.activeRewardDismissTimer) {
-          clearTimeout(this.activeRewardDismissTimer);
-          this.activeRewardDismissTimer = null;
-        }
-        if (this.activeRewardCallback) {
-          const cb = this.activeRewardCallback;
-          this.activeRewardCallback = null;
-          cb(true);
-        }
+        this.settleReward(true);
       });
 
       AdMob.addListener(RewardAdPluginEvents.FailedToShow, (err) => {
         console.warn('AdMob rewarded failed to show:', err);
         this.rewardedPrepared = false;
-        if (this.activeRewardDismissTimer) {
-          clearTimeout(this.activeRewardDismissTimer);
-          this.activeRewardDismissTimer = null;
-        }
-        if (this.activeRewardCallback) {
-          const cb = this.activeRewardCallback;
-          this.activeRewardCallback = null;
-          cb(false);
-        }
+        this.settleReward(false);
         this.prepareRewardedAd();
       });
 
@@ -185,11 +368,7 @@ export const NativeBridge = {
         if (this.activeRewardDismissTimer) clearTimeout(this.activeRewardDismissTimer);
         this.activeRewardDismissTimer = setTimeout(() => {
           this.activeRewardDismissTimer = null;
-          if (this.activeRewardCallback) {
-            const cb = this.activeRewardCallback;
-            this.activeRewardCallback = null;
-            cb(false);
-          }
+          if (this.activeRewardCallback) this.settleReward(false);
         }, 350);
         this.prepareRewardedAd(); // Pre-load next rewarded ad
       });
@@ -202,30 +381,33 @@ export const NativeBridge = {
       // Setup Interstitial Ad listeners
       AdMob.addListener(InterstitialAdPluginEvents.Dismissed, () => {
         this.interstitialPrepared = false;
-        this.activeInterstitialShowing = false;
-        if (this.activeInterstitialCallback) {
-          const cb = this.activeInterstitialCallback;
-          this.activeInterstitialCallback = null;
-          cb(true);
-        }
+        this.settleInterstitial(true);
         this.prepareInterstitialAd(); // Pre-load next interstitial
       });
 
       AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, (err) => {
         console.warn('AdMob interstitial failed to show:', err);
         this.interstitialPrepared = false;
-        this.activeInterstitialShowing = false;
-        if (this.activeInterstitialCallback) {
-          const cb = this.activeInterstitialCallback;
-          this.activeInterstitialCallback = null;
-          cb(false);
-        }
+        this.settleInterstitial(false);
         this.prepareInterstitialAd();
       });
 
       AdMob.addListener(InterstitialAdPluginEvents.FailedToLoad, (err) => {
         console.warn('AdMob interstitial failed to load:', err);
         this.interstitialPrepared = false;
+      });
+
+      // Track live adaptive banner height so CSS padding stays exact
+      AdMob.addListener(BannerAdPluginEvents.SizeChanged, (info) => {
+        const h = (info && typeof info.height === 'number') ? info.height : 0;
+        this.bannerHeight = h;
+        this.syncBannerHeightCss(this.bannerVisible && this._wantBanner ? h : 0);
+      });
+
+      AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => {
+        this.bannerVisible = false;
+        this.bannerHeight = 0;
+        this.syncBannerHeightCss(0);
       });
 
       // Pre-load ads in background
@@ -296,11 +478,23 @@ export const NativeBridge = {
         this.activeRewardCallback = null;
         return false;
       }
+      this.activeRewardShowing = true;
+      if (this.activeRewardWatchdog) clearTimeout(this.activeRewardWatchdog);
+      this.activeRewardWatchdog = setTimeout(() => {
+        if (this.activeRewardShowing && this.activeRewardCallback) {
+          console.warn('AdMob: Rewarded ad watchdog expired — releasing lock.');
+          this.rewardedPrepared = false;
+          this.settleReward(false);
+          this.prepareRewardedAd();
+        }
+      }, 95000);
       await AdMob.showRewardVideoAd();
       return true;
     } catch (err) {
       console.warn('Native AdMob show error:', err);
       this.rewardedPrepared = false;
+      this.activeRewardShowing = false;
+      if (this.activeRewardWatchdog) { clearTimeout(this.activeRewardWatchdog); this.activeRewardWatchdog = null; }
       this.activeRewardCallback = null;
       return false;
     }
@@ -344,14 +538,21 @@ export const NativeBridge = {
         return false;
       }
       this.activeInterstitialShowing = true;
+      if (this.activeInterstitialWatchdog) clearTimeout(this.activeInterstitialWatchdog);
+      this.activeInterstitialWatchdog = setTimeout(() => {
+        if (this.activeInterstitialShowing && this.activeInterstitialCallback) {
+          console.warn('AdMob: Interstitial ad watchdog expired — releasing lock.');
+          this.interstitialPrepared = false;
+          this.settleInterstitial(false);
+          this.prepareInterstitialAd();
+        }
+      }, 75000);
       await AdMob.showInterstitial();
       this.interstitialPrepared = false;
       return true;
     } catch (err) {
       console.warn('Native AdMob interstitial error:', err);
-      this.activeInterstitialShowing = false;
-      this.activeInterstitialCallback = null;
-      if (onClose) onClose(false);
+      this.settleInterstitial(false);
       return false;
     }
   },
@@ -372,23 +573,29 @@ export const NativeBridge = {
   async showBanner() {
     if (!this.isNative) return false;
     this._wantBanner = true;
-    if (this.bannerVisible || this._bannerPending) return true;
+    const margin = this.computeBannerMargin();
+    if (this.bannerVisible && Math.abs(margin - (this._bannerMargin || 60)) <= 2) return true;
+    if (this._bannerPending) return true;
     const isDev = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
     const adId = BANNER_AD_UNIT_ID || (isDev ? TEST_BANNER_AD_UNIT_ID : '');
     if (!adId) return false;
     this._bannerPending = true;
+    this._bannerMargin = margin;
     try {
-      await AdMob.showBanner({ adId, adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin: 60 });
+      await AdMob.showBanner({ adId, adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin });
       this._bannerPending = false;
       this.bannerVisible = true;
+      this.syncBannerHeightCss(this.bannerHeight || 56);
       if (!this._wantBanner) {
         await AdMob.hideBanner().catch(() => {});
         this.bannerVisible = false;
+        this.syncBannerHeightCss(0);
         return false;
       }
       return true;
     } catch (err) {
       this._bannerPending = false;
+      this.syncBannerHeightCss(0);
       console.warn('Native AdMob banner error:', err);
       return false;
     }
@@ -397,6 +604,7 @@ export const NativeBridge = {
   async hideBanner() {
     if (!this.isNative) return false;
     this._wantBanner = false;
+    this.syncBannerHeightCss(0);
     if (!this.bannerVisible && !this._bannerPending) return true;
     if (this._bannerPending) return true;
     try {
