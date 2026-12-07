@@ -7119,6 +7119,37 @@ margin-top: 7px;
   z-index: 2;
 }
 
+/* ===== MODE UNLOCK NOTICE (2026-12-07): unlock overlay + hub NEW badge/glow ===== */
+#modeUnlockOverlay {
+  position: absolute; inset: 0; z-index: 49;
+  align-items: center; justify-content: center;
+  padding: 20px 16px; background: rgba(24, 12, 4, 0.72);
+}
+.mu-ico { font-size: 32px; line-height: 1; }
+.mu-later {
+  width: 100%; margin-top: 8px; background: #fffdf4; color: #221407;
+  font-family: "Bungee", sans-serif; font-size: 13px; padding: 10px;
+  border: 3px solid var(--ap-ink); border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--ap-ink); cursor: pointer;
+}
+.mu-later:active { transform: translate(2px,2px); box-shadow: 2px 2px 0 var(--ap-ink); }
+@keyframes modeNewGlow {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(242,176,30,.35)); }
+  50% { filter: drop-shadow(0 0 13px rgba(242,176,30,.95)); }
+}
+@keyframes modeNewPulse {
+  from { transform: scale(1) rotate(-2deg); }
+  to { transform: scale(1.16) rotate(2deg); }
+}
+.hub-card.mode-new {
+  border-color: #f2b01e !important;
+  animation: modeNewGlow 1.5s ease-in-out infinite;
+}
+.hub-card.mode-new .hub-mode-badge {
+  background: #f2b01e; color: #221407;
+  animation: modeNewPulse .75s ease-in-out infinite alternate;
+}
+
 /* ===== UI POLISH: Ember Shop sealed teaser + Daily Quests richness + chip icons ===== */
 
 /* — Ember Shop locked: hero emblem, unlock tracker, teaser grids (no text-in-void) — */

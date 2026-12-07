@@ -147,6 +147,7 @@ export default function App() {
             <button className="hub-card" id="hubRushCard" type="button">
               <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M1.6 9.2h3M1.6 13.4h3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" fill="none"/><path fillRule="evenodd" d="M5.2 7.6 8.6 11 13 4.8l4.4 6.2 3.4-3.4-1.5 8.6a2 2 0 0 1-2 1.8H8.7a2 2 0 0 1-2-1.8L5.2 7.6zm8.3 2.4-2.4 4h2.1l-1.6 4 3.6-5h-2.2l1.8-2.9h-1.3z" fill="currentColor"/><path d="M8.2 20.6h9.6v1.6H8.2z" fill="currentColor"/></svg></span>
               <span className="hc-main">
+                <span className="hub-mode-badge mode-new-badge" id="hubRushBadge" style={{'display': 'none'}}>NEW</span>
                 <span className="hc-title">BOSS RUSH</span>
                 <span className="hc-sub" id="hubRushSub">BEAT THE DARK KNIGHT (#20) TO UNLOCK</span>
               </span>
@@ -164,6 +165,7 @@ export default function App() {
             <button className="hub-card" id="hubEndlessCard" type="button">
               <span className="hc-ico blue"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2.5 9.2c2.4 0 2.4 1.9 4.8 1.9s2.4-1.9 4.8-1.9 2.4 1.9 4.8 1.9 2.4-1.9 4.6-1.9M2.5 14.8c2.4 0 2.4 1.9 4.8 1.9s2.4-1.9 4.8-1.9 2.4 1.9 4.8 1.9 2.4-1.9 4.6-1.9" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"/></svg></span>
               <span className="hc-main">
+                <span className="hub-mode-badge mode-new-badge" id="hubEndlessBadge" style={{'display': 'none'}}>NEW</span>
                 <span className="hc-title">ENDLESS</span>
                 <span className="hc-sub" id="hubEndlessSub">DEFEAT THE MIME (#7) TO UNLOCK</span>
               </span>
@@ -892,6 +894,23 @@ export default function App() {
           </div>
           <button className="ctl-btn sr-claim" id="suClaimBtn" type="button">⚡ CLAIM IT</button>
           <div className="sr-hint">Find it in the special rail during fights — cast it when its charge is full.</div>
+        </div>
+      </div>
+      <div id="modeUnlockOverlay" role="dialog" aria-label="Mode unlocked" style={{'display': 'none'}}>
+        <div className="sr-card">
+          <div className="sr-badge">🎮 NEW MODE UNLOCKED!</div>
+          <div className="sr-title">MODE UNLOCKED!</div>
+          <div className="sr-ability">
+            <div className="sr-icon big"><span id="muIcon" className="mu-ico"></span></div>
+            <div>
+              <div className="sr-new">FRESH WAY TO FIGHT</div>
+              <div className="sr-name" id="muName"></div>
+              <div className="sr-fx" id="muFx"></div>
+            </div>
+          </div>
+          <button className="ctl-btn sr-claim" id="muPlayBtn" type="button">▶ PLAY NOW</button>
+          <button className="ctl-btn mu-later" id="muLaterBtn" type="button">LATER</button>
+          <div className="sr-hint">Find it any time under SPECIAL MODES on the hub — it wears a NEW badge until you play it.</div>
         </div>
       </div>
       <div id="draftOverlay" role="dialog" aria-label="Cornerman draft" style={{'display': 'none'}}>
