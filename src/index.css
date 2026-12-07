@@ -1708,7 +1708,8 @@ text-shadow: 0 1px 2px rgba(0,0,0,.5);
 .rail-circle.parry { background: #ffd23e; border-color: #221407; color: #221407; font-size: 19px; font-weight: 900; }
 .rail-circle.parry.hot { animation: parryPulse .16s infinite alternate; border-color: #fff; }
 @keyframes parryPulse { from { transform: scale(1); } to { transform: scale(1.14); } }
-.rail-circle.ready { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(242,176,30,.45), 0 3px 10px rgba(0,0,0,.35); }
+.rail-circle.ready { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(242,176,30,.45), 0 3px 10px rgba(0,0,0,.35); animation: readyPulse .8s ease-in-out infinite alternate; }
+@keyframes readyPulse { from { box-shadow: 0 0 0 2px rgba(242,176,30,.40), 0 3px 10px rgba(0,0,0,.35); } to { box-shadow: 0 0 0 6px rgba(242,176,30,.72), 0 3px 14px rgba(0,0,0,.45); } }
 .rc-sub { font-size: 9.5px; font-weight: 900; letter-spacing: .05em; color: #ffe9bd; text-shadow: 0 1px 3px rgba(0,0,0,.8); min-height: 11px; line-height: 1; }
 #frenzyCircle { border-color: #b3540a; }
 #frenzyCircle .rc-ring {
@@ -2130,6 +2131,14 @@ border-radius: 10px; padding: 7px 14px; font-weight: 900; font-size: 12.5px;
 font-family: "Nunito", sans-serif; cursor: pointer;
 }
 .quest-claim:active { transform: scale(.95); }
+.quest-reroll {
+flex: none; border: 2px solid var(--chrome-edge); background: var(--chrome); color: var(--ink-soft);
+border-radius: 10px; padding: 7px 12px; font-weight: 900; font-size: 12.5px;
+font-family: "Nunito", sans-serif; cursor: pointer;
+}
+.quest-reroll:active { transform: scale(.95); }
+#recordsOverlay{position:fixed;inset:0;z-index:120;background:rgba(24,12,2,.55);display:none;align-items:center;justify-content:center;padding:18px}
+#hubRecordsCard{width:100%;margin-top:10px;text-align:left}
 .quest-claimed-tag { flex: none; font-size: 12px; font-weight: 900; color: #58a03c; }
 #helpScroll { overflow-y: auto; padding: 12px; flex: 1; min-height: 0; }
 .help-card {
@@ -5410,6 +5419,9 @@ margin-top: 7px;
   border-radius: 12px;
   box-shadow: 4px 4px 0 #221407;
   padding: 8px 4px;
+  /* Beat the containment rule's min-width:0 so stat tiles keep their
+     intended 3-per-row wrap when mode-record tiles join the result. */
+  min-width: 29%;
 }
 #endOverlay .end-stats .es span { color: #78716c; font-weight: 900; letter-spacing: 0.06em; }
 #endOverlay .end-stats .es b { color: #221407; font-family: "Bungee", sans-serif; font-size: 15px; }
@@ -6012,42 +6024,9 @@ margin-top: 7px;
 #app[data-screen="battle"] #starLiveHud::-webkit-scrollbar { display: none; }
 #app[data-screen="battle"] .slh-cond { font-size: 9.5px; padding: 1px 6px; }
 #app[data-screen="battle"] .slh-pace { font-size: 9px; padding: 1px 6px; }
-#app[data-screen="battle"] #circleRail {
-  position: static;
-  transform: none;
-  right: auto;
-  top: auto;
-  flex: none;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 5px 10px;
-  background: #f5ebd6;
-  border-top: 2px solid var(--chrome-edge);
-  z-index: 6;
-  pointer-events: auto;
-}
-#app[data-screen="battle"] #railSpecs {
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-}
-#app[data-screen="battle"] .rail-circle {
-  width: 44px;
-  height: 44px;
-}
-#app[data-screen="battle"] .rail-circle .rc-ico,
-#app[data-screen="battle"] .rail-circle .rc-ico .rc-img,
-#app[data-screen="battle"] #procCircle img {
-  width: 28px;
-  height: 28px;
-}
-#app[data-screen="battle"] .rc-sub {
-  color: var(--ap-ink);
-  text-shadow: none;
-  font-size: 9px;
-}
+/* Option A (owner pick 2026-12-07): the battle override that flattened #circleRail into an
+   under-stage cream strip is deleted — the rail keeps its original design (index.css B1 block):
+   a vertical column of dark translucent circles overlaid on the stage right edge. */
 #app[data-screen="battle"] #attrPanel .at-desc {
   display: none;
 }

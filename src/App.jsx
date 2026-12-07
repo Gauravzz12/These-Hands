@@ -175,6 +175,14 @@ export default function App() {
             </button>
           </div>
 
+          <button className="hub-card records-wide" id="hubRecordsCard" type="button">
+            <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2zm-2 5a3 3 0 0 0 3 3V7H4zm16 0h-3v3a3 3 0 0 0 3-3z" fill="currentColor"/></svg></span>
+            <span className="hc-main">
+              <span className="hc-title">MODE RECORDS</span>
+              <span className="hc-sub" id="hubRecordsSub">YOUR BEST RUNS</span>
+            </span>
+          </button>
+
           <div className="hub-stats-card" id="hubStatsCard" data-goto="awards" style={{ cursor: 'pointer' }}>
             <div className="hsc-head">
               <span className="hsc-title">
@@ -273,22 +281,21 @@ export default function App() {
           </div>
         </div>
         <div id="blitzTiersPanel" style={{'display': 'none'}}></div>
-      </div>
-
-      <div id="circleRail" style={{'display': 'none'}} aria-label="Battle actions">
-        <div id="railSpecs"></div>
-        <div className="rail-item" id="frenzyItem" style={{'display': 'none'}}>
-          <button id="frenzyCircle" className="rail-circle" type="button" aria-label="Trigger FRENZY">
-            <span className="rc-ring" aria-hidden="true"></span>
-            <span className="rc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.5L13 2z" fill="#ffb03a"/></svg></span>
-          </button>
-          <span className="rc-sub" id="frenzySub"></span>
-        </div>
-        <div className="rail-item" id="procItem" style={{'display': 'none'}}>
-          <div id="procCircle" className="rail-circle" role="img" aria-label="Skin power charge">
-            <img id="procCircImg" alt="" />
+        <div id="circleRail" style={{'display': 'none'}} aria-label="Battle actions">
+          <div id="railSpecs"></div>
+          <div className="rail-item" id="frenzyItem" style={{'display': 'none'}}>
+            <button id="frenzyCircle" className="rail-circle" type="button" aria-label="Trigger FRENZY">
+              <span className="rc-ring" aria-hidden="true"></span>
+              <span className="rc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.8 22 19 10h-6.5L13 2z" fill="#ffb03a"/></svg></span>
+            </button>
+            <span className="rc-sub" id="frenzySub"></span>
           </div>
-          <span className="rc-sub" id="procCircTxt"></span>
+          <div className="rail-item" id="procItem" style={{'display': 'none'}}>
+            <div id="procCircle" className="rail-circle" role="img" aria-label="Skin power charge">
+              <img id="procCircImg" alt="" />
+            </div>
+            <span className="rc-sub" id="procCircTxt"></span>
+          </div>
         </div>
       </div>
 
@@ -919,6 +926,15 @@ export default function App() {
           <button className="ctl-btn mr-ad" id="mrAdDoubleBtn" type="button" style={{'display': 'none'}}>🎬 DOUBLE COINS (AD)</button>
           <button className="ctl-btn mr-primary" id="mrPrimaryBtn" type="button">CONTINUE</button>
           <button className="ctl-btn mr-home" id="mrHomeBtn" type="button">BACK TO HUB</button>
+        </div>
+      </div>
+      <div id="recordsOverlay" role="dialog" aria-label="Mode records" style={{'display': 'none'}}>
+        <div className="mr-card">
+          <div className="mr-badge">🏆 MODE RECORDS</div>
+          <div className="mr-head">BEST RUNS</div>
+          <div className="mr-sub">Your personal bests across the special modes.</div>
+          <div className="mr-stats" id="recordsStats"></div>
+          <button className="ctl-btn mr-primary" id="recordsCloseBtn" type="button">CLOSE</button>
         </div>
       </div>
       <div id="achToast" role="status"></div>
