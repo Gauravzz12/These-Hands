@@ -6925,6 +6925,101 @@ margin-top: 7px;
 .esb-cond.ok { background: #dcfce7; color: #166534; }
 .esb-cond.fail { background: #fee2e2; color: #991b1b; }
 
+/* Big Star Panel — result cards (victory + defeat). Large ink-outlined stars
+   over a criteria checklist; on a defeat, goals that were hit render as
+   silver "ghost" stars (achieved, but stars only bank on a win). */
+.bsp-stars {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 2px 0 3px;
+}
+.bsp-star {
+  font-size: 42px;
+  line-height: 1;
+  display: inline-block;
+  animation: bspPop .45s cubic-bezier(.2, 1.6, .4, 1) backwards;
+}
+.bsp-star.on {
+  color: #f59e0b;
+  text-shadow: 2px 0 0 #221407, -2px 0 0 #221407, 0 2px 0 #221407, 0 -2px 0 #221407, 4px 4px 0 #221407;
+}
+.bsp-star.off {
+  color: #b3a284;
+  text-shadow: 0 2px 0 rgba(34, 20, 7, .30);
+}
+.bsp-star.ghost {
+  color: #aeb6bd;
+  opacity: .8;
+  text-shadow: 2px 0 0 #221407, -2px 0 0 #221407, 0 2px 0 #221407, 0 -2px 0 #221407, 4px 4px 0 rgba(34, 20, 7, .55);
+}
+@keyframes bspPop { from { transform: scale(.4); opacity: 0; } }
+.esb-lbl.lose { color: #78716c; }
+.bsp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+}
+.bsp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 2.5px solid #221407;
+  border-radius: 10px;
+  box-shadow: 2.5px 2.5px 0 #221407;
+  padding: 5px 9px;
+  text-align: left;
+}
+.bsp-badge {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #221407;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+}
+.bsp-badge.ok { background: #22c55e; }
+.bsp-badge.fail { background: #ef4444; }
+.bsp-name {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 800;
+  color: #221407;
+  line-height: 1.15;
+}
+.bsp-val {
+  font-family: "Bungee", sans-serif;
+  font-size: 11.5px;
+  color: #b45309;
+  white-space: nowrap;
+}
+.bsp-row.fail .bsp-val { color: #b91c1c; }
+.bsp-blitz {
+  flex: none;
+  font-family: "Bungee", sans-serif;
+  font-size: 8.5px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1.5px solid #221407;
+  border-radius: 999px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+.bsp-note {
+  margin-top: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #78716c;
+}
+
 /* ===== FINAL VISUAL POLISH & 360px RESPONSIVE PASS ===== */
 /* 1. Global #hudHomeBtn owns navigation — hide duplicate in-card .home-btn on secondary pages */
 #app[data-screen] .page:not(#pageBattle):not(#pageHome) .sel-head .home-btn {
@@ -7028,4 +7123,18 @@ margin-top: 7px;
     gap: 5px;
     flex: none;
   }
+}
+
+/* Result-card actions stay pinned when the card scrolls internally on short
+   viewports (same pattern as the intel card's sticky .si-btns from PR #131),
+   so FIGHT AGAIN / CHOOSE / HOME can never slip below the fold now that the
+   defeat card also carries the star-goals panel. */
+#endOverlay .end-btns {
+  position: sticky;
+  bottom: -13px;
+  margin: 12px -14px -13px;
+  padding: 10px 14px 13px;
+  background: #fff7e6;
+  border-top: 2.5px solid #221407;
+  z-index: 2;
 }
