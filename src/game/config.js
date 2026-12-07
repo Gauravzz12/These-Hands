@@ -1738,6 +1738,12 @@ export const CONFIG = {
       "worldKills"
     ]
   },
+  "endless": {
+    "hpGrowth": 1.18,
+    "atkGrowth": 1.22,
+    "surgeHp": 1.5,
+    "surgeAtk": 1.3
+  },
   "products": [
     {
       "id": "bundle_starter",
