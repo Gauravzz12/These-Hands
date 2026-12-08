@@ -389,7 +389,7 @@ else if(FM.chainWave!==(FM.wave||1)){FM.anchorHp=Math.round(FM.anchorHp*(EC.hpGr
 G.enemy.hp=FM.anchorHp;G.enemy.maxHp=FM.anchorHp;G.enemy.atkDmg=FM.anchorAtk}if(G.enemy){G.enemy.bsState="idle";G.enemy.bsT=0;G.enemy.bs70=false;G.enemy.bsShield=0;G.enemy.bsTt=0;G.enemy.bsAt=0;G.enemy.bsApplied=false;if(CONFIG.healBosses&&CONFIG.healBosses[def.idx]){G.enemy.healUsed={};G.enemy.healT=0;G.enemy.healWarnT=0}}G.timeStopT=0;G.timeStopDur=0;G.enrageGraceT=0;G.goldHandT=0;G.goldHandPct=0;PFX.stunT=0;PFX.accT=0;PFX.accAmt=0.25;PFX.accName="";PFX.slowT=0;PFX.slowAmt=0;PFX.lockT=0;PFX.burnT=0;PFX.burnPer=0;PFX.burnTickT=0;PFX.dazeT=0;PFX.leechDownT=0;PFX.exposedT=0;PFX.exposedAtk=false;PFX.miteT=0;PFX.mudT=0;PFX.recoilSlaps=0;PFX.recoilCount=0;PFX.thornsT=0;PFX.decayT=0;PFX.dragT=0;PFX.webStacks=0;PFX.webShedT=0;PFX.webSlaps=0;PFX.critTaxT=0;PFX.critTaxPending=0;PFX.glassT=0;PFX.emberT=0;PFX.emberTickT=0;G.lastSlapAt=0;G.invulnT=0;bossFx=null;G.pendingStageBanner=null;G.pendingRewardNotice=null;clearBattleBanners();hideBossWarn();updateGuardHud();updateFxChips();if(!(G.fightMode&&(G.fightMode.type==="bossrush"||G.fightMode.type==="endless")))SP.cd={};SP.dot=null;SP.stunT=0;SP.curseT=0;SP.bothT=0;SP.uppercutT=0;SP.meteorT=0;SP.beamT=0;SP.burn=null;SP.venom=null;G.procCount=0;G.procLockT=0;updateProcChip();renderSpecRail();G.comboStack=0;G.lostLast=false;G.barrage=0;G.barrageT=0;G.ultCharge=0;G.ultReady=false;G.secondWindUsed=false;G.ironWillUsed=false;G.phoenixUsed=false;G.kineticShield=0;G.slapHand="R";G.missStreak=0;updateComboTag();G.playerHp=G.carryHp!=null?Math.min(G.carryHp,fightMaxHp()):fightMaxHp();G.carryHp=null;G.enemyAtkT=def.atkInterval;G.fightTime=0;G.bestCombo=0;G.fightHitCoins=0;G.lossCapped=false;G.fightBonus=0;G.fightSpecialsUsed=0;G.fightParries=0;G.fightCrits=0;G.fightStuns=0;G.fightWeakHits=0;G.fightFrenzyUsed=false;G.fightMaxCombo=0;G.fightSlaps=0;G.fightMisses=0;G.fightHeavies=0;G.fightEnemyAttacks=0;G.fightRevived=false;G.fightAdBoostUsed=adDmgBoostActive();G.echoCount=0;G.weak={active:false,t:0,next:CONFIG.weakSpot?CONFIG.weakSpot.firstAt:2.5,x:0,y:0,count:0};G.fightDamageTaken=0;G.over=null;hideEndOverlay();if((G.enemy.boss||G.enemy.worldBoss)&&BOSS_BG_SET[G.enemy.idx])bossBgImg(G.enemy.idx);const _FM=G.fightMode;
 if(_FM&&_FM.type==="blitz"){const fb=ENEMIES[Math.min(49,Math.max(0,G.unlocked-1))];const gs=getV2Sprite(300);if(gs)G.enemy.spr=gs;G.enemy.name="Golden Dummy";G.enemy.hp=1000000000000;G.enemy.maxHp=1000000000000;G.enemy.bounty=(fb&&fb.bounty)||30;G.enemy.atkDmg=0;G.enemy.atkInterval=9999;G.enemyAtkT=9999}
 if(!_FM&&!G.worldFight&&G.enemy.world==null&&(G.enemy.hard||G.defeated.has(G.enemy.idx))&&Math.random()<0.25){const _starScens=getStageStarScenarios(G.enemy);const _needsStun=_starScens.some((sc)=>sc.type==="stunsMin");const _ids=_needsStun?["pinata","sudden","storm"]:["pinata","sudden","storm","berserk"];const _id=_ids[Math.floor(Math.random()*_ids.length)];G.anomaly={id:_id};const _an=ANOMALIES[_id];if(_id==="berserk")G.enemy.atkInterval=Math.max(0.5,Math.round(G.enemy.atkInterval*0.7*100)/100);if(_id==="pinata"){G.enemy.maxHp=Math.round(G.enemy.maxHp*0.6);G.enemy.hp=G.enemy.maxHp}if(_id==="storm"){G.weak.forced=true;G.weak.forceEvery=1.5;G.weak.next=0.8}G.pendingStageBanner={title:_an.banner,sub:_an.sub,tag:"anomaly"}}
-if(G.fightMode&&G.fightMode.type==="bossrush"){const _FM2=G.fightMode;const _si=Math.min(_FM2.step||0,(_FM2.hpFracs||[1]).length-1);G.enemy.maxHp=Math.round((_FM2.anchorHp||G.enemy.maxHp)*((_FM2.hpFracs||[1])[_si]||1));G.enemy.hp=G.enemy.maxHp;G.enemy.atkDmg=Math.max(1,Math.round((_FM2.anchorAtk||G.enemy.atkDmg)*((_FM2.dmFracs||[1])[_si]||1)))}if(G.fightMode&&(G.fightMode.type==="bossrush"||G.fightMode.type==="endless")&&G.runBuffs){if(G.runBuffs.towel)G.kineticShield=Math.max(G.kineticShield||0,Math.round(playerMaxHp()*0.25));if(G.runBuffs.salts)SP.cd={};if(G.runBuffs.bell)G.enemy.stunT=Math.max(G.enemy.stunT||0,1.5);if(G.runBuffs.spotter&&G.weak)G.weak.next=Math.min(G.weak.next||9,1.5);G.tonicUsedRound=false}G.spawnGate={t:0,def:def};if(!_FM){const _mr=milestoneRewardPreviewFor(G.enemy);if(_mr&&(!G.seenRewardNotices||G.seenRewardNotices.indexOf(_mr.key)<0)){G.pendingRewardNotice=_mr;}}if(typeof updateStarLiveHud==="function")updateStarLiveHud(true);showFightLoader();G.phase="loading";G.phaseT=0;if(!initial)Sound.pop();updateEnemyBar();updatePlayerBar();Music.sync()}function startBossIntro(def){G.phase="bossIntro";G.phaseT=0;biNameEl.textContent=def.name.toUpperCase();const biSpecEl=$("biSpec");if(biSpecEl){const bsi=bossSpecialFor(def);const lines=[];if(bsi&&bsi.bs)lines.push("\u{1F451} "+bsi.bs.name+" \u2014 "+(bsi.bs.blurb||bsi.bs.desc||""));if(bsi&&bsi.hb)lines.push("\u2625 "+bsi.hb.name+" \u2014 "+bsi.hb.blurb);const fallbackSig=!def.boss?sigSpecText(def):"";biSpecEl.textContent=lines.length?lines.join("\n"):fallbackSig;biSpecEl.style.display=(lines.length||fallbackSig)?"":"none"}biSpriteEl.src=def.spr.thumb;biSpriteEl.alt=def.name;const bs=Math.round(128*Math.min(def.scale||1,1.8));biSpriteEl.style.width=bs+"px";biSpriteEl.style.height=bs+"px";bossIntroEl.classList.add("open");G.shake=Math.max(G.shake,13);Sound.bossIntro()}function endBossIntro(){if(G.phase!=="bossIntro")return;bossIntroEl.classList.remove("open");G.phase="fighting";G.phaseT=0;G.slapT=0;G.damageDone=false;G.fightFlashT=0.55;flushPendingStageBanner();if(typeof updateStarLiveHud==="function")updateStarLiveHud(true);Sound.pop()}const $=(id)=>document.getElementById(id);const coinCountEl=$("coinCount"),dpsEl=$("dpsValue"),dpsActualEl=$("dpsActual"),dpsPillEl=$("dpsPill"),levelValEl=$("levelVal"),enemyNameEl=$("enemyName"),enemyMetaEl=$("enemyMeta"),hpFillEl=$("hpFill"),hpTextEl=$("hpText"),coinPillEl=$("coinPill"),comboTagEl=$("comboTag"),capNoteEl=$("capNote"),levelUpBtnEl=$("levelUpBtn"),attrListEl=$("attrList"),selListEl=$("selList"),selProgressEl=$("selProgress"),attrPanelEl=$("attrPanel"),attrToggleEl=$("attrToggle"),playerBarEl=$("playerBar"),playerFillEl=$("playerFill"),playerTextEl=$("playerText"),atkRowEl=$("atkRow"),atkFillEl=$("atkFill"),atkTimeEl=$("atkTime"),endOverlayEl=$("endOverlay"),endHeadEl=$("endHead"),endSubEl=$("endSub"),endSpriteEl=$("endSprite"),endStatsEl=$("endStats"),endUnlockEl=$("endUnlock"),againBtnEl=$("againBtn"),chooseBtnEl=$("chooseBtn"),nextBtnEl=$("nextBtn"),skillTreeEl=$("skillTreeWrap"),skillDetailEl=$("skillDetail"),skillCoinsEl=$("skillCoins"),skillOwnedEl=$("skillOwned"),statsGridEl=$("statsGrid"),achListEl=$("achList"),startMenuEl=$("startMenu"),gemCountEl=$("gemCount"),appEl=$("app"),shopListEl=$("shopList"),shopSubEl=$("shopSub"),shopCoinsEl=$("shopCoins"),shopGemsEl=$("shopGems"),awayCardEl=$("awayCard"),awayTextEl=$("awayText"),awayAmtEl=$("awayAmt"),hpTrackEl=$("hpTrack"),swTagEl=$("swTag"),bossIntroEl=$("bossIntro"),biSpriteEl=$("biSprite"),biNameEl=$("biName"),levelUpOverlayEl=$("levelUpOverlay"),luHeadEl=$("luHead"),luIconEl=$("luIcon"),luNewEl=$("luNew"),luNameEl=$("luName"),luFxEl=$("luFx"),luGainsEl=$("luGains"),endTrophyEl=$("endTrophy"),endHomeBtnEl=$("endHomeBtn"),abilitiesListEl=$("abilitiesList");const COIN_SVG='<svg class="coin-ico sm" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="coinGold" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#fff8c4"/><stop offset="0.45" stop-color="#ffdf4d"/><stop offset="1" stop-color="#f6ad1f"/></radialGradient></defs><circle cx="12" cy="12" r="9.3" fill="url(#coinGold)" stroke="#652b00" stroke-width="1.9"/><circle cx="12" cy="12" r="6.9" fill="#ffcf3d" stroke="#c47f0a" stroke-width="1"/><path d="M12.0 8.6L12.9 11.1L15.5 11.2L13.4 12.8L14.2 15.3L12.0 13.8L9.8 15.3L10.6 12.8L8.5 11.2L11.1 11.1z" fill="#fff3ae" stroke="#a16207" stroke-width="0.9" stroke-linejoin="round"/><ellipse cx="8.4" cy="7.4" rx="3.2" ry="1.9" fill="#ffffff" opacity="0.55" transform="rotate(-32 8.4 7.4)"/><path d="M19.4 1.9l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#ffffff" stroke="#d97706" stroke-width="0.6" stroke-linejoin="round"/></svg>';const GEM_SVG='<svg class="gem-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="#29b7d8"/><path d="M7 3h10l-1.6 2.4H8.6z" fill="#8fe9fb"/><path d="M7 3l1.6 2.4L5.8 9H3z" fill="#5fd7f2"/><path d="M17 3l4 6h-2.8L15.4 5.4z" fill="#1aa8cc"/><path d="M8.6 5.4h6.8L18.2 9H5.8z" fill="#cdf6ff"/><path d="M5.8 9h3.8L12 21z" fill="#17a2c6"/><path d="M9.6 9h4.8L12 21z" fill="#79e2f7"/><path d="M14.4 9h3.8L12 21z" fill="#0d84a8"/><path d="M3 9h18M9.6 9l2.4 12M14.4 9L12 21M5.8 9L7 3M18.2 9L17 3" fill="none" stroke="#0b4f63" stroke-width="0.7" opacity="0.5"/><path d="M9.6 6.1h2.3l-.8 2H9z" fill="#ffffff" opacity="0.85"/><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="none" stroke="#0b4f63" stroke-width="1.6" stroke-linejoin="round"/><path d="M20.7 1.3l.55 1.45L22.7 3.3l-1.45.55L20.7 5.3l-.55-1.45L18.7 3.3l1.45-.55z" fill="#ffffff" stroke="#0e7ea3" stroke-width="0.5" stroke-linejoin="round"/></svg>';const GEM_SVG_SM='<svg class="gem-ico sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="#29b7d8"/><path d="M7 3h10l-1.6 2.4H8.6z" fill="#8fe9fb"/><path d="M7 3l1.6 2.4L5.8 9H3z" fill="#5fd7f2"/><path d="M17 3l4 6h-2.8L15.4 5.4z" fill="#1aa8cc"/><path d="M8.6 5.4h6.8L18.2 9H5.8z" fill="#cdf6ff"/><path d="M5.8 9h3.8L12 21z" fill="#17a2c6"/><path d="M9.6 9h4.8L12 21z" fill="#79e2f7"/><path d="M14.4 9h3.8L12 21z" fill="#0d84a8"/><path d="M3 9h18M9.6 9l2.4 12M14.4 9L12 21M5.8 9L7 3M18.2 9L17 3" fill="none" stroke="#0b4f63" stroke-width="0.7" opacity="0.5"/><path d="M9.6 6.1h2.3l-.8 2H9z" fill="#ffffff" opacity="0.85"/><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="none" stroke="#0b4f63" stroke-width="1.6" stroke-linejoin="round"/><path d="M20.7 1.3l.55 1.45L22.7 3.3l-1.45.55L20.7 5.3l-.55-1.45L18.7 3.3l1.45-.55z" fill="#ffffff" stroke="#0e7ea3" stroke-width="0.5" stroke-linejoin="round"/></svg>';function fmtDPS(v){return fmtNum(v)}function fmtNum(v){v=Math.round(v);const a=Math.abs(v);if(a<1000)return ""+v;const units=[[1000000000000000000,"Qi"],[1000000000000000,"Qa"],[1000000000000,"T"],[1e9,"B"],[1e6,"M"],[1000,"K"]];for(const[u,s]of units){if(a>=u){const x=v/u;const str=x>=100?Math.round(x).toString():x>=10?(Math.round(x*10)/10).toString():(Math.round(x*100)/100).toString();return str+s}}return v.toLocaleString("en-US")}function fmtVal(v){return(Math.round(v*10)/10).toString()}function fmt2(v){return(Math.round(v*100)/100).toString()}function fmtTime(s){const m=Math.floor(s/60),ss=Math.floor(s%60);return m>0?m+":"+String(ss).padStart(2,"0"):ss+"s"}function updateEnemyBar(){const e=G.enemy;if(!e)return;enemyNameEl.textContent=e.name;enemyMetaEl.innerHTML=(e.world!=null?(WORLDS[e.world].name.toUpperCase()+" · "+(e.wslot+1)+" / 6"):(GROUPS[e.group].name.toUpperCase()+" · "+(e.idx+1)+" / 50"))+(e.world!=null?(e.worldBoss?' · <span class="boss-tag">WORLD BOSS</span>':e.miniBoss?' · <span class="elite">MINI BOSS</span>':""):(e.boss?' · <span class="boss-tag">BOSS</span>':e.elite?' · <span class="elite">GROUP ELITE</span>':""))+(e.hard?' · <span class="hard-tag">HARD</span>':"")+(e.enraged?' · <span class="boss-tag">ENRAGED</span>':"")+(e.berserk?' · <span class="boss-tag">BERSERK</span>':"");hpTrackEl.classList.toggle("boss",!!e.boss);hpTrackEl.classList.toggle("hard",!!e.hard);const pct=Math.max(0,e.hp/e.maxHp*100);hpFillEl.style.width=pct+"%";hpTextEl.textContent=fmtNum(Math.max(0,Math.ceil(e.hp)))+" / "+fmtNum(e.maxHp)+" ("+Math.ceil(pct)+"%)"}function updatePlayerBar(hurt){const max=fightMaxHp();playerFillEl.style.width=Math.max(0,G.playerHp/max*100)+"%";playerFillEl.classList.toggle("low",G.playerHp/max<=0.3);playerTextEl.textContent=fmtNum(Math.max(0,Math.ceil(G.playerHp)))+" / "+fmtNum(max)+" HP";const precTagEl = $("precTag");
+if(G.fightMode&&G.fightMode.type==="bossrush"){const _FM2=G.fightMode;const _si=Math.min(_FM2.step||0,(_FM2.hpFracs||[1]).length-1);G.enemy.maxHp=Math.round((_FM2.anchorHp||G.enemy.maxHp)*((_FM2.hpFracs||[1])[_si]||1));G.enemy.hp=G.enemy.maxHp;G.enemy.atkDmg=Math.max(1,Math.round((_FM2.anchorAtk||G.enemy.atkDmg)*((_FM2.dmFracs||[1])[_si]||1)))}if(G.fightMode&&(G.fightMode.type==="bossrush"||G.fightMode.type==="endless")&&G.runBuffs){if(G.runBuffs.towel)G.kineticShield=Math.max(G.kineticShield||0,Math.round(playerMaxHp()*0.25));if(G.runBuffs.salts)SP.cd={};if(G.runBuffs.bell)G.enemy.stunT=Math.max(G.enemy.stunT||0,1.5);if(G.runBuffs.spotter&&G.weak)G.weak.next=Math.min(G.weak.next||9,1.5);G.tonicUsedRound=false}G.spawnGate={t:0,def:def};if(!_FM){const _mr=milestoneRewardPreviewFor(G.enemy);if(_mr&&(!G.seenRewardNotices||G.seenRewardNotices.indexOf(_mr.key)<0)){G.pendingRewardNotice=_mr;}}if(typeof updateStarLiveHud==="function")updateStarLiveHud(true);showFightLoader();G.phase="loading";G.phaseT=0;if(!initial)Sound.pop();updateEnemyBar();updatePlayerBar();Music.sync()}function startBossIntro(def){G.phase="bossIntro";G.phaseT=0;biNameEl.textContent=def.name.toUpperCase();const biSpecEl=$("biSpec");if(biSpecEl){const bsi=bossSpecialFor(def);const lines=[];if(bsi&&bsi.bs)lines.push("\u{1F451} "+bsi.bs.name+" \u2014 "+(bsi.bs.blurb||bsi.bs.desc||""));if(bsi&&bsi.hb)lines.push("\u2625 "+bsi.hb.name+" \u2014 "+bsi.hb.blurb);const fallbackSig=!def.boss?sigSpecText(def):"";biSpecEl.textContent=lines.length?lines.join("\n"):fallbackSig;biSpecEl.style.display=(lines.length||fallbackSig)?"":"none"}biSpriteEl.src=def.spr.thumb;biSpriteEl.alt=def.name;const bs=Math.round(128*Math.min(def.scale||1,1.8));biSpriteEl.style.width=bs+"px";biSpriteEl.style.height=bs+"px";bossIntroEl.classList.add("open");G.shake=Math.max(G.shake,13);Sound.bossIntro()}function endBossIntro(){if(G.phase!=="bossIntro")return;bossIntroEl.classList.remove("open");G.phase="fighting";G.phaseT=0;G.slapT=0;G.damageDone=false;G.fightFlashT=0.55;flushPendingStageBanner();if(typeof updateStarLiveHud==="function")updateStarLiveHud(true);Sound.pop()}const $=(id)=>document.getElementById(id);const coinCountEl=$("coinCount"),dpsEl=$("dpsValue"),dpsActualEl=$("dpsActual"),dpsPillEl=$("dpsPill"),levelValEl=$("levelVal"),enemyNameEl=$("enemyName"),enemyMetaEl=$("enemyMeta"),hpFillEl=$("hpFill"),hpTextEl=$("hpText"),coinPillEl=$("coinPill"),comboTagEl=$("comboTag"),capNoteEl=$("capNote"),levelUpBtnEl=$("levelUpBtn"),attrListEl=$("attrList"),selListEl=$("selList"),selProgressEl=$("selProgress"),attrPanelEl=$("attrPanel"),attrToggleEl=$("attrToggle"),playerBarEl=$("playerBar"),playerFillEl=$("playerFill"),playerTextEl=$("playerText"),atkRowEl=$("atkRow"),atkFillEl=$("atkFill"),atkTimeEl=$("atkTime"),endOverlayEl=$("endOverlay"),endHeadEl=$("endHead"),endSubEl=$("endSub"),endSpriteEl=$("endSprite"),endStatsEl=$("endStats"),endUnlockEl=$("endUnlock"),againBtnEl=$("againBtn"),chooseBtnEl=$("chooseBtn"),nextBtnEl=$("nextBtn"),skillTreeEl=$("skillTreeWrap"),skillDetailEl=$("skillDetail"),skillCoinsEl=$("skillCoins"),skillOwnedEl=$("skillOwned"),statsGridEl=$("statsGrid"),achListEl=$("achList"),startMenuEl=$("startMenu"),gemCountEl=$("gemCount"),appEl=$("app"),shopListEl=$("shopList"),shopSubEl=$("shopSub"),shopCoinsEl=$("shopCoins"),shopGemsEl=$("shopGems"),awayCardEl=$("awayCard"),awayTextEl=$("awayText"),awayAmtEl=$("awayAmt"),hpTrackEl=$("hpTrack"),swTagEl=$("swTag"),bossIntroEl=$("bossIntro"),biSpriteEl=$("biSprite"),biNameEl=$("biName"),levelUpOverlayEl=$("levelUpOverlay"),luHeadEl=$("luHead"),luIconEl=$("luIcon"),luNewEl=$("luNew"),luNameEl=$("luName"),luFxEl=$("luFx"),luGainsEl=$("luGains"),endTrophyEl=$("endTrophy"),endHomeBtnEl=$("endHomeBtn"),abilitiesListEl=$("abilitiesList");const COIN_SVG='<svg class="coin-ico sm" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="coinGold" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#fff8c4"/><stop offset="0.45" stop-color="#ffdf4d"/><stop offset="1" stop-color="#f6ad1f"/></radialGradient></defs><circle cx="12" cy="12" r="9.3" fill="url(#coinGold)" stroke="#652b00" stroke-width="1.9"/><circle cx="12" cy="12" r="6.9" fill="#ffcf3d" stroke="#c47f0a" stroke-width="1"/><path d="M12.0 8.6L12.9 11.1L15.5 11.2L13.4 12.8L14.2 15.3L12.0 13.8L9.8 15.3L10.6 12.8L8.5 11.2L11.1 11.1z" fill="#fff3ae" stroke="#a16207" stroke-width="0.9" stroke-linejoin="round"/><ellipse cx="8.4" cy="7.4" rx="3.2" ry="1.9" fill="#ffffff" opacity="0.55" transform="rotate(-32 8.4 7.4)"/><path d="M19.4 1.9l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#ffffff" stroke="#d97706" stroke-width="0.6" stroke-linejoin="round"/></svg>';const GEM_SVG='<svg class="gem-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="#29b7d8"/><path d="M7 3h10l-1.6 2.4H8.6z" fill="#8fe9fb"/><path d="M7 3l1.6 2.4L5.8 9H3z" fill="#5fd7f2"/><path d="M17 3l4 6h-2.8L15.4 5.4z" fill="#1aa8cc"/><path d="M8.6 5.4h6.8L18.2 9H5.8z" fill="#cdf6ff"/><path d="M5.8 9h3.8L12 21z" fill="#17a2c6"/><path d="M9.6 9h4.8L12 21z" fill="#79e2f7"/><path d="M14.4 9h3.8L12 21z" fill="#0d84a8"/><path d="M3 9h18M9.6 9l2.4 12M14.4 9L12 21M5.8 9L7 3M18.2 9L17 3" fill="none" stroke="#0b4f63" stroke-width="0.7" opacity="0.5"/><path d="M9.6 6.1h2.3l-.8 2H9z" fill="#ffffff" opacity="0.85"/><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="none" stroke="#0b4f63" stroke-width="1.6" stroke-linejoin="round"/><path d="M20.7 1.3l.55 1.45L22.7 3.3l-1.45.55L20.7 5.3l-.55-1.45L18.7 3.3l1.45-.55z" fill="#ffffff" stroke="#0e7ea3" stroke-width="0.5" stroke-linejoin="round"/></svg>';const GEM_SVG_SM='<svg class="gem-ico sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="#29b7d8"/><path d="M7 3h10l-1.6 2.4H8.6z" fill="#8fe9fb"/><path d="M7 3l1.6 2.4L5.8 9H3z" fill="#5fd7f2"/><path d="M17 3l4 6h-2.8L15.4 5.4z" fill="#1aa8cc"/><path d="M8.6 5.4h6.8L18.2 9H5.8z" fill="#cdf6ff"/><path d="M5.8 9h3.8L12 21z" fill="#17a2c6"/><path d="M9.6 9h4.8L12 21z" fill="#79e2f7"/><path d="M14.4 9h3.8L12 21z" fill="#0d84a8"/><path d="M3 9h18M9.6 9l2.4 12M14.4 9L12 21M5.8 9L7 3M18.2 9L17 3" fill="none" stroke="#0b4f63" stroke-width="0.7" opacity="0.5"/><path d="M9.6 6.1h2.3l-.8 2H9z" fill="#ffffff" opacity="0.85"/><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="none" stroke="#0b4f63" stroke-width="1.6" stroke-linejoin="round"/><path d="M20.7 1.3l.55 1.45L22.7 3.3l-1.45.55L20.7 5.3l-.55-1.45L18.7 3.3l1.45-.55z" fill="#ffffff" stroke="#0e7ea3" stroke-width="0.5" stroke-linejoin="round"/></svg>';function fmtDPS(v){return fmtNum(v)}function fmtNum(v){v=Math.round(v);const a=Math.abs(v);if(a<1000)return ""+v;const units=[[1000000000000000000,"Qi"],[1000000000000000,"Qa"],[1000000000000,"T"],[1e9,"B"],[1e6,"M"],[1000,"K"]];for(const[u,s]of units){if(a>=u){const x=v/u;const str=x>=100?Math.round(x).toString():x>=10?(Math.round(x*10)/10).toString():(Math.round(x*100)/100).toString();return str+s}}return v.toLocaleString("en-US")}function fmtVal(v){return(Math.round(v*10)/10).toString()}function fmt2(v){return(Math.round(v*100)/100).toString()}function fmtTime(s){const m=Math.floor(s/60),ss=Math.floor(s%60);return m>0?m+":"+String(ss).padStart(2,"0"):ss+"s"}function updateEnemyBar(){const e=G.enemy;if(!e)return;enemyNameEl.textContent=e.name;enemyMetaEl.innerHTML=((G.fightMode&&G.fightMode.type==="endless")?((e.world!=null?WORLDS[e.world].name.toUpperCase():GROUPS[e.group].name.toUpperCase())+" · WAVE "+(G.fightMode.wave||1)):(e.world!=null?(WORLDS[e.world].name.toUpperCase()+" · "+(e.wslot+1)+" / 6"):(GROUPS[e.group].name.toUpperCase()+" · "+(e.idx+1)+" / 50")))+(e.world!=null?(e.worldBoss?' · <span class="boss-tag">WORLD BOSS</span>':e.miniBoss?' · <span class="elite">MINI BOSS</span>':""):(e.boss?' · <span class="boss-tag">BOSS</span>':e.elite?' · <span class="elite">GROUP ELITE</span>':""))+(e.hard?' · <span class="hard-tag">HARD</span>':"")+(e.enraged?' · <span class="boss-tag">ENRAGED</span>':"")+(e.berserk?' · <span class="boss-tag">BERSERK</span>':"");hpTrackEl.classList.toggle("boss",!!e.boss);hpTrackEl.classList.toggle("hard",!!e.hard);const pct=Math.max(0,e.hp/e.maxHp*100);hpFillEl.style.width=pct+"%";hpTextEl.textContent=fmtNum(Math.max(0,Math.ceil(e.hp)))+" / "+fmtNum(e.maxHp)+" ("+Math.ceil(pct)+"%)"}function updatePlayerBar(hurt){const max=fightMaxHp();playerFillEl.style.width=Math.max(0,G.playerHp/max*100)+"%";playerFillEl.classList.toggle("low",G.playerHp/max<=0.3);playerTextEl.textContent=fmtNum(Math.max(0,Math.ceil(G.playerHp)))+" / "+fmtNum(max)+" HP";const precTagEl = $("precTag");
 if(precTagEl){
   if(hasPrecision() && G.phase==="fighting"){
     const cnt = (G.weak&&G.weak.count)||0;
@@ -628,77 +628,163 @@ function updateFxChips(){const el=document.getElementById("fxChips");if(!el)retu
    pause overlay opens, reading the SAME live fight state updateFxChips()
    renders its chips from (PFX, G.*, SP, G.enemy) — no parallel bookkeeping,
    so the panel and the chips can never disagree. Values are a snapshot:
-   while paused the fight clock is stopped, so nothing ticks down. */
+   while paused the fight clock is stopped, so nothing ticks down.
+   2026-12-08 (pause-panel-info): every row carries an (i) button that expands
+   a plain-language explanation (PFX_INFO / SIG_INFO / buff descs, keyed by the
+   same ids the rows are built from — one open at a time, state kept in
+   pauseFxInfoOpen so re-renders preserve it), and the STAGE DEBUFF group
+   always names the current enemy's group signature move — before it fires,
+   between casts, and (with its live state, replacing the duplicate debuff
+   row) while it is active on the player. */
+let pauseFxInfoOpen=null,pauseFxFightKey="";
+const PFX_INFO={
+god:"Debug mode is on: enemy hits can't hurt you.",
+goldhand:"Gold Hand: coins from your slaps are boosted by the shown % until the timer runs out. KO bounties are not boosted.",
+adcoin:"Rewarded-ad boost: coins earned from your slaps are doubled while the timer lasts.",
+addmg:"Rewarded-ad boost: your damage is doubled for the shown number of fight wins.",
+determination:"Losing to this boss earns Determination stacks. Each stack gives +5% damage and +5% Max HP against this boss only — and the stacks clear when you finally beat it.",
+frenzy:"FRENZY: +50% damage and +30% slap speed until the timer ends.",
+timestop:"Time Stop: the enemy is frozen — it can't swing or fire its special while this lasts.",
+barrier:"Guard Barrier: negates the shown % of the next incoming hits before they can reach your HP.",
+kinetic:"Kinetic Shield: a bonus shield pool that soaks damage before your HP does.",
+invuln:"Invulnerable: enemy hits deal no damage to you until this ends.",
+acc:"A boss special cut your accuracy: more of your slaps miss until it wears off.",
+slow:"A boss special slowed you down: your slaps come out slower until it wears off.",
+lock:"Specials Locked: your Specials can't be cast until the lock ends.",
+burn:"Burn: you take damage every half-second until the burn ends. Barrier and healing perks help you ride it out.",
+exposed:"Exposed: the next enemy hit that lands on you deals +35% damage.",
+healcut:"Healing Cut: healing and lifesteal you receive are reduced while this lasts.",
+leechdown:"Lifesteal Down: your lifesteal heals less while this lasts.",
+bossshield:"Boss Shield: your hits deal reduced damage until you land the shown number of slaps. Some shields also reflect a cut of each slap back at you.",
+enraged:"Enrage: below 40% HP this boss hits harder and swings faster until it falls.",
+timeout:"Time Out: the enemy is frozen by the Referee's Whistle and can't act until the freeze ends.",
+enemywebbed:"Webbed: the enemy's swings are slowed until the webs wear off.",
+enemycursed:"Cursed: the enemy swings at half speed until the curse ends.",
+dot:"A damage-over-time effect you applied: it ticks the shown damage every half-second until its ticks run out.",
+healboss:"This boss can heal itself mid-fight — the counter shows how many heals it has left."};
+const PFX_ANOMALY_INFO={
+pinata:"Piñata round: slap coins are tripled and enemy hits are halved — but the enemy flees when the timer ends, so burst it down fast.",
+sudden:"Sudden Death: BOTH sides deal 2.2× damage. End it before it ends you.",
+storm:"Storm: your slaps deal half damage and enemy hits are halved, while weak spots appear far more often.",
+berserk:"Berserk anomaly: the enemy attacks 30% faster for this fight."};
+function pfxInfoText(key){
+  if(!key)return "";
+  if(key.indexOf("sig:")===0){const inf=SIG_INFO[key.slice(4)];return inf?(inf.full+" Fires on every 3rd enemy attack — Guard can't block it."):"";}
+  if(key.indexOf("buff:")===0){const id=key.slice(5);const arr=(G.fightMode&&G.fightMode.type==="endless")?ENDLESS_BUFFS.concat(BUFFS):BUFFS.concat(ENDLESS_BUFFS);for(let i=0;i<arr.length;i++)if(arr[i].id===id)return arr[i].desc;return "";}
+  if(key.indexOf("anomaly:")===0)return PFX_ANOMALY_INFO[key.slice(8)]||"";
+  if(key==="healboss"){const hb=G.enemy&&CONFIG.healBosses?CONFIG.healBosses[G.enemy.idx]:null;if(hb&&hb.blurb)return hb.blurb;}
+  return PFX_INFO[key]||"";
+}
+/* The current enemy's group signature (stage debuff), resolved exactly the
+   way enemyAttack() resolves it — signatureFor() is the single source of
+   truth (bosses, Blitz, world fights proper and idx>=50 have none). Training
+   never fires signatures, so it has no stage debuff either. */
+function stageSigFor(e){
+  if(!e)return null;
+  if(G.fightMode&&G.fightMode.type==="training")return null;
+  return signatureFor(e);
+}
+/* Live state text for a signature debuff that is currently ON the player —
+   the exact strings the DEBUFFS rows below use, so the stage entry and the
+   chips/panel can never disagree. Returns null while it is not active. */
+function sigLiveState(id){
+  const sc=(t)=>Math.ceil(t)+"s";
+  switch(id){
+    case "mite": return PFX.miteT>0?("−30% slap coins · "+sc(PFX.miteT)+" left"):null;
+    case "mud": if(PFX.mudT>0){const slipIn=Math.max(1,Math.ceil(2-(((G.time||0)-(PFX.mudStart||0))%3)));return (mudDipping()?"Slipping now! +35% miss":"Slip in "+slipIn+"s")+" · "+sc(PFX.mudT)+" left";} return null;
+    case "recoil": return PFX.recoilSlaps>0?(PFX.recoilSlaps+" slaps left · next in "+(8-((PFX.recoilCount||0)%8))):null;
+    case "thorns": return PFX.thornsT>0?("6% reflect · "+sc(PFX.thornsT)+" left"):null;
+    case "wither": return PFX.decayT>0?("DMG −"+Math.round((1-decayFactor())*100)+"% · "+sc(PFX.decayT)+" left"):null;
+    case "emp": return PFX.dragT>0?("Specials charge ½× · "+sc(PFX.dragT)+" left"):null;
+    case "sands": return PFX.webStacks>0?("−"+(PFX.webStacks*10)+"% speed · shed by slapping"):null;
+    case "siphon": return PFX.critTaxT>0?("Crits taxed · "+sc(PFX.critTaxT)+" left"):null;
+    case "glass": return PFX.glassT>0?("Both sides +25% DMG · "+sc(PFX.glassT)+" left"):null;
+    case "dragonfire": return PFX.emberT>0?((((G.time||0)-(G.lastSlapAt||0)>1.5)?"Flaring ×2! · ":"Burn ticks · ")+sc(PFX.emberT)+" left"):null;
+  }
+  return null;
+}
 function renderPauseEffects(){
   const list=document.getElementById("pauseFxList");
   if(!list)return;
+  if(!list.__pfxInfoBound){list.__pfxInfoBound=true;list.addEventListener("click",(ev)=>{const b=ev.target&&ev.target.closest?ev.target.closest("[data-pfx-info]"):null;if(!b)return;const k=b.getAttribute("data-pfx-info");pauseFxInfoOpen=(pauseFxInfoOpen===k)?null:k;renderPauseEffects();});}
   const sec=(t)=>Math.ceil(t)+"s";
   const sec1=(t)=>(Math.round(t*10)/10)+"s";
-  const row=(cls,ico,name,state)=>'<div class="po-fx-row '+cls+'"><span class="pfx-ico">'+ico+'</span><span class="pfx-name">'+name+"</span>"+(state?'<span class="pfx-state">'+state+"</span>":"")+"</div>";
-  const buffs=[],debuffs=[],foe=[];
+  const row=(cls,ico,name,state,info)=>{
+    let h='<div class="po-fx-row '+cls+'"><span class="pfx-ico">'+ico+'</span><span class="pfx-name">'+name+"</span>"+(state?'<span class="pfx-state">'+state+"</span>":"");
+    if(info){const open=pauseFxInfoOpen===info;h+='<button type="button" class="pfx-info-btn'+(open?" open":"")+(state?"":" solo")+'" data-pfx-info="'+info+'" aria-label="What does this status mean?">i</button>';}
+    h+="</div>";
+    if(info&&pauseFxInfoOpen===info){const tx=pfxInfoText(info);if(tx)h+='<div class="po-fx-info">'+tx+"</div>";}
+    return h;
+  };
+  const buffs=[],debuffs=[],foe=[],stage=[];
   const e=G.enemy;
   const bs=e&&CONFIG.bossSpecials?CONFIG.bossSpecials[e.idx]:null;
   const bsName=bs?bs.name:"SPECIAL";
+  /* An (i) left open in a previous fight must not leak into this one. */
+  const fmKey=G.fightMode;
+  const fkey=(e?e.idx:"-")+"|"+(fmKey?fmKey.type+":"+(fmKey.wave||fmKey.step||0):"campaign");
+  if(fkey!==pauseFxFightKey){pauseFxFightKey=fkey;pauseFxInfoOpen=null;}
+  const keepScroll=list.scrollTop;
   /* ---- YOUR BUFFS ---- */
-  if(G.debugGod)buffs.push(row("buff","🐞","GOD MODE","Debug"));
-  if((G.goldHandT||0)>0)buffs.push(row("buff","🪙","GOLD HAND","+"+(G.goldHandPct||0)+"% coins · "+sec(G.goldHandT)+" left"));
+  if(G.debugGod)buffs.push(row("buff","🐞","GOD MODE","Debug","god"));
+  if((G.goldHandT||0)>0)buffs.push(row("buff","🪙","GOLD HAND","+"+(G.goldHandPct||0)+"% coins · "+sec(G.goldHandT)+" left","goldhand"));
   const nowMs=Date.now();
-  if(G.adCoinBoostUntil>nowMs){const left=Math.ceil((G.adCoinBoostUntil-nowMs)/1000);buffs.push(row("buff","💰","AD BOOST · 2× COINS",Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" left"));}
-  if(adDmgBoostActive())buffs.push(row("buff","💥","AD BOOST · 2× DAMAGE",(G.adDmgWins||0)+" win"+((G.adDmgWins||0)===1?"":"s")+" left"));
-  else if((G.adDmgWins||0)>0&&(G.adDmgAttempts||0)>0&&G.fightMode&&(G.fightMode.type==="blitz"||G.fightMode.type==="training"))buffs.push(row("buff","💥","AD BOOST · 2× DAMAGE","Paused in this mode"));
+  if(G.adCoinBoostUntil>nowMs){const left=Math.ceil((G.adCoinBoostUntil-nowMs)/1000);buffs.push(row("buff","💰","AD BOOST · 2× COINS",Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" left","adcoin"));}
+  if(adDmgBoostActive())buffs.push(row("buff","💥","AD BOOST · 2× DAMAGE",(G.adDmgWins||0)+" win"+((G.adDmgWins||0)===1?"":"s")+" left","addmg"));
+  else if((G.adDmgWins||0)>0&&(G.adDmgAttempts||0)>0&&G.fightMode&&(G.fightMode.type==="blitz"||G.fightMode.type==="training"))buffs.push(row("buff","💥","AD BOOST · 2× DAMAGE","Paused in this mode","addmg"));
   const dets=e?detStacksFor(e):0;
-  if(dets>0)buffs.push(row("buff","💪","DETERMINATION ×"+dets,"+"+Math.round(detPerStack()*dets*100)+"% DMG & HP vs this boss"));
-  if((G.frenzyT||0)>0)buffs.push(row("buff","🔥","FRENZY",sec(G.frenzyT)+" left"));
-  if((G.timeStopT||0)>0)buffs.push(row("buff","⏱️","TIME STOP",sec1(G.timeStopT)+" left"));
-  if(G.barrierActive&&(G.barrierHits||0)>0)buffs.push(row("buff","🛡️","GUARD BARRIER",G.barrierHits+" hit"+(G.barrierHits===1?"":"s")+" left · blocks "+Math.round((G.barrierNegate||1)*100)+"%"));
-  if((G.kineticShield||0)>0)buffs.push(row("buff","🔷","KINETIC SHIELD",fmtNum(G.kineticShield)+" HP"));
-  if((G.invulnT||0)>0)buffs.push(row("buff","🕊️","INVULNERABLE",sec1(G.invulnT)+" left"));
-  if(G.runBuffs){for(const k in G.runBuffs){const v=G.runBuffs[k];if(!v||k==="secondHeart")continue;const d=buffDef(k);let st="Active";if(typeof v==="number"&&v>1)st="×"+v;else if(k==="tonic")st=G.tonicUsedRound?"Re-arms next fight":"Armed";buffs.push(row("buff",d?d.icon:"🥊",d?d.name:k.toUpperCase(),st));}}
-  /* ---- DEBUFFS ON YOU ---- */
-  if(PFX.accT>0){const accLbl=PFX.accName||(bs&&bs.kind==="acc"?bs.name:"DIRT FLING");debuffs.push(row("debuff","🎯",accLbl,"ACC −"+Math.round((PFX.accAmt!=null?PFX.accAmt:0.25)*100)+"% · "+sec(PFX.accT)+" left"));}
-  if(PFX.slowT>0)debuffs.push(row("debuff","🐌",bsName,"−"+Math.round(PFX.slowAmt*100)+"% speed · "+sec(PFX.slowT)+" left"));
-  
-  if(PFX.lockT>0)debuffs.push(row("debuff","🔒","SPECIALS LOCKED",sec(PFX.lockT)+" left"));
-  if(PFX.burnT>0)debuffs.push(row("debuff","🔥",bsName,"Burn "+fmtNum(PFX.burnPer)+"/tick · "+sec1(PFX.burnT)+" left"));
-  if(PFX.exposedAtk||PFX.exposedT>0)debuffs.push(row("debuff","⚠️","EXPOSED","+35% on next hit"+(PFX.exposedT>0?" · "+sec1(PFX.exposedT)+" left":"")));
-  
-  
-  if(PFX.healCutT>0)debuffs.push(row("debuff","🩹","HEALING CUT","Healing −"+Math.round((PFX.healCutAmt||0.3)*100)+"% · "+sec(PFX.healCutT)+" left"));
-  if(PFX.leechDownT>0)debuffs.push(row("debuff","🩸","LIFESTEAL DOWN",sec(PFX.leechDownT)+" left"));
-  if(PFX.miteT>0)debuffs.push(row("debuff","🪲","POCKET MITE","−30% slap coins · "+sec(PFX.miteT)+" left"));
-  if(PFX.mudT>0){const slipIn=Math.max(1,Math.ceil(2-(((G.time||0)-(PFX.mudStart||0))%3)));debuffs.push(row("debuff","🧴","MUDDY PALMS",(mudDipping()?"Slipping now! +35% miss":"Slip in "+slipIn+"s")+" · "+sec(PFX.mudT)+" left"));}
-  if(PFX.recoilSlaps>0)debuffs.push(row("debuff","🪨","BRACED RECOIL",PFX.recoilSlaps+" slaps left · next in "+(8-((PFX.recoilCount||0)%8))));
-  if(PFX.thornsT>0)debuffs.push(row("debuff","🌵","SPIKED PLATING","6% reflect · "+sec(PFX.thornsT)+" left"));
-  if(PFX.decayT>0)debuffs.push(row("debuff","🥀","WITHERING TOUCH","DMG −"+Math.round((1-decayFactor())*100)+"% · "+sec(PFX.decayT)+" left"));
-  if(PFX.dragT>0)debuffs.push(row("debuff","🌀","CHI DISRUPTION","Specials charge ½× · "+sec(PFX.dragT)+" left"));
-  if(PFX.webStacks>0)debuffs.push(row("debuff","🕸️","CURSED WEBBING ×"+PFX.webStacks,"−"+(PFX.webStacks*10)+"% speed · shed by slapping"));
-  if(PFX.critTaxT>0)debuffs.push(row("debuff","🏜️","GILDED SIPHON","Crits taxed · "+sec(PFX.critTaxT)+" left"));
-  if(PFX.glassT>0)debuffs.push(row("debuff","🧊","THIN ICE","Both sides +25% DMG · "+sec(PFX.glassT)+" left"));
-  if(PFX.emberT>0)debuffs.push(row("debuff","🔥","DRACONIC SCORCH",(((G.time||0)-(G.lastSlapAt||0)>1.5)?"Flaring ×2! · ":"Burn ticks · ")+sec(PFX.emberT)+" left"));
+  if(dets>0)buffs.push(row("buff","💪","DETERMINATION ×"+dets,"+"+Math.round(detPerStack()*dets*100)+"% DMG & HP vs this boss","determination"));
+  if((G.frenzyT||0)>0)buffs.push(row("buff","🔥","FRENZY",sec(G.frenzyT)+" left","frenzy"));
+  if((G.timeStopT||0)>0)buffs.push(row("buff","⏱️","TIME STOP",sec1(G.timeStopT)+" left","timestop"));
+  if(G.barrierActive&&(G.barrierHits||0)>0)buffs.push(row("buff","🛡️","GUARD BARRIER",G.barrierHits+" hit"+(G.barrierHits===1?"":"s")+" left · blocks "+Math.round((G.barrierNegate||1)*100)+"%","barrier"));
+  if((G.kineticShield||0)>0)buffs.push(row("buff","🔷","KINETIC SHIELD",fmtNum(G.kineticShield)+" HP","kinetic"));
+  if((G.invulnT||0)>0)buffs.push(row("buff","🕊️","INVULNERABLE",sec1(G.invulnT)+" left","invuln"));
+  if(G.runBuffs){for(const k in G.runBuffs){const v=G.runBuffs[k];if(!v||k==="secondHeart")continue;const d=buffDef(k);let st="Active";if(typeof v==="number"&&v>1)st="×"+v;else if(k==="tonic")st=G.tonicUsedRound?"Re-arms next fight":"Armed";buffs.push(row("buff",d?d.icon:"🥊",d?d.name:k.toUpperCase(),st,"buff:"+k));}}
+  /* ---- STAGE DEBUFF (this enemy's group signature — always shown) ---- */
+  const sdSig=e?stageSigFor(e):null;
+  const sdClaim=sdSig?sdSig.id:null;
+  if(sdSig){const inf=SIG_INFO[sdSig.id]||{ico:"⚠️"};const live=sigLiveState(sdSig.id);let nm=sdSig.name;if(sdSig.id==="sands"&&PFX.webStacks>0)nm+=" ×"+PFX.webStacks;stage.push(row("debuff",inf.ico,nm,live?live:"Fires every 3rd attack","sig:"+sdSig.id));}
+  /* ---- DEBUFFS ON YOU (the current enemy's signature is claimed by the
+     STAGE DEBUFF entry above — never shown twice) ---- */
+  if(PFX.accT>0){const accLbl=PFX.accName||(bs&&bs.kind==="acc"?bs.name:"DIRT FLING");debuffs.push(row("debuff","🎯",accLbl,"ACC −"+Math.round((PFX.accAmt!=null?PFX.accAmt:0.25)*100)+"% · "+sec(PFX.accT)+" left","acc"));}
+  if(PFX.slowT>0)debuffs.push(row("debuff","🐌",bsName,"−"+Math.round(PFX.slowAmt*100)+"% speed · "+sec(PFX.slowT)+" left","slow"));
+  if(PFX.lockT>0)debuffs.push(row("debuff","🔒","SPECIALS LOCKED",sec(PFX.lockT)+" left","lock"));
+  if(PFX.burnT>0)debuffs.push(row("debuff","🔥",bsName,"Burn "+fmtNum(PFX.burnPer)+"/tick · "+sec1(PFX.burnT)+" left","burn"));
+  if(PFX.exposedAtk||PFX.exposedT>0)debuffs.push(row("debuff","⚠️","EXPOSED","+35% on next hit"+(PFX.exposedT>0?" · "+sec1(PFX.exposedT)+" left":""),"exposed"));
+  if(PFX.healCutT>0)debuffs.push(row("debuff","🩹","HEALING CUT","Healing −"+Math.round((PFX.healCutAmt||0.3)*100)+"% · "+sec(PFX.healCutT)+" left","healcut"));
+  if(PFX.leechDownT>0)debuffs.push(row("debuff","🩸","LIFESTEAL DOWN",sec(PFX.leechDownT)+" left","leechdown"));
+  if(PFX.miteT>0&&sdClaim!=="mite")debuffs.push(row("debuff","🪲","POCKET MITE","−30% slap coins · "+sec(PFX.miteT)+" left","sig:mite"));
+  if(PFX.mudT>0&&sdClaim!=="mud"){const slipIn=Math.max(1,Math.ceil(2-(((G.time||0)-(PFX.mudStart||0))%3)));debuffs.push(row("debuff","🧴","MUDDY PALMS",(mudDipping()?"Slipping now! +35% miss":"Slip in "+slipIn+"s")+" · "+sec(PFX.mudT)+" left","sig:mud"));}
+  if(PFX.recoilSlaps>0&&sdClaim!=="recoil")debuffs.push(row("debuff","🪨","BRACED RECOIL",PFX.recoilSlaps+" slaps left · next in "+(8-((PFX.recoilCount||0)%8)),"sig:recoil"));
+  if(PFX.thornsT>0&&sdClaim!=="thorns")debuffs.push(row("debuff","🌵","SPIKED PLATING","6% reflect · "+sec(PFX.thornsT)+" left","sig:thorns"));
+  if(PFX.decayT>0&&sdClaim!=="wither")debuffs.push(row("debuff","🥀","WITHERING TOUCH","DMG −"+Math.round((1-decayFactor())*100)+"% · "+sec(PFX.decayT)+" left","sig:wither"));
+  if(PFX.dragT>0&&sdClaim!=="emp")debuffs.push(row("debuff","🌀","CHI DISRUPTION","Specials charge ½× · "+sec(PFX.dragT)+" left","sig:emp"));
+  if(PFX.webStacks>0&&sdClaim!=="sands")debuffs.push(row("debuff","🕸️","CURSED WEBBING ×"+PFX.webStacks,"−"+(PFX.webStacks*10)+"% speed · shed by slapping","sig:sands"));
+  if(PFX.critTaxT>0&&sdClaim!=="siphon")debuffs.push(row("debuff","🏜️","GILDED SIPHON","Crits taxed · "+sec(PFX.critTaxT)+" left","sig:siphon"));
+  if(PFX.glassT>0&&sdClaim!=="glass")debuffs.push(row("debuff","🧊","THIN ICE","Both sides +25% DMG · "+sec(PFX.glassT)+" left","sig:glass"));
+  if(PFX.emberT>0&&sdClaim!=="dragonfire")debuffs.push(row("debuff","🔥","DRACONIC SCORCH",(((G.time||0)-(G.lastSlapAt||0)>1.5)?"Flaring ×2! · ":"Burn ticks · ")+sec(PFX.emberT)+" left","sig:dragonfire"));
   /* ---- ENEMY & STAGE ---- */
   const fm=G.fightMode;
   if(fm&&fm.type==="endless")foe.push(row("ctx","🌊","ENDLESS · WAVE "+(fm.wave||1),(G.endlessBest||0)>0?("Best wave "+G.endlessBest):""));
   else if(fm&&fm.type==="bossrush")foe.push(row("ctx","👑","BOSS RUSH · FIGHT "+((fm.step||0)+1)+"/"+(fm.queue?fm.queue.length:0),fm.tier?String(fm.tier).toUpperCase():""));
   else if(fm&&fm.type==="blitz")foe.push(row("ctx","⚡","GOLDEN BLITZ",""));
   else if(fm&&fm.type==="training")foe.push(row("ctx","🥊","TRAINING",""));
-  if(G.anomaly&&ANOMALIES[G.anomaly.id]){const anIco={pinata:"🪅",sudden:"💀",storm:"🎯",berserk:"😤"}[G.anomaly.id]||"🌀";const anState=G.anomaly.id==="pinata"?("Flees in "+Math.max(0,Math.ceil(15-G.fightTime))+"s · coins ×3"):G.anomaly.id==="sudden"?"Both sides 2.2× DMG":G.anomaly.id==="storm"?"Slaps ½× · weak spots rain":"Enemy attacks 30% faster";foe.push(row("foe",anIco,ANOMALIES[G.anomaly.id].name,anState));}
-  if(e&&e.bsShield>0)foe.push(row("foe","🛡️","BOSS SHIELD",e.bsShield+" slaps left · hits deal "+Math.round((1-(e.bsShieldAmt||0.5))*100)+"%"+((e.bsReflect||0)>0?" · reflects "+Math.round(e.bsReflect*1000)/10+"%":"")));
-  if(e&&e.enraged)foe.push(row("foe","🔥","ENRAGED","+"+Math.round((((CONFIG.boss&&CONFIG.boss.enrageDmgMult)||1.1)-1)*100)+"% DMG · faster swings"));
-  if(e&&(e.freezeT||0)>0)foe.push(row("foe","🛑","TIME OUT","Enemy frozen · "+sec1(e.freezeT)+" left"));
-  
-  
-  
-  if(e&&(e.webT||0)>0)foe.push(row("foe","🕸️","ENEMY WEBBED","Swings slower · "+sec1(e.webT)+" left"));
-  if(SP.curseT>0)foe.push(row("foe","🔮","ENEMY CURSED","Swings ½ speed · "+sec(SP.curseT)+" left"));
+  if(G.anomaly&&ANOMALIES[G.anomaly.id]){const anIco={pinata:"🪅",sudden:"💀",storm:"🎯",berserk:"😤"}[G.anomaly.id]||"🌀";const anState=G.anomaly.id==="pinata"?("Flees in "+Math.max(0,Math.ceil(15-G.fightTime))+"s · coins ×3"):G.anomaly.id==="sudden"?"Both sides 2.2× DMG":G.anomaly.id==="storm"?"Slaps ½× · weak spots rain":"Enemy attacks 30% faster";foe.push(row("foe",anIco,ANOMALIES[G.anomaly.id].name,anState,"anomaly:"+G.anomaly.id));}
+  if(e&&e.bsShield>0)foe.push(row("foe","🛡️","BOSS SHIELD",e.bsShield+" slaps left · hits deal "+Math.round((1-(e.bsShieldAmt||0.5))*100)+"%"+((e.bsReflect||0)>0?" · reflects "+Math.round(e.bsReflect*1000)/10+"%":""),"bossshield"));
+  if(e&&e.enraged)foe.push(row("foe","🔥","ENRAGED","+"+Math.round((((CONFIG.boss&&CONFIG.boss.enrageDmgMult)||1.1)-1)*100)+"% DMG · faster swings","enraged"));
+  if(e&&(e.freezeT||0)>0)foe.push(row("foe","🛑","TIME OUT","Enemy frozen · "+sec1(e.freezeT)+" left","timeout"));
+  if(e&&(e.webT||0)>0)foe.push(row("foe","🕸️","ENEMY WEBBED","Swings slower · "+sec1(e.webT)+" left","enemywebbed"));
+  if(SP.curseT>0)foe.push(row("foe","🔮","ENEMY CURSED","Swings ½ speed · "+sec(SP.curseT)+" left","enemycursed"));
   const dotDefs=[[SP.dot,"⚡"],[SP.burn,"🔥"],[SP.venom,"🩸"]];
-  for(let di=0;di<dotDefs.length;di++){const dv=dotDefs[di][0];if(dv&&dv.left>0){const sd=specDef(dv.id);foe.push(row("foe",dotDefs[di][1],sd?sd.name.toUpperCase():"DAMAGE OVER TIME",dv.left+" ticks left · "+fmtNum(dv.per)+"/tick"));}}
+  for(let di=0;di<dotDefs.length;di++){const dv=dotDefs[di][0];if(dv&&dv.left>0){const sd=specDef(dv.id);foe.push(row("foe",dotDefs[di][1],sd?sd.name.toUpperCase():"DAMAGE OVER TIME",dv.left+" ticks left · "+fmtNum(dv.per)+"/tick","dot"));}}
   const hbx=CONFIG.healBosses&&e?CONFIG.healBosses[e.idx]:null;
-  if(hbx){const hlft=Array.isArray(hbx.at)?hbx.at.filter((th)=>!(e.healUsed&&e.healUsed[th])).length:Math.max(0,(hbx.count||0)-Object.keys(e.healUsed||{}).length);if(hlft>0)foe.push(row("foe","☥",hbx.name,"×"+hlft+" heals left"));}
+  if(hbx){const hlft=Array.isArray(hbx.at)?hbx.at.filter((th)=>!(e.healUsed&&e.healUsed[th])).length:Math.max(0,(hbx.count||0)-Object.keys(e.healUsed||{}).length);if(hlft>0)foe.push(row("foe","☥",hbx.name,"×"+hlft+" heals left","healboss"));}
   /* ---- assemble ---- */
   let html="";
   const grp=(title,rows)=>{if(rows.length)html+='<div class="po-fx-group">'+title+"</div>"+rows.join("");};
-  grp("YOUR BUFFS",buffs);grp("DEBUFFS ON YOU",debuffs);grp("ENEMY & STAGE",foe);
+  grp("YOUR BUFFS",buffs);grp("STAGE DEBUFF",stage);grp("DEBUFFS ON YOU",debuffs);grp("ENEMY & STAGE",foe);
   list.innerHTML=html||'<div class="po-fx-none">No active effects</div>';
+  list.scrollTop=keepScroll;
 }
 function hideBossWarn(){const w=document.getElementById("bossWarn");if(w)w.classList.remove("show")}
 function startBossTelegraph(){const e=G.enemy;const bs=CONFIG.bossSpecials[e.idx];if(!bs||e.bsState==="telegraph"||e.bsState==="anim"||e.lungeT>0)return;e.bsState="telegraph";e.bsTt=0.8;const w=document.getElementById("bossWarn");if(w){w.textContent=(bs.kind==="shield"?"⚠ SHIELD UP! ":"⚠ ")+e.name.toUpperCase()+" — "+bs.name+"!";w.classList.add("show")}Sound.bossWarn()}

@@ -6549,6 +6549,46 @@ margin-top: 7px;
   text-align: center;
   padding: 4px 0 2px;
 }
+/* Pause panel · (i) info buttons + expanded explanation (2026-12-08):
+   the button sits at the row's right end; the explanation drops in as a
+   dashed note directly under its row, inside the same scroll area. */
+.pfx-info-btn {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: 1px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #221407;
+  background: #ffe9b0;
+  color: #221407;
+  font-family: "Bungee", cursive;
+  font-size: 11px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pfx-info-btn.solo {
+  margin-left: auto;
+}
+.pfx-info-btn.open {
+  background: #221407;
+  color: #ffe9b0;
+}
+.po-fx-info {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #5b4632;
+  background: #fff8e6;
+  border: 2px dashed #c9a86a;
+  border-radius: 10px;
+  padding: 6px 9px;
+  margin: 0 2px 2px;
+}
 
 /* Clearance Stars System (Live Battle HUD, Stages, Worlds, Pre-Fight Intel, Victory) */
 .st-star {
