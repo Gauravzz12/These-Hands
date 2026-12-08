@@ -4066,6 +4066,54 @@ margin-top: 7px;
   color: #9f1239;
   text-align: center;
 }
+.end-boss-revive-wrap {
+  width: 100%;
+  margin: 12px 0 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.end-boss-revive-btn {
+  width: 100%;
+  max-width: 340px;
+  padding: 13px 16px;
+  background: #16a34a;
+  border: 2.5px solid #bbf7d0;
+  border-radius: 14px;
+  color: #fff;
+  font-family: "Nunito", sans-serif;
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(22, 163, 74, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.4);
+  transition: transform 0.15s ease, filter 0.2s ease, opacity 0.2s ease;
+  animation: endBossRevivePulse 1.6s ease-in-out infinite;
+}
+@keyframes endBossRevivePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
+.end-boss-revive-btn:not(:disabled):hover {
+  filter: brightness(1.1);
+}
+.end-boss-revive-btn:not(:disabled):active {
+  transform: scale(0.97);
+  animation: none;
+}
+.end-boss-revive-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  animation: none;
+}
+.end-boss-revive-sub {
+  font-family: "Nunito", sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  color: #15803d;
+  text-align: center;
+}
 .end-ad-row {
   display: flex;
   gap: 8px;

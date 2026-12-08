@@ -676,6 +676,10 @@ export default function App() {
               <span className="ead-bonus" id="endAdDoubleBonus">+0</span>
             </button>
           </div>
+          <div id="endBossReviveWrap" className="end-boss-revive-wrap" style={{'display': 'none'}}>
+            <button className="end-boss-revive-btn" id="endBossReviveBtn" type="button">💚 REVIVE · WATCH AD</button>
+            <div className="end-boss-revive-sub" id="endBossReviveSub"></div>
+          </div>
           <div className="end-ad-row">
             <div id="endBossDmgAdWrap" className="end-ad-cell" style={{'display': 'none'}}>
               <button className="end-boss-dmg-btn" id="endBossDmgAdBtn" type="button">⚡ 2X DAMAGE · AD</button>
