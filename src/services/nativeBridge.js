@@ -67,6 +67,9 @@ export const NativeBridge = {
   activeInterstitialShowing: false,
   productsMap: {},
   packagesMap: {},
+  _purchasesInitPromise: null,
+  _productsLoadPromise: null,
+  _onlineBillingBound: false,
 
   settleReward(ok) {
     if (this.activeRewardDismissTimer) { clearTimeout(this.activeRewardDismissTimer); this.activeRewardDismissTimer = null; }
@@ -242,7 +245,9 @@ export const NativeBridge = {
 
         const awayCard = document.getElementById('awayCard');
         if (awayCard && awayCard.classList.contains('open')) {
-          awayCard.classList.remove('open');
+          const claimBtn = document.getElementById('awayClaim');
+          if (claimBtn) claimBtn.click();
+          else awayCard.classList.remove('open');
           return;
         }
 
@@ -334,7 +339,21 @@ export const NativeBridge = {
         App.exitApp();
       });
 
-      // 3. Initialize AdMob (Production Mode - test mode disabled)
+      // 3. Initialize Google Play Billing (RevenueCat) in parallel with AdMob so
+      // slow ad layout/preloads never delay or block store pricing/purchases.
+      const purchasesPromise = this.initPurchases(REVENUECAT_GOOGLE_API_KEY).catch((e) => {
+        console.warn('RevenueCat init error:', e);
+      });
+      if (typeof window !== 'undefined' && !this._onlineBillingBound) {
+        this._onlineBillingBound = true;
+        window.addEventListener('online', () => {
+          if (this.isNative && Object.keys(this.productsMap).length === 0) {
+            this.ensurePurchasesReady().catch(() => {});
+          }
+        });
+      }
+
+      // 4. Initialize AdMob (Production Mode - test mode disabled)
       await AdMob.initialize({
         requestTrackingAuthorization: true,
         initializeForTesting: false,
@@ -410,17 +429,13 @@ export const NativeBridge = {
         this.syncBannerHeightCss(0);
       });
 
-      // Pre-load ads in background
+      // Pre-load ads in background and wait for billing init as well
       await Promise.all([
         this.prepareRewardedAd().catch(() => {}),
-        this.prepareInterstitialAd().catch(() => {})
+        this.prepareInterstitialAd().catch(() => {}),
+        purchasesPromise
       ]);
       console.log('Native AdMob initialized in Production Mode.');
-
-      // 4. Initialize RevenueCat (Google Play Billing)
-      await this.initPurchases(REVENUECAT_GOOGLE_API_KEY).catch((e) => {
-        console.warn('RevenueCat init error:', e);
-      });
     } catch (err) {
       console.warn('NativeBridge initialization error:', err);
     }
@@ -617,26 +632,48 @@ export const NativeBridge = {
   },
 
   // RevenueCat / Google Play Billing
-  async initPurchases(revenueCatApiKey) {
+  async initPurchases(revenueCatApiKey = REVENUECAT_GOOGLE_API_KEY) {
     if (!this.isNative || !revenueCatApiKey) {
       if (!this.isNative) {
         console.log('[RevenueCat] Browser mode: native Google Play Billing disabled.');
       }
-      return;
+      return false;
     }
-    try {
+    if (this._purchasesInitPromise) {
+      return this._purchasesInitPromise;
+    }
+    this._purchasesInitPromise = (async () => {
       try {
-        await Purchases.setLogLevel({ level: LOG_LEVEL.DEBUG });
-      } catch (logErr) {
-        console.warn('[RevenueCat] Could not set log level:', logErr);
+        if (!this.purchasesInitialized) {
+          try {
+            await Purchases.setLogLevel({ level: LOG_LEVEL.DEBUG });
+          } catch (logErr) {
+            console.warn('[RevenueCat] Could not set log level:', logErr);
+          }
+          await Purchases.configure({ apiKey: revenueCatApiKey });
+          this.purchasesInitialized = true;
+          console.log('[RevenueCat] Google Play Purchases bridge initialized via RevenueCat with DEBUG logging.');
+        }
+        await this.loadProducts();
+        return true;
+      } catch (e) {
+        console.warn('[RevenueCat] Failed to initialize Google Play Purchases:', e);
+        return false;
+      } finally {
+        this._purchasesInitPromise = null;
       }
-      await Purchases.configure({ apiKey: revenueCatApiKey });
-      this.purchasesInitialized = true;
-      console.log('[RevenueCat] Google Play Purchases bridge initialized via RevenueCat with DEBUG logging.');
+    })();
+    return this._purchasesInitPromise;
+  },
+
+  async ensurePurchasesReady(revenueCatApiKey = REVENUECAT_GOOGLE_API_KEY) {
+    if (!this.isNative || !revenueCatApiKey) return false;
+    if (!this.purchasesInitialized || this._purchasesInitPromise) {
+      await this.initPurchases(revenueCatApiKey);
+    } else if (Object.keys(this.productsMap).length === 0) {
       await this.loadProducts();
-    } catch (e) {
-      console.warn('[RevenueCat] Failed to initialize Google Play Purchases:', e);
     }
+    return !!this.purchasesInitialized;
   },
 
   mapProductAliases(product, pkg = null) {
@@ -656,86 +693,101 @@ export const NativeBridge = {
 
   async loadProducts(productIds) {
     if (!this.isNative || !this.purchasesInitialized) return {};
-    try {
-      const baseIds = productIds || (CONFIG && CONFIG.products ? CONFIG.products.map(p => p.id) : [
-        'bundle_starter', 'bundle_weapon_x', 'bundle_inferno', 'bundle_dragon', 'bundle_cosmic',
-        'gem_pouch', 'gem_sack', 'gem_chest', 'gem_vault', 'gem_treasury', 'gem_mountain',
-        'feature_offline', 'feature_vip', 'feature_remove_ads', 'feature_frenzy_boost'
-      ]);
-
-      const allCandidatesSet = new Set();
-      for (const id of baseIds) {
-        for (const cand of getCandidateIds(id)) {
-          allCandidatesSet.add(cand);
-        }
-      }
-      const candidateList = Array.from(allCandidatesSet);
-
-      // 1. Fetch In-App Products (NON_SUBSCRIPTION is required for Android Google Play one-time purchases)
+    if (!productIds && this._productsLoadPromise) {
+      return this._productsLoadPromise;
+    }
+    const run = async () => {
       try {
-        const { products } = await Purchases.getProducts({
-          productIdentifiers: candidateList,
-          type: PRODUCT_CATEGORY.NON_SUBSCRIPTION
-        });
-        if (products && products.length > 0) {
-          for (const p of products) {
-            this.mapProductAliases(p);
-          }
-          console.log(`[RevenueCat] Preloaded ${products.length} non-subscription products:`, products.map(p => p.identifier));
-        }
-      } catch (errNonSub) {
-        console.warn('[RevenueCat] getProducts(NON_SUBSCRIPTION) error:', errNonSub);
-      }
+        const baseIds = productIds || (CONFIG && CONFIG.products ? CONFIG.products.map(p => p.id) : [
+          'bundle_starter', 'bundle_weapon_x', 'bundle_inferno', 'bundle_dragon', 'bundle_cosmic',
+          'gem_pouch', 'gem_sack', 'gem_chest', 'gem_vault', 'gem_treasury', 'gem_mountain',
+          'feature_offline', 'feature_vip', 'feature_remove_ads', 'feature_frenzy_boost'
+        ]);
 
-      // 2. Fallback: Also try without type filter if 0 products found
-      if (Object.keys(this.productsMap).length === 0) {
+        const allCandidatesSet = new Set();
+        for (const id of baseIds) {
+          for (const cand of getCandidateIds(id)) {
+            allCandidatesSet.add(cand);
+          }
+        }
+        const candidateList = Array.from(allCandidatesSet);
+
+        // 1. Fetch In-App Products (NON_SUBSCRIPTION is required for Android Google Play one-time purchases)
         try {
-          const { products: anyProducts } = await Purchases.getProducts({
-            productIdentifiers: candidateList
+          const { products } = await Purchases.getProducts({
+            productIdentifiers: candidateList,
+            type: PRODUCT_CATEGORY.NON_SUBSCRIPTION
           });
-          if (anyProducts && anyProducts.length > 0) {
-            for (const p of anyProducts) {
+          if (products && products.length > 0) {
+            for (const p of products) {
               this.mapProductAliases(p);
             }
-            console.log(`[RevenueCat] Preloaded ${anyProducts.length} default products:`, anyProducts.map(p => p.identifier));
+            console.log(`[RevenueCat] Preloaded ${products.length} non-subscription products:`, products.map(p => p.identifier));
           }
-        } catch (errAny) {
-          console.warn('[RevenueCat] getProducts() fallback error:', errAny);
+        } catch (errNonSub) {
+          console.warn('[RevenueCat] getProducts(NON_SUBSCRIPTION) error:', errNonSub);
         }
-      }
 
-      // 3. Fetch Offerings (checks all offerings, not just current)
-      try {
-        const offerings = await Purchases.getOfferings();
-        if (offerings) {
-          const offeringList = [
-            ...(offerings.current ? [offerings.current] : []),
-            ...(offerings.all ? Object.values(offerings.all) : [])
-          ];
-          for (const off of offeringList) {
-            if (off && off.availablePackages) {
-              for (const pkg of off.availablePackages) {
-                if (pkg.product) {
-                  this.mapProductAliases(pkg.product, pkg);
+        // 2. Fallback: Also try without type filter if 0 products found
+        if (Object.keys(this.productsMap).length === 0) {
+          try {
+            const { products: anyProducts } = await Purchases.getProducts({
+              productIdentifiers: candidateList
+            });
+            if (anyProducts && anyProducts.length > 0) {
+              for (const p of anyProducts) {
+                this.mapProductAliases(p);
+              }
+              console.log(`[RevenueCat] Preloaded ${anyProducts.length} default products:`, anyProducts.map(p => p.identifier));
+            }
+          } catch (errAny) {
+            console.warn('[RevenueCat] getProducts() fallback error:', errAny);
+          }
+        }
+
+        // 3. Fetch Offerings (checks all offerings, not just current)
+        try {
+          const offerings = await Purchases.getOfferings();
+          if (offerings) {
+            const offeringList = [
+              ...(offerings.current ? [offerings.current] : []),
+              ...(offerings.all ? Object.values(offerings.all) : [])
+            ];
+            for (const off of offeringList) {
+              if (off && off.availablePackages) {
+                for (const pkg of off.availablePackages) {
+                  if (pkg.product) {
+                    this.mapProductAliases(pkg.product, pkg);
+                  }
                 }
               }
             }
+            console.log(`[RevenueCat] Offerings processed. Total products mapped: ${Object.keys(this.productsMap).length}`);
           }
-          console.log(`[RevenueCat] Offerings processed. Total products mapped: ${Object.keys(this.productsMap).length}`);
+        } catch (offErr) {
+          console.warn('[RevenueCat] getOfferings fallback error:', offErr);
         }
-      } catch (offErr) {
-        console.warn('[RevenueCat] getOfferings fallback error:', offErr);
-      }
 
-      if (typeof window !== 'undefined' && window.__th && typeof window.__th.renderShop === 'function') {
-        window.__th.renderShop();
-      }
+        if (Object.keys(this.productsMap).length > 0 && typeof window !== 'undefined' && window.__th) {
+          if (typeof window.__th.renderShop === 'function') window.__th.renderShop();
+          if (window.__th.G && window.__th.G.tab === 'home' && typeof window.__th.updateAdBoostersUi === 'function') {
+            window.__th.updateAdBoostersUi();
+          }
+        }
 
-      return this.productsMap;
-    } catch (err) {
-      console.warn('[RevenueCat] Failed to load store products:', err);
-      return {};
+        return this.productsMap;
+      } catch (err) {
+        console.warn('[RevenueCat] Failed to load store products:', err);
+        return {};
+      }
+    };
+    if (!productIds) {
+      this._productsLoadPromise = run().finally(() => {
+        this._productsLoadPromise = null;
+      });
+      return this._productsLoadPromise;
     }
+    return run();
   },
 
   async purchaseGooglePlayProduct(productIdentifier) {

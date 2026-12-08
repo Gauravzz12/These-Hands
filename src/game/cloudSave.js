@@ -24,6 +24,14 @@ let pendingCloudApplyRaw = null;
 let lastPushedRaw = null;
 let lastSyncLabel = '';
 
+function resetSessionState() {
+  if (pushTimer) { clearTimeout(pushTimer); pushTimer = 0; }
+  reconciled = false;
+  pendingCloudApplyRaw = null;
+  lastPushedRaw = null;
+  lastSyncLabel = '';
+}
+
 let status = {
   configured: !!FIREBASE_CONFIG,
   state: 'off',
@@ -269,6 +277,11 @@ export async function cloudSyncNow() {
 }
 
 export async function cloudGoogle() {
+  if (!FIREBASE_CONFIG) return;
+  if (!booted || !fb || !auth) {
+    if (hooks) await cloudBoot(hooks);
+    else return;
+  }
   if (!auth || !fb) return;
   const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
   if (isNative) {
@@ -294,7 +307,7 @@ export async function cloudGoogle() {
       } else {
         user = (await fb.authM.signInWithCredential(auth, cred)).user;
       }
-      reconciled = false;
+      resetSessionState();
       readyStatus();
       await reconcile();
     } catch (e) {
@@ -309,7 +322,7 @@ export async function cloudGoogle() {
     if (user && user.isAnonymous) cred = await fb.authM.linkWithPopup(user, provider);
     else cred = await fb.authM.signInWithPopup(auth, provider);
     user = cred.user;
-    reconciled = false;
+    resetSessionState();
     readyStatus();
     await reconcile();
   } catch (e) {
@@ -321,7 +334,7 @@ export async function cloudGoogle() {
         const provider = new fb.authM.GoogleAuthProvider();
         const cred = await fb.authM.signInWithPopup(auth, provider);
         user = cred.user;
-        reconciled = false;
+        resetSessionState();
         readyStatus();
         await reconcile();
         return;
@@ -333,6 +346,7 @@ export async function cloudGoogle() {
 
 export async function cloudSignOut() {
   if (!auth || !fb) return;
+  resetSessionState();
   try {
     // Also clear the native plugin's Google session so the next LINK GOOGLE
     // shows the account picker again instead of silently reusing the account.
