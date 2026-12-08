@@ -1527,7 +1527,7 @@ export const CONFIG = {
     },
     {
       "id": "goldHand",
-      "name": "Gold Hand",
+      "name": "Coin Shower",
       "boss": 49,
       "cd": 40,
       "cdMax": 30,
@@ -1535,7 +1535,7 @@ export const CONFIG = {
       "pcts": [75, 95, 115, 135, 150],
       "durs": [12, 14, 16, 18, 20],
       "upgCosts": [210000000, 650000000, 1900000000, 5700000000],
-      "desc": "Your hands turn to solid gold — every coin you earn is boosted by +75% for 12s. KO bounty coins count too!"
+      "desc": "A firecracker burst of coins — every coin from your slaps is boosted by +75% for 12s. KO bounties are not boosted."
     },
     {
       "id": "whistle",
