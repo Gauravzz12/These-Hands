@@ -149,8 +149,6 @@ export const CONFIG = {
     "slapCritPayFrac": 0.35,
     "luckCoinMult": 2.5,
     "vampPerLevel": 0.00035,
-    "speedCostLateMult": 3,
-    "speedCostLatePow": 6,
     "stunChanceBase": 0.05,
     "stunChancePerLevel": 0.004,
     "stunChanceCap": 0.15,
@@ -367,14 +365,6 @@ export const CONFIG = {
     "worldMasteryCoinPct": 0.05,
     "repeatBossGemChance": 0.2
   },
-  "playerHp": {
-    "base": 100,
-    "perLevel": 35,
-    "lv20Bonus": 220,
-    "lv30Bonus": 1400,
-    "expBase": 15,
-    "expGrowth": 1.212
-  },
   
   "expectedBuild": {
     "levelCap": 25,
@@ -429,7 +419,7 @@ export const CONFIG = {
       "id": "secondHand",
       "name": "Second Hand",
       "tier": 1,
-      "cost": 900,
+      "cost": 0,
       "prereq": "basic",
       "reqBoss": 4,
       "fx": "Alternates L / R hands, doubling your cycle rate."
@@ -680,7 +670,7 @@ export const CONFIG = {
     "clutchHpFrac": 0.3,
     "clutchSpeed": 0.833,
     "clutchDmg": 1.25,
-    "shieldPerHits": 10, "thunderclapEvery": 8, "thunderclapDazeSec": 0.4,
+    "shieldPerHits": 10, "thunderclapEvery": 8, "thunderclapDazeSec": 0.4, "thunderclapMult": 3.0, "aegisReflect": 0.5,
     "shieldAmt": 0.10,
     "shieldMax": 0.12,
     "echoChance": 0.2,
@@ -704,7 +694,7 @@ export const CONFIG = {
       "level": 6,
       "id": "thickSkin",
       "name": "Thick Skin",
-      "fx": "-10% damage taken & +15% Max HP."
+      "fx": "-10% damage taken & +15% Max HP. Total damage reduction caps at 45%."
     },
     {
       "level": 8,
@@ -758,7 +748,7 @@ export const CONFIG = {
       "level": 24,
       "id": "toughGrit",
       "name": "Tough Grit",
-      "fx": "Below 40% HP: take -20% damage (-25% from Lv 30) & lifesteal 15% of damage (max 5% Max HP per slap)."
+      "fx": "Below 40% HP: take -20% damage (-25% from Lv 30) & lifesteal 15% of damage (max 5% Max HP per slap). Total damage reduction caps at 45%."
     },
     {
       "level": 26,
@@ -918,7 +908,7 @@ export const CONFIG = {
       "shieldAmt": 0.65,
       "reflect": 0.1,
       "dmgMult": 1.2,
-      "blurb": "Shield-slam for 1.2× damage as the fortress rises — 6 slaps deal 65% less damage, and 6.5% of each slap reflects back!",
+      "blurb": "Shield-slam for 1.2× damage as the fortress rises — 6 slaps deal 65% less damage, and 10% of each slap reflects back!",
       "desc": "Raises an impenetrable iron shield"
     },
     "29": {
@@ -970,6 +960,7 @@ export const CONFIG = {
       "name": "MARIONETTE GRIP",
       "kind": "shield",
       "hits": 5,
+      "shieldAmt": 0.5,
       "slowAmt": 0.2,
       "dmgMult": 1.1,
       "blurb": "String-yank for 1.1× damage — strings weave into a barrier absorbing 5 slaps at 50% damage and slowing your slaps by 20% for 3s!",
@@ -1507,6 +1498,7 @@ export const CONFIG = {
       "cd": 25,
       "cdMax": 15,
       "kind": "instant",
+      "upgCosts": [15000, 85000, 450000, 2400000],
       "desc": "Both hands slam together for one crushing hit."
     },
     {
@@ -1517,6 +1509,7 @@ export const CONFIG = {
       "cdMax": 18,
       "kind": "barrier",
       "maxLevel": 3,
+      "upgCosts": [25000000, 150000000],
       "desc": "Cross both hands in an iron guard that completely blocks 100% of the next Normal Attack. Unblockable Signature Moves pierce it without consuming it."
     },
     {
@@ -1529,6 +1522,7 @@ export const CONFIG = {
       "cdMax": 20,
       "kind": "instant",
       "stun": 2.5,
+      "upgCosts": [35000000, 110000000, 320000000, 900000000],
       "desc": "A ferocious rising uppercut that deals massive damage and knocks the enemy dizzy!"
     },
     {
@@ -1538,6 +1532,9 @@ export const CONFIG = {
       "cd": 40,
       "cdMax": 30,
       "kind": "coinbuff",
+      "pcts": [75, 95, 115, 135, 150],
+      "durs": [12, 14, 16, 18, 20],
+      "upgCosts": [210000000, 650000000, 1900000000, 5700000000],
       "desc": "Your hands turn to solid gold — every coin you earn is boosted by +75% for 12s. KO bounty coins count too!"
     },
     {
@@ -1550,6 +1547,7 @@ export const CONFIG = {
       "durMax": 4.5,
       "unlockHint": "Clear World 1 — defeat Ravana, the Ten-Headed King, to unlock this special.",
       "bossName": "RAVANA",
+      "upgCosts": [250000000, 800000000, 2400000000, 7200000000],
       "desc": "TWEET! A referee's timeout — the enemy can't swing and its boss-special charge freezes for 3s while you keep slapping. Deals no damage."
     }
   ],
@@ -1902,30 +1900,16 @@ export const BELT_RANKS = {
   15: { id: 'green',       name: 'Green Belt — Second Wind',     reqStage: 15,  desc: 'Survive a fatal blow once per fight at 30% HP + 1.5s invulnerability.' },
   20: { id: 'blue',        name: 'Blue Belt — Counter Slap',     reqStage: 20,  desc: 'Taking a hit charges your next slap to 1.8x damage.' },
   25: { id: 'purple',      name: 'Purple Belt — Boss Breaker',   reqStage: 25,  desc: '+25% damage vs Elites/Bosses & reduces boss self-heals by 30%.' },
-  30: { id: 'brown',       name: "Brown Belt — Titan's Guard",   reqStage: 30,  desc: 'Below 40% HP: take -25% damage & slap +15% faster.' },
+  30: { id: 'brown',       name: "Brown Belt — Titan's Guard",   reqStage: 30,  desc: 'Below 40% HP: take -25% damage & slap +15% faster. Total damage reduction caps at 45%.' },
   35: { id: 'red',         name: 'Red Belt — Executioner',       reqStage: 35,  desc: '+35% damage against enemies below 30% HP.' },
   40: { id: 'black',       name: 'Black Belt — Godhand',         reqStage: 40,  desc: 'Every 25th slap unleashes a 3x Thunder Slap + 1s stun.' },
   45: { id: 'master',      name: 'Master Belt — Realm Breaker',  reqStage: 50,  desc: '+30% damage in Worlds + 25% Crit Damage.' },
   50: { id: 'grandmaster', name: 'Grandmaster — Transcendent',   reqStage: 106, desc: '1.30x Damage, 1.25x Max HP, permanent Golden Aura.' }, // 106 = Beat W1 Ravana
 };
 
-export const ATTRIBUTE_COSTS_V33 = {
-  power:       { base: 85,  growth: 1.2693, max: 80 },
-  speed:       { base: 135, growth: 1.9837,  max: 25 },
-  critChance:  { base: 150, growth: 1.5307,  max: 35 },
-  critDamage:  { base: 110, growth: 1.3385,  max: 65 },
-  defense:     { base: 190, growth: 1.5522,  max: 30 },
-  stun:        { base: 150, growth: 1.52,  max: 25 },
-  combo:       { base: 95,  growth: 1.3385,  max: 65 },
-  coinMult:    { base: 100, growth: 1.3491,  max: 65 },
-  accuracy:    { base: 200, growth: 3.0032,  max: 14 },
-  bossDamage:  { base: 200, growth: 1.5629,  max: 20 },
-  vampirism:   { base: 270, growth: 1.5522,  max: 40 },
-  luck:        { base: 160, growth: 1.4451,  max: 50 },
-};
 
 export function getAttributeCost(attrKey, currentLevel) {
-  const cfg = ATTRIBUTE_COSTS_V33[attrKey] || CONFIG.attrs[attrKey];
+  const cfg = CONFIG.attrs[attrKey];
   if (!cfg) return 999999;
   const maxLvl = cfg.max || cfg.maxLevel || 999;
   const lvl = currentLevel != null ? currentLevel : 0;
@@ -1996,26 +1980,6 @@ export function getLevelMasteryMultiplier(level) {
   return Math.pow(1.04, lv - 1); // +4% compounding damage EVERY level from Lv 1
 }
 
-export function getLevelUpFeedback(newLevel, chapterCap = 80) {
-  const belt = BELT_RANKS[newLevel];
-  const newGate = Math.min(chapterCap, 4 + newLevel * 2);
-
-  if (belt) {
-    return {
-      type: 'MODAL',
-      title: `LEVEL ${newLevel}!`,
-      subtitle: 'BELT PROMOTION',
-      headline: belt.name,
-      description: belt.desc,
-      belt: belt,
-    };
-  }
-
-  return {
-    type: 'TOAST',
-    text: `LEVEL ${newLevel}! +12.5% HP · +4% DMG · GATE ${newGate}`,
-  };
-}
 
 export function calculateSlapCoins({
   stageBounty,
@@ -2589,7 +2553,7 @@ export function calcAvgUpgradeCost(playerLevel = 1, attrs = {}) {
   const attrCosts = [];
   for (const key of (CONFIG.attrOrder || [])) {
     const cfg = CONFIG.attrs?.[key];
-    const maxAttrLv = cfg?.maxLevel || ATTRIBUTE_COSTS_V33[key]?.max || 999;
+    const maxAttrLv = cfg?.maxLevel || 999;
     const cur = attrs?.[key] || 0;
     if (cur >= maxAttrLv) continue;
     const c = getAttributeCost(key, cur);
