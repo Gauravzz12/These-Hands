@@ -682,6 +682,7 @@ export default function App() {
             </div>
             <div id="endReviveWrap" className="end-ad-cell" style={{'display': 'none'}}>
               <button className="end-revive-btn" id="endReviveBtn" type="button">🎬 REVIVE · 50% HP</button>
+              <div id="endReviveSub" className="end-revive-sub" style={{'display': 'none'}}>Once per run · Back at 50% HP</div>
             </div>
           </div>
           <div className="end-btns">
