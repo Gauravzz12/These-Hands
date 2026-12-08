@@ -1764,10 +1764,11 @@ export const CONFIG = {
     ]
   },
   "endless": {
-    "hpGrowth": 1.18,
+    "hpGrowth": 1.21,
     "atkGrowth": 1.12,
-    "surgeHp": 1.5,
-    "surgeAtk": 1.15
+    "surgeHp": 1.55,
+    "surgeAtk": 1.15,
+    "coinMult": 1.25
   },
   "products": [
     {
