@@ -4078,6 +4078,30 @@ margin-top: 7px;
   color: #9f1239;
   text-align: center;
 }
+#endReviveWrap {
+  flex-direction: column;
+  gap: 4px;
+}
+#endReviveWrap.wide {
+  max-width: 320px;
+  margin: 0 auto;
+}
+#endReviveWrap .end-revive-sub {
+  color: #1c7a33;
+}
+.end-revive-btn.endless-revive {
+  background: #2f9e44;
+  border-color: #b7f0c2;
+  font-family: "Bungee", sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 14px rgba(47, 158, 68, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.4);
+  animation: endlessRevivePulse 1.6s ease-in-out infinite;
+}
+@keyframes endlessRevivePulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.18); }
+}
 .end-ad-row {
   display: flex;
   gap: 8px;
