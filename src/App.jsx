@@ -667,6 +667,7 @@ export default function App() {
           <div className="end-stars-box" id="endStars" style={{'display': 'none'}}></div>
           <div className="end-unlock" id="endUnlock"></div>
           <div className="end-stats" id="endStats"></div>
+          <div id="endDet" className="end-det" style={{'display': 'none'}}></div>
           <div className="end-tip" id="endTip"></div>
           <div id="endHardHint" className="end-hard-hint" style={{'display': 'none'}}></div>
           <div id="endAdDoubleWrap" className="end-ad-double-wrap">
@@ -831,6 +832,7 @@ export default function App() {
           <div className="si-meta" id="siMeta"></div>
           <div className="si-stats" id="siStats"></div>
           <div className="si-stars" id="siStars" style={{'display': 'none'}}></div>
+          <div className="si-det" id="siDet" style={{'display': 'none'}}></div>
           <div className="si-spec">
             <div className="si-spec-name" id="siSpecName"></div>
             <div className="si-spec-full" id="siSpecFull"></div>
