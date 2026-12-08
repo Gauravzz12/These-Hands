@@ -864,6 +864,18 @@ color: var(--ink-soft);
 .end-hard-hint b {
   color: var(--gold);
 }
+.end-det {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(46, 125, 50, 0.10);
+  border: 1.5px solid rgba(46, 125, 50, 0.45);
+  font-size: 12.5px;
+  font-weight: 900;
+  line-height: 1.45;
+  color: #2e7d32;
+  text-align: center;
+}
 .sel-hard-tip {
   margin: 10px 12px 6px;
   padding: 8px 12px;
@@ -5718,6 +5730,7 @@ margin-top: 7px;
 .rw-banner.special{background:#ede9fe;color:#4c1d95}
 .rw-banner.next{background:#e0f2fe;color:#0c4a6e}
 .fx-chip.boss-spec{background:linear-gradient(135deg,#991b1b,#d97706);border-color:#fde68a;color:#fff}
+.fx-chip.det{background:#b45309;border-color:#fde68a;color:#fff}
 .fx-chip.exposed{background:#dc2626;border-color:#fecaca;color:#fff;animation:weakChipPulse .45s ease-in-out infinite alternate}
 #atkRow.imminent .atk-lbl,#atkRow.imminent #atkTime{color:#d97706}
 #atkRow.imminent #atkFill{background:#facc15;box-shadow:0 0 8px rgba(250,204,21,.9)}
@@ -5904,6 +5917,7 @@ margin-top: 7px;
 .si-spec-cad{font-size:10.5px;font-weight:900;letter-spacing:.3px;color:#a02318;margin-top:7px}
 .si-tip{font-size:12.5px;font-weight:700;color:#27567a;margin-top:7px;line-height:1.4}
 .si-heal{font-size:12px;font-weight:800;color:#7a4a21;margin-top:9px}
+.si-det{font-size:12.5px;font-weight:900;color:#92400e;background:#fef3c7;border:2px solid #b45309;border-radius:10px;padding:7px 10px;margin-top:10px;text-align:left}
 .si-btns{display:flex;gap:10px;margin:14px -16px -16px;padding:12px 16px 16px;position:sticky;bottom:-16px;background:#fff6e5;border-top:2.5px solid #221407;z-index:2}
 .si-btns .ctl-btn{flex:1}
 
