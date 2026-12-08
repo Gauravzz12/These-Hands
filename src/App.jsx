@@ -282,6 +282,10 @@ export default function App() {
           <div className="po-card">
             <div className="po-badge">⏸ PAUSED</div>
             <div className="po-sub">Slaps &amp; enemy attacks are on hold.</div>
+            <div className="po-fx">
+              <div className="po-fx-title">✦ ACTIVE EFFECTS</div>
+              <div id="pauseFxList" className="po-fx-list"></div>
+            </div>
             <button className="ctl-btn po-row" id="pauseAutoBtn" type="button" aria-pressed="false">⚡ AUTO BATTLE · <span id="pauseAutoState">OFF</span></button>
             <button className="ctl-btn po-row" id="pauseStagesBtn" type="button">📋 STAGE SELECT</button>
             <button className="ctl-btn po-resume" id="pauseResumeBtn" type="button">▶ RESUME</button>
