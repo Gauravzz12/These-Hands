@@ -50,6 +50,7 @@ export const NativeBridge = {
   isNative: Capacitor.isNativePlatform(),
   getCandidateIds,
   admobInitialized: false,
+  consentInfo: null,
   purchasesInitialized: false,
   rewardedPrepared: false,
   interstitialPrepared: false,
@@ -353,7 +354,14 @@ export const NativeBridge = {
         });
       }
 
-      // 4. Initialize AdMob (Production Mode - test mode disabled)
+      // 4. UMP consent (EEA/UK GDPR) BEFORE AdMob initialization and any ad
+      // loads. Fully defensive: if no GDPR message is configured in the AdMob
+      // console, if the user is outside a regulated region, or if the consent
+      // SDK errors/times out, this resolves quietly and ads proceed exactly
+      // as before. It must never break boot or ad loading.
+      await this.requestConsent();
+
+      // 5. Initialize AdMob (Production Mode - test mode disabled)
       await AdMob.initialize({
         requestTrackingAuthorization: true,
         initializeForTesting: false,
@@ -438,6 +446,58 @@ export const NativeBridge = {
       console.log('Native AdMob initialized in Production Mode.');
     } catch (err) {
       console.warn('NativeBridge initialization error:', err);
+    }
+  },
+
+  // Google UMP consent flow (@capacitor-community/admob consent API).
+  // Native-only: on web this is a complete no-op. Every failure path resolves
+  // to null/false so callers can always proceed with ads as before.
+  async requestConsent() {
+    if (!this.isNative) return null;
+    const withTimeout = (p, ms) => Promise.race([
+      p,
+      new Promise((resolve) => setTimeout(() => resolve(null), ms)),
+    ]);
+    try {
+      const info = await withTimeout(AdMob.requestConsentInfo(), 8000);
+      if (!info) {
+        console.warn('[AdMob] Consent info unavailable (timeout) — continuing without it.');
+        return null;
+      }
+      this.consentInfo = info;
+      console.log('[AdMob] Consent status:', info.status, '| canRequestAds:', info.canRequestAds);
+      if (info.status === 'REQUIRED' && info.isConsentFormAvailable) {
+        try {
+          // Generous guard timeout only as a boot-stall backstop; a presented
+          // form normally resolves when the user dismisses it.
+          const after = await withTimeout(AdMob.showConsentForm(), 120000);
+          if (after) this.consentInfo = after;
+        } catch (formErr) {
+          console.warn('[AdMob] Consent form failed — continuing without it:', formErr);
+        }
+      }
+      return this.consentInfo;
+    } catch (err) {
+      console.warn('[AdMob] Consent flow error — continuing without it:', err);
+      return null;
+    }
+  },
+
+  // True when Google says a "Privacy options" entry point must be reachable
+  // (set after requestConsent()). A settings button can call
+  // NativeBridge.showPrivacyOptions() when this is true.
+  privacyOptionsRequired() {
+    return !!(this.consentInfo && this.consentInfo.privacyOptionsRequirementStatus === 'REQUIRED');
+  },
+
+  async showPrivacyOptions() {
+    if (!this.isNative) return false;
+    try {
+      await AdMob.showPrivacyOptionsForm();
+      return true;
+    } catch (err) {
+      console.warn('[AdMob] Privacy options form failed:', err);
+      return false;
     }
   },
 

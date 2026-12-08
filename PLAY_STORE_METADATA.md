@@ -91,10 +91,17 @@ When completing the Content Rating questionnaire:
 
 ## 5. Data Safety Form Answers
 
-- **Does your app collect or share user data?**: Yes (via Google AdMob).
-- **Location**: Approximate location (collected by AdMob for ad serving; not linked to user identity).
-- **Financial Info**: Purchase history (managed by Google Play for in-app billing).
-- **Device or other IDs**: Device / Advertising ID (used by AdMob for ads and analytics).
+> Updated 2026-12-08 to include Firebase Cloud Save (Auth + Firestore), which was
+> added after this template was first written — see `FIREBASE_SETUP.md` §8.
+> The full entry-by-entry sheet (collected/shared, purposes, SDK source) is in
+> `play-console-readiness-2026-12-08.md` in the goal files.
+
+- **Does your app collect or share user data?**: Yes — via Google AdMob, Google Play Billing / RevenueCat, and Firebase (Authentication + Cloud Firestore).
+- **Personal info → User IDs**: Firebase Authentication user ID (anonymous device session, or Google account ID if the player links Google Sign-In). Collected, linked to the user's identity, used for App functionality (cloud save sync). Not shared.
+- **App activity → Other actions**: The cloud save document (game progress: stages cleared, currencies, unlocks) stored in Cloud Firestore under the user's ID. Collected, linked to the user's identity, used for App functionality. Not shared.
+- **Location**: Approximate location (collected and shared by AdMob for ad serving; not linked to user identity).
+- **Financial Info → Purchase history**: Managed by Google Play for in-app billing; RevenueCat processes purchase receipts/tokens to credit items. Collected, used for App functionality.
+- **Device or other IDs**: Device / Advertising ID (collected and shared by AdMob for ads and analytics; the release manifest merges `com.google.android.gms.permission.AD_ID` from the AdMob SDK, so the separate **Advertising ID declaration must be answered "Yes"**).
 - **Is data encrypted in transit?**: Yes (all traffic via HTTPS).
-- **Can users request data deletion?**: Yes (by resetting advertising ID or clearing app data).
+- **Can users request data deletion?**: Yes (reset the advertising ID or clear app data for local/ad data; contact us to delete the cloud save stored for your account).
 
