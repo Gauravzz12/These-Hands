@@ -6412,7 +6412,7 @@ margin-top: 7px;
   box-shadow: 0 6px 0 #221407;
   padding: 18px 22px;
   text-align: center;
-  max-width: 280px;
+  max-width: 320px;
   width: 100%;
 }
 .po-badge {
@@ -6452,6 +6452,102 @@ margin-top: 7px;
   background: #15803d;
   color: #ffffff;
   box-shadow: 0 3px 0 #221407, 0 0 12px rgba(74, 222, 128, 0.6);
+}
+
+/* Pause panel · ACTIVE EFFECTS: compact grouped rows; the list scrolls
+   inside a capped height so RESUME/actions are always visible. */
+.po-fx {
+  margin-bottom: 12px;
+  text-align: left;
+}
+.po-fx-title {
+  font-family: "Bungee", cursive;
+  font-size: 12.5px;
+  color: #221407;
+  text-align: center;
+  letter-spacing: 0.03em;
+  margin-bottom: 6px;
+}
+.po-fx-list {
+  max-height: 36vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 2px 2px 4px;
+}
+.po-fx-group {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  color: #8a6d3f;
+  margin: 5px 0 1px;
+}
+.po-fx-group:first-child {
+  margin-top: 0;
+}
+.po-fx-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #ffffff;
+  border: 2px solid #221407;
+  border-radius: 10px;
+  box-shadow: 0 2px 0 #221407;
+  padding: 5px 8px;
+}
+.po-fx-row.buff {
+  background: #ecf9f0;
+}
+.po-fx-row.debuff {
+  background: #fdeeea;
+}
+.po-fx-row.foe {
+  background: #f1ecfb;
+}
+.po-fx-row.ctx {
+  background: #221407;
+  justify-content: center;
+}
+.po-fx-row.ctx .pfx-name {
+  color: #ffe9b0;
+}
+.po-fx-row.ctx .pfx-state {
+  color: #d9c491;
+  margin-left: 6px;
+}
+.pfx-ico {
+  font-size: 15px;
+  line-height: 1;
+  width: 20px;
+  text-align: center;
+  flex: none;
+}
+.pfx-ico .sig-ico {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
+.pfx-name {
+  font-size: 12px;
+  font-weight: 900;
+  color: #221407;
+}
+.pfx-state {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 800;
+  color: #6b543a;
+  text-align: right;
+}
+.po-fx-none {
+  font-size: 12px;
+  font-weight: 800;
+  color: #a08b6d;
+  text-align: center;
+  padding: 4px 0 2px;
 }
 
 /* Clearance Stars System (Live Battle HUD, Stages, Worlds, Pre-Fight Intel, Victory) */
