@@ -101,7 +101,7 @@ export default function App() {
             </div>
 
             <div className="booster-slot">
-              <button className="booster-circle-btn dmg" id="boostDmgBtn" type="button" aria-label="Watch Ad for 2X Damage (5 fight wins)">
+              <button className="booster-circle-btn dmg" id="boostDmgBtn" type="button" aria-label="Watch Ad for 2X Damage (5 fight wins or 8 fights)">
                 <span className="b-ring-svg-wrap">
                   <svg viewBox="0 0 54 54" className="b-ring-svg">
                     <circle className="b-ring-bg" cx="27" cy="27" r="23" />
@@ -507,14 +507,14 @@ export default function App() {
             <div className="help-h"><span>👊</span> 1 · AUTO SLAPS &amp; FRENZY</div>
             <ul className="help-bullets">
               <li><b>Auto-Slapping:</b> Your hands attack automatically and earn coins on every hit — even losses grow your wallet.</li>
-              <li><b>Frenzy Mode:</b> Land hits to charge the Frenzy ring (misses don't charge). Tap to unleash <b>+50% DMG &amp; +30% Speed</b> for 10s.</li>
+              <li><b>Frenzy Mode:</b> Land hits to charge the Frenzy ring (misses caused by enemy effects charge at half rate). Tap to unleash <b>+50% DMG &amp; +30% Speed</b> for 10s.</li>
             </ul>
           </div>
           <div className="help-card">
             <div className="help-h"><span>📈</span> 2 · GROW ON THREE FRONTS</div>
             <ul className="help-bullets">
               <li><b>Attributes:</b> Permanent coin upgrades for Power, Speed, Crit, Defense &amp; Utility.</li>
-              <li><b>Skill Tree:</b> Unlock <b>Second Hand</b> (#5) to double slap speed and <b>Precision Instinct</b> for glowing 2.5× Weak Spots.</li>
+              <li><b>Skill Tree:</b> Unlock <b>Second Hand</b> (#5) to double slap speed and <b>Precision Instinct</b> for glowing Weak Spots that hit for 2.5× on top of your crit multiplier.</li>
               <li><b>Level Perks:</b> Leveling up raises Max HP and grants passive combat perks (LV 2–50).</li>
             </ul>
           </div>
@@ -522,7 +522,7 @@ export default function App() {
             <div className="help-h"><span>🗺️</span> 3 · STAGES, STARS &amp; HARD MODE</div>
             <ul className="help-bullets">
               <li><b>50 Campaign Foes:</b> Bosses appear every 10th stage and enrage below 40% HP.</li>
-              <li><b>Clearance Stars:</b> Earn 1★–3★ per stage for up to <b>3× Coin Multipliers</b> and Stage 💎 rewards.</li>
+              <li><b>Clearance Stars:</b> Earn 1★–3★ per stage for up to <b>1.3× Coin Multipliers</b> and Stage 💎 rewards.</li>
               <li><b>🔥 Hard Mode:</b> Beat a foe to unlock its tougher rematch paying bonus coins and Gems.</li>
             </ul>
           </div>
@@ -530,7 +530,7 @@ export default function App() {
             <div className="help-h"><span>⚡</span> 4 · SPECIALS &amp; HAND SKINS</div>
             <ul className="help-bullets">
               <li><b>Boss Specials:</b> Monkey (#10) drops Double Slap, Dark Knight (#20) drops Guard, Pharaoh (#40) drops Uppercut, Dragon Lord (#50) drops Gold Hand. Clearing World 1 (Ravana) drops the Referee's Whistle.</li>
-              <li><b>Skins:</b> Visit <b>The Bazaar</b> to unlock hand skins with passive stats and an 11th-slap special proc.</li>
+              <li><b>Skins:</b> Visit <b>The Bazaar</b> to unlock hand skins with passive stats and a charged-slap special proc.</li>
             </ul>
           </div>
           <div className="help-card">
@@ -691,7 +691,7 @@ export default function App() {
             </div>
             <div id="endReviveWrap" className="end-ad-cell" style={{'display': 'none'}}>
               <button className="end-revive-btn" id="endReviveBtn" type="button">🎬 REVIVE · 50% HP</button>
-              <div id="endReviveSub" className="end-revive-sub" style={{'display': 'none'}}>Once per run · Back at 50% HP</div>
+              <div id="endReviveSub" className="end-revive-sub" style={{'display': 'none'}}>Once per run · Back at 50% HP · Max 5 ad revives/day</div>
             </div>
           </div>
           <div className="end-btns">
@@ -866,11 +866,11 @@ export default function App() {
             </button>
             <button className="rt-tier-btn asura" id="rtAsura" type="button">
               <div className="rt-left"><span className="rt-t">🔥 ASURA RUSH</span><span className="rt-s">Stage 20–50 Bosses + Asura Guardian · 0% heal</span></div>
-              <span className="rt-mult">×2.50 · +10 🔥</span>
+              <span className="rt-mult">×2.50 · +10 💎 · +10 🔥</span>
             </button>
             <button className="rt-tier-btn shadow" id="rtShadow" type="button">
-              <div className="rt-left"><span className="rt-t">🌑 SHADOW RUSH</span><span className="rt-s">All End-Game Bosses + Void Sovereign · 0% heal</span></div>
-              <span className="rt-mult">×3.00 · +20 🔥</span>
+              <div className="rt-left"><span className="rt-t">🌑 SHADOW RUSH</span><span className="rt-s">All End-Game Bosses + Shadow Verse Bosses · 0% heal</span></div>
+              <span className="rt-mult">×3.00 · +15 💎 · +20 🔥</span>
             </button>
           </div>
           <button className="ctl-btn rt-back-btn" id="rtBack" type="button">← BACK</button>
