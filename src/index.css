@@ -5372,6 +5372,34 @@ margin-top: 7px;
 #endOverlay .end-badge.mastery { background: #ede9fe; color: #5b21b6; }
 #endOverlay .end-badge.hard { background: #fee2e2; color: #991b1b; }
 #endOverlay .end-badge.lose { background: #ffe4e6; color: #9f1239; }
+/* Finisher banner on the victory card — only rendered when a finisher
+   actually played that fight (see FIN_FLAVOR / G.lastFinisherUsed). */
+#endOverlay .end-finisher {
+  margin: 9px 4px 3px;
+  text-align: center;
+}
+#endOverlay .ef-banner {
+  display: inline-block;
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  background: #e0342b;
+  color: #fff;
+  border: 3px solid #221407;
+  border-radius: 12px;
+  padding: 7px 16px 8px;
+  box-shadow: 4px 4px 0 #221407;
+  transform: rotate(-1.6deg);
+  animation: efPop .34s cubic-bezier(.2, 1.6, .4, 1) .14s backwards;
+}
+@keyframes efPop { from { transform: rotate(-1.6deg) scale(.55); opacity: 0; } }
+#endOverlay .ef-line {
+  margin-top: 8px;
+  font-weight: 800;
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: #92400e;
+}
 .end-hero {
   display: flex;
   align-items: center;
@@ -6452,6 +6480,104 @@ margin-top: 7px;
   background: #15803d;
   color: #ffffff;
   box-shadow: 0 3px 0 #221407, 0 0 12px rgba(74, 222, 128, 0.6);
+}
+
+/* FINISHER PROTOTYPE: pause-panel picker + the big FINISH! prompt */
+.po-fin {
+  margin-bottom: 12px;
+}
+.po-fin-title {
+  font-family: "Bungee", cursive;
+  font-size: 12.5px;
+  color: #221407;
+  letter-spacing: 0.03em;
+  margin-bottom: 6px;
+}
+.po-fin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fin-chip {
+  flex: 1 1 42%;
+  font-family: "Bungee", cursive;
+  font-size: 12px;
+  padding: 9px 4px;
+  border-radius: 12px;
+  border: 2.5px solid #221407;
+  background: #fff;
+  color: #6b543a;
+  box-shadow: 0 3px 0 #221407;
+  cursor: pointer;
+}
+.fin-chip.active {
+  background: #f2b01e;
+  color: #221407;
+  box-shadow: 0 3px 0 #221407, 0 0 10px rgba(242, 176, 30, 0.55);
+}
+#finPrompt {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 34;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+#finBtn {
+  font-family: "Bungee", cursive;
+  font-size: 27px;
+  letter-spacing: 0.02em;
+  color: #221407;
+  background: linear-gradient(180deg, #ffe066, #f2b01e);
+  border: 3.5px solid #221407;
+  border-radius: 20px;
+  box-shadow: 0 6px 0 #221407, 0 0 26px rgba(242, 176, 30, 0.65);
+  padding: 15px 30px;
+  cursor: pointer;
+  white-space: nowrap;
+  animation: finPulse 0.45s ease-in-out infinite alternate;
+}
+#finBtn:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #221407;
+}
+@keyframes finPulse {
+  from { scale: 1; }
+  to { scale: 1.055; }
+}
+#finBonusTag{font-family:var(--font-head);font-size:13px;letter-spacing:1px;color:var(--ink);background:#f2b01e;border:2.5px solid var(--ink);border-radius:999px;padding:3px 14px;box-shadow:0 3px 0 var(--ink)}
+#finishersScroll{overflow-y:auto;padding:12px;flex:1;min-height:0}
+#finTimer {
+  width: 230px;
+  height: 11px;
+  background: rgba(20, 10, 2, 0.55);
+  border: 2px solid #221407;
+  border-radius: 7px;
+  overflow: hidden;
+}
+#finTimerFill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #ffd23e, #ff8a3c);
+  border-radius: 5px;
+}
+#finSkip {
+  position: absolute;
+  top: -13px;
+  right: -13px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid #221407;
+  background: #fff8ea;
+  color: #221407;
+  font-size: 14px;
+  font-weight: 900;
+  box-shadow: 0 2px 0 #221407;
+  cursor: pointer;
+  z-index: 2;
 }
 
 /* Pause panel · ACTIVE EFFECTS: compact grouped rows; the list scrolls
