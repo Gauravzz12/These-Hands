@@ -3496,23 +3496,25 @@ function finTransform(e){const fs=G.finState;if(!fs)return;ctx.globalAlpha=1;
       ctx.scale(sx,Math.max(0.08,sy))}
     return}
   finDizzySway()}
-/* The Clap: two GIANT copies of the user-supplied near-vertical profile
-   hand (fx/clapHand — wrist + navy wristband low, fingers pointing up,
-   thumb on the palm side), height ~1.7x the enemy's so the hands
-   TOWER over it from dummy to dragon. The left hand is the art as
-   provided (palm facing right, toward the enemy); the right hand is its
-   horizontal mirror (palm facing left). They sweep in from the LOWER
-   corners along the art's own diagonal — fingers leading up-and-inward —
-   rotating toward vertical as they close (FIN_CLAP_TILT is the art's
-   natural lean, ~16 deg; a small FIN_CLAP_LEAN remains at contact so the
-   fingers still point slightly inward), and the palms meet over the
-   enemy at FIN_CLAP_IN with each palm edge landing on the enemy's centre
-   (FIN_CLAP_PALM = palm-edge offset from the image centre, x hand
-   height, measured on the straightened art). Press for a beat, then
-   sweep back out along the same diagonal by FIN_CLAP_OUT. Falls back to
-   the game's normal hand (the v8 behaviour) if the art has not decoded
-   yet. */
-const FIN_CLAP_TILT=0.284,FIN_CLAP_LEAN=0.07,FIN_CLAP_PALM=0.206;
+/* The Clap: two GIANT copies of the user-supplied edge-on profile
+   hand (fx/clapHand — wrist + navy wristband cropped at the lower-left
+   frame edge, fingers pointing up with a slight lean, thumb on the palm
+   side), height ~1.7x the enemy's so the hands TOWER over it from dummy
+   to dragon. The left hand is the art as provided (palm facing right,
+   toward the enemy); the right hand is its horizontal mirror (palm
+   facing left). They sweep in from the LOWER corners along the art's
+   own diagonal — fingers leading up-and-inward — and at contact they
+   keep a deliberate clap tilt: FIN_CLAP_TILT is the art's natural lean
+   (~19.6 deg) and FIN_CLAP_LEAN (~10 deg) of it REMAINS at contact and
+   through the pressed hold, so the fingertips lean toward each other
+   and the pose reads as a clap, not two parallel planks. The palms meet
+   over the enemy at FIN_CLAP_IN with each palm edge landing on the
+   enemy's centre (FIN_CLAP_PALM = palm-edge offset from the image
+   centre, x hand height, measured on the straightened art). Press for
+   a beat, then sweep back out along the same diagonal by FIN_CLAP_OUT.
+   Falls back to the game's normal hand (the v8 behaviour) if the art
+   has not decoded yet. */
+const FIN_CLAP_TILT=0.342,FIN_CLAP_LEAN=0.18,FIN_CLAP_PALM=0.166;
 function drawFinClapHands(fs,geo){const t=fs.t;if(t>=FIN_CLAP_OUT+0.05)return;
   const handH=geo.h*1.7,cy=geo.feetY-geo.h*0.55,useArt=fxReady("clapHand");
   const drawSide=(side)=>{const s=side==="L"?-1:1;let img,flip=false;
