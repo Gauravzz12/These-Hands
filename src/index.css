@@ -6454,6 +6454,101 @@ margin-top: 7px;
   box-shadow: 0 3px 0 #221407, 0 0 12px rgba(74, 222, 128, 0.6);
 }
 
+/* FINISHER PROTOTYPE: pause-panel picker + the big FINISH! prompt */
+.po-fin {
+  margin-bottom: 12px;
+}
+.po-fin-title {
+  font-family: "Bungee", cursive;
+  font-size: 12.5px;
+  color: #221407;
+  letter-spacing: 0.03em;
+  margin-bottom: 6px;
+}
+.po-fin-chips {
+  display: flex;
+  gap: 8px;
+}
+.fin-chip {
+  flex: 1;
+  font-family: "Bungee", cursive;
+  font-size: 12px;
+  padding: 9px 4px;
+  border-radius: 12px;
+  border: 2.5px solid #221407;
+  background: #fff;
+  color: #6b543a;
+  box-shadow: 0 3px 0 #221407;
+  cursor: pointer;
+}
+.fin-chip.active {
+  background: #f2b01e;
+  color: #221407;
+  box-shadow: 0 3px 0 #221407, 0 0 10px rgba(242, 176, 30, 0.55);
+}
+#finPrompt {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 34;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+#finBtn {
+  font-family: "Bungee", cursive;
+  font-size: 27px;
+  letter-spacing: 0.02em;
+  color: #221407;
+  background: linear-gradient(180deg, #ffe066, #f2b01e);
+  border: 3.5px solid #221407;
+  border-radius: 20px;
+  box-shadow: 0 6px 0 #221407, 0 0 26px rgba(242, 176, 30, 0.65);
+  padding: 15px 30px;
+  cursor: pointer;
+  white-space: nowrap;
+  animation: finPulse 0.45s ease-in-out infinite alternate;
+}
+#finBtn:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #221407;
+}
+@keyframes finPulse {
+  from { scale: 1; }
+  to { scale: 1.055; }
+}
+#finTimer {
+  width: 230px;
+  height: 11px;
+  background: rgba(20, 10, 2, 0.55);
+  border: 2px solid #221407;
+  border-radius: 7px;
+  overflow: hidden;
+}
+#finTimerFill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #ffd23e, #ff8a3c);
+  border-radius: 5px;
+}
+#finSkip {
+  position: absolute;
+  top: -13px;
+  right: -13px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2.5px solid #221407;
+  background: #fff8ea;
+  color: #221407;
+  font-size: 14px;
+  font-weight: 900;
+  box-shadow: 0 2px 0 #221407;
+  cursor: pointer;
+  z-index: 2;
+}
+
 /* Pause panel · ACTIVE EFFECTS: compact grouped rows; the list scrolls
    inside a capped height so RESUME/actions are always visible. */
 .po-fx {

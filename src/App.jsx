@@ -286,10 +286,22 @@ export default function App() {
               <div className="po-fx-title">✦ ACTIVE EFFECTS</div>
               <div id="pauseFxList" className="po-fx-list"></div>
             </div>
+            <div className="po-fin">
+              <div className="po-fin-title">💥 FINISHER MOVE</div>
+              <div className="po-fin-chips">
+                <button className="fin-chip active" id="finChipSky" type="button">🚀 SKY LAUNCH</button>
+                <button className="fin-chip" id="finChipPancake" type="button">🥞 PANCAKE SLAM</button>
+              </div>
+            </div>
             <button className="ctl-btn po-row" id="pauseAutoBtn" type="button" aria-pressed="false">⚡ AUTO BATTLE · <span id="pauseAutoState">OFF</span></button>
             <button className="ctl-btn po-row" id="pauseStagesBtn" type="button">📋 STAGE SELECT</button>
             <button className="ctl-btn po-resume" id="pauseResumeBtn" type="button">▶ RESUME</button>
           </div>
+        </div>
+        <div id="finPrompt" style={{'display': 'none'}} role="dialog" aria-label="Finisher prompt">
+          <button id="finSkip" type="button" aria-label="Skip finisher">✕</button>
+          <button id="finBtn" type="button">💥 FINISH!</button>
+          <div id="finTimer"><div id="finTimerFill"></div></div>
         </div>
         <div id="blitzTiersPanel" style={{'display': 'none'}}></div>
         <div id="circleRail" style={{'display': 'none'}} aria-label="Battle actions">
