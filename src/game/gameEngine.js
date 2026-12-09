@@ -3492,28 +3492,39 @@ function finTransform(e){const fs=G.finState;if(!fs)return;ctx.globalAlpha=1;
       ctx.scale(sx,Math.max(0.08,sy))}
     return}
   finDizzySway()}
-/* The Clap: two GIANT copies of the user-supplied edge-on profile hand
-   (fx/clapHand — fingers UP, thumb on the palm side), height ~1.7x the
-   enemy's so the hands TOWER over it from dummy to dragon. The left hand
-   is the art as provided (palm facing right, toward the enemy); the right
-   hand is its horizontal mirror (palm facing left). They accelerate in
-   from both edges, meet over the enemy at FIN_CLAP_IN, press for a beat,
-   then slide back out by FIN_CLAP_OUT. Falls back to the game's normal
-   hand (the v8 behaviour) if the art has not decoded yet. */
+/* The Clap: two GIANT copies of the user-supplied DIAGONAL profile hand
+   (fx/clapHand — wrist + navy wristband low, fingers pointing up-and-in,
+   palm edge on the inner side), height ~1.7x the enemy's so the hands
+   TOWER over it from dummy to dragon. The left hand is the art as
+   provided (palm facing right, toward the enemy); the right hand is its
+   horizontal mirror (palm facing left). They sweep in from the LOWER
+   corners along the art's own diagonal — fingers leading up-and-inward —
+   rotating toward vertical as they close (FIN_CLAP_TILT is the art's
+   natural lean, ~21 deg; a small FIN_CLAP_LEAN remains at contact so the
+   fingers still point slightly inward), and the palms meet over the
+   enemy at FIN_CLAP_IN with each palm edge landing on the enemy's centre
+   (FIN_CLAP_PALM = palm-edge offset from the image centre, x hand
+   height, measured on the straightened art). Press for a beat, then
+   sweep back out along the same diagonal by FIN_CLAP_OUT. Falls back to
+   the game's normal hand (the v8 behaviour) if the art has not decoded
+   yet. */
+const FIN_CLAP_TILT=0.372,FIN_CLAP_LEAN=0.07,FIN_CLAP_PALM=0.196;
 function drawFinClapHands(fs,geo){const t=fs.t;if(t>=FIN_CLAP_OUT+0.05)return;
   const handH=geo.h*1.7,cy=geo.feetY-geo.h*0.55,useArt=fxReady("clapHand");
   const drawSide=(side)=>{const s=side==="L"?-1:1;let img,flip=false;
     if(useArt){img=FX_IMG.clapHand;flip=side==="R"}
     else{img=HAND_MAIN;if(side==="L"&&LEFT_SPRITE&&HAND_MAIN===HAND_SPRITE){img=LEFT_SPRITE}else if(side==="L"){flip=true}}
     if(!img)return;const handW=handH*img.width/img.height;
-    const contactX=geo.cx+s*(handW/2-geo.w*0.05),offX=s*(W*0.62+handW*0.4);let x;
-    if(t<FIN_CLAP_IN){const u=t/FIN_CLAP_IN,k=u*u;x=contactX+offX*(1-k);
-      drawHandSprite(img,contactX+offX*(1-Math.pow(Math.max(0,u-0.16),2)),cy,handH,0,{flip,alpha:0.13});
-      drawHandSprite(img,contactX+offX*(1-Math.pow(Math.max(0,u-0.08),2)),cy,handH,0,{flip,alpha:0.22})}
-    else if(t<FIN_CLAP_HOLD){x=contactX+Math.sin((t-FIN_CLAP_IN)*40)*1.5*s}
-    else if(t<FIN_CLAP_OUT){const u=(t-FIN_CLAP_HOLD)/(FIN_CLAP_OUT-FIN_CLAP_HOLD);x=contactX+offX*u*u}
+    const palmOff=useArt?FIN_CLAP_PALM*handH:handW/2,rotEnd=useArt?s*(FIN_CLAP_TILT-FIN_CLAP_LEAN):0;
+    const contactX=geo.cx+s*(palmOff-geo.w*0.05),offX=s*(W*0.55+handW*0.35),offY=useArt?H*0.34:0;
+    const pose=(u)=>{const k=u*u;return{x:contactX+offX*(1-k),y:cy+offY*(1-k),rot:rotEnd*k}};
+    let x,y,rot;
+    if(t<FIN_CLAP_IN){const u=t/FIN_CLAP_IN,p=pose(u);x=p.x;y=p.y;rot=p.rot;
+      for(const [gu,ga] of [[Math.max(0,u-0.16),0.13],[Math.max(0,u-0.08),0.22]]){const gp=pose(gu);drawHandSprite(img,gp.x,gp.y,handH,gp.rot,{flip,alpha:ga})}}
+    else if(t<FIN_CLAP_HOLD){x=contactX+Math.sin((t-FIN_CLAP_IN)*40)*1.5*s;y=cy;rot=rotEnd}
+    else if(t<FIN_CLAP_OUT){const u=(t-FIN_CLAP_HOLD)/(FIN_CLAP_OUT-FIN_CLAP_HOLD),k=u*u;x=contactX+offX*k;y=cy+offY*k;rot=rotEnd*(1-k)}
     else return;
-    drawHandSprite(img,x,cy,handH,0,{flip})};
+    drawHandSprite(img,x,y,handH,rot,{flip})};
   drawSide("L");drawSide("R")}
 function drawFinisherFx(){const fs=G.finState;if(!fs)return;const e=G.enemy;if(!e)return;const geo=enemyGeom();
   if(fs.stage==="prompt"){ctx.save();for(let i=0;i<3;i++){const a=G.time*3.4+i*2.094,hx=geo.cx+Math.cos(a)*geo.w*0.30,hy=geo.feetY-geo.h-8+Math.sin(a)*7;ctx.globalAlpha=0.75+0.25*Math.sin(G.time*7+i*2);ctx.fillStyle="#ffd23e";star(hx,hy,7);ctx.fillStyle="#fff3da";star(hx,hy,3.2)}ctx.restore();return}
