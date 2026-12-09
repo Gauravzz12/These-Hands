@@ -3316,14 +3316,25 @@ function tickFinisher(dt){const fs=G.finState;if(!fs)return;const e=G.enemy;if(!
   if(fs.type==="sky")tickSkyFx(fs,dt);else tickPancakeFx(fs,dt);
   const dur=fs.type==="sky"?FIN_SKY_DUR:FIN_PAN_DUR;
   if(fs.t>=dur)finisherProceed()}
+/* Fly-Off star target: the single point where the flight ENDS and the big
+   star bursts — inside the screen in the UPPER corner on fs.dir's side
+   (dir=-1 -> upper-left, +1 -> upper-right), inset from the corner by
+   ~1.3 star radii so the star body and its rays read fully on screen.
+   The flight path, the trail and the star all share this one point, so
+   the enemy flies INTO the star and turns into it. */
+function finSkyTarget(fs){const R=Math.max(64,Math.min(W*0.19,H*0.13));const dir=fs.dir||1;
+  return{x:dir>0?W-R*1.30:R*1.30,y:R*1.20,R}}
 /* Fly-Off flight path, shared by the enemy transform, the trail spawner
-   and the exit star: a steep rising diagonal toward the UPPER corner on
-   fs.dir's side (dir=-1 -> upper-left, +1 -> upper-right), accelerating,
-   spinning, shrinking. Returns null before the slap lands. */
+   and the exit star: from the enemy's centre to the star target (see
+   finSkyTarget) on an accelerating ease with a slight arc (the arc is
+   zero at both ends), spinning and shrinking. (dx,dy) is the displacement
+   of the enemy's CENTRE, so at p=1 the centre is exactly the star's
+   centre and the enemy vanishes into the star on the frame it bursts.
+   Returns null before the slap lands. */
 function finSkyFlight(fs){const t=fs.t;if(t<FIN_SKY_HIT)return null;const geo=enemyGeom();const p=clamp01((t-FIN_SKY_HIT)/FIN_SKY_FLY),dir=fs.dir||1;
-  const dist=W*0.85+geo.w*1.6,dx=dir*dist*(0.22*p+0.78*p*p);
-  const dy=-(H*0.52*(0.30*p+0.70*p*p)+Math.sin(Math.min(1,p*1.15)*Math.PI)*H*0.05);
-  return{p,dx,dy,rot:dir*p*Math.PI*2.2,sc:Math.max(0.4,1-0.55*p),dir}}
+  const tg=finSkyTarget(fs),e=0.22*p+0.78*p*p;
+  const dx=(tg.x-geo.cx)*e,dy=(tg.y-(geo.feetY-geo.h*0.5))*e-Math.sin(p*Math.PI)*H*0.035;
+  return{p,dx,dy,rot:dir*p*Math.PI*2.2,sc:Math.max(0.38,1-0.62*p),dir}}
 /* The Fly-Off slap hand: the game's NORMAL slap, drawn with the exact
    geometry drawHands() uses (same rest/wind/cheek points, same hand height,
    ghosts and speed streaks) but on a faster clock — a short wind-up, a snappy
@@ -3349,14 +3360,15 @@ function drawFinSlapHand(fs,geo){const img0=HAND_MAIN;if(!img0)return;const side
   drawHandSprite(img,pos.x,pos.y,handH,pos.r,{flip,sx,sy})}
 /* Concave 4-point sparkle (\u2726) path centred on the current origin. */
 function finSparklePath(r,rot){const tips=[],ctls=[];for(let i=0;i<4;i++){const a=rot+i*Math.PI/2;tips.push([Math.cos(a)*r,Math.sin(a)*r]);const ca=a+Math.PI/4;ctls.push([Math.cos(ca)*r*0.16,Math.sin(ca)*r*0.16])}ctx.beginPath();ctx.moveTo(tips[0][0],tips[0][1]);for(let i=0;i<4;i++){const nx=tips[(i+1)%4];ctx.quadraticCurveTo(ctls[i][0],ctls[i][1],nx[0],nx[1])}ctx.closePath()}
-/* The Fly-Off finale: when the enemy exits, a BIG shiny star bursts at the
-   exit point and HOLDS there for a full second (FIN_SKY_STAR_HOLD) — the
-   classic cartoon blast-off star — before the victory overlay. Quick pop-in,
-   then it lingers at full size: glow, rays, a slow sway, a gentle pulse and
+/* The Fly-Off finale: as the flight completes, a BIG shiny star bursts at
+   the star target (finSkyTarget) — the exact point the enemy's centre
+   reaches on that same frame, so the enemy turns into the star — and
+   HOLDS there for a full second (FIN_SKY_STAR_HOLD) — the classic cartoon
+   blast-off star — before the victory overlay. Quick pop-in, then it
+   lingers at full size: glow, rays, a slow sway, a gentle pulse and
    twinkling satellite sparkles. Sound.finTwinkle lands as it appears. */
 function drawFinBigStar(fs,geo,fl){const st=fs.t-(FIN_SKY_HIT+FIN_SKY_FLY);if(st<0)return;
-  const R=Math.max(64,Math.min(W*0.19,H*0.13));
-  const ax=Math.max(R*0.72,Math.min(W-R*0.72,geo.cx+fl.dx)),ay=Math.max(R*0.55,Math.min(H*0.32,geo.feetY-geo.h*0.5+fl.dy));
+  const tg=finSkyTarget(fs),R=tg.R,ax=tg.x,ay=tg.y;
   let pop=1;if(st<0.16){const k=st/0.16;pop=1+2.70158*Math.pow(k-1,3)+1.70158*Math.pow(k-1,2)}
   const r=R*pop*(1+0.045*Math.sin(st*7)),rot=Math.sin(st*1.6)*0.10;
   ctx.save();ctx.translate(ax,ay);
@@ -3389,7 +3401,7 @@ function finDizzySway(){ctx.rotate(Math.sin(G.time*2.6)*0.05);const db=Math.sin(
 function finTransform(e){const fs=G.finState;if(!fs)return;ctx.globalAlpha=1;
   if(fs.stage==="anim"&&fs.type==="sky"){const t=fs.t;
     if(t<FIN_SKY_HIT){finDizzySway();if(t>FIN_SKY_HIT-0.09){const k=(t-(FIN_SKY_HIT-0.09))/0.09;ctx.scale(1+0.05*k,1-0.07*k)}}
-    else{const fl=finSkyFlight(fs);if(fl){ctx.translate(fl.dx,fl.dy);ctx.rotate(fl.rot);ctx.scale(fl.sc,fl.sc)}}
+    else{const fl=finSkyFlight(fs);if(fl){if(fl.p>=1){ctx.translate(fl.dx,fl.dy);ctx.scale(0.0001,0.0001)}else{const geo=enemyGeom();ctx.translate(fl.dx,fl.dy-geo.h*0.5);ctx.rotate(fl.rot);ctx.scale(fl.sc,fl.sc);ctx.translate(0,geo.h*0.5)}}}
     return}
   if(fs.stage==="anim"&&fs.type==="pancake"){const t=fs.t;
     if(t<FIN_PAN_IMP){finDizzySway()}
