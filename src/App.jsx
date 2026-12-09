@@ -682,6 +682,7 @@ export default function App() {
               <div className="end-sub" id="endSub"></div>
             </div>
           </div>
+          <div id="endFinisher" className="end-finisher" style={{'display': 'none'}}></div>
           <div className="end-stars-box" id="endStars" style={{'display': 'none'}}></div>
           <div className="end-unlock" id="endUnlock"></div>
           <div className="end-stats" id="endStats"></div>

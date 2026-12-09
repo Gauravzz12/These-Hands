@@ -5372,6 +5372,34 @@ margin-top: 7px;
 #endOverlay .end-badge.mastery { background: #ede9fe; color: #5b21b6; }
 #endOverlay .end-badge.hard { background: #fee2e2; color: #991b1b; }
 #endOverlay .end-badge.lose { background: #ffe4e6; color: #9f1239; }
+/* Finisher banner on the victory card — only rendered when a finisher
+   actually played that fight (see FIN_FLAVOR / G.lastFinisherUsed). */
+#endOverlay .end-finisher {
+  margin: 9px 4px 3px;
+  text-align: center;
+}
+#endOverlay .ef-banner {
+  display: inline-block;
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  background: #e0342b;
+  color: #fff;
+  border: 3px solid #221407;
+  border-radius: 12px;
+  padding: 7px 16px 8px;
+  box-shadow: 4px 4px 0 #221407;
+  transform: rotate(-1.6deg);
+  animation: efPop .34s cubic-bezier(.2, 1.6, .4, 1) .14s backwards;
+}
+@keyframes efPop { from { transform: rotate(-1.6deg) scale(.55); opacity: 0; } }
+#endOverlay .ef-line {
+  margin-top: 8px;
+  font-weight: 800;
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: #92400e;
+}
 .end-hero {
   display: flex;
   align-items: center;
