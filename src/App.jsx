@@ -293,6 +293,8 @@ export default function App() {
                 <button className="fin-chip" id="finChipPancake" type="button">✋ GROUND SLAM</button>
                 <button className="fin-chip" id="finChipPinball" type="button">🎱 PINBALL</button>
                 <button className="fin-chip" id="finChipClap" type="button">👏 THE CLAP</button>
+                <button className="fin-chip" id="finChipCosmic" type="button">🌌 COSMIC BARRAGE</button>
+                <button className="fin-chip" id="finChipBlackhole" type="button">🌀 BLACK HOLE SLAP</button>
               </div>
             </div>
             <button className="ctl-btn po-row" id="pauseAutoBtn" type="button" aria-pressed="false">⚡ AUTO BATTLE · <span id="pauseAutoState">OFF</span></button>
