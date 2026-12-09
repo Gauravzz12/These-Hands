@@ -180,6 +180,15 @@ export default function App() {
             </button>
           </div>
 
+          <button className="hub-card feature" id="hubFinishersCard" type="button" data-goto="finishers">
+            <img className="hc-img" src="/fx/finisher-icon.webp" alt=""/>
+            <span className="hc-main">
+              <span className="hub-mode-badge mode-new-badge" id="hubFinishersBadge" style={{'display': 'none'}}>NEW</span>
+              <span className="hc-title">FINISHERS</span>
+              <span className="hc-sub" id="hubFinishersSub">BOSS KOs PAY +20% · 💎 500 EACH</span>
+            </span>
+          </button>
+
           <button className="hub-card records-wide" id="hubRecordsCard" type="button">
             <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2zm-2 5a3 3 0 0 0 3 3V7H4zm16 0h-3v3a3 3 0 0 0 3-3z" fill="currentColor"/></svg></span>
             <span className="hc-main">
