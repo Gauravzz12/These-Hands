@@ -289,8 +289,8 @@ export default function App() {
             <div className="po-fin">
               <div className="po-fin-title">💥 FINISHER MOVE</div>
               <div className="po-fin-chips">
-                <button className="fin-chip active" id="finChipSky" type="button">🚀 SKY LAUNCH</button>
-                <button className="fin-chip" id="finChipPancake" type="button">🥞 PANCAKE SLAM</button>
+                <button className="fin-chip active" id="finChipSky" type="button">💨 FLY-OFF SLAP</button>
+                <button className="fin-chip" id="finChipPancake" type="button">✋ GROUND SLAM</button>
               </div>
             </div>
             <button className="ctl-btn po-row" id="pauseAutoBtn" type="button" aria-pressed="false">⚡ AUTO BATTLE · <span id="pauseAutoState">OFF</span></button>
