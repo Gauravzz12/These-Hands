@@ -3299,14 +3299,14 @@ function starPanelHtml(sr,opts){
    Rewards/stars were already settled
    inside killEnemy(); this only delays showEndOverlay(true), so the outcome is
    identical whether the finisher plays, is skipped, or times out. */
-const FIN_PROMPT_SECS=2.5,FIN_PAN_DUR=2.15,FIN_ARM_DELAY=0.35,FIN_PAN_DROP=0.50,FIN_PAN_IMP=0.68,FIN_SKY_WIND=0.20,FIN_SKY_HIT=0.29,FIN_SKY_FLY=0.45,FIN_SKY_STAR_HOLD=1.0,FIN_SKY_DUR=FIN_SKY_HIT+FIN_SKY_FLY+FIN_SKY_STAR_HOLD+0.06;
+const FIN_PROMPT_SECS=2.5,FIN_PAN_DUR=2.15,FIN_ARM_DELAY=0.35,FIN_PAN_DROP=0.50,FIN_PAN_IMP=0.68,FIN_SKY_WIND=0.10,FIN_SKY_HIT=0.17,FIN_SKY_FLY=0.30,FIN_SKY_STAR_HOLD=1.0,FIN_SKY_DUR=FIN_SKY_HIT+FIN_SKY_FLY+FIN_SKY_STAR_HOLD+0.06;
 function finLabel(){return G.finisher==="pancake"?"\u270B GROUND SLAM":"\u{1F4A8} FLY-OFF SLAP"}
 function showFinPrompt(){const p=$("finPrompt");if(p)p.style.display="flex";const b=$("finBtn");if(b)b.textContent="\u{1F4A5} FINISH! \u00B7 "+finLabel();updateFinTimerBar()}
 function hideFinPrompt(){const p=$("finPrompt");if(p)p.style.display="none"}
 function updateFinTimerBar(){const f=$("finTimerFill");if(f&&G.finState)f.style.width=Math.max(0,100*(1-G.finState.t/FIN_PROMPT_SECS))+"%"}
 function startFinisherPrompt(){G.finState={stage:"prompt",type:G.finisher==="pancake"?"pancake":"sky",t:0,fx:[],impact:false,launched:false,freezeT:0,flashT:0,dropSnd:false,mirror:false,from:null,twinkled:false};showFinPrompt();try{Sound.pop()}catch{}}
 function finisherProceed(){G.finState=null;hideFinPrompt();G.phase="over";showEndOverlay(true)}
-function triggerFinisher(){const fs=G.finState;if(!fs||fs.stage!=="prompt")return;fs.stage="anim";fs.t=0;if(fs.type==="sky"){fs.hand=(hasSkill("secondHand")&&Math.random()<0.5)?"L":"R";fs.dir=fs.hand==="R"?-1:1;fs.useGameHand=true}else{fs.mirror=Math.random()<0.5}hideFinPrompt();try{Sound.pop()}catch{}}
+function triggerFinisher(){const fs=G.finState;if(!fs||fs.stage!=="prompt")return;fs.stage="anim";fs.t=0;if(fs.type==="sky"){fs.hand=Math.random()<0.5?"L":"R";fs.dir=fs.hand==="R"?-1:1;fs.useGameHand=true}else{fs.mirror=Math.random()<0.5}hideFinPrompt();try{Sound.pop()}catch{}}
 function finisherFallout(){G.finState=null;hideFinPrompt();G.phaseT=0}
 function expireFinisher(){if(G.finState)finisherFallout()}
 function tickFinisher(dt){const fs=G.finState;if(!fs)return;const e=G.enemy;if(!e||G.phase!=="dying"){finisherProceed();return}
@@ -3319,11 +3319,11 @@ function tickFinisher(dt){const fs=G.finState;if(!fs)return;const e=G.enemy;if(!
 /* Fly-Off star target: the single point where the flight ENDS and the big
    star bursts — inside the screen in the UPPER corner on fs.dir's side
    (dir=-1 -> upper-left, +1 -> upper-right), inset from the corner by
-   ~1.3 star radii so the star body and its rays read fully on screen.
+   ~0.9 star radii so the star hugs the corner, essentially on screen.
    The flight path, the trail and the star all share this one point, so
    the enemy flies INTO the star and turns into it. */
-function finSkyTarget(fs){const R=Math.max(64,Math.min(W*0.19,H*0.13));const dir=fs.dir||1;
-  return{x:dir>0?W-R*1.30:R*1.30,y:R*1.20,R}}
+function finSkyTarget(fs){const R=Math.max(46,Math.min(W*0.19,H*0.13)*0.72);const dir=fs.dir||1;
+  return{x:dir>0?W-R*0.90:R*0.90,y:R*0.90,R}}
 /* Fly-Off flight path, shared by the enemy transform, the trail spawner
    and the exit star: from the enemy's centre to the star target (see
    finSkyTarget) on an accelerating ease with a slight arc (the arc is
@@ -3355,7 +3355,7 @@ function drawFinSlapHand(fs,geo){const img0=HAND_MAIN;if(!img0)return;const side
   else if(t<FIN_SKY_HIT){const u=(t-FIN_SKY_WIND)/(FIN_SKY_HIT-FIN_SKY_WIND),k=0.5*(1-Math.cos(u*Math.PI));pos=mix(wind,hit,k);sx=1+0.14*k;sy=1-0.08*k;ghosts.push({p:mix(wind,hit,k*0.45),a:0.22});ghosts.push({p:mix(wind,hit,k*0.72),a:0.13});
     ctx.strokeStyle="#ffffff";ctx.lineWidth=3;ctx.lineCap="round";for(let i=0;i<4;i++){const ly2=pos.y-handH*0.24+i*handH*0.13,lx2=pos.x-s*(handW*0.28+i*6);ctx.globalAlpha=0.5*k;ctx.beginPath();ctx.moveTo(lx2,ly2);ctx.lineTo(lx2-s*(30+34*k),ly2-8);ctx.stroke()}ctx.globalAlpha=1}
   else if(t<FIN_SKY_HIT+0.07){const hk=(t-FIN_SKY_HIT)/0.07,sq=Math.sin(hk*Math.PI);pos=hit;sx=1-0.16*sq;sy=1+0.15*sq}
-  else if(t<FIN_SKY_HIT+0.45){const k=easeInOut((t-FIN_SKY_HIT-0.07)/0.38);pos=mix(hit,rest,k);sx=0.84+0.16*k;sy=1.15-0.15*k}
+  else if(t<FIN_SKY_HIT+0.30){const k=easeInOut((t-FIN_SKY_HIT-0.07)/0.23);pos=mix(hit,rest,k);sx=0.84+0.16*k;sy=1.15-0.15*k}
   for(const gh of ghosts)drawHandSprite(img,gh.p.x,gh.p.y,handH,gh.p.r,{flip,sx,sy,alpha:gh.a});
   drawHandSprite(img,pos.x,pos.y,handH,pos.r,{flip,sx,sy})}
 /* Concave 4-point sparkle (\u2726) path centred on the current origin. */
@@ -3372,13 +3372,13 @@ function drawFinBigStar(fs,geo,fl){const st=fs.t-(FIN_SKY_HIT+FIN_SKY_FLY);if(st
   let pop=1;if(st<0.16){const k=st/0.16;pop=1+2.70158*Math.pow(k-1,3)+1.70158*Math.pow(k-1,2)}
   const r=R*pop*(1+0.045*Math.sin(st*7)),rot=Math.sin(st*1.6)*0.10;
   ctx.save();ctx.translate(ax,ay);
-  const gr=ctx.createRadialGradient(0,0,0,0,0,r*2.1);gr.addColorStop(0,"rgba(255,240,170,0.55)");gr.addColorStop(0.45,"rgba(255,205,60,0.20)");gr.addColorStop(1,"rgba(255,205,60,0)");ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,r*2.1,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle="rgba(255,214,64,0.85)";ctx.lineCap="round";
+  const gr=ctx.createRadialGradient(0,0,0,0,0,r*2.1);gr.addColorStop(0,"rgba(255,255,255,0.55)");gr.addColorStop(0.45,"rgba(235,242,255,0.20)");gr.addColorStop(1,"rgba(235,242,255,0)");ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,r*2.1,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,0.90)";ctx.lineCap="round";
   for(let i=0;i<8;i++){const a=rot+i*Math.PI/4+0.39,rl=r*(i%2?1.35:1.65)*(0.92+0.10*Math.sin(st*9+i*1.7));ctx.lineWidth=i%2?3:4.5;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*0.55,Math.sin(a)*r*0.55);ctx.lineTo(Math.cos(a)*rl,Math.sin(a)*rl);ctx.stroke()}
-  ctx.save();ctx.rotate(-rot*1.4);ctx.fillStyle="#ffd23e";star(0,0,r*0.52);ctx.strokeStyle="#f2b01e";ctx.lineWidth=3;ctx.stroke();ctx.restore();
-  finSparklePath(r,rot);ctx.fillStyle="#fffbe8";ctx.fill();ctx.strokeStyle="#f5b921";ctx.lineWidth=3.5;ctx.stroke();
+  ctx.save();ctx.rotate(-rot*1.4);ctx.fillStyle="#ffffff";star(0,0,r*0.52);ctx.strokeStyle="#dfe8f2";ctx.lineWidth=3;ctx.stroke();ctx.restore();
+  finSparklePath(r,rot);ctx.fillStyle="#ffffff";ctx.fill();ctx.strokeStyle="#dfe8f2";ctx.lineWidth=3.5;ctx.stroke();
   finSparklePath(r*0.45,rot);ctx.fillStyle="#ffffff";ctx.fill();
-  for(let i=0;i<5;i++){const a=rot*0.7+i*1.256+0.5,tw=0.55+0.45*Math.sin(st*11+i*2.3);ctx.save();ctx.translate(Math.cos(a)*r*1.45,Math.sin(a)*r*1.45);ctx.globalAlpha=Math.max(0,tw);finSparklePath(r*0.20*(0.7+0.3*tw),a);ctx.fillStyle="#ffe066";ctx.fill();ctx.restore()}
+  for(let i=0;i<5;i++){const a=rot*0.7+i*1.256+0.5,tw=0.55+0.45*Math.sin(st*11+i*2.3);ctx.save();ctx.translate(Math.cos(a)*r*1.45,Math.sin(a)*r*1.45);ctx.globalAlpha=Math.max(0,tw);finSparklePath(r*0.20*(0.7+0.3*tw),a);ctx.fillStyle="#ffffff";ctx.fill();ctx.restore()}
   ctx.restore()}
 function tickSkyFx(fs,dt){const e=G.enemy;if(!e)return;const geo=enemyGeom();
   if(fs.flashT>0)fs.flashT-=dt;
