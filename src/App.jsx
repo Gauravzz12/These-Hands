@@ -372,7 +372,6 @@ export default function App() {
           <button type="button" className="subtab-btn active" data-growtab="stats">📊 STATS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
           <button type="button" className="subtab-btn" data-growtab="tree" data-goto="skills">🌳 TREE<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
           <button type="button" className="subtab-btn" data-growtab="specials">⚡ SPECIALS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
-          <button type="button" className="subtab-btn" data-growtab="finishers">🏁 FINISHERS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
           <button type="button" className="subtab-btn" data-growtab="perks">✨ PERKS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
         </div>
         <div id="attrsScroll">
@@ -457,7 +456,6 @@ export default function App() {
           <button type="button" className="subtab-btn" data-growtab="stats">📊 STATS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
           <button type="button" className="subtab-btn active" data-growtab="tree">🌳 TREE<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
           <button type="button" className="subtab-btn" data-growtab="specials">⚡ SPECIALS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
-          <button type="button" className="subtab-btn" data-growtab="finishers">🏁 FINISHERS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
           <button type="button" className="subtab-btn" data-growtab="perks">✨ PERKS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
         </div>
         <div id="skillsScroll">
