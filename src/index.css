@@ -6467,10 +6467,11 @@ margin-top: 7px;
 }
 .po-fin-chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .fin-chip {
-  flex: 1;
+  flex: 1 1 42%;
   font-family: "Bungee", cursive;
   font-size: 12px;
   padding: 9px 4px;
