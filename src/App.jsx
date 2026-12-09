@@ -286,14 +286,13 @@ export default function App() {
               <div className="po-fx-title">✦ ACTIVE EFFECTS</div>
               <div id="pauseFxList" className="po-fx-list"></div>
             </div>
-            <div className="po-fin">
+            <div className="po-fin" id="pauseFinBlock">
               <div className="po-fin-title">💥 FINISHER MOVE</div>
               <div className="po-fin-chips">
                 <button className="fin-chip active" id="finChipSky" type="button">💨 FLY-OFF SLAP</button>
                 <button className="fin-chip" id="finChipPancake" type="button">✋ GROUND SLAM</button>
                 <button className="fin-chip" id="finChipPinball" type="button">🎱 PINBALL</button>
                 <button className="fin-chip" id="finChipClap" type="button">👏 THE CLAP</button>
-                <button className="fin-chip" id="finChipCosmic" type="button">🌌 COSMIC BARRAGE</button>
               </div>
             </div>
             <button className="ctl-btn po-row" id="pauseAutoBtn" type="button" aria-pressed="false">⚡ AUTO BATTLE · <span id="pauseAutoState">OFF</span></button>
@@ -304,6 +303,7 @@ export default function App() {
         <div id="finPrompt" style={{'display': 'none'}} role="dialog" aria-label="Finisher prompt">
           <button id="finSkip" type="button" aria-label="Skip finisher">✕</button>
           <button id="finBtn" type="button">💥 FINISH!</button>
+          <div id="finBonusTag">🪙 +20% COINS</div>
           <div id="finTimer"><div id="finTimerFill"></div></div>
         </div>
         <div id="blitzTiersPanel" style={{'display': 'none'}}></div>
@@ -363,6 +363,7 @@ export default function App() {
           <button type="button" className="subtab-btn active" data-growtab="stats">📊 STATS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
           <button type="button" className="subtab-btn" data-growtab="tree" data-goto="skills">🌳 TREE<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
           <button type="button" className="subtab-btn" data-growtab="specials">⚡ SPECIALS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="subtab-btn" data-growtab="finishers">🏁 FINISHERS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
           <button type="button" className="subtab-btn" data-growtab="perks">✨ PERKS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
         </div>
         <div id="attrsScroll">
@@ -447,6 +448,7 @@ export default function App() {
           <button type="button" className="subtab-btn" data-growtab="stats">📊 STATS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
           <button type="button" className="subtab-btn active" data-growtab="tree">🌳 TREE<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
           <button type="button" className="subtab-btn" data-growtab="specials">⚡ SPECIALS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="subtab-btn" data-growtab="finishers">🏁 FINISHERS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
           <button type="button" className="subtab-btn" data-growtab="perks">✨ PERKS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
         </div>
         <div id="skillsScroll">
@@ -458,6 +460,13 @@ export default function App() {
             <div className="sel-sub" style={{'marginBottom': '8px'}} id="specSub">Unlocked by defeating bosses. Tap to upgrade.</div>
             <div id="specList"></div>
             <div className="pack-note" style={{'marginTop': '12px'}}>Each upgrade boosts damage and reduces cooldown down to max rank.</div>
+          </div>
+        </div>
+        <div id="finishersScroll" style={{ display: 'none' }}>
+          <div id="finishersWrap">
+            <div className="sel-sub" style={{'marginBottom': '8px'}} id="finSub"></div>
+            <div id="finList"></div>
+            <div className="pack-note" style={{'marginTop': '12px'}}>Finishers trigger on boss &amp; mini-boss KOs in the campaign and worlds — never in Endless, Boss Rush, Blitz or Training. Land one to earn +20% bonus coins for that fight!</div>
           </div>
         </div>
       </section>

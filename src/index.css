@@ -6547,6 +6547,8 @@ margin-top: 7px;
   from { scale: 1; }
   to { scale: 1.055; }
 }
+#finBonusTag{font-family:var(--font-head);font-size:13px;letter-spacing:1px;color:var(--ink);background:#f2b01e;border:2.5px solid var(--ink);border-radius:999px;padding:3px 14px;box-shadow:0 3px 0 var(--ink)}
+#finishersScroll{overflow-y:auto;padding:12px;flex:1;min-height:0}
 #finTimer {
   width: 230px;
   height: 11px;
