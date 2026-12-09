@@ -129,7 +129,7 @@ export const CONFIG = {
     "slapLateBaseFrac": 0.055,
     "slapDmgBonusScale": 4,
     "slapDmgBonusCap": 1,
-    "slapFightCapFrac": 0.70,
+    "slapFightCapFrac": 0.85,
     "modeSlapCapFrac": 0.85,
     "slapTaperFrac": 0.25,
     "stunImmunitySec": 2.5,
@@ -141,11 +141,11 @@ export const CONFIG = {
     "slapLateMult": 1.3,
     "slapLateBossMult": 1.1,
     "worldSlapCapFrac": 1.35,
-    "slapEarlyCapFrac": 0.75,
-    "slapEarlyFrontierCapFrac": 1.0,
-    "slapFrontierCapFrac": 0.95,
+    "slapEarlyCapFrac": 1.75,
+    "slapEarlyFrontierCapFrac": 2.0,
+    "slapFrontierCapFrac": 1.35,
     "worldSlapFrontierCapFrac": 1.75,
-    "slapMidCapFrac": 0.70,
+    "slapMidCapFrac": 0.85,
     "slapCritPayFrac": 0.35,
     "luckCoinMult": 2.5,
     "vampPerLevel": 0.00035,
@@ -284,15 +284,15 @@ export const CONFIG = {
       "scale": 0.52,
       "bossBonusMult": 1.35,
       "bountyTable": [
-        55,
-        95,
-        145,
-        215,
-        340,
-        560,
-        840,
-        1260,
-        1850,
+        80,
+        125,
+        190,
+        285,
+        450,
+        650,
+        950,
+        1400,
+        2000,
         3000,
         4500,
         6500,
@@ -1052,43 +1052,43 @@ export const CONFIG = {
   },
   "firstClearChests": {
     "4": {
-      "coins": 150,
+      "coins": 300,
       "gems": 2
     },
     "9": {
-      "coins": 1400,
+      "coins": 3000,
       "gems": 5
     },
     "14": {
-      "coins": 9000,
+      "coins": 18000,
       "gems": 2
     },
     "19": {
-      "coins": 42500,
+      "coins": 85000,
       "gems": 5
     },
     "24": {
-      "coins": 175000,
+      "coins": 350000,
       "gems": 2
     },
     "29": {
-      "coins": 900000,
+      "coins": 1800000,
       "gems": 5
     },
     "34": {
-      "coins": 4500000,
+      "coins": 9000000,
       "gems": 3
     },
     "39": {
-      "coins": 24000000,
+      "coins": 48000000,
       "gems": 5
     },
     "44": {
-      "coins": 85000000,
+      "coins": 175000000,
       "gems": 3
     },
     "49": {
-      "coins": 450000000,
+      "coins": 900000000,
       "gems": 15
     }
   },
@@ -1352,7 +1352,7 @@ export const CONFIG = {
     "finalDragon": 100
   },
   "groupReward": {
-    "bountyMult": 0.35
+    "bountyMult": 1.0
   },
   "collection": {
     "gems": 1000
@@ -1996,9 +1996,9 @@ export function calculateSlapCoins({
   if (isCrit) hitBonus *= 1.35;
   if (isLucky) hitBonus *= 2.50;
 
-  // Zero taper, zero mid-fight decay:
-  // Higher stageBounty immediately boosts coins/slap; higher slapDamage also boosts coins/slap
-  const rawCoins = stageBounty * 0.14 * Math.pow(dmgRatio, 0.45) * hitBonus * coinMult;
+  // Zero mid-fight taper/decay; per-fight cap is enforced separately in slapCoinGain.
+  // Higher stageBounty immediately boosts coins/slap; higher slapDamage also boosts coins/slap.
+  const rawCoins = stageBounty * 0.18 * Math.pow(dmgRatio, 0.45) * hitBonus * coinMult;
   return Math.max(1, Math.round(rawCoins));
 }
 
