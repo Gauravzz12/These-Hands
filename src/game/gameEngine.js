@@ -3299,14 +3299,14 @@ function starPanelHtml(sr,opts){
    Rewards/stars were already settled
    inside killEnemy(); this only delays showEndOverlay(true), so the outcome is
    identical whether the finisher plays, is skipped, or times out. */
-const FIN_PROMPT_SECS=2.5,FIN_SKY_DUR=1.30,FIN_PAN_DUR=2.15,FIN_ARM_DELAY=0.35,FIN_PAN_DROP=0.50,FIN_PAN_IMP=0.68,FIN_SKY_HIT=0.12,FIN_SKY_FLY=0.45;
+const FIN_PROMPT_SECS=2.5,FIN_PAN_DUR=2.15,FIN_ARM_DELAY=0.35,FIN_PAN_DROP=0.50,FIN_PAN_IMP=0.68,FIN_SKY_WIND=0.20,FIN_SKY_HIT=0.29,FIN_SKY_FLY=0.45,FIN_SKY_STAR_HOLD=1.0,FIN_SKY_DUR=FIN_SKY_HIT+FIN_SKY_FLY+FIN_SKY_STAR_HOLD+0.06;
 function finLabel(){return G.finisher==="pancake"?"\u270B GROUND SLAM":"\u{1F4A8} FLY-OFF SLAP"}
 function showFinPrompt(){const p=$("finPrompt");if(p)p.style.display="flex";const b=$("finBtn");if(b)b.textContent="\u{1F4A5} FINISH! \u00B7 "+finLabel();updateFinTimerBar()}
 function hideFinPrompt(){const p=$("finPrompt");if(p)p.style.display="none"}
 function updateFinTimerBar(){const f=$("finTimerFill");if(f&&G.finState)f.style.width=Math.max(0,100*(1-G.finState.t/FIN_PROMPT_SECS))+"%"}
 function startFinisherPrompt(){G.finState={stage:"prompt",type:G.finisher==="pancake"?"pancake":"sky",t:0,fx:[],impact:false,launched:false,freezeT:0,flashT:0,dropSnd:false,mirror:false,from:null,twinkled:false};showFinPrompt();try{Sound.pop()}catch{}}
 function finisherProceed(){G.finState=null;hideFinPrompt();G.phase="over";showEndOverlay(true)}
-function triggerFinisher(){const fs=G.finState;if(!fs||fs.stage!=="prompt")return;fs.stage="anim";fs.t=0;if(fs.type==="sky"){fs.from=Math.random()<0.5?"L":"R";fs.dir=fs.from==="L"?1:-1;fs.hand=fs.from}else{fs.mirror=Math.random()<0.5}hideFinPrompt();try{Sound.pop()}catch{}}
+function triggerFinisher(){const fs=G.finState;if(!fs||fs.stage!=="prompt")return;fs.stage="anim";fs.t=0;if(fs.type==="sky"){fs.hand=(hasSkill("secondHand")&&Math.random()<0.5)?"L":"R";fs.dir=fs.hand==="R"?-1:1;fs.useGameHand=true}else{fs.mirror=Math.random()<0.5}hideFinPrompt();try{Sound.pop()}catch{}}
 function finisherFallout(){G.finState=null;hideFinPrompt();G.phaseT=0}
 function expireFinisher(){if(G.finState)finisherFallout()}
 function tickFinisher(dt){const fs=G.finState;if(!fs)return;const e=G.enemy;if(!e||G.phase!=="dying"){finisherProceed();return}
@@ -3316,33 +3316,62 @@ function tickFinisher(dt){const fs=G.finState;if(!fs)return;const e=G.enemy;if(!
   if(fs.type==="sky")tickSkyFx(fs,dt);else tickPancakeFx(fs,dt);
   const dur=fs.type==="sky"?FIN_SKY_DUR:FIN_PAN_DUR;
   if(fs.t>=dur)finisherProceed()}
-/* Sky Launch flight path, shared by the enemy transform, the trail spawner
-   and the exit twinkle: a steep rising diagonal toward the UPPER corner on
+/* Fly-Off flight path, shared by the enemy transform, the trail spawner
+   and the exit star: a steep rising diagonal toward the UPPER corner on
    fs.dir's side (dir=-1 -> upper-left, +1 -> upper-right), accelerating,
    spinning, shrinking. Returns null before the slap lands. */
 function finSkyFlight(fs){const t=fs.t;if(t<FIN_SKY_HIT)return null;const geo=enemyGeom();const p=clamp01((t-FIN_SKY_HIT)/FIN_SKY_FLY),dir=fs.dir||1;
   const dist=W*0.85+geo.w*1.6,dx=dir*dist*(0.22*p+0.78*p*p);
   const dy=-(H*0.52*(0.30*p+0.70*p*p)+Math.sin(Math.min(1,p*1.15)*Math.PI)*H*0.05);
   return{p,dx,dy,rot:dir*p*Math.PI*2.2,sc:Math.max(0.4,1-0.55*p),dir}}
-/* Fly-Off Slap hand: the user-supplied side-profile slam hand (fx/slamHand,
-   palm down, fingers leading) sweeps in FAST horizontally from one screen edge
-   at the enemy's head height. Un-flipped it enters from the left travelling
-   right (fingers right); flipped it enters from the right travelling left.
-   The enemy launches on the exact contact frame (see tickSkyFx/finSkyFlight)
-   in the SAME direction the hand is travelling. */
-function drawFinFlyHand(fs,geo){if(!fxReady("slamHand"))return;const img=FX_IMG.slamHand;const dir=fs.dir||1;const t=fs.t;if(t>0.62)return;
-  const handH=H*0.15,handW=handH*img.width/img.height,cy=geo.feetY-geo.h*0.72,flip=dir<0;
-  const contactX=geo.cx-dir*handW*0.30,startX=geo.cx-dir*(W*0.60+handW*0.75),thruX=contactX+dir*W*0.34;
-  const posAt=(tt)=>{if(tt<=0)return startX;if(tt<FIN_SKY_HIT){const k=tt/FIN_SKY_HIT;return startX+(contactX-startX)*k*k}const k=Math.min(1,(tt-FIN_SKY_HIT)/0.4);return contactX+(thruX-contactX)*(1-(1-k)*(1-k))};
-  const alpha=t>0.42?Math.max(0,1-(t-0.42)/0.2):1;
-  if(t<FIN_SKY_HIT+0.05){ctx.save();ctx.strokeStyle="#ffffff";ctx.lineWidth=3;ctx.lineCap="round";const sp=Math.min(1,t/FIN_SKY_HIT);
-    for(let i=0;i<4;i++){const ly=cy-handH*0.32+i*handH*0.2,lx=posAt(t)-dir*handW*0.52;ctx.globalAlpha=0.5*(1-i*0.15)*sp;ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(lx-dir*(36+50*sp),ly);ctx.stroke()}ctx.restore()}
-  drawHandSprite(img,posAt(t-0.055),cy,handH,0,{flip,alpha:0.13*alpha});
-  drawHandSprite(img,posAt(t-0.028),cy,handH,0,{flip,alpha:0.22*alpha});
-  drawHandSprite(img,posAt(t),cy,handH,0,{flip,alpha})}
+/* The Fly-Off slap hand: the game's NORMAL slap, drawn with the exact
+   geometry drawHands() uses (same rest/wind/cheek points, same hand height,
+   ghosts and speed streaks) but on a faster clock — a short wind-up, a snappy
+   strike, a brief hold and a quick recover. drawHands() skips this hand while
+   the fly-off owns it (fs.useGameHand), so exactly one hand is ever visible.
+   On the contact frame (FIN_SKY_HIT) the enemy launches instantly along the
+   slap's own trajectory — see finSkyFlight. */
+function drawFinSlapHand(fs,geo){const img0=HAND_MAIN;if(!img0)return;const side=fs.hand||"R",s=side==="R"?1:-1;
+  let img=img0,useLeft=false;
+  if(side==="L"&&LEFT_SPRITE&&HAND_MAIN===HAND_SPRITE){img=LEFT_SPRITE;useLeft=true}
+  const handH=H*0.3*(skinDef().size||1),handW=handH*img.width/img.height,flip=s<0&&!useLeft;
+  const rest={x:s>0?W-handW*0.55:handW*0.55,y:H-handH*0.42,r:-0.05*s};
+  const wind={x:rest.x+s*handW*0.38,y:H-handH*0.3,r:0.5*s};
+  const ck={x:geo.cx+s*Math.min(geo.w*0.14,20),y:geo.feetY-geo.h*0.76};
+  const hit={x:ck.x+s*handW*0.08,y:ck.y,r:-0.26*s};
+  const t=fs.t;let pos=rest,sx=1,sy=1;const ghosts=[];
+  if(t<FIN_SKY_WIND){const u=t/FIN_SKY_WIND,k=u*u*(3-2*u);pos=mix(rest,wind,k);sx=1-0.05*Math.sin(k*Math.PI);sy=1+0.06*Math.sin(k*Math.PI)}
+  else if(t<FIN_SKY_HIT){const u=(t-FIN_SKY_WIND)/(FIN_SKY_HIT-FIN_SKY_WIND),k=0.5*(1-Math.cos(u*Math.PI));pos=mix(wind,hit,k);sx=1+0.14*k;sy=1-0.08*k;ghosts.push({p:mix(wind,hit,k*0.45),a:0.22});ghosts.push({p:mix(wind,hit,k*0.72),a:0.13});
+    ctx.strokeStyle="#ffffff";ctx.lineWidth=3;ctx.lineCap="round";for(let i=0;i<4;i++){const ly2=pos.y-handH*0.24+i*handH*0.13,lx2=pos.x-s*(handW*0.28+i*6);ctx.globalAlpha=0.5*k;ctx.beginPath();ctx.moveTo(lx2,ly2);ctx.lineTo(lx2-s*(30+34*k),ly2-8);ctx.stroke()}ctx.globalAlpha=1}
+  else if(t<FIN_SKY_HIT+0.07){const hk=(t-FIN_SKY_HIT)/0.07,sq=Math.sin(hk*Math.PI);pos=hit;sx=1-0.16*sq;sy=1+0.15*sq}
+  else if(t<FIN_SKY_HIT+0.45){const k=easeInOut((t-FIN_SKY_HIT-0.07)/0.38);pos=mix(hit,rest,k);sx=0.84+0.16*k;sy=1.15-0.15*k}
+  for(const gh of ghosts)drawHandSprite(img,gh.p.x,gh.p.y,handH,gh.p.r,{flip,sx,sy,alpha:gh.a});
+  drawHandSprite(img,pos.x,pos.y,handH,pos.r,{flip,sx,sy})}
+/* Concave 4-point sparkle (\u2726) path centred on the current origin. */
+function finSparklePath(r,rot){const tips=[],ctls=[];for(let i=0;i<4;i++){const a=rot+i*Math.PI/2;tips.push([Math.cos(a)*r,Math.sin(a)*r]);const ca=a+Math.PI/4;ctls.push([Math.cos(ca)*r*0.16,Math.sin(ca)*r*0.16])}ctx.beginPath();ctx.moveTo(tips[0][0],tips[0][1]);for(let i=0;i<4;i++){const nx=tips[(i+1)%4];ctx.quadraticCurveTo(ctls[i][0],ctls[i][1],nx[0],nx[1])}ctx.closePath()}
+/* The Fly-Off finale: when the enemy exits, a BIG shiny star bursts at the
+   exit point and HOLDS there for a full second (FIN_SKY_STAR_HOLD) — the
+   classic cartoon blast-off star — before the victory overlay. Quick pop-in,
+   then it lingers at full size: glow, rays, a slow sway, a gentle pulse and
+   twinkling satellite sparkles. Sound.finTwinkle lands as it appears. */
+function drawFinBigStar(fs,geo,fl){const st=fs.t-(FIN_SKY_HIT+FIN_SKY_FLY);if(st<0)return;
+  const R=Math.max(64,Math.min(W*0.19,H*0.13));
+  const ax=Math.max(R*0.72,Math.min(W-R*0.72,geo.cx+fl.dx)),ay=Math.max(R*0.55,Math.min(H*0.32,geo.feetY-geo.h*0.5+fl.dy));
+  let pop=1;if(st<0.16){const k=st/0.16;pop=1+2.70158*Math.pow(k-1,3)+1.70158*Math.pow(k-1,2)}
+  const r=R*pop*(1+0.045*Math.sin(st*7)),rot=Math.sin(st*1.6)*0.10;
+  ctx.save();ctx.translate(ax,ay);
+  const gr=ctx.createRadialGradient(0,0,0,0,0,r*2.1);gr.addColorStop(0,"rgba(255,240,170,0.55)");gr.addColorStop(0.45,"rgba(255,205,60,0.20)");gr.addColorStop(1,"rgba(255,205,60,0)");ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,r*2.1,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="rgba(255,214,64,0.85)";ctx.lineCap="round";
+  for(let i=0;i<8;i++){const a=rot+i*Math.PI/4+0.39,rl=r*(i%2?1.35:1.65)*(0.92+0.10*Math.sin(st*9+i*1.7));ctx.lineWidth=i%2?3:4.5;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*0.55,Math.sin(a)*r*0.55);ctx.lineTo(Math.cos(a)*rl,Math.sin(a)*rl);ctx.stroke()}
+  ctx.save();ctx.rotate(-rot*1.4);ctx.fillStyle="#ffd23e";star(0,0,r*0.52);ctx.strokeStyle="#f2b01e";ctx.lineWidth=3;ctx.stroke();ctx.restore();
+  finSparklePath(r,rot);ctx.fillStyle="#fffbe8";ctx.fill();ctx.strokeStyle="#f5b921";ctx.lineWidth=3.5;ctx.stroke();
+  finSparklePath(r*0.45,rot);ctx.fillStyle="#ffffff";ctx.fill();
+  for(let i=0;i<5;i++){const a=rot*0.7+i*1.256+0.5,tw=0.55+0.45*Math.sin(st*11+i*2.3);ctx.save();ctx.translate(Math.cos(a)*r*1.45,Math.sin(a)*r*1.45);ctx.globalAlpha=Math.max(0,tw);finSparklePath(r*0.20*(0.7+0.3*tw),a);ctx.fillStyle="#ffe066";ctx.fill();ctx.restore()}
+  ctx.restore()}
 function tickSkyFx(fs,dt){const e=G.enemy;if(!e)return;const geo=enemyGeom();
-  if(fs.t>=FIN_SKY_HIT&&!fs.impact){fs.impact=true;fs.launched=true;G.shake=Math.max(G.shake,16);try{Sound.finSlapCrack()}catch{}try{Sound.finFlyWhistle()}catch{}
-    const dir=fs.dir||1;G.impacts.push({x:geo.cx-dir*geo.w*0.28,y:geo.feetY-geo.h*0.72,t:0,life:0.28,tag:"heavy"})}
+  if(fs.flashT>0)fs.flashT-=dt;
+  if(fs.t>=FIN_SKY_HIT&&!fs.impact){fs.impact=true;fs.launched=true;fs.flashT=0.07;G.shake=Math.max(G.shake,16);try{Sound.finSlapCrack()}catch{}try{Sound.finFlyWhistle()}catch{}
+    const s=fs.hand==="L"?-1:1;G.impacts.push({x:geo.cx+s*Math.min(geo.w*0.14,20),y:geo.feetY-geo.h*0.76,t:0,life:0.3,tag:"heavy"})}
   const fl=finSkyFlight(fs);
   if(fl&&fl.p<1){for(let i=0;i<3;i++)fs.fx.push({x:geo.cx+fl.dx+(Math.random()*30-15),y:geo.feetY-geo.h*0.5+fl.dy+(Math.random()*26-13),t:0,life:0.3+Math.random()*0.15,r:5+Math.random()*5,rot:Math.random()*3,stretch:1+fl.p*2.4})}
   if(fl&&fl.p>=1&&!fs.twinkled){fs.twinkled=true;try{Sound.finTwinkle()}catch{}}
@@ -3374,12 +3403,10 @@ function drawFinisherFx(){const fs=G.finState;if(!fs)return;const e=G.enemy;if(!
   if(fs.stage!=="anim")return;
   if(fs.type==="sky"){
     for(const p of fs.fx){const k=p.t/p.life;ctx.save();ctx.globalAlpha=Math.max(0,1-k);ctx.translate(p.x,p.y);ctx.rotate(p.rot+k*2);ctx.scale(p.stretch||1,1);ctx.fillStyle="#ffd23e";star(0,0,Math.max(1,p.r*(1-k*0.4)));ctx.fillStyle="#fff3da";star(0,0,Math.max(1,p.r*0.45*(1-k*0.4)));ctx.restore()}
+    if(fs.flashT>0){ctx.save();ctx.globalAlpha=Math.max(0,fs.flashT/0.07)*0.25;ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);ctx.restore()}
     const fl=finSkyFlight(fs);
-    if(fl&&fl.p>=1){const tk=(fs.t-(FIN_SKY_HIT+FIN_SKY_FLY))/0.45;if(tk>=0&&tk<1){const s=Math.sin(Math.min(1,tk)*Math.PI),ax=Math.max(26,Math.min(W-26,geo.cx+fl.dx)),ay=Math.max(26,Math.min(H*0.3,geo.feetY-geo.h*0.5+fl.dy));
-      ctx.save();ctx.translate(ax,ay);ctx.fillStyle="#fff7cc";star(0,0,26*s+2);ctx.strokeStyle="#f2b01e";ctx.lineWidth=2;ctx.stroke();
-      for(let i=0;i<4;i++){const a=i*Math.PI/2+0.6;ctx.save();ctx.translate(Math.cos(a)*32*s,Math.sin(a)*32*s);ctx.fillStyle="#ffe066";star(0,0,8*s+1);ctx.restore()}
-      ctx.restore()}}
-    drawFinFlyHand(fs,geo);
+    if(fl&&fl.p>=1)drawFinBigStar(fs,geo,fl);
+    drawFinSlapHand(fs,geo);
     return}
   /* Ground Slam: dust puffs at the base, then the user-supplied side-profile
      hand (fx/slamHand — horizontal, palm DOWN, exactly as drawn; NO rotation of
