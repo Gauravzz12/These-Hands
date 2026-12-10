@@ -1,11 +1,33 @@
 rules_version = '2';
-// Idle Slapper cloud saves: each signed-in player can read and write ONLY
-// their own save document (saves/{their-uid}). Paste this into
-// Firebase Console -> Firestore Database -> Rules, then Publish.
+// Idle Slapper cloud saves & weekly leaderboards.
+// Paste into Firebase Console -> Firestore Database -> Rules, then Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /saves/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    match /leaderboards/{boardKey}/entries/{userId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.board in ['endless', 'blitz']
+        && request.resource.data.weekKey is string
+        && request.resource.data.weekKey.size() == 10
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1
+        && request.resource.data.name.size() <= 18
+        && request.resource.data.score is number
+        && request.resource.data.score >= 1
+        && (request.resource.data.board == 'endless'
+            ? request.resource.data.score <= 500
+            : request.resource.data.score <= 1000000000000000)
+        && request.resource.data.tier is int
+        && request.resource.data.tier >= 0
+        && request.resource.data.tier <= 20
+        && (!exists(/databases/$(database)/documents/leaderboards/$(boardKey)/entries/$(userId))
+            || request.resource.data.score >= resource.data.score);
     }
   }
 }

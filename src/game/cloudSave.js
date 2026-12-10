@@ -53,6 +53,11 @@ function shortErr(e) {
 
 export function cloudGetStatus() { return status; }
 
+export function cloudGetSession() {
+  if (!user || !db || !fb) return null;
+  return { fb, auth, db, user };
+}
+
 function clearedCount(o) {
   if (!o) return -1;
   let n = 0;
@@ -91,10 +96,27 @@ export function compareSaveObjs(a, b) {
   // cloud save from resurrecting a reset the player deliberately made).
   if ((a.wipedAt || 0) > (b.lastSeen || 0)) return 1;
   if ((b.wipedAt || 0) > (a.lastSeen || 0)) return -1;
-  // Compare monotonic milestones + cumulative investment + lifetime coins before lastSeen
-  // so spending coins on upgrades never causes an older unspent save to win.
-  const ka = [clearedCount(a), a.level || 1, attrAndSkillScore(a), lifetimeCoinsScore(a), a.lastSeen || 0];
-  const kb = [clearedCount(b), b.level || 1, attrAndSkillScore(b), lifetimeCoinsScore(b), b.lastSeen || 0];
+  // Compare monotonic milestones + prestige + cumulative investment + lifetime coins before lastSeen
+  // so prestiged saves (lower clearedCount, higher prestigeCount) ALWAYS beat pre-prestige snapshots,
+  // and spending coins never causes an older unspent save to win.
+  const ka = [
+    a.prestigeCount || 0,
+    a.dragonMastery || 0,
+    clearedCount(a),
+    a.level || 1,
+    attrAndSkillScore(a),
+    lifetimeCoinsScore(a),
+    a.lastSeen || 0,
+  ];
+  const kb = [
+    b.prestigeCount || 0,
+    b.dragonMastery || 0,
+    clearedCount(b),
+    b.level || 1,
+    attrAndSkillScore(b),
+    lifetimeCoinsScore(b),
+    b.lastSeen || 0,
+  ];
   for (let i = 0; i < ka.length; i++) {
     if (ka[i] !== kb[i]) return ka[i] > kb[i] ? 1 : -1;
   }

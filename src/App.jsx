@@ -149,6 +149,31 @@ export default function App() {
 
           <div id="chestCard" className="chest-card-wrap chest-banner" style={{'display': 'none'}} role="region" aria-label="Daily rewards banner"></div>
 
+          <div className="hub-p4-strip" id="hubEventsRow">
+            <button type="button" className="hub-p4-btn event" id="hubEventBtn">
+              <span className="hp4-ico" id="hubEventIco">🎉</span>
+              <span className="hp4-txt">
+                <span className="hp4-title" id="hubEventTitle">SEASONAL EVENT</span>
+                <span className="hp4-sub" id="hubEventSub">🎟️ 0 TOKENS</span>
+              </span>
+            </button>
+            <button type="button" className="hub-p4-btn ranks" id="hubLeaderboardBtn">
+              <span className="hp4-ico">🏅</span>
+              <span className="hp4-txt">
+                <span className="hp4-title">WEEKLY RANKS</span>
+                <span className="hp4-sub" id="hubLbSub">ENDLESS &amp; BLITZ</span>
+              </span>
+            </button>
+          </div>
+
+          <button type="button" className="hub-card ascend-card" id="hubAscendCard" style={{ display: 'none' }}>
+            <span className="hc-ico gold">🐉</span>
+            <span className="hc-main">
+              <span className="hc-tag">PRESTIGE</span><span className="hc-title" id="hubAscendTitle">DRAGON ASCENSION</span>
+              <span className="hc-sub" id="hubAscendSub">ASCEND FOR +35% DMG, +25% COINS &amp; +10 💎</span>
+            </span>
+          </button>
+
           <div className="hub-sec-label">SPECIAL MODES</div>
           <div className="hub-grid hub-modes-grid">
             <button className="hub-card" id="hubRushCard" type="button">
@@ -521,6 +546,7 @@ export default function App() {
           <button type="button" className="subtab-btn" data-awtab="stats">📈 LIFETIME STATS</button>
         </div>
         <div id="awardsScroll">
+          <div id="awardsMilestonesBox" className="aw-milestones-box"></div>
           <div id="achTabPane">
             <div className="ach-head-row">
               <div className="aw-sec" id="achSecHead" style={{'margin': 0}}>ACHIEVEMENTS</div>
@@ -1016,6 +1042,7 @@ export default function App() {
           <div className="mr-sub" id="mrSub"></div>
           <div className="mr-stats" id="mrStats"></div>
           <button className="ctl-btn mr-ad" id="mrAdDoubleBtn" type="button" style={{'display': 'none'}}>🎬 DOUBLE COINS (AD)</button>
+          <button className="ctl-btn mr-ranks" id="mrRanksBtn" type="button" style={{'display': 'none'}}>🏅 WEEKLY RANKS</button>
           <button className="ctl-btn mr-primary" id="mrPrimaryBtn" type="button">CONTINUE</button>
           <button className="ctl-btn mr-home" id="mrHomeBtn" type="button">BACK TO HUB</button>
         </div>
@@ -1038,6 +1065,50 @@ export default function App() {
           <button className="ctl-btn mr-ad" id="p2oPrimaryBtn" type="button">CONTINUE</button>
           <button className="ctl-btn mr-primary" id="p2oSecondaryBtn" type="button" style={{ display: 'none' }}>ALT OPTION</button>
           <button className="ctl-btn mr-home" id="p2oCloseBtn" type="button">NOT NOW</button>
+        </div>
+      </div>
+      <div id="ascendOverlay" className="sheet-overlay" role="dialog" aria-label="Dragon Ascension" style={{ display: 'none' }}>
+        <div className="mr-card p4-modal-card">
+          <div className="mr-badge">🐉 PRESTIGE-LITE · ASCENSION</div>
+          <div className="mr-head" id="ascHead">DRAGON ASCENSION</div>
+          <div className="mr-sub" id="ascSub">Reset the 50-stage campaign at higher scaling for permanent cumulative power!</div>
+          <div className="p4-asc-box" id="ascPreviewBox"></div>
+          <button className="ctl-btn mr-ad" id="ascConfirmBtn" type="button">🐉 ASCEND NOW (+10 💎)</button>
+          <button className="ctl-btn mr-home" id="ascCloseBtn" type="button">NOT YET</button>
+        </div>
+      </div>
+      <div id="leaderboardOverlay" className="sheet-overlay" role="dialog" aria-label="Weekly Leaderboards" style={{ display: 'none' }}>
+        <div className="mr-card p4-modal-card p4-lb-card">
+          <div className="chest-modal-head">
+            <span className="cm-title">🏅 WEEKLY RANKS</span>
+            <button type="button" className="cm-close" id="lbCloseBtn" aria-label="Close">✕</button>
+          </div>
+          <div className="subtab-bar" id="lbBoardTabs" role="tablist">
+            <button type="button" className="subtab-btn active" data-lbtab="endless">🌊 ENDLESS</button>
+            <button type="button" className="subtab-btn" data-lbtab="blitz">⚡ GOLDEN BLITZ</button>
+          </div>
+          <div className="lb-name-row">
+            <input type="text" id="lbNameInput" maxLength={18} placeholder="Your Slapper Name" aria-label="Leaderboard nickname" />
+            <button type="button" className="lb-save-btn" id="lbSaveNameBtn">SET</button>
+          </div>
+          <div id="lbPrevRewardBanner" className="lb-prev-reward" style={{ display: 'none' }}></div>
+          <div className="lb-meta" id="lbMeta">RESETS MONDAY 00:00 LOCAL</div>
+          <div className="lb-rows" id="lbRows"></div>
+        </div>
+      </div>
+      <div id="eventOverlay" className="sheet-overlay" role="dialog" aria-label="Seasonal Event Week" style={{ display: 'none' }}>
+        <div className="mr-card p4-modal-card">
+          <div className="chest-modal-head">
+            <span className="cm-title" id="evHeadTitle">🎉 SEASONAL EVENT</span>
+            <button type="button" className="cm-close" id="evCloseBtn" aria-label="Close">✕</button>
+          </div>
+          <div className="ev-banner-box">
+            <div className="ev-badge" id="evBadge">WEEKLY EVENT</div>
+            <div className="ev-tagline" id="evTagline"></div>
+            <div className="ev-wallet" id="evTokensVal">🎟️ 0 EVENT TOKENS</div>
+          </div>
+          <div className="ev-emblems" id="evEmblemsRow"></div>
+          <div className="ev-shop-list" id="evShopList"></div>
         </div>
       </div>
       <div id="achToast" role="status"></div>

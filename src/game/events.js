@@ -1,0 +1,222 @@
+// Pure Phase B & Phase 4 mechanics: Star Milestones, Codex %, Dragon Ascension (Prestige-Lite),
+// Rotating Seasonal Event Week, and Weekly Leaderboard state helpers.
+// Zero DOM dependencies so gameEngine.js and Node unit tests run identical logic.
+
+export const STAR_MILESTONES = [
+  { stars: 30, gems: 15, label: '30★ Explorer' },
+  { stars: 60, gems: 25, label: '60★ Brawler' },
+  { stars: 90, gems: 40, label: '90★ Champion' },
+  { stars: 120, gems: 60, label: '120★ Grandmaster' },
+];
+
+export const GEM_COIN_BOOST_COST = 100;
+export const GEM_COIN_BOOST_DURATION_MS = 24 * 60 * 60 * 1000;
+
+export const PRESTIGE_DMG_PER_RANK = 0.35;
+export const PRESTIGE_COIN_PER_RANK = 0.25;
+export const PRESTIGE_GEM_BONUS = 10;
+export const PRESTIGE_ENEMY_HP_PER_RANK = 0.45;
+export const PRESTIGE_ENEMY_ATK_PER_RANK = 0.30;
+export const PRESTIGE_BOUNTY_PER_RANK = 0.50;
+
+export function claimableStarMilestones(totalStars, claimedList = []) {
+  const claimed = new Set(Array.isArray(claimedList) ? claimedList : []);
+  return STAR_MILESTONES.filter((m) => totalStars >= m.stars && !claimed.has(m.stars));
+}
+
+export function codexCompletionStats(defeatedCount, totalCampaign = 50, worldsDefeated = [[], []]) {
+  const safeDefeated = Math.max(0, Math.min(totalCampaign, defeatedCount | 0));
+  const pct = Math.round((safeDefeated / Math.max(1, totalCampaign)) * 100);
+  const w0 = Array.isArray(worldsDefeated && worldsDefeated[0]) ? worldsDefeated[0].length : 0;
+  const w1 = Array.isArray(worldsDefeated && worldsDefeated[1]) ? worldsDefeated[1].length : 0;
+  const worldsDone = Math.min(12, Math.max(0, w0 + w1));
+  const totalPct = Math.round(((safeDefeated + worldsDone) / (totalCampaign + 12)) * 100);
+  return {
+    defeatedCount: safeDefeated,
+    totalCampaign,
+    pct,
+    worldsDone,
+    worldsTotal: 12,
+    totalPct,
+  };
+}
+
+export function prestigeBonusMults(prestigeCount = 0) {
+  const p = Math.max(0, prestigeCount | 0);
+  return {
+    rank: p,
+    dmgMult: 1 + p * PRESTIGE_DMG_PER_RANK,
+    coinMult: 1 + p * PRESTIGE_COIN_PER_RANK,
+    enemyHpMult: 1 + p * PRESTIGE_ENEMY_HP_PER_RANK,
+    enemyAtkMult: 1 + p * PRESTIGE_ENEMY_ATK_PER_RANK,
+    enemyBountyMult: 1 + p * PRESTIGE_BOUNTY_PER_RANK,
+    gemBonus: PRESTIGE_GEM_BONUS,
+  };
+}
+
+export const EVENT_THEMES = [
+  {
+    id: 'pinata_fiesta',
+    name: 'PINATA FIESTA WEEK',
+    ico: '🪅',
+    badge: '🎉 SEASONAL EVENT',
+    tagline: 'Extra Golden Piñatas · Event Token Drops · Vault Stash',
+    featuredAnomaly: 'pinata',
+    anomalyPool: ['pinata', 'pinata', 'storm', 'sudden'],
+    emblemId: 'emblem_pinata_26',
+    emblemName: 'Piñata King Emblem',
+    emblemIco: '🪅',
+  },
+  {
+    id: 'thunder_brawl',
+    name: 'THUNDER BRAWL WEEK',
+    ico: '⚡',
+    badge: '⚡ SEASONAL EVENT',
+    tagline: 'Weak-Spot Storms Surge · Precision Crits Pay Tokens',
+    featuredAnomaly: 'storm',
+    anomalyPool: ['storm', 'storm', 'pinata', 'berserk'],
+    emblemId: 'emblem_storm_26',
+    emblemName: 'Storm Striker Emblem',
+    emblemIco: '⚡',
+  },
+  {
+    id: 'infernal_clash',
+    name: 'INFERNAL CLASH WEEK',
+    ico: '🔥',
+    badge: '🔥 SEASONAL EVENT',
+    tagline: 'High-Stakes Sudden Death & Berserk Bouts · Big Tokens',
+    featuredAnomaly: 'berserk',
+    anomalyPool: ['berserk', 'sudden', 'pinata', 'storm'],
+    emblemId: 'emblem_infernal_26',
+    emblemName: 'Infernal Slayer Emblem',
+    emblemIco: '🔥',
+  },
+];
+
+function weekSeedNumber(weekKey) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(weekKey || ''));
+  if (!m) return 0;
+  const dt = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Math.max(0, Math.floor(dt / (7 * 86400000)));
+}
+
+export function eventThemeForWeek(weekKey) {
+  const idx = weekSeedNumber(weekKey) % EVENT_THEMES.length;
+  return EVENT_THEMES[idx];
+}
+
+export function defaultEventState() {
+  return {
+    weekKey: '',
+    tokens: 0,
+    earnedTotal: 0,
+    shopClaims: {},
+    emblems: [],
+  };
+}
+
+export function ensureEventWeek(eventState, weekKey) {
+  const cur = Object.assign(defaultEventState(), eventState || {});
+  cur.emblems = Array.isArray(cur.emblems) ? cur.emblems.slice() : [];
+  if (cur.weekKey !== weekKey) {
+    return {
+      weekKey: weekKey || '',
+      tokens: 0,
+      earnedTotal: cur.earnedTotal || 0,
+      shopClaims: {},
+      emblems: cur.emblems,
+      rotated: !!cur.weekKey,
+    };
+  }
+  cur.shopClaims = (cur.shopClaims && typeof cur.shopClaims === 'object') ? Object.assign({}, cur.shopClaims) : {};
+  return Object.assign(cur, { rotated: false });
+}
+
+export function eventShopItems(weekKey) {
+  const theme = eventThemeForWeek(weekKey);
+  return [
+    {
+      id: 'ev_coins',
+      name: 'Event Coin Crate (4× Frontier)',
+      desc: 'Pays 4× your current Frontier coin bounty immediately.',
+      ico: '🪙',
+      cost: 6,
+      limit: 3,
+      kind: 'coins',
+    },
+    {
+      id: 'ev_boost',
+      name: '2× Coins Overdrive (1h)',
+      desc: 'Activates or extends 2× battle coin multiplier for 1 hour.',
+      ico: '⚡',
+      cost: 5,
+      limit: 2,
+      kind: 'boost',
+    },
+    {
+      id: 'ev_gems',
+      name: 'Event Diamond Stash (+15 💎)',
+      desc: 'Add 15 Gems directly to your vault.',
+      ico: '💎',
+      cost: 8,
+      limit: 2,
+      kind: 'gems',
+      gems: 15,
+    },
+    {
+      id: 'ev_emblem',
+      name: theme.emblemName,
+      desc: 'Permanent seasonal emblem displayed on your Hero Profile & Leaderboards.',
+      ico: theme.emblemIco,
+      cost: 14,
+      limit: 1,
+      kind: 'emblem',
+      emblemId: theme.emblemId,
+    },
+  ];
+}
+
+export function defaultWeeklyBoards() {
+  return {
+    weekKey: '',
+    endlessWave: 0,
+    blitzDmg: 0,
+    blitzTier: 0,
+    playerName: 'Slapper',
+    badges: [],
+    claimedWeeks: [],
+    pendingReward: null,
+  };
+}
+
+export function ensureWeeklyBoards(boardsState, currentWeekStr) {
+  const b = Object.assign(defaultWeeklyBoards(), boardsState || {});
+  b.badges = Array.isArray(b.badges) ? b.badges.slice() : [];
+  b.claimedWeeks = Array.isArray(b.claimedWeeks) ? b.claimedWeeks.slice() : [];
+  if (b.weekKey && b.weekKey !== currentWeekStr) {
+    const qualified = (b.endlessWave || 0) >= 5 || (b.blitzTier || 0) >= 3;
+    const alreadyClaimed = b.claimedWeeks.indexOf(b.weekKey) >= 0;
+    const reward = (qualified && !alreadyClaimed)
+      ? {
+          weekKey: b.weekKey,
+          gems: 10,
+          badgeId: 'wb_' + b.weekKey,
+          endlessWave: b.endlessWave || 0,
+          blitzTier: b.blitzTier || 0,
+        }
+      : b.pendingReward || null;
+    return {
+      weekKey: currentWeekStr,
+      endlessWave: 0,
+      blitzDmg: 0,
+      blitzTier: 0,
+      playerName: b.playerName || 'Slapper',
+      badges: b.badges,
+      claimedWeeks: b.claimedWeeks,
+      pendingReward: reward,
+      rotated: true,
+    };
+  }
+  if (!b.weekKey) b.weekKey = currentWeekStr;
+  return Object.assign(b, { rotated: false });
+}

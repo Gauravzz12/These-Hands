@@ -11,6 +11,7 @@ export const DAILY_CAPS = {
   chestDoubled: 1,
   questDoubled: 1,
   dragonGemKills: 3,
+  skinTrial: 1,
 };
 
 export const STREAK_FREEZE_GEM_COST = 30;

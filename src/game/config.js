@@ -1368,6 +1368,31 @@ export const CONFIG = {
       "sprite": null
     },
     {
+      "id": "iron",
+      "name": "Iron Knuckle",
+      "rarity": "UNCOMMON",
+      "desc": "Forged steel plates & brass knuckle studs. An accessible mid-game brawler.",
+      "bonus": {
+        "stat": "dmg",
+        "amt": 0.08,
+        "label": "+8% SLAP DAMAGE"
+      },
+      "bonus2": {
+        "stat": "coins",
+        "amt": 0.05,
+        "label": "+5% COINS"
+      },
+      "power": {
+        "name": "IRON CLAP",
+        "desc": "Charges every {n} slaps — TAP the battle icon to unleash it: 1.35x damage and stuns the enemy for 0.8s. Then a 4.5s rest"
+      },
+      "price": {
+        "cur": "gems",
+        "amt": 300
+      },
+      "sprite": "/fx/skin-iron.webp"
+    },
+    {
       "id": "spidey",
       "name": "Web Slinger",
       "rarity": "RARE",

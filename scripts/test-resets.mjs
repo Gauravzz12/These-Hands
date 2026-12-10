@@ -21,6 +21,16 @@ import {
   computeNextGoal,
   computeDefeatCoaching,
 } from '../src/game/readiness.js';
+import {
+  STAR_MILESTONES,
+  claimableStarMilestones,
+  codexCompletionStats,
+  prestigeBonusMults,
+  eventThemeForWeek,
+  ensureEventWeek,
+  ensureWeeklyBoards,
+} from '../src/game/events.js';
+import { compareSaveObjs } from '../src/game/cloudSave.js';
 
 test('localDateKey handles midnight, month-end, leap year, and year-end boundaries', () => {
   const beforeMid = new Date(2026, 2, 31, 23, 59, 59);
@@ -83,6 +93,7 @@ test('all daily counters enforce exact Phase 2 daily caps', () => {
     chestDoubled: 1,
     questDoubled: 1,
     dragonGemKills: 3,
+    skinTrial: 1,
   };
   assert.deepEqual(DAILY_CAPS, expected);
 
@@ -218,4 +229,59 @@ test('readiness, next-goal, and defeat coaching math return accurate honest feed
   assert.equal(coachClose.levers.length, 3);
   assert.match(coachClose.levers[0].label, /#9 Trash Panda/);
   assert.match(coachClose.levers[1].label, /Close-Revive/);
+});
+
+test('Option B gem sinks, 300-gem Iron Knuckle skin, star milestones, and codex math', () => {
+  assert.equal(DAILY_CAPS.skinTrial, 1);
+  const iron = CONFIG.skins.find((s) => s.id === 'iron');
+  assert.ok(iron, 'iron mid skin present');
+  assert.equal(iron.price.cur, 'gems');
+  assert.equal(iron.price.amt, 300);
+
+  assert.deepEqual(STAR_MILESTONES.map((m) => m.stars), [30, 60, 90, 120]);
+  const due65 = claimableStarMilestones(65, [30]);
+  assert.deepEqual(due65.map((m) => m.stars), [60]);
+
+  const codex = codexCompletionStats(25, 50, [[0, 1], []]);
+  assert.equal(codex.pct, 50);
+  assert.equal(codex.worldsDone, 2);
+});
+
+test('Phase 4 prestige cloudSave comparison, rotating event week, and weekly board rollover', () => {
+  const prePrestige = {
+    prestigeCount: 0,
+    dragonMastery: 2,
+    defeated: Array.from({ length: 50 }, (_, i) => i),
+    level: 50,
+    attrs: { power: 50 },
+    coins: 9999999,
+    lastSeen: 2000,
+  };
+  const postPrestige = {
+    prestigeCount: 1,
+    dragonMastery: 1,
+    defeated: [],
+    level: 1,
+    attrs: { power: 0 },
+    coins: 0,
+    lastSeen: 1000,
+  };
+  assert.equal(compareSaveObjs(postPrestige, prePrestige), 1, 'higher prestigeCount must beat higher clearedCount');
+
+  const pMult = prestigeBonusMults(2);
+  assert.equal(pMult.dmgMult, 1.7);
+  assert.equal(pMult.coinMult, 1.5);
+
+  const t1 = eventThemeForWeek('2026-12-07');
+  const t2 = eventThemeForWeek('2026-12-14');
+  assert.notEqual(t1.id, t2.id);
+
+  const evW1 = ensureEventWeek({ weekKey: '2026-12-07', tokens: 12, shopClaims: { ev_gems: 1 }, emblems: [t1.emblemId] }, '2026-12-14');
+  assert.equal(evW1.weekKey, '2026-12-14');
+  assert.equal(evW1.tokens, 0);
+  assert.deepEqual(evW1.emblems, [t1.emblemId]);
+
+  const wb = ensureWeeklyBoards({ weekKey: '2026-12-07', endlessWave: 12, blitzDmg: 50000, blitzTier: 5, playerName: 'Tester', claimedWeeks: [], badges: [] }, '2026-12-14');
+  assert.equal(wb.endlessWave, 0);
+  assert.ok(wb.pendingReward && wb.pendingReward.gems === 10);
 });
