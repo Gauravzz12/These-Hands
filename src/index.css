@@ -5793,11 +5793,6 @@ margin-top: 7px;
 .mr-stat span{font-size:10px;font-weight:800;color:#8a6d3b;letter-spacing:.6px}
 .mr-primary{width:100%;margin-top:12px;background:#059669!important;color:#fff!important}
 .mr-home{width:100%;margin-top:8px;background:#fffdf4!important;color:#221407!important}
-.turf-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#e9f6df;border:2.5px solid #221407;border-radius:12px;box-shadow:0 3px 0 #221407;padding:8px 10px;margin-top:8px;font-size:12px;font-weight:800;color:#2c4a12}
-.turf-bar .turf-title{font-family:'Bungee',cursive;font-size:12px;color:#221407}
-.turf-bar button{background:#fffdf4;border:2px solid #221407;border-radius:9px;box-shadow:0 2px 0 #221407;font-family:'Bungee',cursive;font-size:11px;padding:5px 9px;cursor:pointer;color:#221407}
-.turf-bar button.collect{background:#65a30d;color:#fff}
-.turf-bar button:active{transform:translateY(2px);box-shadow:none}
 .fx-chip.anomaly{background:#7c2d12;color:#ffd9a8;border-color:#221407}
 .fx-chip.contract{background:#1e3a8a;color:#dbeafe;border-color:#221407}
 
@@ -6142,13 +6137,15 @@ margin-top: 7px;
 
 #fxChips {
   display: flex;
-  flex-wrap: wrap;
-  overflow: visible;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
-  padding: 0;
-  gap: 3px;
+  padding: 2px 6px;
+  gap: 5px;
   max-width: 100%;
-  justify-content: center;
+  justify-content: flex-start;
+  -webkit-overflow-scrolling: touch;
 }
 #fxChips::-webkit-scrollbar { display: none; }
 
@@ -7366,11 +7363,11 @@ margin-top: 7px;
 .hub-battle-cta { padding: 11px 12px; gap: 10px; }
 .hub-battle-cta .hbc-sub { font-size: 10.5px; letter-spacing: 0.02em; }
 
-/* 3. Grow tabs untruncated on 360px + Attr row spacing + Skill tree bottom clearance */
+/* 3. Grow 2-tab clean nav + Attr row spacing + Skill tree bottom clearance */
 .grow-subnav .subtab-btn {
-  font-size: 9.5px;
-  padding: 7px 3px;
-  letter-spacing: 0;
+  font-size: 12px;
+  padding: 8px 10px;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 .attr-row { gap: 8px; padding: 9px 10px; }
@@ -7747,3 +7744,190 @@ margin-top: 7px;
   box-shadow: 0 2px 0 #2b1c10;
   cursor: pointer;
 }
+.need-funds-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #2b1c10; }
+
+/* ── PHASE 3 POLISH (Same-Layout Refinements & Clipping Fixes) ── */
+.hub-goal-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  border: 2.5px solid #221407;
+  background: #fef3c7;
+  color: #221407;
+  box-shadow: 0 3px 0 #221407;
+  cursor: pointer;
+  text-align: left;
+}
+.hub-goal-banner:active { transform: translateY(2px); box-shadow: 0 1px 0 #221407; }
+.hgb-left { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.hgb-kicker { font-family: "Bungee", "Nunito", sans-serif; font-size: 10px; color: #92400e; letter-spacing: .04em; }
+.hgb-text { font-size: 12px; font-weight: 900; color: #221407; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hgb-pip {
+  flex: none;
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 10px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 2px solid #221407;
+  background: #dcfce7;
+  color: #14532d;
+  white-space: nowrap;
+}
+.hgb-pip.yellow { background: #fef08a; color: #713f12; }
+.hgb-pip.red { background: #fee2e2; color: #7f1d1d; }
+
+#hubFinishersCard.slim {
+  padding: 8px 12px;
+  min-height: 0;
+  gap: 10px;
+}
+#hubFinishersCard.slim .hc-img { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 8px; }
+#hubFinishersCard.slim .hc-main { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: 1; }
+#hubFinishersCard.slim .hc-title { font-size: 12px; }
+#hubFinishersCard.slim .hc-sub { font-size: 10.5px; text-align: right; }
+
+.build-seg-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  padding: 0 12px 8px;
+}
+.build-seg-btn {
+  padding: 6px 4px;
+  border-radius: 9px;
+  border: 2px solid #221407;
+  background: #fffdf4;
+  color: #2b1c10;
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 9.5px;
+  box-shadow: 0 2px 0 #221407;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.build-seg-btn.active { background: #f2b01e; color: #221407; }
+.build-seg-btn .gtab-badge { font-size: 9px; padding: 0 4px; min-width: 14px; }
+#buildPerksScroll { flex: 1; overflow-y: auto; padding: 0 12px 96px; }
+#buildPerksList { display: flex; flex-direction: column; gap: 8px; }
+
+.ar-up-delta, .lu-delta, .up-delta {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #dcfce7;
+  color: #14532d;
+  border: 1.5px solid #221407;
+  font-family: "Nunito", sans-serif;
+  font-weight: 900;
+  font-size: 10px;
+  line-height: 1.25;
+}
+.up-btn:disabled .ar-up-delta,
+.up-btn:disabled .up-delta,
+#attrsLevelUpBtn:disabled .lu-delta,
+#levelUpBtn:disabled .lu-delta {
+  opacity: .75;
+}
+.ar-btn {
+  background: #f2b01e !important;
+  color: #221407 !important;
+  border: 2.5px solid #221407 !important;
+  box-shadow: 0 3px 0 #221407 !important;
+}
+.ar-btn:disabled {
+  background: #efe3cb !important;
+  color: #6d573f !important;
+  opacity: .85 !important;
+  box-shadow: 0 2px 0 #9c8669 !important;
+}
+.ar-btn .ar-up-label { color: #5c3a14; font-weight: 900; font-size: 9.5px; }
+.ar-btn .ar-up-next { color: #221407; font-weight: 900; }
+.ar-btn .ar-up-cost {
+  background: #fffdf4 !important;
+  color: #221407 !important;
+  border: 1.5px solid #221407 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  font-weight: 900;
+}
+#attrPanel .attr-head { gap: 6px; }
+#attrToggle { white-space: nowrap; flex: 0 0 auto; padding: 6px 8px; }
+#attrPanel .lu-delta { display: none; }
+
+.sr-pip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1.5px solid #221407;
+  font-family: "Nunito", sans-serif;
+  font-size: 9.5px;
+  font-weight: 900;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.sr-pip.green { background: #dcfce7; color: #14532d; }
+.sr-pip.yellow { background: #fef08a; color: #713f12; }
+.sr-pip.red { background: #fee2e2; color: #7f1d1d; }
+
+.aw-records-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.rw-details-toggle {
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1.8px solid #221407;
+  background: #fffdf4;
+  color: #5c3a14;
+  font-family: "Nunito", sans-serif;
+  font-weight: 900;
+  font-size: 11px;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.rw-details-box { display: none; flex-direction: column; gap: 3px; margin-top: 4px; padding-top: 4px; border-top: 1.5px dashed #c8b288; }
+.rw-details-box.open { display: flex; }
+
+.end-defeat-coach {
+  background: #fff1f2;
+  border: 2.5px solid #221407;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 #221407;
+  padding: 9px 11px;
+  margin: 8px 0 4px;
+  text-align: left;
+}
+.edc-head { font-family: "Bungee", "Nunito", sans-serif; font-size: 11px; color: #991b1b; margin-bottom: 4px; }
+.edc-list { margin: 0; padding-left: 16px; font-size: 11.5px; font-weight: 800; color: #221407; display: flex; flex-direction: column; gap: 2px; }
+
+.end-ad-double-wrap.secondary { margin: 4px 0 0; }
+.end-ad-double-wrap.secondary .end-ad-double-btn {
+  background: #fffdf4 !important;
+  color: #221407 !important;
+  border: 2px solid #221407 !important;
+  box-shadow: 0 2px 0 #221407 !important;
+  padding: 7px 10px;
+  font-size: 11px;
+}
+.end-ad-double-wrap.secondary .ead-bonus { background: #fde047; color: #221407; padding: 2px 6px; border-radius: 6px; border: 1.5px solid #221407; }
+
+#endOverlay .end-btns .ctl-btn { white-space: nowrap; font-size: 11.5px; padding: 10px 8px; }
+
+#pauseOverlay .po-card { max-height: 84vh; overflow-y: auto; }
+.po-log-list { display: flex; flex-direction: column; gap: 4px; max-height: 115px; overflow-y: auto; }
+.po-log-row { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 8px; background: #fffdf4; border: 1.5px solid #d8c49a; color: #2b1c10; }
+.pause-btn.has-log { border-color: #b45309; }

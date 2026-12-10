@@ -127,6 +127,13 @@ export default function App() {
         </div>
 
         <div className="hub-content">
+          <button type="button" className="hub-goal-banner" id="hubGoalBanner" style={{ display: 'none' }}>
+            <div className="hgb-left">
+              <span className="hgb-kicker" id="hubGoalKicker">🎯 NEXT GOAL</span>
+              <span className="hgb-text" id="hubGoalText">Keep fighting to upgrade!</span>
+            </div>
+            <span className="hgb-pip" id="hubGoalPip">🟢 READY</span>
+          </button>
           <button className="hub-battle-cta" data-goto="battle" id="hubBattleCta">
             <span className="hbc-ico">
               <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M7 3 4 6l4 4 3-3-4-4zm10 0-4 4 3 3 4-4-3-3zM5 13c-1.2 1.5-2 3.4-2 5 1.9-.1 3.6-.8 5-2l-3-3zm14 0-3 3c1.4 1.2 3.1 1.9 5 2-.1-1.6-.8-3.5-2-5zM12 8l-2.5 2.5L12 13l2.5-2.5L12 8z" fill="currentColor"/></svg>
@@ -200,7 +207,7 @@ export default function App() {
             </span>
           </button>
 
-          <button className="hub-card records-wide" id="hubRecordsCard" type="button">
+          <button className="hub-card records-wide" id="hubRecordsCard" type="button" style={{ display: 'none' }}>
             <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2zm-2 5a3 3 0 0 0 3 3V7H4zm16 0h-3v3a3 3 0 0 0 3-3z" fill="currentColor"/></svg></span>
             <span className="hc-main">
               <span className="hc-title">MODE RECORDS</span>
@@ -294,7 +301,7 @@ export default function App() {
           </div>
           <div id="stageLeftFeed">
             <div id="guardHud" style={{'display': 'none'}} aria-live="polite"></div>
-            <div id="combatFeed" aria-hidden="true"></div>
+            <div id="combatFeed" style={{ display: 'none' }} aria-hidden="true"></div>
           </div>
         </div>
         <div id="parryCallout" aria-hidden="true"></div>
@@ -305,6 +312,10 @@ export default function App() {
             <div className="po-fx">
               <div className="po-fx-title">✦ ACTIVE EFFECTS</div>
               <div id="pauseFxList" className="po-fx-list"></div>
+            </div>
+            <div className="po-fx" id="pauseLogBlock">
+              <div className="po-fx-title">📜 COMBAT LOG</div>
+              <div id="pauseCombatLog" className="po-log-list"><div className="po-fx-none">No combat events yet</div></div>
             </div>
             <div className="po-fin" id="pauseFinBlock">
               <div className="po-fin-title">💥 FINISHER MOVE</div>
@@ -380,10 +391,8 @@ export default function App() {
           </div>
         </div>
         <div className="subtab-bar grow-subnav" id="attrsGrowNav" role="tablist" aria-label="Growth sections">
-          <button type="button" className="subtab-btn active" data-growtab="stats">📊 STATS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
-          <button type="button" className="subtab-btn" data-growtab="tree" data-goto="skills">🌳 TREE<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
-          <button type="button" className="subtab-btn" data-growtab="specials">⚡ SPECIALS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
-          <button type="button" className="subtab-btn" data-growtab="perks">✨ PERKS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="subtab-btn active" data-growtab="power">⚡ POWER<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="subtab-btn" data-growtab="build">🛠️ BUILD<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
         </div>
         <div id="attrsScroll">
           <div id="attrsMainPane">
@@ -464,10 +473,14 @@ export default function App() {
           </div>
         </div>
         <div className="subtab-bar grow-subnav" id="skillsGrowNav" role="tablist" aria-label="Growth sections">
-          <button type="button" className="subtab-btn" data-growtab="stats">📊 STATS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
-          <button type="button" className="subtab-btn active" data-growtab="tree">🌳 TREE<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
-          <button type="button" className="subtab-btn" data-growtab="specials">⚡ SPECIALS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
-          <button type="button" className="subtab-btn" data-growtab="perks">✨ PERKS<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="subtab-btn" data-growtab="power">⚡ POWER<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="subtab-btn active" data-growtab="build">🛠️ BUILD<span className="gtab-badge" data-gtab-badge style={{ display: 'none' }}>0</span></button>
+        </div>
+        <div className="build-seg-bar" id="buildSegBar" role="tablist" aria-label="Build sections">
+          <button type="button" className="build-seg-btn active" data-buildtab="tree">🌳 TREE<span className="gtab-badge" data-btab-badge="tree" style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="build-seg-btn" data-buildtab="specials">⚡ SPECIALS<span className="gtab-badge" data-btab-badge="specials" style={{ display: 'none' }}>0</span></button>
+          <button type="button" className="build-seg-btn" data-buildtab="finishers">💥 FINISHERS</button>
+          <button type="button" className="build-seg-btn" data-buildtab="perks">✨ PERKS</button>
         </div>
         <div id="skillsScroll">
           <div id="skillTreeWrap"></div>
@@ -484,7 +497,13 @@ export default function App() {
           <div id="finishersWrap">
             <div className="sel-sub" style={{'marginBottom': '8px'}} id="finSub"></div>
             <div id="finList"></div>
-            <div className="pack-note" style={{'marginTop': '12px'}}>Finishers trigger on boss &amp; mini-boss KOs in the campaign and worlds — never in Endless, Boss Rush, Blitz or Training. Land one to earn +20% bonus coins for that fight!</div>
+            <div className="pack-note" style={{'marginTop': '12px'}}>Finishers trigger on boss &amp; mini-boss KOs in the campaign and worlds — never in Endless, Boss Rush or Blitz. Land one to earn +20% bonus coins for that fight!</div>
+          </div>
+        </div>
+        <div id="buildPerksScroll" style={{ display: 'none' }}>
+          <div id="buildPerksWrap">
+            <div id="buildPerksHead" className="sel-sub" style={{ marginBottom: '8px', fontWeight: 900 }}></div>
+            <div id="buildPerksList"></div>
           </div>
         </div>
       </section>
@@ -512,7 +531,9 @@ export default function App() {
             <div id="achList"></div>
           </div>
           <div id="statsTabPane" style={{ display: 'none' }}>
-            <div className="aw-sec">LIFETIME STATS (20)</div>
+            <div className="aw-sec">🏆 MODE RECORDS</div>
+            <div id="awardsRecordsGrid" className="aw-records-grid"></div>
+            <div className="aw-sec" style={{ marginTop: '14px' }}>LIFETIME STATS (20)</div>
             <div id="statsGrid"></div>
           </div>
         </div>
@@ -598,7 +619,7 @@ export default function App() {
             <div className="sel-sub" id="shopSub">VAULT · OFFERS · SKINS · PERKS</div>
           </div>
         </div>
-        <div className="subtab-bar" role="tablist" aria-label="Store mode">
+        <div className="subtab-bar" id="shopModeBar" role="tablist" aria-label="Store mode">
           <button type="button" className="subtab-btn active" data-goto="shop">🏪 BAZAAR</button>
           <button type="button" className="subtab-btn" data-goto="sanctuary" id="shopSanctuaryTab">🔥 EMBER SHOP</button>
         </div>
@@ -724,6 +745,7 @@ export default function App() {
           <div className="end-stars-box" id="endStars" style={{'display': 'none'}}></div>
           <div className="end-unlock" id="endUnlock"></div>
           <div className="end-stats" id="endStats"></div>
+          <div className="end-defeat-coach" id="endDefeatCoach" style={{ display: 'none' }}></div>
           <div className="end-tip" id="endTip"></div>
           <div id="endHardHint" className="end-hard-hint" style={{'display': 'none'}}></div>
           <div id="endAdDoubleWrap" className="end-ad-double-wrap">

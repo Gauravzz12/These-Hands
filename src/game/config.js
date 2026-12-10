@@ -1325,11 +1325,7 @@ export const CONFIG = {
       "interstitialId": "ca-app-pub-4838625298188198/4210303088",
       "bannerId": "ca-app-pub-4838625298188198/9493052378"
     },
-    "interstitialMinGapSec": 90,
-    "placements": {
-      "rewarded_revive_boss": true,
-      "rewarded_offline_double": true
-    }
+    "interstitialMinGapSec": 90
   },
   "weakSpot": {
     "mult": 2.5,

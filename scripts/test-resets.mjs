@@ -16,6 +16,11 @@ import {
   applyStreakFreeze,
 } from '../src/game/retention.js';
 import { CONFIG } from '../src/game/config.js';
+import {
+  computeStageReadiness,
+  computeNextGoal,
+  computeDefeatCoaching,
+} from '../src/game/readiness.js';
 
 test('localDateKey handles midnight, month-end, leap year, and year-end boundaries', () => {
   const beforeMid = new Date(2026, 2, 31, 23, 59, 59);
@@ -169,4 +174,48 @@ test('config Phase 2 catalog updates match specification', () => {
   assert.equal(CONFIG.daily.adQuestBoardChance, 0.4);
   assert.equal(CONFIG.daily.adQuestRerollChance, 0.25);
   assert.ok(CONFIG.products.some((p) => p.id === 'feature_vip_noads' && p.kind === 'feature' && p.ref === 'vip_noads'));
+  assert.equal(CONFIG.ads.placements, undefined);
+});
+
+test('readiness, next-goal, and defeat coaching math return accurate honest feedback', () => {
+  const ready = computeStageReadiness({ dps: 500, playerHp: 2000, damageReduction: 0.2, enemyHp: 4000, enemyAtk: 50, enemyInterval: 2 });
+  assert.equal(ready.tier, 'green');
+  assert.equal(ready.shortfallPct, 0);
+
+  const tough = computeStageReadiness({ dps: 160, playerHp: 1200, damageReduction: 0.1, enemyHp: 4000, enemyAtk: 50, enemyInterval: 2 });
+  assert.equal(tough.tier, 'yellow');
+
+  const wall = computeStageReadiness({ dps: 40, playerHp: 400, damageReduction: 0, enemyHp: 4000, enemyAtk: 80, enemyInterval: 2 });
+  assert.equal(wall.tier, 'red');
+  assert.ok(wall.shortfallPct > 0);
+
+  const goal = computeNextGoal({
+    currentCoins: 100,
+    frontierBounty: 100,
+    nextTargetName: 'Power LV 5',
+    nextCost: 450,
+    dpsDeltaPct: 8.2,
+    readiness: ready,
+  });
+  assert.equal(goal.readyNow, false);
+  assert.ok(goal.fightsNeeded >= 3);
+  assert.equal(goal.impactLabel, '+8.2% DPS');
+
+  const coachClose = computeDefeatCoaching({
+    dps: 120,
+    playerHp: 500,
+    enemyHp: 300,
+    enemyMaxHp: 4000,
+    enemyAtk: 70,
+    enemyInterval: 2,
+    farmStageIdx: 8,
+    farmStageName: 'Trash Panda',
+    farmBounty: 90,
+    cheapestUpgradeCost: 400,
+    currentCoins: 100,
+    hasStarterBundle: false,
+  });
+  assert.equal(coachClose.levers.length, 3);
+  assert.match(coachClose.levers[0].label, /#9 Trash Panda/);
+  assert.match(coachClose.levers[1].label, /Close-Revive/);
 });
