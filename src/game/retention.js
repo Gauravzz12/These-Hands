@@ -12,7 +12,37 @@ export const DAILY_CAPS = {
   questDoubled: 1,
   dragonGemKills: 3,
   skinTrial: 1,
+  // Total gems/day from elite + pair-boss stage victories and the
+  // Golden Touch / Berserk +1 bonuses combined. Bounds repeat farming
+  // (e.g. stage 5 elite) while a normal progression day (5 elites +
+  // 4 pair bosses = 17) stays under the cap. Dragon gems (25 x 3/day)
+  // are a separate pool.
+  stageGems: 20,
 };
+
+// Monotonic calendar guard: a stored date/week key may only move FORWARD.
+// Toggling the device clock backward across midnight/Monday must not
+// reset daily/weekly state and re-open claimed rewards. ISO date keys
+// (YYYY-MM-DD) compare correctly as strings.
+export function isForwardKey(currentKey, storedKey) {
+  if (!storedKey) return true;
+  return String(currentKey || '') > String(storedKey);
+}
+
+// Grant up to `amount` gems from the daily stage-gem pool, consuming the
+// shared counter. Returns the amount actually granted (0 when capped).
+export function grantCappedStageGems(counters, amount, cap = DAILY_CAPS.stageGems) {
+  if (!counters || !(amount > 0)) return 0;
+  const used = typeof counters.stageGems === 'number' ? counters.stageGems : 0;
+  const granted = Math.max(0, Math.min(Math.floor(amount), cap - used));
+  counters.stageGems = used + granted;
+  return granted;
+}
+
+export function stageGemsLeft(counters, cap = DAILY_CAPS.stageGems) {
+  const used = (counters && typeof counters.stageGems === 'number') ? counters.stageGems : 0;
+  return Math.max(0, cap - used);
+}
 
 export const STREAK_FREEZE_GEM_COST = 30;
 

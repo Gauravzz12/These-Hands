@@ -577,7 +577,7 @@ export const CONFIG = {
       "cost": 40000000,
       "prereq": "coinMagnet",
       "reqBoss": 29,
-      "fx": "Elites and Bosses drop +25% bonus coins, and defeat grants +1 extra Gem (not in Endless or Boss Rush)."
+      "fx": "Elites and Bosses drop +25% bonus coins, and defeat grants +1 extra Gem within the daily stage-gem cap (not in Endless or Boss Rush)."
     },
     {
       "id": "frenzy",
@@ -1344,7 +1344,8 @@ export const CONFIG = {
     "elite": 1,
     "pairBoss": 3,
     "finalDragon": 25,
-    "finalDragonDailyMax": 3
+    "finalDragonDailyMax": 3,
+    "stageGemDailyMax": 20
   },
   "groupReward": {
     "bountyMult": 1.0
@@ -1584,7 +1585,7 @@ export const CONFIG = {
     {
       "name": "Chest of Gold",
       "coins": 1500000,
-      "frontierMult": 8,
+      "frontierMult": 11,
       "gems": 750,
       "bonus": "",
       "tag": "POPULAR",
@@ -1593,7 +1594,7 @@ export const CONFIG = {
     {
       "name": "Dragon's Hoard",
       "coins": 35000000,
-      "frontierMult": 28,
+      "frontierMult": 45,
       "gems": 2800,
       "bonus": "",
       "tag": "BEST VALUE",

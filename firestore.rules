@@ -11,13 +11,17 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null
         && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['uid', 'board', 'weekKey', 'name', 'score', 'tier', 'prestige', 'emblem', 'updatedAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.board in ['endless', 'blitz']
         && request.resource.data.weekKey is string
         && request.resource.data.weekKey.size() == 10
+        && request.resource.data.weekKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && boardKey == request.resource.data.weekKey + '_' + request.resource.data.board
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1
         && request.resource.data.name.size() <= 18
+        && request.resource.data.name.matches('^[A-Za-z0-9 _!-]{1,18}$')
         && request.resource.data.score is number
         && request.resource.data.score >= 1
         && (request.resource.data.board == 'endless'
@@ -26,6 +30,13 @@ service cloud.firestore {
         && request.resource.data.tier is int
         && request.resource.data.tier >= 0
         && request.resource.data.tier <= 20
+        && request.resource.data.prestige is int
+        && request.resource.data.prestige >= 0
+        && request.resource.data.prestige <= 1000
+        && request.resource.data.emblem in ['', 'emblem_pinata_26', 'emblem_storm_26', 'emblem_infernal_26']
+        && request.resource.data.updatedAt is int
+        && request.resource.data.updatedAt > 0
+        && request.resource.data.updatedAt < 4102444800000
         && (!exists(/databases/$(database)/documents/leaderboards/$(boardKey)/entries/$(userId))
             || request.resource.data.score >= resource.data.score);
     }

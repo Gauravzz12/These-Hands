@@ -118,6 +118,12 @@ export function defaultEventState() {
 export function ensureEventWeek(eventState, weekKey) {
   const cur = Object.assign(defaultEventState(), eventState || {});
   cur.emblems = Array.isArray(cur.emblems) ? cur.emblems.slice() : [];
+  // Monotonic: clock moved backward to an earlier week keeps current state
+  // (no token/shop refarm); only a strictly later week rotates.
+  if (cur.weekKey && String(weekKey || '') < String(cur.weekKey)) {
+    cur.shopClaims = (cur.shopClaims && typeof cur.shopClaims === 'object') ? Object.assign({}, cur.shopClaims) : {};
+    return Object.assign(cur, { rotated: false });
+  }
   if (cur.weekKey !== weekKey) {
     return {
       weekKey: weekKey || '',
@@ -193,7 +199,9 @@ export function ensureWeeklyBoards(boardsState, currentWeekStr) {
   const b = Object.assign(defaultWeeklyBoards(), boardsState || {});
   b.badges = Array.isArray(b.badges) ? b.badges.slice() : [];
   b.claimedWeeks = Array.isArray(b.claimedWeeks) ? b.claimedWeeks.slice() : [];
-  if (b.weekKey && b.weekKey !== currentWeekStr) {
+  // Monotonic: an earlier weekKey (clock toggled back) never rotates, so
+  // the +10 gem qualify reward cannot be re-earned for the same week.
+  if (b.weekKey && String(currentWeekStr || '') > String(b.weekKey)) {
     const qualified = (b.endlessWave || 0) >= 5 || (b.blitzTier || 0) >= 3;
     const alreadyClaimed = b.claimedWeeks.indexOf(b.weekKey) >= 0;
     const reward = (qualified && !alreadyClaimed)

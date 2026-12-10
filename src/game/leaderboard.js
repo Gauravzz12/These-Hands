@@ -2,6 +2,24 @@
 // Gracefully degrades to local weekly entry display when offline or unauthenticated.
 import { cloudGetSession } from './cloudSave.js';
 
+// Emblems are a closed set (seasonal event emblems). Anything else —
+// including legacy truncated values or attacker-supplied strings — is
+// dropped, never rendered. Firestore rules enforce the same enum.
+export const EMBLEM_ICONS = {
+  emblem_pinata_26: '🪅',
+  emblem_storm_26: '⚡',
+  emblem_infernal_26: '🔥',
+};
+
+export function sanitizeEmblem(raw) {
+  const id = String(raw || '');
+  return Object.prototype.hasOwnProperty.call(EMBLEM_ICONS, id) ? id : '';
+}
+
+export function emblemIcon(raw) {
+  return EMBLEM_ICONS[sanitizeEmblem(raw)] || '';
+}
+
 function sanitizeName(raw) {
   const cleaned = String(raw || 'Slapper').replace(/[^a-zA-Z0-9 _\-!]/g, '').trim().slice(0, 18);
   return cleaned || 'Slapper';
@@ -34,8 +52,8 @@ export async function submitWeeklyScore({ board, weekKey, score, tier = 0, name 
       name: sanitizeName(name),
       score: s,
       tier: Math.max(0, Math.min(20, Math.floor(Number(tier) || 0))),
-      prestige: Math.max(0, Math.floor(Number(prestigeCount) || 0)),
-      emblem: String(emblem || '').slice(0, 8),
+      prestige: Math.max(0, Math.min(1000, Math.floor(Number(prestigeCount) || 0))),
+      emblem: sanitizeEmblem(emblem),
       updatedAt: Date.now(),
     });
     return { ok: true };
@@ -70,10 +88,10 @@ export async function fetchWeeklyTop({ board, weekKey, max = 20, localEntry = nu
           rows.push({
             uid: docSnap.id,
             name: sanitizeName(d.name),
-            score: d.score,
-            tier: d.tier | 0,
-            prestige: d.prestige | 0,
-            emblem: String(d.emblem || ''),
+            score: Math.max(0, Math.floor(d.score)),
+            tier: Math.max(0, Math.min(20, d.tier | 0)),
+            prestige: Math.max(0, Math.min(1000, d.prestige | 0)),
+            emblem: sanitizeEmblem(d.emblem),
             isSelf: !!uid && docSnap.id === uid,
           });
         }
@@ -90,9 +108,9 @@ export async function fetchWeeklyTop({ board, weekKey, max = 20, localEntry = nu
       uid: uid || '__local__',
       name: sanitizeName(localEntry.name),
       score: Math.floor(localEntry.score),
-      tier: localEntry.tier | 0,
-      prestige: localEntry.prestige | 0,
-      emblem: String(localEntry.emblem || ''),
+      tier: Math.max(0, Math.min(20, localEntry.tier | 0)),
+      prestige: Math.max(0, Math.min(1000, localEntry.prestige | 0)),
+      emblem: sanitizeEmblem(localEntry.emblem),
       isSelf: true,
     };
     if (existingIdx >= 0) {

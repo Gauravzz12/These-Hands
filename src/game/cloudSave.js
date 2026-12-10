@@ -147,6 +147,16 @@ function readyStatus() {
   });
 }
 
+// Pure guard for pushNow + unit tests: local may overwrite cloud only when
+// cloud is NOT strictly ahead under the same ranking reconcile() uses.
+// A stale second device (e.g. left open pre-prestige, or holding unspent
+// gems) therefore can never clobber a further-ahead cloud save.
+export function shouldPushSave(localObj, cloudObj) {
+  if (!cloudObj) return true;
+  if (!localObj) return false;
+  return compareSaveObjs(cloudObj, localObj) <= 0;
+}
+
 async function pushNow() {
   if (!user || !db || !fb) return false;
   const raw = hooks.getRaw();
@@ -154,7 +164,29 @@ async function pushNow() {
   if (raw === lastPushedRaw) { readyStatus(); return true; }
   try {
     setStatus({ state: 'syncing', text: 'Syncing cloud save…' });
-    await fb.fsM.setDoc(fb.fsM.doc(db, 'saves', user.uid), { save: raw, updatedAt: Date.now(), v: 1 });
+    // Compare before writing: fetch the current cloud doc and refuse to
+    // overwrite a save that ranks ahead of this device's local state.
+    const ref = fb.fsM.doc(db, 'saves', user.uid);
+    const snap = await fb.fsM.getDoc(ref);
+    if (snap.exists()) {
+      const data = snap.data();
+      const cloudObj = hooks.parseRaw ? hooks.parseRaw(data.save) : null;
+      const localObj = hooks.parseRaw ? hooks.parseRaw(raw) : (hooks.getLocalObj ? hooks.getLocalObj() : null);
+      if (cloudObj && !shouldPushSave(localObj, cloudObj)) {
+        const merged = (hooks.mergeIapRaw && localObj) ? hooks.mergeIapRaw(data.save, localObj) : data.save;
+        pendingCloudApplyRaw = merged || data.save;
+        setStatus({
+          state: 'ready',
+          text: 'Cloud save is further ahead — this device will load it instead of overwriting.',
+          canSync: true,
+          canGoogle: !!user.isAnonymous,
+          canSignOut: !user.isAnonymous
+        });
+        return false;
+      }
+      if (cloudObj && data.save === raw) { lastPushedRaw = raw; readyStatus(); return true; }
+    }
+    await fb.fsM.setDoc(ref, { save: raw, updatedAt: Date.now(), v: 1 });
     lastPushedRaw = raw;
     lastSyncLabel = (user.isAnonymous ? 'Cloud save on (guest)' : 'Cloud save on · ' + (user.email || 'signed in')) +
       ' · synced ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

@@ -14,7 +14,11 @@ import {
   consumeDailyCounter,
   evaluateChestState,
   applyStreakFreeze,
+  isForwardKey,
+  grantCappedStageGems,
+  stageGemsLeft,
 } from '../src/game/retention.js';
+import { sanitizeEmblem, emblemIcon } from '../src/game/leaderboard.js';
 import { CONFIG } from '../src/game/config.js';
 import {
   computeStageReadiness,
@@ -30,7 +34,7 @@ import {
   ensureEventWeek,
   ensureWeeklyBoards,
 } from '../src/game/events.js';
-import { compareSaveObjs } from '../src/game/cloudSave.js';
+import { compareSaveObjs, shouldPushSave } from '../src/game/cloudSave.js';
 
 test('localDateKey handles midnight, month-end, leap year, and year-end boundaries', () => {
   const beforeMid = new Date(2026, 2, 31, 23, 59, 59);
@@ -94,6 +98,7 @@ test('all daily counters enforce exact Phase 2 daily caps', () => {
     questDoubled: 1,
     dragonGemKills: 3,
     skinTrial: 1,
+    stageGems: 20,
   };
   assert.deepEqual(DAILY_CAPS, expected);
 
@@ -284,4 +289,69 @@ test('Phase 4 prestige cloudSave comparison, rotating event week, and weekly boa
   const wb = ensureWeeklyBoards({ weekKey: '2026-12-07', endlessWave: 12, blitzDmg: 50000, blitzTier: 5, playerName: 'Tester', claimedWeeks: [], badges: [] }, '2026-12-14');
   assert.equal(wb.endlessWave, 0);
   assert.ok(wb.pendingReward && wb.pendingReward.gems === 10);
+});
+
+
+test('P1: monotonic calendar guard — clock toggled backward never resets', () => {
+  assert.equal(isForwardKey('2026-12-14', '2026-12-07'), true);
+  assert.equal(isForwardKey('2026-12-07', '2026-12-14'), false);
+  assert.equal(isForwardKey('2026-12-14', '2026-12-14'), false);
+  assert.equal(isForwardKey('2026-12-14', ''), true);
+  // Event week: backward toggle keeps tokens/shop claims (no refarm)
+  const ev = ensureEventWeek(
+    { weekKey: '2026-12-14', tokens: 3, shopClaims: { ev_gems: 2 }, emblems: [] },
+    '2026-12-07'
+  );
+  assert.equal(ev.weekKey, '2026-12-14');
+  assert.equal(ev.tokens, 3);
+  assert.equal(ev.shopClaims.ev_gems, 2);
+  assert.equal(ev.rotated, false);
+  // Weekly boards: backward toggle does not rotate or re-issue reward
+  const wb = ensureWeeklyBoards(
+    { weekKey: '2026-12-14', endlessWave: 9, blitzTier: 4, claimedWeeks: ['2026-12-07'], badges: [] },
+    '2026-12-07'
+  );
+  assert.equal(wb.weekKey, '2026-12-14');
+  assert.equal(wb.endlessWave, 9);
+  assert.equal(wb.pendingReward, null);
+  assert.equal(wb.rotated, false);
+});
+
+test('P1: stage-gem daily cap bounds elite/pair-boss + bonus farming', () => {
+  const counters = {};
+  assert.equal(stageGemsLeft(counters), 20);
+  let total = 0;
+  for (let i = 0; i < 100; i++) total += grantCappedStageGems(counters, 1); // stage-5 elite farm
+  assert.equal(total, 20);
+  assert.equal(grantCappedStageGems(counters, 3), 0);
+  const c2 = { stageGems: 19 };
+  assert.equal(grantCappedStageGems(c2, 3), 1); // partial grant at cap edge
+  assert.equal(CONFIG.gems.stageGemDailyMax, DAILY_CAPS.stageGems);
+});
+
+test('P1: coin packs — bigger pack is strictly better frontier value per gem', () => {
+  const perGem = CONFIG.coinPacks.map((pk) => pk.frontierMult / pk.gems);
+  for (let i = 1; i < perGem.length; i++) assert.ok(perGem[i] > perGem[i - 1], `pack ${i} must beat pack ${i - 1}`);
+});
+
+test('P1: leaderboard emblem whitelist drops payloads and legacy values', () => {
+  assert.equal(sanitizeEmblem('emblem_pinata_26'), 'emblem_pinata_26');
+  assert.equal(sanitizeEmblem('<img src=x onerror=alert(1)>'), '');
+  assert.equal(sanitizeEmblem('emblem_p'), '');
+  assert.equal(sanitizeEmblem(''), '');
+  assert.equal(emblemIcon('emblem_storm_26'), '⚡');
+  assert.equal(emblemIcon('<script>alert(1)</script>'), '');
+});
+
+test('P1: cloud push refuses to overwrite a further-ahead cloud save', () => {
+  const stalePrePrestige = { prestigeCount: 0, defeated: Array.from({ length: 50 }, (_, i) => i), level: 50, coins: 999999, lastSeen: 999999 };
+  const cloudPostPrestige = { prestigeCount: 1, defeated: [], level: 1, coins: 0, lastSeen: 1000 };
+  assert.equal(shouldPushSave(stalePrePrestige, cloudPostPrestige), false);
+  assert.equal(shouldPushSave(cloudPostPrestige, stalePrePrestige), true);
+  assert.equal(shouldPushSave(stalePrePrestige, null), true);
+  assert.equal(shouldPushSave(null, cloudPostPrestige), false);
+  // Spent-gems save (newer lastSeen, same progress) beats stale unspent copy
+  const spent = { prestigeCount: 0, defeated: [0, 1, 2], level: 5, gems: 10, lastSeen: 5000 };
+  const staleUnspent = { prestigeCount: 0, defeated: [0, 1, 2], level: 5, gems: 500, lastSeen: 4000 };
+  assert.equal(shouldPushSave(staleUnspent, spent), false);
 });
