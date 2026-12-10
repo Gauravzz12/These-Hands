@@ -81,6 +81,14 @@ export default function App() {
               <div className="b-name">QUESTS</div>
               <div className="b-timer" id="hubQuestsSub">LOCKED</div>
             </div>
+
+            <button className="hub-remove-ads-pill" id="hubRemoveAdsBtn" type="button" aria-label="Remove Ads">
+              <span className="hra-ico">🚫</span>
+              <span className="hra-txt">
+                <span className="hra-t" id="hubRemoveAdsSub">NO ADS</span>
+                <span className="hra-p" id="hubRemoveAdsPrice">₹199</span>
+              </span>
+            </button>
           </div>
 
           <div className="hub-side-boosters hub-side-right" id="hubSideBoosters">
@@ -143,6 +151,7 @@ export default function App() {
                 <span className="hc-title">BOSS RUSH</span>
                 <span className="hc-sub" id="hubRushSub">BEAT THE DARK KNIGHT (#20) TO UNLOCK</span>
                 <span className="hc-status" id="hubRushStatus" style={{ display: 'none' }}></span>
+                <span role="button" tabIndex={0} className="hc-refill-btn" id="hubRushRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
               </span>
               <span className="hc-banner" id="hubRushBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
@@ -154,6 +163,7 @@ export default function App() {
                 <span className="hc-title">GOLDEN BLITZ</span>
                 <span className="hc-sub" id="hubBlitzSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
                 <span className="hc-status" id="hubBlitzStatus" style={{ display: 'none' }}></span>
+                <span role="button" tabIndex={0} className="hc-refill-btn" id="hubBlitzRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
               </span>
               <span className="hc-banner" id="hubBlitzBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
@@ -165,6 +175,7 @@ export default function App() {
                 <span className="hc-title">ENDLESS</span>
                 <span className="hc-sub" id="hubEndlessSub">DEFEAT THE MIME (#7) TO UNLOCK</span>
                 <span className="hc-status" id="hubEndlessStatus" style={{ display: 'none' }}></span>
+                <span role="button" tabIndex={0} className="hc-refill-btn" id="hubEndlessRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
               </span>
               <span className="hc-banner" id="hubEndlessBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
@@ -511,9 +522,13 @@ export default function App() {
         <div className="sel-head">
           <button className="home-btn" data-goto="home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7L12 3z" fill="currentColor"/></svg></button>
           <div>
-            <div className="sel-title">DAILY QUESTS</div>
+            <div className="sel-title" id="questsTitle">DAILY QUESTS</div>
             <div className="sel-sub" id="questsSub">FRESH QUESTS EVERY DAY</div>
           </div>
+        </div>
+        <div className="subtab-bar quest-subnav" id="questsSubNav" role="tablist" aria-label="Mission cadence">
+          <button type="button" className="subtab-btn active" data-qtab="daily">📜 DAILY</button>
+          <button type="button" className="subtab-btn" data-qtab="weekly">🗓️ WEEKLY</button>
         </div>
         <div id="questsScroll">
           <div className="quests-meta-bar" id="questsMetaBar">
@@ -643,6 +658,12 @@ export default function App() {
           <div className="set-row">
             <div className="set-main"><div className="set-name">GUIDED TOUR</div><div className="set-desc">Replay the step-by-step Growth &amp; Skills spotlight.</div></div>
             <button className="set-toggle" id="tutReplayBtn">START</button>
+          </div>
+
+          <div className="set-sec-head">🔔 NOTIFICATIONS</div>
+          <div className="set-row">
+            <div className="set-main"><div className="set-name">REMINDERS</div><div className="set-desc">Daily chest, quest resets, full mode charges &amp; 8h offline stash.</div></div>
+            <button className="set-toggle" id="setNotifBtn" aria-pressed="true">ON</button>
           </div>
 
           <div className="set-sec-head">☁️ ACCOUNT &amp; DATA</div>
@@ -781,6 +802,7 @@ export default function App() {
           <div className="away-btns">
             <button id="awayClaim">CLAIM</button>
             <button id="awayDoubleBtn" className="away-double-btn">📺 2× AD</button>
+            <button id="awayUnlockBtn" className="away-unlock-btn" style={{ display: 'none' }}>🔓 UNLOCK MINER · 💎 200</button>
           </div>
         </div>
       </div>
@@ -983,6 +1005,17 @@ export default function App() {
           <div className="mr-sub">Your personal bests across the special modes.</div>
           <div className="mr-stats" id="recordsStats"></div>
           <button className="ctl-btn mr-primary" id="recordsCloseBtn" type="button">CLOSE</button>
+        </div>
+      </div>
+      <div id="phase2OfferOverlay" className="sheet-overlay" role="dialog" aria-label="Special offer" style={{ display: 'none' }}>
+        <div className="mr-card phase2-offer-card">
+          <div className="mr-badge" id="p2oBadge">🎁 BONUS OFFER</div>
+          <div className="mr-head" id="p2oTitle">SPECIAL OFFER</div>
+          <div className="mr-sub" id="p2oDesc"></div>
+          <div className="p2o-meta" id="p2oMeta"></div>
+          <button className="ctl-btn mr-ad" id="p2oPrimaryBtn" type="button">CONTINUE</button>
+          <button className="ctl-btn mr-primary" id="p2oSecondaryBtn" type="button" style={{ display: 'none' }}>ALT OPTION</button>
+          <button className="ctl-btn mr-home" id="p2oCloseBtn" type="button">NOT NOW</button>
         </div>
       </div>
       <div id="achToast" role="status"></div>

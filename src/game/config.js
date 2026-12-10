@@ -1554,47 +1554,29 @@ export const CONFIG = {
     {
       "name": "Pocket of Coins",
       "coins": 50000,
-      "frontierMult": 1.5,
+      "frontierMult": 2,
       "gems": 150,
       "bonus": "",
-      "tag": "QUICK BOOST",
-      "desc": "A handful of freshly minted gold coins to jumpstart your DPS."
-    },
-    {
-      "name": "Bag of Gold",
-      "coins": 250000,
-      "frontierMult": 3.5,
-      "gems": 420,
-      "bonus": "",
-      "tag": "POPULAR",
-      "desc": "Sturdy leather coin sack packed tight. Great for mid-tier attribute upgrades."
+      "tag": "SMALL BOOST",
+      "desc": "Quick coin infusion scaled to your Frontier enemy for steady upgrades."
     },
     {
       "name": "Chest of Gold",
       "coins": 1500000,
       "frontierMult": 8,
-      "gems": 1050,
+      "gems": 750,
       "bonus": "",
-      "tag": "GREAT VALUE",
-      "desc": "Reinforced wooden chest filled with golden coins. Crush boss walls with ease."
-    },
-    {
-      "name": "Royal Treasury",
-      "coins": 8000000,
-      "frontierMult": 16,
-      "gems": 2400,
-      "bonus": "",
-      "tag": "BEST VALUE",
-      "desc": "Massive palace vault shipment. Skyrocket attributes and clear gauntlets."
+      "tag": "POPULAR",
+      "desc": "Reinforced coin chest sized to power past tough mid-game walls."
     },
     {
       "name": "Dragon's Hoard",
       "coins": 35000000,
-      "frontierMult": 32,
-      "gems": 5400,
+      "frontierMult": 28,
+      "gems": 2800,
       "bonus": "",
-      "tag": "WHALE TIER",
-      "desc": "Legendary dragon lair fortune. Max out high-tier mastery and attributes."
+      "tag": "BEST VALUE",
+      "desc": "Colossal vault fortune scaled to your Frontier for high-tier mastery."
     }
   ],
   "gemPacks": [
@@ -1738,8 +1720,8 @@ export const CONFIG = {
     "chestDay7Mult": 7.5,
     "chestDay7Gems": 25,
     "chestMinCoins": 150,
-    "adQuestBoardChance": 0.7,
-    "adQuestRerollChance": 0.5,
+    "adQuestBoardChance": 0.4,
+    "adQuestRerollChance": 0.25,
     "adQuestMaxAds": 5,
     "questPool": [
       "defeats",
@@ -1812,6 +1794,11 @@ export const CONFIG = {
       "id": "feature_remove_ads",
       "kind": "feature",
       "ref": "remove_ads"
+    },
+    {
+      "id": "feature_vip_noads",
+      "kind": "feature",
+      "ref": "vip_noads"
     },
     {
       "id": "gem_pouch",

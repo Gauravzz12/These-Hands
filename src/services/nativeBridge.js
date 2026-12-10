@@ -5,6 +5,7 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { AdMob, RewardAdPluginEvents, InterstitialAdPluginEvents, BannerAdPluginEvents } from '@capacitor-community/admob';
 import { Purchases, PRODUCT_CATEGORY, LOG_LEVEL } from '@revenuecat/purchases-capacitor';
 import { CONFIG } from '../game/config.js';
+import { NotificationService } from './notifications.js';
 
 // Google AdMob Ad Unit IDs — the single source of truth is CONFIG.ads.admob
 // in src/game/config.js. To go live on a format: AdMob console -> Apps ->
@@ -48,6 +49,7 @@ export function getCandidateIds(id) {
 
 export const NativeBridge = {
   isNative: Capacitor.isNativePlatform(),
+  notifications: NotificationService,
   getCandidateIds,
   admobInitialized: false,
   consentInfo: null,
@@ -182,6 +184,14 @@ export const NativeBridge = {
           const cancelBtn = document.getElementById('mockCancel');
           if (cancelBtn) cancelBtn.click();
           else mockModal.classList.remove('open');
+          return;
+        }
+
+        const p2Offer = document.getElementById('phase2OfferOverlay');
+        if (p2Offer && p2Offer.style.display !== 'none') {
+          const closeBtn = document.getElementById('p2oCloseBtn');
+          if (closeBtn) closeBtn.click();
+          else p2Offer.style.display = 'none';
           return;
         }
 
@@ -761,7 +771,7 @@ export const NativeBridge = {
         const baseIds = productIds || (CONFIG && CONFIG.products ? CONFIG.products.map(p => p.id) : [
           'bundle_starter', 'bundle_weapon_x', 'bundle_inferno', 'bundle_dragon', 'bundle_cosmic',
           'gem_pouch', 'gem_sack', 'gem_chest', 'gem_vault', 'gem_treasury', 'gem_mountain',
-          'feature_offline', 'feature_vip', 'feature_remove_ads', 'feature_frenzy_boost'
+          'feature_offline', 'feature_vip', 'feature_remove_ads', 'feature_vip_noads', 'feature_frenzy_boost'
         ]);
 
         const allCandidatesSet = new Set();

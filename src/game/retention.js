@@ -1,0 +1,262 @@
+// Pure retention, calendar reset, daily/weekly quest, and streak-freeze helpers.
+// Zero DOM dependencies so gameEngine.js and Node unit tests (scripts/test-resets.mjs)
+// execute identical rollover and cap logic.
+
+export const DAILY_CAPS = {
+  refillBlitz: 3,
+  refillRush: 3,
+  refillEndless: 3,
+  needCoinsAds: 3,
+  needGemsAds: 3,
+  chestDoubled: 1,
+  questDoubled: 1,
+  dragonGemKills: 3,
+};
+
+export const STREAK_FREEZE_GEM_COST = 30;
+
+export function localDateKey(baseDate = new Date(), offsetDays = 0) {
+  const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + (offsetDays || 0));
+  return (
+    d.getFullYear() +
+    '-' +
+    String(d.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(d.getDate()).padStart(2, '0')
+  );
+}
+
+export function mondayKey(baseDate = new Date()) {
+  const dow = baseDate.getDay(); // 0 = Sun, 1 = Mon ... 6 = Sat
+  const diffToMonday = dow === 0 ? -6 : 1 - dow;
+  return localDateKey(baseDate, diffToMonday);
+}
+
+export function hashString32(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export function seededPickList(seedStr, pool, count) {
+  const list = pool.slice();
+  let h = hashString32(seedStr) || 1;
+  const out = [];
+  const take = Math.min(count, list.length);
+  while (out.length < take && list.length) {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+    const idx = h % list.length;
+    out.push(list.splice(idx, 1)[0]);
+  }
+  return out;
+}
+
+export function shouldIncludeBonusAdQuest(dateStr, adQuestBoardChance = 0.4) {
+  const chance = typeof adQuestBoardChance === 'number' ? adQuestBoardChance : 0.4;
+  if (chance <= 0) return false;
+  if (chance >= 1) return true;
+  const h = hashString32('adq-' + dateStr);
+  return (h % 1000) / 1000 < chance;
+}
+
+export function genDailyQuestSet({ dateStr, poolIds, buildQuestFn, adQuestBoardChance = 0.4 }) {
+  const gameplayIds = seededPickList('quests-' + dateStr, poolIds, 3);
+  const quests = gameplayIds.map((id) => buildQuestFn(id, dateStr));
+  if (shouldIncludeBonusAdQuest(dateStr, adQuestBoardChance)) {
+    quests.push(buildQuestFn('watchAds', dateStr));
+  }
+  return quests;
+}
+
+export function defaultWeeklyCounters() {
+  return {
+    defeats: 0,
+    bossKills: 0,
+    crits: 0,
+    slaps: 0,
+    frenzies: 0,
+    starClears: 0,
+    specials: 0,
+    hardClear: 0,
+    worldKills: 0,
+    battleCoins: 0,
+    heavies: 0,
+  };
+}
+
+export function defaultWeekly() {
+  return {
+    weekKey: '',
+    counters: defaultWeeklyCounters(),
+    quests: [],
+    claimed: [],
+  };
+}
+
+export const WEEKLY_MISSION_DEFS = [
+  {
+    id: 'defeats',
+    label: (t) => `Defeat ${t} enemies this week`,
+    targets: [60, 110, 180, 260],
+    coinsMult: 3.5,
+    gems: 8,
+  },
+  {
+    id: 'bossKills',
+    label: (t) => `Slay ${t} Bosses or Elites this week`,
+    targets: [10, 18, 28, 40],
+    coinsMult: 2.5,
+    gems: 12,
+  },
+  {
+    id: 'crits',
+    label: (t) => `Land ${t} critical slaps this week`,
+    targets: [150, 320, 600, 1000],
+    coinsMult: 3.0,
+    gems: 8,
+  },
+  {
+    id: 'slaps',
+    label: (t) => `Land ${t} slaps this week`,
+    targets: [450, 900, 1600, 2500],
+    coinsMult: 2.8,
+    gems: 8,
+  },
+  {
+    id: 'frenzies',
+    label: (t) => `Trigger Frenzy ${t}× this week`,
+    targets: [8, 14, 22, 32],
+    coinsMult: 2.4,
+    gems: 10,
+  },
+  {
+    id: 'starClears',
+    label: (t) => `Earn ≥2★ in ${t} battles this week`,
+    targets: [12, 20, 30, 42],
+    coinsMult: 2.6,
+    gems: 12,
+  },
+  {
+    id: 'specials',
+    label: (t) => `Cast Special Skills ${t}× this week`,
+    targets: [25, 50, 85, 120],
+    coinsMult: 2.6,
+    gems: 10,
+  },
+];
+
+export function buildWeeklyMissions(weekStr, { tier = 0, upgradeBasis = 300, coinMult = 1 } = {}) {
+  const safeTier = Math.max(0, Math.min(3, tier | 0));
+  const rootCoin = Math.max(500, Math.round(upgradeBasis * Math.sqrt(Math.max(1, coinMult))));
+  const ordered = seededPickList('weekly-' + weekStr, WEEKLY_MISSION_DEFS, WEEKLY_MISSION_DEFS.length);
+  return ordered.map((def) => ({
+    id: def.id,
+    target: def.targets[safeTier],
+    coins: Math.max(600, Math.round(rootCoin * def.coinsMult)),
+    gems: def.gems + safeTier * 2,
+  }));
+}
+
+export function dailyCounterLeft(counters, key, cap = DAILY_CAPS[key] || 1) {
+  const used = (counters && typeof counters[key] === 'number') ? counters[key] : 0;
+  return Math.max(0, cap - used);
+}
+
+export function consumeDailyCounter(counters, key, cap = DAILY_CAPS[key] || 1) {
+  if (!counters) return false;
+  const used = typeof counters[key] === 'number' ? counters[key] : 0;
+  if (used >= cap) return false;
+  counters[key] = used + 1;
+  return true;
+}
+
+export function evaluateChestState(chest, todayStr, yesterdayStr, currentMondayStr) {
+  const c = chest || {};
+  const cycleDay = Math.max(0, Math.min(7, c.cycleDay | 0));
+  const freeUsedThisWeek = !!(c.freeFreezeUsed && c.freezeWeek === currentMondayStr);
+  const freeFreezeAvailable = !freeUsedThisWeek;
+
+  if (c.lastClaim === todayStr) {
+    return {
+      claimed: true,
+      day: cycleDay || 1,
+      atRisk: false,
+      savedDay: cycleDay || 1,
+      nextSavedDay: ((cycleDay || 1) % 7) + 1,
+      freeFreezeAvailable,
+    };
+  }
+  if (c.lastClaim === yesterdayStr) {
+    const nextDay = (cycleDay % 7) + 1;
+    return {
+      claimed: false,
+      day: nextDay,
+      atRisk: false,
+      savedDay: cycleDay,
+      nextSavedDay: nextDay,
+      freeFreezeAvailable,
+    };
+  }
+  if (c.lastClaim && cycleDay > 0 && cycleDay < 7) {
+    return {
+      claimed: false,
+      day: 1,
+      atRisk: true,
+      savedDay: cycleDay,
+      nextSavedDay: (cycleDay % 7) + 1,
+      freeFreezeAvailable,
+    };
+  }
+  if (c.lastClaim && cycleDay === 7) {
+    // Completed 7-day cycle starts fresh Day 1 cleanly on next login without guilt
+    return {
+      claimed: false,
+      day: 1,
+      atRisk: false,
+      savedDay: 0,
+      nextSavedDay: 1,
+      freeFreezeAvailable,
+    };
+  }
+  return {
+    claimed: false,
+    day: 1,
+    atRisk: false,
+    savedDay: 0,
+    nextSavedDay: 1,
+    freeFreezeAvailable,
+  };
+}
+
+export function applyStreakFreeze(chest, mode, yesterdayStr, currentMondayStr, currentGems = 0) {
+  const nextChest = Object.assign({ lastClaim: '', cycleDay: 0, freezeWeek: '', freeFreezeUsed: false }, chest || {});
+  const freeUsedThisWeek = !!(nextChest.freeFreezeUsed && nextChest.freezeWeek === currentMondayStr);
+
+  if (mode === 'decline') {
+    nextChest.cycleDay = 0;
+    nextChest.lastClaim = '';
+    return { ok: true, gemsSpent: 0, chest: nextChest };
+  }
+  if (mode === 'free') {
+    if (freeUsedThisWeek || nextChest.cycleDay <= 0) return { ok: false, reason: 'unavailable', gemsSpent: 0, chest: nextChest };
+    nextChest.freeFreezeUsed = true;
+    nextChest.freezeWeek = currentMondayStr;
+    nextChest.lastClaim = yesterdayStr;
+    return { ok: true, gemsSpent: 0, chest: nextChest };
+  }
+  if (mode === 'ad') {
+    if (nextChest.cycleDay <= 0) return { ok: false, reason: 'no_streak', gemsSpent: 0, chest: nextChest };
+    nextChest.lastClaim = yesterdayStr;
+    return { ok: true, gemsSpent: 0, chest: nextChest };
+  }
+  if (mode === 'gems') {
+    if (nextChest.cycleDay <= 0) return { ok: false, reason: 'no_streak', gemsSpent: 0, chest: nextChest };
+    if (currentGems < STREAK_FREEZE_GEM_COST) return { ok: false, reason: 'insufficient_gems', gemsSpent: 0, chest: nextChest };
+    nextChest.lastClaim = yesterdayStr;
+    return { ok: true, gemsSpent: STREAK_FREEZE_GEM_COST, chest: nextChest };
+  }
+  return { ok: false, reason: 'invalid_mode', gemsSpent: 0, chest: nextChest };
+}
