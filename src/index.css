@@ -7927,7 +7927,11 @@ margin-top: 7px;
 
 #endOverlay .end-btns .ctl-btn { white-space: nowrap; font-size: 11.5px; padding: 10px 8px; }
 
-#pauseOverlay .po-card { max-height: 84vh; overflow-y: auto; }
+/* Pause card must fit inside the stage area (between the enemy bar and the
+   bottom HUD): cap it to the overlay box, not vh. 84vh overflowed the stage
+   on short phones — badge clipped at top, RESUME hidden behind the HUD and
+   unreachable. Content scrolls inside the card instead. */
+#pauseOverlay .po-card { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .po-log-list { display: flex; flex-direction: column; gap: 4px; max-height: 115px; overflow-y: auto; }
 .po-log-row { font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 8px; background: #fffdf4; border: 1.5px solid #d8c49a; color: #2b1c10; }
 .pause-btn.has-log { border-color: #b45309; }
