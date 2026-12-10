@@ -4,9 +4,9 @@
 // keep world enemies clear of the main roster (0-49) and the reserved
 // 50-99 expansion. Base stats below are pre-scaling; worldEnemyDef applies
 // the v3.5.1 world scale (HP x4.5, ATK x2.5) on top, so effective stats sit
-// above the scaled Dragon Lord (23B HP / 55,344 ATK): W0 Asura Realm spans
-// 29.25B - 247.5B HP (60M - 215M bounty) and W1 Shadow Verse spans
-// 292.5B - 1.89T HP (300M - 1.38B bounty). Guardian
+// above the scaled Dragon Lord: W0 Asura Realm spans
+// 29.25B - 247.5B HP (180M - 645M bounty, ×3 parity) and W1 Shadow Verse spans
+// 292.5B - 1.89T HP (900M - 4.14B bounty, ×3 parity). Guardian
 // names/sprites stay with the shipped art (Ravana, Dark Slapper et al.).
 import { getV2Sprite } from './enemySpritesV2.js';
 
@@ -60,6 +60,8 @@ export function worldEnemyDef(w, s) {
   const idx = WORLD_IDX_BASE[w] + s;
   const boss = s === 5;
   const mini = s === 2;
+  const hp = Math.round(e.hp * 4.5); // v3.5.1: world HP x4.5
+  const bounty = Math.round((e.bounty || 0) * 3); // Phase 1: scale world bounty x3 with HP
   const def = {
     idx,
     name: e.name,
@@ -68,9 +70,9 @@ export function worldEnemyDef(w, s) {
     boss: mini || boss, // mini-bosses also get boss intro + special treatment
     miniBoss: mini,
     worldBoss: boss,
-    hp: Math.round(e.hp * 4.5), // v3.5.1: world HP x4.5
-    coinRate: e.hp ? (e.bounty || 0) / e.hp : 0.286,
-    bounty: e.bounty,
+    hp,
+    coinRate: hp ? bounty / hp : 0.286,
+    bounty,
     embersFirst: e.embersFirst,
     embersRepeat: e.embersRepeat,
     atkInterval: e.atkInterval,

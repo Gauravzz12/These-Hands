@@ -172,7 +172,7 @@ export const CONFIG = {
         1300,
         2415
       ],
-      "hpTable": [55,245,370,460,700,2500,3900,6000,8800,14500,20500,29000,50000,80000,138000,210000,310000,440000,620000,1050000,1200000,1800000,2650000,3800000,5600000,7800000,10800000,14500000,19500000,27000000,31000000,42000000,57000000,76000000,102000000,128000000,158000000,192000000,230000000,275000000,350000000,510000000,740000000,1080000000,1550000000,2050000000,2600000000,3200000000,3850000000,4600000000],
+      "hpTable": [55,88,128,180,270,820,1400,2300,3900,9800,15500,21500,30500,43000,67000,88500,130000,195000,325000,650000,600000,620000,820000,1150000,1950000,2050000,2650000,3450000,5650000,14500000,14500000,14500000,14500000,15000000,22000000,23000000,30000000,39500000,65000000,185000000,185000000,188000000,192000000,215000000,375000000,375000000,535000000,760000000,1500000000,3750000000],
       "base10": 3200,
       "growth": 1.255,
       "tailStart": 30,
@@ -193,7 +193,7 @@ export const CONFIG = {
         46,
         54
       ],
-      "dmgTable": [6,15,18,20,24,32,37,43,46,50,56,62,77,89,103,115,127,139,154,168,204,248,302,369,451,539,644,759,891,1045,1180,1450,1750,2080,2450,2900,3400,3950,4550,5200,6100,7100,8200,9400,10800,13915,15410,16905,18515,20125],
+      "dmgTable": [6,7,8,9,10,12,15,18,22,32,27,30,33,37,43,46,51,57,65,108,82,99,120,145,182,209,251,300,366,1080,540,703,915,1191,1612,1905,2342,2879,3610,7047,4800,5795,6997,8448,10608,10332,11375,12523,14388,18975],
       "base10": 64,
       "growth": 1.11,
       "tailStart": 30,
@@ -1325,7 +1325,7 @@ export const CONFIG = {
       "interstitialId": "ca-app-pub-4838625298188198/4210303088",
       "bannerId": "ca-app-pub-4838625298188198/9493052378"
     },
-    "interstitialMinGapSec": 60,
+    "interstitialMinGapSec": 90,
     "placements": {
       "rewarded_revive_boss": true,
       "rewarded_offline_double": true
@@ -1347,7 +1347,8 @@ export const CONFIG = {
   "gems": {
     "elite": 1,
     "pairBoss": 3,
-    "finalDragon": 100
+    "finalDragon": 25,
+    "finalDragonDailyMax": 3
   },
   "groupReward": {
     "bountyMult": 1.0
@@ -1901,8 +1902,8 @@ export const BELT_RANKS = {
   30: { id: 'brown',       name: "Brown Belt — Titan's Guard",   reqStage: 30,  desc: 'Below 40% HP: take -25% damage & slap +15% faster. Total damage reduction caps at 45%.' },
   35: { id: 'red',         name: 'Red Belt — Executioner',       reqStage: 35,  desc: '+35% damage against enemies below 30% HP.' },
   40: { id: 'black',       name: 'Black Belt — Godhand',         reqStage: 40,  desc: 'Every 25th slap unleashes a 3x Thunder Slap + 1s stun.' },
-  45: { id: 'master',      name: 'Master Belt — Realm Breaker',  reqStage: 50,  desc: '+30% damage in Worlds + 25% Crit Damage.' },
-  50: { id: 'grandmaster', name: 'Grandmaster — Transcendent',   reqStage: 106, desc: '1.30x Damage, 1.25x Max HP, permanent Golden Aura.' }, // 106 = Beat W1 Ravana
+  45: { id: 'master',      name: 'Master Belt — Realm Breaker',  reqStage: 40,  desc: '+30% damage in Worlds + 25% Crit Damage.' },
+  50: { id: 'grandmaster', name: 'Grandmaster — Transcendent',   reqStage: 50,  desc: '1.30x Damage, 1.25x Max HP, permanent Golden Aura.' }, // 50 = Beat Dragon Lord
 };
 
 
@@ -1923,26 +1924,25 @@ export function getLevelUpCost(currentLevel) {
   const lv = Math.max(1, currentLevel != null ? currentLevel : 1);
   if (lv >= 50) return Infinity;
 
-  // v3.4.0 no-caps curve: prices are the only wall, so the segments steepen —
-  // x1.70 (1-10) / step into 11 keeps x1.45 (51,586 anchor) /
-  // x1.40 (12-20) / x1.38 (21-30) / x1.33 (31-40) / x1.33 (41-50)
+  // Phase 1 flattened level-up cost curve (anchor-matched to LV10≈25K, LV30≈8M, LV49->50≈1.07B):
+  // x1.65 (1-10) / x1.34 (11-20) / x1.30 (21-30) / x1.28 (31-40) / x1.27 (41-50)
   let baseCost;
-  const costAt10 = 300 * Math.pow(1.70, 9);                // 35,576
-  const costAt11 = costAt10 * 1.45;                        // 51,586 (spec anchor, unchanged)
-  const costAt20 = costAt11 * Math.pow(1.40, 9);
-  const costAt30 = costAt20 * Math.pow(1.38, 10);
-  const costAt40 = costAt30 * Math.pow(1.33, 10);
+  const costAt10 = 300 * Math.pow(1.65, 9);
+  const costAt11 = costAt10 * 1.34;
+  const costAt20 = costAt11 * Math.pow(1.34, 9);
+  const costAt30 = costAt20 * Math.pow(1.30, 10);
+  const costAt40 = costAt30 * Math.pow(1.28, 10);
 
   if (lv <= 10) {
-    baseCost = 300 * Math.pow(1.70, lv - 1);
+    baseCost = 300 * Math.pow(1.65, lv - 1);
   } else if (lv <= 20) {
-    baseCost = costAt11 * Math.pow(1.40, lv - 11);
+    baseCost = costAt11 * Math.pow(1.34, lv - 11);
   } else if (lv <= 30) {
-    baseCost = costAt20 * Math.pow(1.38, lv - 20);
+    baseCost = costAt20 * Math.pow(1.30, lv - 20);
   } else if (lv <= 40) {
-    baseCost = costAt30 * Math.pow(1.33, lv - 30);
+    baseCost = costAt30 * Math.pow(1.28, lv - 30);
   } else {
-    baseCost = costAt40 * Math.pow(1.33, lv - 40);
+    baseCost = costAt40 * Math.pow(1.27, lv - 40);
   }
 
   // 1.5x Belt Promotion surcharge on levels 4->5, 9->10, ..., 49->50
@@ -2052,14 +2052,14 @@ function calcEnemyHpBase(i, isBoss = false, isElite = false) {
   return Math.round(h);
 }
 
-// v3.5.1 difficulty ramp: campaign stages 11-50 (idx 10-49) scale up in four
-// linear bands (HP x1.10->5.00, ATK x1.055->2.75); idx 0-9 stay at base values.
+// Phase 1 flattened difficulty ramp: campaign stages 11-50 (idx 10-49) scale in four
+// linear bands (HP x1.05->3.10, ATK x1.03->1.90); idx 0-9 stay at base values.
 // Returns [hpMult, atkMult] for a campaign idx.
 const RAMP351_BANDS = [
-  [10, 1.10, 2.00, 1.055, 1.55],
-  [20, 2.10, 3.00, 1.595, 2.00],
-  [30, 3.12, 4.20, 2.04, 2.40],
-  [40, 4.28, 5.00, 2.435, 2.75],
+  [10, 1.05, 1.45, 1.03, 1.25],
+  [20, 1.50, 1.95, 1.28, 1.48],
+  [30, 2.00, 2.50, 1.50, 1.70],
+  [40, 2.55, 3.10, 1.72, 1.90],
 ];
 export function difficultyRamp351(i) {
   if (i < 10 || i > 49) return [1, 1];
@@ -2091,7 +2091,6 @@ function calcEnemyDamageBase(i, isBoss = false, isElite = false) {
 }
 
 export function calcEnemyDamage(i, isBoss = false, isElite = false) {
-  if (i === 49) return 46000;
   return Math.round(calcEnemyDamageBase(i, isBoss, isElite) * difficultyRamp351(i)[1]);
 }
 

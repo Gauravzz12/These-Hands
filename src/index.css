@@ -496,7 +496,7 @@ background: var(--gold); color: #2b1c10; white-space: nowrap; margin-top: 2px;
 #perksHead { font-weight: 800; font-size: 12.5px; color: var(--ink-soft); letter-spacing: .03em; margin: 4px 2px 2px; }
 #perksIcons { display: flex; gap: 5px; flex-wrap: wrap; margin: 4px 2px 6px; }
 #perksIcons:empty { display: none; }
-#perksIcons img { width: 30px; height: 30px; image-rendering: pixelated; border-radius: 7px; }
+#perksIcons img { width: 32px; height: 32px; image-rendering: auto; border-radius: 7px; }
 #perksList { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .attr-tile {
 border: 2px solid var(--chrome-edge);
@@ -1297,7 +1297,7 @@ padding: 0;
 z-index: 2;
 transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease;
 }
-.tnode img { width: 28px; height: 28px; image-rendering: pixelated; pointer-events: none; }
+.tnode img { width: 34px; height: 34px; image-rendering: auto; pointer-events: none; }
 .tnode:hover { transform: translate(-50%, -50%) scale(1.1); z-index: 4; }
 .tnode:active { transform: translate(-50%, -50%) scale(.92); }
 .tnode.owned { border-color: var(--gold-dark); background: rgba(242,176,30,.22); box-shadow: 0 0 0 2px rgba(242,176,30,.35); }
@@ -1334,7 +1334,7 @@ border-radius: 50%;
 display: flex; align-items: center; justify-content: center;
 background: var(--chrome);
 }
-#skillDetail .sd-icon img { width: 38px; height: 38px; image-rendering: pixelated; }
+#skillDetail .sd-icon img { width: 42px; height: 42px; image-rendering: auto; }
 #skillDetail .sd-main { flex: 1; min-width: 0; }
 #skillDetail .sd-name { font-family: "Bungee", "Nunito", sans-serif; font-size: 16px; line-height: 1.15; }
 #skillDetail .sd-fx { font-size: 12px; font-weight: 700; color: var(--ink-soft); line-height: 1.35; margin-top: 2px; }
@@ -1387,7 +1387,7 @@ border-radius: 12px;
 padding: 9px 11px;
 margin-top: 7px;
 }
-.ach-row img { width: 40px; height: 40px; image-rendering: pixelated; flex: none; }
+.ach-row img { width: 42px; height: 42px; image-rendering: auto; flex: none; }
 .ach-row.locked img { filter: grayscale(1) brightness(.6); opacity: .55; }
 .ach-row.unlocked { border-color: var(--gold-dark); background: rgba(242,176,30,.10); }
 .ach-main { flex: 1; min-width: 0; }
@@ -1717,7 +1717,8 @@ background: conic-gradient(#ff7a1e calc(var(--p,0)*1%), rgba(255,233,189,.18) 0)
 #procCircle.armed { border-color: #ffcf3f; animation: frenzyPulse .3s ease-in-out infinite alternate; }
 @keyframes frenzyPulse { from { transform: scale(1); } to { transform: scale(1.13); } }
 #specScroll { overflow-y: auto; padding: 12px; flex: 1; min-height: 0; }
-.spec-ico.lg { font-size: 13px; padding: 7px 8px; border-radius: 8px; color: #fff; font-family: "Bungee", "Nunito", sans-serif; flex: none; }
+.spec-ico.lg { font-size: 13px; padding: 6px; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; color: #fff; font-family: "Bungee", "Nunito", sans-serif; flex: none; }
+.spec-ico.lg svg { width: 26px; height: 26px; display: block; }
 .rail-circle .rc-ico .rc-img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; display: block; }
 .spec-ico.lg.has-img { padding: 4px; }
 .spec-ico.lg .spec-img { width: 28px; height: 28px; object-fit: contain; display: block; }
@@ -2775,7 +2776,7 @@ border: 2px solid var(--gold-dark); border-radius: 50%;
 background: rgba(242,176,30,.14);
 display: flex; align-items: center; justify-content: center;
 }
-.lu-icon img { width: 40px; height: 40px; image-rendering: pixelated; }
+.lu-icon img { width: 44px; height: 44px; image-rendering: auto; }
 .lu-new { font-size: 10px; font-weight: 800; letter-spacing: .12em; color: var(--accent); }
 .lu-name { font-family: "Bungee", "Nunito", sans-serif; font-size: 19px; line-height: 1.15; margin-top: 1px; }
 .lu-fx { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); line-height: 1.35; margin-top: 2px; }
@@ -2789,7 +2790,7 @@ border-radius: 12px;
 padding: 8px 11px;
 margin-top: 7px;
 }
-.ab-row img { width: 36px; height: 36px; image-rendering: pixelated; flex: none; background: rgba(59,42,20,.07); border-radius: 9px; box-shadow: inset 0 0 0 1px rgba(59,42,20,.14); }
+.ab-row img { width: 38px; height: 38px; image-rendering: auto; flex: none; background: rgba(59,42,20,.07); border-radius: 9px; box-shadow: inset 0 0 0 1px rgba(59,42,20,.14); }
 .ab-row.locked img { opacity: .92; }
 .ab-row.unlocked { border-color: var(--gold-dark); background: rgba(242,176,30,.10); }
 .ab-main { flex: 1; min-width: 0; }
@@ -5338,7 +5339,7 @@ margin-top: 7px;
 @keyframes flPulse{from{transform:scale(.72);opacity:.55}to{transform:scale(1.12);opacity:1}}
 
 /* Signature-move icons inside fx chips (Bible v2.2 S8 follow-up) */
-.fx-chip .sig-ico{width:13px;height:13px;vertical-align:-2px;margin-right:4px;image-rendering:pixelated}
+.fx-chip .sig-ico{width:15px;height:15px;vertical-align:-2px;margin-right:4px;image-rendering:auto}
 .fx-chip.sig{background:#3d2b12;border-color:#d9a441}
 
 /* ===== END MODAL — ARCADE POP (Gaurav's pick, 2026-11-13) =====
@@ -5732,7 +5733,7 @@ margin-top: 7px;
   background: #ffe9bd; border: 3px solid var(--ap-ink);
   display: flex; align-items: center; justify-content: center;
 }
-.sr-icon img { width: 36px; height: 36px; image-rendering: pixelated; }
+.sr-icon img { width: 40px; height: 40px; image-rendering: auto; }
 .sr-new { font-size: 9.5px; font-weight: 900; letter-spacing: .08em; color: #b45309; }
 .sr-name { font-family: "Bungee", sans-serif; font-size: 18px; color: var(--ap-ink); line-height: 1.15; }
 .sr-fx { font-size: 12px; font-weight: 700; color: #57534e; line-height: 1.35; }
@@ -7509,6 +7510,7 @@ margin-top: 7px;
   border: 2.5px solid var(--ap-ink);
   box-shadow: 2px 2px 0 var(--ap-ink), inset 0 -3px 0 rgba(101,43,0,.15);
 }
+.quest-medal svg { width: 25px; height: 25px; display: block; }
 .quest-row.done .quest-medal { background: radial-gradient(circle at 32% 28%, #fff3ae, #ffd23e 65%, #f2b01e); }
 .quest-row.claimable .quest-medal { background: radial-gradient(circle at 32% 28%, #dcfce7, #86efac 65%, #4ade80); }
 .quest-top { align-items: center; }

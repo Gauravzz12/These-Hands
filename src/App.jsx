@@ -185,7 +185,7 @@ export default function App() {
             <span className="hc-main">
               <span className="hub-mode-badge mode-new-badge" id="hubFinishersBadge" style={{'display': 'none'}}>NEW</span>
               <span className="hc-title">FINISHERS</span>
-              <span className="hc-sub" id="hubFinishersSub">BOSS KOs PAY +20% · 💎 500 EACH</span>
+              <span className="hc-sub" id="hubFinishersSub">BOSS KOs PAY +20% · FIRST 💎 150 · OTHERS 💎 500</span>
             </span>
           </button>
 
