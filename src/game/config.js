@@ -100,8 +100,6 @@ export const CONFIG = {
   "fx": {
     "skillCostMult": 1.0,
     "lossSlapCoinCapFrac": 0.40,
-    "detPerStack": 0.05,
-    "detMaxStacks": 4,
     "speedPerLevel": 0.98,
     "speedFloor": 0.35,
     "critChancePerLevel": 0.01,

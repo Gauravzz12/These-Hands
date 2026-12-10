@@ -554,7 +554,7 @@ export default function App() {
             <ul className="help-bullets">
               <li><b>50 Campaign Foes:</b> Bosses appear every 10th stage and enrage below 40% HP.</li>
               <li><b>Clearance Stars:</b> Earn 1★–3★ per stage for up to <b>1.3× Coin Multipliers</b> and Stage 💎 rewards.</li>
-              <li><b>🔥 Hard Mode:</b> Beat a foe to unlock its tougher rematch paying bonus coins and Gems.</li>
+              <li><b>🔥 Hard Mode:</b> Complete a stage group to unlock tougher rematches for all its foes, paying bonus coins and Gems.</li>
             </ul>
           </div>
           <div className="help-card">
@@ -703,7 +703,6 @@ export default function App() {
           <div className="end-stars-box" id="endStars" style={{'display': 'none'}}></div>
           <div className="end-unlock" id="endUnlock"></div>
           <div className="end-stats" id="endStats"></div>
-          <div id="endDet" className="end-det" style={{'display': 'none'}}></div>
           <div className="end-tip" id="endTip"></div>
           <div id="endHardHint" className="end-hard-hint" style={{'display': 'none'}}></div>
           <div id="endAdDoubleWrap" className="end-ad-double-wrap">
@@ -872,7 +871,6 @@ export default function App() {
           <div className="si-meta" id="siMeta"></div>
           <div className="si-stats" id="siStats"></div>
           <div className="si-stars" id="siStars" style={{'display': 'none'}}></div>
-          <div className="si-det" id="siDet" style={{'display': 'none'}}></div>
           <div className="si-spec">
             <div className="si-spec-name" id="siSpecName"></div>
             <div className="si-spec-full" id="siSpecFull"></div>
