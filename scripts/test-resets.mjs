@@ -17,6 +17,10 @@ import {
   isForwardKey,
   grantCappedStageGems,
   stageGemsLeft,
+  completedUnclaimedWeeklyMissions,
+  monotonicNowMs,
+  extendBoostUntil,
+  trialSurvivesLoad,
 } from '../src/game/retention.js';
 import { sanitizeEmblem, emblemIcon } from '../src/game/leaderboard.js';
 import { CONFIG } from '../src/game/config.js';
@@ -33,7 +37,11 @@ import {
   eventThemeForWeek,
   ensureEventWeek,
   ensureWeeklyBoards,
+  queueWeeklySubmission,
+  removeWeeklySubmission,
 } from '../src/game/events.js';
+import { assessSim, runSim } from './sim-f2p.mjs';
+import { buildNotificationPayloads } from '../src/services/notifications.js';
 import { compareSaveObjs, shouldPushSave } from '../src/game/cloudSave.js';
 
 test('localDateKey handles midnight, month-end, leap year, and year-end boundaries', () => {
@@ -98,6 +106,7 @@ test('all daily counters enforce exact Phase 2 daily caps', () => {
     questDoubled: 1,
     dragonGemKills: 3,
     skinTrial: 1,
+    finisherTrial: 1,
     stageGems: 20,
   };
   assert.deepEqual(DAILY_CAPS, expected);
@@ -354,4 +363,121 @@ test('P1: cloud push refuses to overwrite a further-ahead cloud save', () => {
   const spent = { prestigeCount: 0, defeated: [0, 1, 2], level: 5, gems: 10, lastSeen: 5000 };
   const staleUnspent = { prestigeCount: 0, defeated: [0, 1, 2], level: 5, gems: 500, lastSeen: 4000 };
   assert.equal(shouldPushSave(staleUnspent, spent), false);
+});
+
+
+test('P2: finisher trial is capped at 1/day like the skin trial', () => {
+  assert.equal(DAILY_CAPS.finisherTrial, 1);
+  assert.equal(DAILY_CAPS.skinTrial, 1);
+  const counters = {};
+  assert.equal(dailyCounterLeft(counters, 'finisherTrial'), 1);
+  assert.equal(consumeDailyCounter(counters, 'finisherTrial'), true);
+  assert.equal(consumeDailyCounter(counters, 'finisherTrial'), false);
+  assert.equal(dailyCounterLeft(counters, 'finisherTrial'), 0);
+});
+
+test('P2: started or expired trials never survive a reload; unused arm does', () => {
+  const now = 1_000_000;
+  assert.equal(trialSurvivesLoad({ id: 'clap', started: false, expiresAt: now + 1000 }, now), true);
+  assert.equal(trialSurvivesLoad({ id: 'clap', started: true, expiresAt: now + 1000 }, now), false);
+  assert.equal(trialSurvivesLoad({ id: 'clap', started: false, expiresAt: now - 1 }, now), false);
+  assert.equal(trialSurvivesLoad(null, now), false);
+});
+
+test('P2: weekly leaderboard rewards queue across rotations instead of overwriting', () => {
+  let wb = ensureWeeklyBoards(
+    { weekKey: '2026-12-07', endlessWave: 9, blitzTier: 0, claimedWeeks: [], badges: [], pendingRewards: [], pendingReward: null },
+    '2026-12-14'
+  );
+  assert.equal(wb.pendingRewards.length, 1);
+  assert.equal(wb.pendingReward.weekKey, '2026-12-07');
+  // Qualify again next week without claiming: both rewards survive.
+  wb = ensureWeeklyBoards({ ...wb, endlessWave: 7 }, '2026-12-21');
+  assert.deepEqual(wb.pendingRewards.map((r) => r.weekKey), ['2026-12-07', '2026-12-14']);
+  assert.equal(wb.pendingRewards.reduce((sum, r) => sum + r.gems, 0), 20);
+  // A non-qualifying rotation keeps the queue intact.
+  wb = ensureWeeklyBoards({ ...wb, endlessWave: 1, blitzTier: 0 }, '2026-12-28');
+  assert.equal(wb.pendingRewards.length, 2);
+});
+
+test('P2: completed unclaimed weekly missions are carried for auto-grant', () => {
+  const carry = completedUnclaimedWeeklyMissions({
+    quests: [
+      { id: 'a', target: 10, coins: 5000, gems: 2 },
+      { id: 'b', target: 5, coins: 3000, gems: 1 },
+      { id: 'c', target: 99, coins: 9000, gems: 9 },
+    ],
+    counters: { a: 10, b: 8, c: 3 },
+    claimed: [1],
+  });
+  assert.equal(carry.count, 1);
+  assert.equal(carry.coins, 5000);
+  assert.equal(carry.gems, 2);
+});
+
+test('P2: offline leaderboard submissions queue, dedupe to best, and clear on flush', () => {
+  const wb = { pendingSubmissions: [] };
+  queueWeeklySubmission(wb, { board: 'endless', weekKey: '2026-12-07', score: 8, tier: 0, name: 'A' });
+  queueWeeklySubmission(wb, { board: 'endless', weekKey: '2026-12-07', score: 5, tier: 0, name: 'A' });
+  queueWeeklySubmission(wb, { board: 'blitz', weekKey: '2026-12-07', score: 12345, tier: 4, name: 'A' });
+  assert.equal(wb.pendingSubmissions.length, 2);
+  assert.equal(wb.pendingSubmissions.find((x) => x.board === 'endless').score, 8);
+  removeWeeklySubmission(wb, { board: 'endless', weekKey: '2026-12-07' });
+  assert.equal(wb.pendingSubmissions.length, 1);
+  assert.equal(wb.pendingSubmissions[0].board, 'blitz');
+});
+
+test('P2: sim assessment fails on any unbeaten/missing stage, distinctly', () => {
+  const win = (stage) => ({ stage, name: 'X', win: true, farms: 0 });
+  const allWin = { rows: Array.from({ length: 50 }, (_, i) => win(i + 1)), worldRows: Array.from({ length: 12 }, (_, i) => win('W' + i)) };
+  assert.equal(assessSim(allWin).ok, true);
+  assert.equal(assessSim(allWin).exitCode, 0);
+  const worldWall = { rows: allWin.rows, worldRows: [...allWin.worldRows.slice(0, 3), { stage: 'W1-4', name: 'Mahishasura', win: false, farms: 120 }] };
+  const v = assessSim(worldWall);
+  assert.equal(v.ok, false);
+  assert.equal(v.exitCode, 1);
+  assert.equal(v.classification, 'WORLD WALL / SIM GAP');
+  const campaignWall = assessSim({ rows: [{ stage: 2, name: 'Y', win: false, farms: 0 }], worldRows: [] });
+  assert.equal(campaignWall.classification, 'CAMPAIGN WALL');
+  assert.equal(campaignWall.exitCode, 1);
+  // Zero farm budget cannot clear the campaign: the sim must report failure.
+  const starved = runSim({ campaignFarmCap: 0, worldFarmCap: 0 });
+  assert.equal(assessSim(starved).ok, false);
+});
+
+test('P3: monotonic clock guard — clock back cannot extend a boost', () => {
+  const anchor = 10_000_000;
+  // Device clock set back an hour, 60s of real session time elapsed.
+  assert.equal(monotonicNowMs(anchor - 3600_000, anchor, 60_000, anchor), anchor + 60_000);
+  // Forward-then-back: high-water mark wins.
+  assert.equal(monotonicNowMs(anchor, anchor + 86400_000, 0, anchor), anchor + 86400_000);
+  assert.equal(extendBoostUntil(anchor + 1000, anchor, 3600_000), anchor + 1000 + 3600_000);
+  assert.equal(extendBoostUntil(0, anchor, 3600_000), anchor + 3600_000);
+});
+
+test('P3: defeat coaching revive copy matches engine (50% HP, boss ≤10%)', () => {
+  const coach = computeDefeatCoaching({ enemyHp: 5, enemyMaxHp: 100 });
+  const labels = coach.levers.map((c) => c.label).join(' | ');
+  assert.match(labels, /Close-Revive at 50% HP/);
+  assert.doesNotMatch(labels, /Close-Revive at 10% HP/);
+});
+
+test('P3: stage 30/40 ATK no longer spikes vs neighbours', () => {
+  const dmg = CONFIG.enemyProgression.damage.dmgTable;
+  // Boss premium retained, but no ~3x / ~2x cliff that collapses next stage.
+  assert.ok(dmg[29] / dmg[28] < 1.75, `stage30/29 = ${dmg[29] / dmg[28]}`);
+  assert.ok(dmg[29] / dmg[30] < 1.25, `stage30/31 = ${dmg[29] / dmg[30]}`);
+  assert.ok(dmg[39] / dmg[38] < 1.75, `stage40/39 = ${dmg[39] / dmg[38]}`);
+  assert.ok(dmg[39] / dmg[40] < 1.25, `stage40/41 = ${dmg[39] / dmg[40]}`);
+});
+
+test('P3: offline-cap push only for Miner owners without a full stash', () => {
+  const base = { enabled: true, chestUnlocked: false, questsUnlocked: false, blitzChargeAt: 0, rushReadyAt: 0, endlessReadyAt: 0, defeatedCount: 30, offlineCapSec: 28800 };
+  const now = Date.now();
+  const noMiner = buildNotificationPayloads({ ...base, offlineUnlocked: false }, now);
+  assert.equal(noMiner.some((n) => /offline/i.test(n.title + n.body)), false);
+  const miner = buildNotificationPayloads({ ...base, offlineUnlocked: true, offlineCapFull: false }, now);
+  assert.equal(miner.some((n) => /offline/i.test(n.title + n.body)), true);
+  const full = buildNotificationPayloads({ ...base, offlineUnlocked: true, offlineCapFull: true }, now);
+  assert.equal(full.some((n) => /offline/i.test(n.title + n.body)), false);
 });

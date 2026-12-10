@@ -192,27 +192,95 @@ export function defaultWeeklyBoards() {
     badges: [],
     claimedWeeks: [],
     pendingReward: null,
+    pendingRewards: [],
+    pendingSubmissions: [],
   };
+}
+
+function normalizePendingRewards(b) {
+  const out = [];
+  const seen = new Set();
+  const add = (r) => {
+    if (!r || typeof r !== 'object' || !r.weekKey || seen.has(r.weekKey)) return;
+    seen.add(r.weekKey);
+    out.push({
+      weekKey: String(r.weekKey).slice(0, 10),
+      gems: Math.max(0, Math.floor(Number(r.gems) || 0)),
+      badgeId: String(r.badgeId || ('wb_' + r.weekKey)),
+      endlessWave: Math.max(0, Math.floor(Number(r.endlessWave) || 0)),
+      blitzTier: Math.max(0, Math.floor(Number(r.blitzTier) || 0)),
+    });
+  };
+  if (Array.isArray(b.pendingRewards)) b.pendingRewards.forEach(add);
+  add(b.pendingReward);
+  return out;
+}
+
+export function normalizeWeeklySubmissions(list) {
+  const byKey = new Map();
+  for (const raw of Array.isArray(list) ? list : []) {
+    if (!raw || typeof raw !== 'object') continue;
+    const board = raw.board === 'blitz' ? 'blitz' : 'endless';
+    const weekKey = String(raw.weekKey || '').slice(0, 10);
+    const score = Math.max(0, Math.floor(Number(raw.score) || 0));
+    if (!weekKey || score < 1) continue;
+    const key = weekKey + '_' + board;
+    const prev = byKey.get(key);
+    if (!prev || score >= prev.score) {
+      byKey.set(key, {
+        board,
+        weekKey,
+        score,
+        tier: Math.max(0, Math.min(20, Math.floor(Number(raw.tier) || 0))),
+        name: String(raw.name || 'Slapper').slice(0, 18),
+        prestigeCount: Math.max(0, Math.min(1000, Math.floor(Number(raw.prestigeCount) || 0))),
+        emblem: String(raw.emblem || ''),
+      });
+    }
+  }
+  return Array.from(byKey.values());
+}
+
+export function queueWeeklySubmission(boardsState, entry) {
+  const b = boardsState || defaultWeeklyBoards();
+  b.pendingSubmissions = normalizeWeeklySubmissions([...(b.pendingSubmissions || []), entry]);
+  return b.pendingSubmissions;
+}
+
+export function removeWeeklySubmission(boardsState, entry) {
+  const b = boardsState || defaultWeeklyBoards();
+  const board = entry && entry.board === 'blitz' ? 'blitz' : 'endless';
+  const weekKey = String((entry && entry.weekKey) || '').slice(0, 10);
+  b.pendingSubmissions = normalizeWeeklySubmissions(b.pendingSubmissions)
+    .filter((x) => !(x.board === board && x.weekKey === weekKey));
+  return b.pendingSubmissions;
 }
 
 export function ensureWeeklyBoards(boardsState, currentWeekStr) {
   const b = Object.assign(defaultWeeklyBoards(), boardsState || {});
   b.badges = Array.isArray(b.badges) ? b.badges.slice() : [];
   b.claimedWeeks = Array.isArray(b.claimedWeeks) ? b.claimedWeeks.slice() : [];
+  b.pendingRewards = normalizePendingRewards(b)
+    .filter((r) => b.claimedWeeks.indexOf(r.weekKey) < 0);
+  b.pendingReward = b.pendingRewards[0] || null;
+  b.pendingSubmissions = normalizeWeeklySubmissions(b.pendingSubmissions);
   // Monotonic: an earlier weekKey (clock toggled back) never rotates, so
   // the +10 gem qualify reward cannot be re-earned for the same week.
   if (b.weekKey && String(currentWeekStr || '') > String(b.weekKey)) {
     const qualified = (b.endlessWave || 0) >= 5 || (b.blitzTier || 0) >= 3;
     const alreadyClaimed = b.claimedWeeks.indexOf(b.weekKey) >= 0;
-    const reward = (qualified && !alreadyClaimed)
-      ? {
-          weekKey: b.weekKey,
-          gems: 10,
-          badgeId: 'wb_' + b.weekKey,
-          endlessWave: b.endlessWave || 0,
-          blitzTier: b.blitzTier || 0,
-        }
-      : b.pendingReward || null;
+    const alreadyQueued = b.pendingRewards.some((r) => r.weekKey === b.weekKey);
+    // Carry every unclaimed reward forward as a queue. Rotating again
+    // appends the newly qualified week instead of overwriting the old one.
+    if (qualified && !alreadyClaimed && !alreadyQueued) {
+      b.pendingRewards.push({
+        weekKey: b.weekKey,
+        gems: 10,
+        badgeId: 'wb_' + b.weekKey,
+        endlessWave: b.endlessWave || 0,
+        blitzTier: b.blitzTier || 0,
+      });
+    }
     return {
       weekKey: currentWeekStr,
       endlessWave: 0,
@@ -221,7 +289,9 @@ export function ensureWeeklyBoards(boardsState, currentWeekStr) {
       playerName: b.playerName || 'Slapper',
       badges: b.badges,
       claimedWeeks: b.claimedWeeks,
-      pendingReward: reward,
+      pendingReward: b.pendingRewards[0] || null,
+      pendingRewards: b.pendingRewards,
+      pendingSubmissions: b.pendingSubmissions,
       rotated: true,
     };
   }

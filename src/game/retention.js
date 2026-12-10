@@ -12,6 +12,7 @@ export const DAILY_CAPS = {
   questDoubled: 1,
   dragonGemKills: 3,
   skinTrial: 1,
+  finisherTrial: 1,
   // Total gems/day from elite + pair-boss stage victories and the
   // Golden Touch / Berserk +1 bonuses combined. Bounds repeat farming
   // (e.g. stage 5 elite) while a normal progression day (5 elites +
@@ -290,4 +291,56 @@ export function applyStreakFreeze(chest, mode, yesterdayStr, currentMondayStr, c
     return { ok: true, gemsSpent: STREAK_FREEZE_GEM_COST, chest: nextChest };
   }
   return { ok: false, reason: 'invalid_mode', gemsSpent: 0, chest: nextChest };
+}
+
+
+// Completed-but-unclaimed weekly missions at rotation. The engine
+// auto-grants these before replacing the board, so a Monday rollover
+// can never silently delete earned coins/gems.
+export function completedUnclaimedWeeklyMissions(weekly) {
+  const w = weekly || {};
+  const counters = w.counters || {};
+  const claimed = Array.isArray(w.claimed) ? w.claimed : [];
+  const rewards = [];
+  let coins = 0;
+  let gems = 0;
+  (Array.isArray(w.quests) ? w.quests : []).forEach((q, i) => {
+    if (!q || claimed.indexOf(i) >= 0) return;
+    if ((counters[q.id] || 0) < (q.target || Infinity)) return;
+    const reward = {
+      index: i,
+      id: q.id,
+      coins: Math.max(0, Math.floor(Number(q.coins) || 0)),
+      gems: Math.max(0, Math.floor(Number(q.gems) || 0)),
+    };
+    rewards.push(reward);
+    coins += reward.coins;
+    gems += reward.gems;
+  });
+  return { rewards, coins, gems, count: rewards.length };
+}
+
+// Forward-only wall clock for timed boosts. `highWaterMs` is persisted;
+// the engine adds real elapsed session time on top of its boot anchor, so
+// setting the device clock back cannot freeze or extend a boost, and
+// setting it forward then back cannot manufacture extra boost days.
+export function monotonicNowMs(nowMs, highWaterMs = 0, sessionElapsedMs = 0, anchorMs = 0) {
+  const now = Number(nowMs) || 0;
+  const high = Number(highWaterMs) || 0;
+  const anchored = (Number(anchorMs) || 0) + Math.max(0, Number(sessionElapsedMs) || 0);
+  return Math.max(now, high, anchored);
+}
+
+export function extendBoostUntil(currentUntil, trustedNow, durationMs) {
+  const base = Math.max(Number(trustedNow) || 0, Number(currentUntil) || 0);
+  return base + Math.max(0, Number(durationMs) || 0);
+}
+
+// A trial that was entered (started) or whose 24h arm window elapsed is
+// spent on load; an unused, unexpired arm survives a restart exactly once.
+export function trialSurvivesLoad(trial, trustedNow) {
+  if (!trial || typeof trial !== 'object' || !trial.id) return false;
+  if (trial.started) return false;
+  if (trial.expiresAt && Number(trustedNow) >= Number(trial.expiresAt)) return false;
+  return true;
 }

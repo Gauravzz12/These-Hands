@@ -114,7 +114,7 @@ export function computeDefeatCoaching({
       },
       {
         kind: 'ad',
-        label: hpLeftPct <= 10 ? 'Watch Ad to Close-Revive at 10% HP' : 'Watch Ad for 2× Damage boost',
+        label: hpLeftPct <= 10 ? 'Watch Ad to Close-Revive at 50% HP (boss ≤10% HP)' : 'Watch Ad for 2× Damage boost',
       },
       {
         kind: 'iap',

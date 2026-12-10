@@ -217,13 +217,6 @@ export const NativeBridge = {
           return;
         }
 
-        const recordsModal = document.getElementById('recordsOverlay');
-        if (recordsModal && recordsModal.style.display !== 'none') {
-          const closeBtn = document.getElementById('recordsCloseBtn');
-          if (closeBtn) closeBtn.click();
-          else recordsModal.style.display = 'none';
-          return;
-        }
 
         const sigIntel = document.getElementById('sigIntel');
         if (sigIntel && sigIntel.classList.contains('open')) {

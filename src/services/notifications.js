@@ -61,8 +61,9 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
     });
   }
 
-  // 4. Offline 8h cap reached
-  if ((state.defeatedCount || 0) >= 1) {
+  // 4. Offline 8h cap reached — only for players who actually own the
+  // Offline Slap Miner and do not already have a full stash waiting.
+  if (state.offlineUnlocked && !state.offlineCapFull) {
     const capMs = Math.max(3600_000, (state.offlineCapSec || 28800) * 1000);
     list.push({
       id: 106,

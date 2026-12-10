@@ -2130,8 +2130,6 @@ border-radius: 10px; padding: 7px 12px; font-weight: 900; font-size: 12.5px;
 font-family: "Nunito", sans-serif; cursor: pointer;
 }
 .quest-reroll:active { transform: scale(.95); }
-#recordsOverlay{position:fixed;inset:0;z-index:120;background:rgba(24,12,2,.55);display:none;align-items:center;justify-content:center;padding:18px}
-#hubRecordsCard{width:100%;margin-top:10px;text-align:left}
 .quest-claimed-tag { flex: none; font-size: 12px; font-weight: 900; color: #58a03c; }
 #helpScroll { overflow-y: auto; padding: 12px; flex: 1; min-height: 0; }
 .help-card {
@@ -5890,16 +5888,6 @@ margin-top: 7px;
 
 #parryBtn img { width: 33px; height: 33px; image-rendering: pixelated; pointer-events: none; display: block; }
 
-/* Combat event feed: special texts (retaliation, stuns, lucky strikes, signatures) stack top-left like a live chat and vanish fast */
-#combatFeed { position: absolute; left: 8px; top: 66px; z-index: 7; display: flex; flex-direction: column; gap: 4px; max-width: 66%; pointer-events: none; }
-.feed-item { align-self: flex-start; font-family: "Nunito", sans-serif; font-weight: 800; font-size: 11px; line-height: 1.25; color: #221407; background: #fff6df; border: 2px solid #221407; border-radius: 10px; padding: 3px 9px; overflow-wrap: break-word; box-shadow: 2px 2px 0 rgba(34,20,7,.8); animation: feedIn .16s ease-out; transition: opacity .18s ease, transform .18s ease; }
-.feed-item.out { opacity: 0; transform: translateY(-4px); }
-.feed-item.f-crit, .feed-item.f-gamma { background: #ffd23e; }
-.feed-item.f-lucky { background: #b8f28b; }
-.feed-item.f-enraged { background: #ff8a7a; }
-.feed-item.f-secondwind { background: #a7e8c9; }
-.feed-item.f-ultimate { background: #d9b8ff; }
-@keyframes feedIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
 
 /* ===== MAIN MENU — FINAL (G Key Art, refined: Gaurav's pick) ===== */
 #startMenu{background:#5d0f14 url('/menu-keyart.webp') center/cover no-repeat !important;justify-content:flex-start !important}
@@ -5921,7 +5909,6 @@ margin-top: 7px;
 
 /* ===== UI/QoL fixes 2026-11-18 (audit round) ===== */
 .hub-card .hc-sub{-webkit-line-clamp:3}
-#combatFeed{top:108px}
 #attrToggle{flex-wrap:wrap;overflow:visible}
 #attrToggle .cap{white-space:normal;line-height:1.25}
 .set-top{gap:10px}
@@ -6309,20 +6296,7 @@ margin-top: 7px;
   box-shadow: 0 0 6px #7dd3fc;
 }
 
-#combatFeed {
-  position: static;
-  left: auto;
-  top: auto;
-  max-width: 100%;
-  gap: 4px;
-}
 
-.feed-item {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-size: 10.5px;
-  padding: 3px 8px;
-}
 
 #parryCallout {
   left: 50%;

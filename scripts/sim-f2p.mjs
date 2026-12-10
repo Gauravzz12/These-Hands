@@ -434,6 +434,8 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
     win,
     ttk: t,
     hpLeftFrac: pHp / pMax,
+    enemyHpLeftFrac: Math.max(0, eHp / Math.max(1, maxHpE)),
+    dpsAvg,
     coins: totalCoins,
     coinsPerSec: totalCoins / fightDur,
   };
@@ -565,7 +567,7 @@ export function runSim(opts = {}) {
     let farms = 0;
     let res = simulateFight(S, e, { hard: false, isFrontier: true });
 
-    while (!res.win && farms < 250) {
+    while (!res.win && farms < (opts.campaignFarmCap ?? 250)) {
       const farm = bestFarmStage(S, enemies, worldDefFn);
       if (!farm) {
         S.coins += res.coins;
@@ -589,6 +591,7 @@ export function runSim(opts = {}) {
       win: res.win,
       ttk: res.ttk,
       hpLeftPct: Math.round(res.hpLeftFrac * 100),
+      enemyHpLeftPct: Math.round((res.enemyHpLeftFrac || 0) * 100),
       farms,
       lv: S.level,
       pwr: S.attrs.power,
@@ -623,7 +626,7 @@ export function runSim(opts = {}) {
         const we = worldDefFn(w, s);
         let farms = 0;
         let res = simulateFight(S, we, { hard: false, isFrontier: true });
-        while (!res.win && farms < 120) {
+        while (!res.win && farms < (opts.worldFarmCap ?? 120)) {
           const farm = bestFarmStage(S, enemies, worldDefFn);
           S.coins += farm ? farm.coins : res.coins;
           farms++;
@@ -638,6 +641,7 @@ export function runSim(opts = {}) {
           win: res.win,
           ttk: res.ttk,
           hpLeftPct: Math.round(res.hpLeftFrac * 100),
+          enemyHpLeftPct: Math.round((res.enemyHpLeftFrac || 0) * 100),
           farms,
           lv: S.level,
           pwr: S.attrs.power,
@@ -656,6 +660,38 @@ export function runSim(opts = {}) {
   }
 
   return { rows, bandFarms, worldRows, finalState: S };
+}
+
+
+// A green sim run must mean every campaign stage AND every world stage
+// cleared inside the farm caps. Anything else is a failure (exit 1).
+// Campaign failures are reported as a campaign wall. World failures are
+// reported separately as a world wall / sim gap: this simulator does not
+// model World Arts, Relics, premium skins, active Specials, finishers or
+// prestige, all of which a real post-Dragon player can bring, so an
+// unbeaten world stage here is not by itself proof of a live-game wall —
+// but it is also never a pass.
+export function assessSim(out) {
+  const rows = (out && out.rows) || [];
+  const worldRows = (out && out.worldRows) || [];
+  const campaignFailures = rows.filter((r) => !r.win);
+  const campaignMissing = Math.max(0, 50 - rows.length);
+  const worldFailures = worldRows.filter((r) => !r.win);
+  const worldMissing = Math.max(0, 12 - worldRows.length);
+  const ok = campaignFailures.length === 0 && campaignMissing === 0
+    && worldFailures.length === 0 && worldMissing === 0;
+  let classification = 'ALL CLEAR';
+  if (campaignFailures.length || campaignMissing) classification = 'CAMPAIGN WALL';
+  else if (worldFailures.length || worldMissing) classification = 'WORLD WALL / SIM GAP';
+  return {
+    ok,
+    exitCode: ok ? 0 : 1,
+    classification,
+    campaignFailures,
+    campaignMissing,
+    worldFailures,
+    worldMissing,
+  };
 }
 
 if (isDirectRun) {
@@ -691,4 +727,18 @@ if (isDirectRun) {
       );
     }
   }
+  const verdict = assessSim(out);
+  console.log('\nSIM VERDICT: ' + verdict.classification);
+  for (const r of verdict.campaignFailures) {
+    console.log(`  CAMPAIGN WALL: stage ${r.stage} ${r.name} unbeaten after ${r.farms} farm fights (enemy HP left ${r.enemyHpLeftPct ?? '?'}%).`);
+  }
+  if (verdict.campaignMissing) console.log(`  CAMPAIGN WALL: ${verdict.campaignMissing} campaign stage(s) never reached.`);
+  for (const r of verdict.worldFailures) {
+    console.log(`  WORLD WALL / SIM GAP: ${r.stage} ${r.name} unbeaten after ${r.farms} farm fights (enemy HP left ${r.enemyHpLeftPct ?? '?'}%). Sim omits Arts/Relics/skins/active Specials/finishers/prestige, so this is not proof of a live wall — but it is not a pass.`);
+  }
+  if (!verdict.campaignFailures.length && !verdict.campaignMissing && verdict.worldMissing) {
+    console.log(`  WORLD WALL / SIM GAP: ${verdict.worldMissing} world stage(s) never reached.`);
+  }
+  if (verdict.ok) console.log('  All 50 campaign + 12 world stages cleared inside the farm caps.');
+  process.exitCode = verdict.exitCode;
 }
