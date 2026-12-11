@@ -122,7 +122,7 @@ export const CONFIG = {
     "slapFightCapFrac": 0.85,
     "modeSlapCapFrac": 0.85,
     "slapTaperFrac": 0.25,
-    "stunImmunitySec": 2.5,
+    "stunImmunitySec": 4.0,
     "bossStunMult": 0.5,
     "worldSlapCapFrac": 1.35,
     "slapEarlyCapFrac": 1.75,
@@ -135,6 +135,8 @@ export const CONFIG = {
     "slapCoinCritMult": 1.35,
     "slapCoinLuckMult": 2.5,
     "vampPerLevel": 0.00035,
+    "leechCap": 0.003,
+    "leechCd": 1.5,
     "stunChanceBase": 0.05,
     "stunChancePerLevel": 0.004,
     "stunChanceCap": 0.15,
@@ -374,7 +376,7 @@ export const CONFIG = {
       "tier": 2,
       "cost": 6500,
       "prereq": "basic",
-      "fx": "15% chance to block a normal hit and counter for 1.5x. No Signature/boss-special blocks."
+      "fx": "12% chance to block a normal hit and counter for 1.5x. No Signature/boss-special blocks."
     },
     {
       "id": "quickReflexes",
@@ -488,7 +490,7 @@ export const CONFIG = {
       "cost": 18000000,
       "prereq": "clutchSurge",
       "reqBoss": 29,
-      "fx": "+30% Max HP. Regen 0.15% Max HP/s in fights."
+      "fx": "+30% Max HP. Regen 0.12% Max HP/s in fights."
     },
     {
       "id": "kineticShield",
@@ -497,7 +499,7 @@ export const CONFIG = {
       "cost": 28000000,
       "prereq": "clutchSurge",
       "reqBoss": 29,
-      "fx": "Every 10 slaps: shield for 10% Max HP (max 12%)."
+      "fx": "Every 10 slaps (12s CD): shield for 6% Max HP (max 8%)."
     },
     {
       "id": "ironStance1",
@@ -506,7 +508,7 @@ export const CONFIG = {
       "cost": 32000000,
       "prereq": "deflect",
       "reqBoss": 29,
-      "fx": "Counter-Block chance rises to 25%."
+      "fx": "Counter-Block chance rises to 18%."
     },
     {
       "id": "goldenTouch",
@@ -578,7 +580,7 @@ export const CONFIG = {
       "cost": 1200000000,
       "prereq": "ironStance2",
       "reqBoss": 49,
-      "fx": "Counter-Block chance rises to 35%."
+      "fx": "Counter-Block chance rises to 25%."
     }
   ],
   "skillFx": {
@@ -590,7 +592,7 @@ export const CONFIG = {
     "heavyMult": 2.5,
     "staminaHpPct": 1.15,
     "unstoppableHpPct": 1.30,
-    "regen": 0.0015,
+    "regen": 0.0012,
     "comboMasteryStacks": 5,
     "comboMasteryPer": 0.005,
     "bossMult": 1.25,
@@ -601,14 +603,15 @@ export const CONFIG = {
     "barrageMult": 0.4,
     "ultEvery": 20,
     "ultMult": 8.0,
-    "counterBlockChance": 0.15, "counterBlockChanceIS1": 0.25, "counterBlockChanceIS3": 0.35, "counterBlockMult": 1.5, "counterBlockIS2Bonus": 0.5,
+    "counterBlockChance": 0.12, "counterBlockChanceIS1": 0.18, "counterBlockChanceIS3": 0.25, "counterBlockMult": 1.5, "counterBlockIS2Bonus": 0.5,
     "dizzyMult": 1.35,
     "clutchHpFrac": 0.3,
     "clutchSpeed": 0.833,
     "clutchDmg": 1.25,
     "shieldPerHits": 10, "thunderclapEvery": 8, "thunderclapDazeSec": 0.4, "thunderclapMult": 3.0, "aegisReflect": 0.5,
-    "shieldAmt": 0.10,
-    "shieldMax": 0.12,
+    "shieldAmt": 0.06,
+    "shieldMax": 0.08,
+    "shieldCd": 12,
     "echoChance": 0.2,
     "echoMult": 1.0,
     "titanMult": 1.35
@@ -642,7 +645,7 @@ export const CONFIG = {
       "level": 10,
       "id": "vampireSlap",
       "name": "Vampire Slap",
-      "fx": "Every 8th slap heals 1% Max HP (minimum 10 HP)."
+      "fx": "Every 8th slap (2.5s CD) heals 0.6% Max HP (minimum 10 HP)."
     },
     {
       "level": 12,
@@ -684,13 +687,13 @@ export const CONFIG = {
       "level": 24,
       "id": "toughGrit",
       "name": "Tough Grit",
-      "fx": "Below 40% HP: -20% damage taken, 5% lifesteal (heal cap 1% Max HP/slap)."
+      "fx": "Below 40% HP: -20% damage taken, 5% lifesteal (max 0.8% Max HP / 2s)."
     },
     {
       "level": 26,
       "id": "ironResolve",
       "name": "Iron Resolve",
-      "fx": "Every 20th slap: cleanse debuffs + 10% Max HP shield."
+      "fx": "Every 20th slap (15s CD): cleanse debuffs + 6% Max HP shield."
     },
     {
       "level": 28,
@@ -773,7 +776,8 @@ export const CONFIG = {
     "thickSkinHpPct": 0.15,
     "greed": 1.15,
     "vampEvery": 8,
-    "vampHealPct": 0.01,
+    "vampHealPct": 0.006,
+    "vampCd": 2.5,
     "critSurgeChance": 0.06,
     "critSurgeMult": 0.15,
     "secondWindFrac": 0.3,
@@ -786,12 +790,14 @@ export const CONFIG = {
     "toughGritHp": 0.4,
     "toughGritReduction": 0.8,
     "toughGritLifesteal": 0.05,
-    "toughGritLeechCap": 0.01,
+    "toughGritLeechCap": 0.008,
+    "toughGritCd": 2.0,
     "brownBeltReduction": 0.85,
     "purpleBeltDmgMult": 1.25,
     "purpleBeltHealCut": 0.30,
     "ironResolveEvery": 20,
-    "ironResolveShieldPct": 0.1,
+    "ironResolveShieldPct": 0.06,
+    "ironResolveCd": 15,
     "overchargeDefScale": 0.008,
     "overchargeCap": 0.32,
     "titanStatureHpPct": 0.25,

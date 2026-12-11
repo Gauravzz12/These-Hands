@@ -74,14 +74,55 @@ test('kept-progress merge unions nested world arrays and finishers', () => {
   assert.deepEqual(winner.ownedFinishers, ['sky', 'clap']);
 });
 
-test('sustain caps: tough grit / regen nerfed to non-immortality levels', () => {
-  assert.equal(CONFIG.abilityFx.toughGritLifesteal, 0.05);
-  assert.equal(CONFIG.abilityFx.toughGritLeechCap, 0.01); // max 1% Max HP per slap
-  assert.equal(CONFIG.skillFx.regen, 0.0015);
-  // worst-case stacked sustain per second at a fast 0.4s slap cycle:
-  // grit 1%/slap + leech 0.45%/3 slaps + vampire 1%/8 slaps + regen 0.15%/s
-  const perSec = 0.01 / 0.4 + 0.0045 / (3 * 0.4) + 0.01 / (8 * 0.4) + 0.0015;
-  assert.ok(perSec < 0.035, `stacked sustain ${(perSec * 100).toFixed(2)}%/s must stay under 3.5%/s`);
+test('sustain caps: cooldown-gated sustain + shields cannot out-heal late-game enemies even at 0.10s cycle floor', () => {
+  const af = CONFIG.abilityFx;
+  const sf = CONFIG.skillFx;
+  const fx = CONFIG.fx;
+  assert.equal(af.toughGritLifesteal, 0.05);
+  assert.equal(af.toughGritLeechCap, 0.008);
+  assert.equal(af.toughGritCd, 2.0);
+  assert.equal(af.vampHealPct, 0.006);
+  assert.equal(af.vampCd, 2.5);
+  assert.equal(af.ironResolveShieldPct, 0.06);
+  assert.equal(af.ironResolveCd, 15);
+  assert.equal(sf.shieldAmt, 0.06);
+  assert.equal(sf.shieldMax, 0.08);
+  assert.equal(sf.shieldCd, 12);
+  assert.equal(sf.regen, 0.0012);
+  assert.equal(fx.leechCap, 0.003);
+  assert.equal(fx.leechCd, 1.5);
+  assert.equal(fx.stunImmunitySec, 4.0);
+  // Worst-case stacked sustain + shields per second at the 0.10s cycle floor WITH Iron Will (+20% healing):
+  const healMult = 1 + af.ironWillHealPct;
+  const healsPerSec =
+    (af.toughGritLeechCap / af.toughGritCd) * healMult +
+    (fx.leechCap / fx.leechCd) * healMult +
+    (af.vampHealPct / af.vampCd) * healMult +
+    sf.regen * healMult;
+  const shieldsPerSec = sf.shieldAmt / sf.shieldCd + af.ironResolveShieldPct / af.ironResolveCd;
+  const totalPerSec = healsPerSec + shieldsPerSec;
+  assert.ok(healsPerSec < 0.012, `stacked healing ${(healsPerSec * 100).toFixed(2)}%/s must stay under 1.2%/s`);
+  assert.ok(totalPerSec < 0.022, `stacked healing+shields ${(totalPerSec * 100).toFixed(2)}%/s must stay under 2.2%/s`);
+
+  // Verify counterBlock() does not silently add a 1.0s swing delay.
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const cbStart = eng.indexOf('function counterBlock(){');
+  const cbEnd = eng.indexOf('\n', cbStart);
+  const cbBody = eng.slice(cbStart, cbEnd);
+  assert.ok(!cbBody.includes('enemyAtkT+=1.0'), 'counterBlock must not add undocumented 1s stagger');
+
+  // Verify theoreticalDPS uses per*= and roll/precisionSlap do not reference undefined per/dmg.
+  const tdStart = eng.indexOf('theoreticalDPS(){');
+  const tdEnd = eng.indexOf('}};', tdStart);
+  const tdBody = eng.slice(tdStart, tdEnd);
+  assert.ok(!tdBody.includes('dmg*='), 'theoreticalDPS must multiply per, not dmg');
+  const rollStart = eng.indexOf('const DamageCalculator={roll(kind){');
+  const rollBody = eng.slice(rollStart, tdStart);
+  assert.ok(!rollBody.includes('per*='), 'DamageCalculator.roll must multiply dmg, not per');
+  const psStart = eng.indexOf('function precisionSlap(){');
+  const psEnd = eng.indexOf('function drawWeakSpot()', psStart);
+  const psBody = eng.slice(psStart, psEnd);
+  assert.ok(!psBody.includes('per*='), 'precisionSlap must not reference undefined per');
 });
 
 test('every generated buff icon referenced by the engine exists on disk', () => {

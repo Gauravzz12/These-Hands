@@ -282,6 +282,11 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
   let invulnT = 0;
   let healUsed = false;
   let shield = 0;
+  let lastShieldAt = -99;
+  let lastIronResolveAt = -99;
+  let lastToughGritAt = -99;
+  let lastVampSlapAt = -99;
+  let lastLeechAt = -99;
   const bs = CONFIG.bossSpecials?.[baseDef.idx];
   const hb = CONFIG.healBosses?.[baseDef.idx];
   let bs70 = false;
@@ -322,7 +327,7 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
     }
     if (invulnT > 0) invulnT = Math.max(0, invulnT - dt);
     if (hasSkill(S, 'unstoppable')) {
-      pHp = Math.min(pMax, pHp + (sf.regen || 0.0015) * pMax * healMult * dt);
+      pHp = Math.min(pMax, pHp + (sf.regen || 0.0012) * pMax * healMult * dt);
     }
 
     // Player slap tick
@@ -333,22 +338,27 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
       let dmg = avgSlapDmg;
       if (S.level >= 35 && eHp / maxHpE < 0.3) dmg *= 1.35;
       else if (hasAbility(S, 'executioner') && eHp / maxHpE <= 0.3) dmg *= af.executionerDmgMult || 1.35;
-      if (hasAbility(S, 'toughGrit') && pHp / pMax <= 0.4) {
-        const leech = Math.min(dmg * (af.toughGritLifesteal || 0.05) * healMult, pMax * (af.toughGritLeechCap || 0.01));
+      if (hasAbility(S, 'toughGrit') && pHp / pMax <= 0.4 && (t - lastToughGritAt) >= (af.toughGritCd || 2.0)) {
+        lastToughGritAt = t;
+        const leech = Math.min(dmg * (af.toughGritLifesteal || 0.05), pMax * (af.toughGritLeechCap || 0.008)) * healMult;
         pHp = Math.min(pMax, pHp + leech);
       }
-      if ((S.attrs.vampirism || 0) > 0 && slaps % 3 === 0) {
-        const hv = Math.round(pMax * Math.min(0.0045, S.attrs.vampirism * (CONFIG.fx.vampPerLevel || 0.00035) * st.interval) * healMult);
+      if ((S.attrs.vampirism || 0) > 0 && slaps % 3 === 0 && (t - lastLeechAt) >= (CONFIG.fx.leechCd || 1.5)) {
+        lastLeechAt = t;
+        const hv = Math.round(pMax * Math.min(CONFIG.fx.leechCap || 0.003, S.attrs.vampirism * (CONFIG.fx.vampPerLevel || 0.00035) * iv) * healMult);
         pHp = Math.min(pMax, pHp + hv);
       }
-      if (hasAbility(S, 'vampireSlap') && slaps % 8 === 0) {
-        pHp = Math.min(pMax, pHp + Math.max(10, Math.round(pMax * 0.01)));
+      if (hasAbility(S, 'vampireSlap') && slaps % 8 === 0 && (t - lastVampSlapAt) >= (af.vampCd || 2.5)) {
+        lastVampSlapAt = t;
+        pHp = Math.min(pMax, pHp + Math.max(10, Math.round(pMax * (af.vampHealPct || 0.006) * healMult)));
       }
-      if (hasSkill(S, 'kineticShield') && slaps % 10 === 0) {
-        shield = Math.min(pMax * 0.24, shield + pMax * 0.12);
+      if (hasSkill(S, 'kineticShield') && slaps % 10 === 0 && (t - lastShieldAt) >= (sf.shieldCd || 12)) {
+        lastShieldAt = t;
+        shield = Math.min(pMax * (sf.shieldMax || 0.08), shield + pMax * (sf.shieldAmt || 0.06));
       }
-      if (hasAbility(S, 'ironResolve') && slaps % 20 === 0) {
-        shield = Math.min(pMax * 0.12, shield + pMax * 0.1);
+      if (hasAbility(S, 'ironResolve') && slaps % 20 === 0 && (t - lastIronResolveAt) >= (af.ironResolveCd || 15)) {
+        lastIronResolveAt = t;
+        shield = Math.min(pMax * (sf.shieldMax || 0.08), shield + pMax * (af.ironResolveShieldPct || 0.06));
       }
       const hpBefore = eHp;
       eHp -= dmg;
@@ -379,10 +389,10 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
       eAtkT = curEIv;
       const cbChance = hasSkill(S, 'deflect')
         ? hasSkill(S, 'ironStance3')
-          ? 0.35
+          ? (sf.counterBlockChanceIS3 || 0.25)
           : hasSkill(S, 'ironStance1')
-            ? 0.25
-            : 0.15
+            ? (sf.counterBlockChanceIS1 || 0.18)
+            : (sf.counterBlockChance || 0.12)
         : 0;
       // Expected enemy attack mitigated by counter-block
       let dmg = atkDmgBase * (enr ? 1.1 : 1) * (berserk ? 2 : 1) * hardDmgMult * (1 - cbChance);
