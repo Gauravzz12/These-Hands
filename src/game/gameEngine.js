@@ -3,7 +3,7 @@ import { cloudBoot, cloudNotifySaved, cloudFlushPush, cloudSyncNow, cloudGoogle,
 import { getV2Sprite, preloadV2Sprites, healV2Sprites } from './enemySpritesV2.js';
 import { WORLDS, worldEnemyDef } from './worlds.js';
 import { getIconDataUrl, UPGRADED_ATTR_SVGS, UPGRADED_QUEST_SVGS, FIN_FLAVOR_SVGS, generatedIconImg } from './icons.js';
-import { DAILY_CAPS, STREAK_FREEZE_GEM_COST, localDateKey, mondayKey, genDailyQuestSet, defaultWeeklyCounters, defaultWeekly, WEEKLY_MISSION_DEFS, buildWeeklyMissions, dailyCounterLeft, consumeDailyCounter, evaluateChestState, applyStreakFreeze, isForwardKey, grantCappedStageGems, stageGemsLeft, offlineSnoozeUntil, isOfflineSnoozed, claimOfflineTeaserOnce, completedUnclaimedWeeklyMissions, weeklyCompletionState, WEEKLY_COMPLETION_GEMS, monotonicNowMs, extendBoostUntil, trialSurvivesLoad } from './retention.js';
+import { DAILY_CAPS, STREAK_FREEZE_GEM_COST, localDateKey, mondayKey, genDailyQuestSet, defaultWeeklyCounters, defaultWeekly, WEEKLY_MISSION_DEFS, buildWeeklyMissions, dailyCounterLeft, consumeDailyCounter, evaluateChestState, applyStreakFreeze, isForwardKey, grantCappedStageGems, stageGemsLeft, offlineSnoozeUntil, isOfflineSnoozed, claimOfflineTeaserOnce, refreshPendingOffline, completedUnclaimedWeeklyMissions, weeklyCompletionState, WEEKLY_COMPLETION_GEMS, monotonicNowMs, extendBoostUntil, trialSurvivesLoad } from './retention.js';
 import { NotificationService } from '../services/notifications.js';
 import { computeStageReadiness, computeNextGoal } from './readiness.js';
 import { STAR_MILESTONES, GEM_COIN_BOOST_COST, GEM_COIN_BOOST_DURATION_MS, claimableStarMilestones, codexCompletionStats, prestigeBonusMults, eventThemeForWeek, eligibleEventAnomalies, defaultEventState, ensureEventWeek, eventShopItems, defaultWeeklyBoards, ensureWeeklyBoards, queueWeeklySubmission, removeWeeklySubmission } from './events.js';
@@ -3779,8 +3779,18 @@ function showPlayLoader(pct){const el=$("playLoader");if(!el)return;const ph=el.
 function setPlayProgress(pct){const f=$("playFill"),p=$("playPct");if(f)f.style.width=Math.max(0,Math.min(100,pct))+"%";if(p)p.textContent=pct>=100?"READY!":Math.round(pct)+"%"}
 function hidePlayLoader(){const el=$("playLoader");if(el)el.classList.remove("show");clearInterval(playTipTimer);clearTimeout(playLoaderFailsafe)}
 let hubReadyPromise=null,hubReadyState="idle",hubProgressHook=null;window.__hubReadyState="idle";function setHubState(s){hubReadyState=s;window.__hubReadyState=s}function ensureHubReady(){if(hubReadyPromise)return hubReadyPromise;setHubState("building");hubReadyPromise=new Promise((resolve)=>{try{if(!window.__hubBuilt){renderHub();window.__hubBuilt=true;if(G.skin!=="classic")ensureSkinArt(G.skin)}void currentTargetDef().spr;HubScene.refresh();if(G.tab!=="home")switchTab("home");else{renderHub();HubScene.start()}}catch(e){console.warn("[Idle Slapper] hub build error:",e)}setHubState("ready");if(hubProgressHook)hubProgressHook(100);resolve(true)});return hubReadyPromise}function enterHub(t0){try{Music.sync()}catch(e){console.warn("[Idle Slapper] music sync failed",e)}document.body.classList.remove("locked");G.menuOpen=false;startMenuEl.classList.remove("open");Ads.refreshBanner();maybeShowAwayCard();hidePlayLoader();hubProgressHook=null;window.__playMs=Math.round(performance.now()-t0);if(!G.seenIntro&&!$("introOverlay").classList.contains("open"))showIntro()}window.__playStep="idle";function setPlayStep(s){window.__playStep=s}function hideHangToast(){const t=$("hangToast");if(t)t.style.display="none"}$("hangRetry").addEventListener("click",()=>{hideHangToast();hubReadyPromise=null;setHubState("idle");setPlayStep("hub-build");showPlayLoader(6);hubProgressHook=(pct)=>setPlayProgress(pct);ensureHubReady().then(()=>{hidePlayLoader();hubProgressHook=null;if(G.menuOpen)enterHub(performance.now());setPlayStep("done")})});$("hangDismiss").addEventListener("click",hideHangToast);window.__startMenuClickBound = true;
-$("playBtn").addEventListener("click",(e)=>{e.stopPropagation();const t0=performance.now();hideHangToast();try{Sound.unlock();if(Sound.ctx&&Sound.ctx.state!=="running")Sound.ctx.resume()}catch{}if(hubReadyState==="ready"){enterHub(t0);return}showPlayLoader(18);ensureHubReady().then(()=>{enterHub(t0)}).catch(()=>{enterHub(t0)})});function fmtAway(seconds){const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60);if(h>0)return h+"h "+m+"m";if(m>0)return m+"m";return Math.floor(seconds)+"s"}function maybeShowAwayCard(force){
-  const p=G.pendingOffline;
+$("playBtn").addEventListener("click",(e)=>{e.stopPropagation();const t0=performance.now();hideHangToast();try{Sound.unlock();if(Sound.ctx&&Sound.ctx.state!=="running")Sound.ctx.resume()}catch{}if(hubReadyState==="ready"){enterHub(t0);return}showPlayLoader(18);ensureHubReady().then(()=>{enterHub(t0)}).catch(()=>{enterHub(t0)})});function fmtAway(seconds){const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60);if(h>0)return h+"h "+m+"m";if(m>0)return m+"m";return Math.floor(seconds)+"s"}function offlineBaseRatePerSec(){
+  let strongestHp=0,strongestBounty=0;
+  G.defeated.forEach((di)=>{if(ENEMIES[di]&&ENEMIES[di].hp>strongestHp){strongestHp=ENEMIES[di].hp;strongestBounty=ENEMIES[di].bounty||0}});
+  const cm=stats().coinMult/((((G.adCoinBoostUntil||0)>trustedNowMs()||(G.gemCoinBoostUntil||0)>trustedNowMs()))?2.0:1.0);
+  return strongestBounty>0?CONFIG.offline.rate*strongestBounty*cm:0;
+}
+function maybeShowAwayCard(force){
+  let p=G.pendingOffline;
+  if(p&&p.coins>0&&!p.claimedAt){
+    p=refreshPendingOffline(p,{baseRatePerSec:offlineBaseRatePerSec(),capSeconds:CONFIG.offline.capSeconds});
+    G.pendingOffline=p;
+  }
   if(!p||!(p.coins>0)||G.menuOpen)return;
   if(p.lockedTeaser&&!G.offlineUnlocked&&p.teaserClaimed)return;
   if(!force&&isOfflineSnoozed(p,trustedNowMs()))return;
@@ -5873,16 +5883,30 @@ G.ownedSkins=Array.isArray(saved.ownedSkins)?saved.ownedSkins.filter((id,ix)=>CO
   const isTeaser=!G.offlineUnlocked;
   if(savedPending&&savedPending.coins>0&&!(isTeaser&&savedPending.teaserClaimed)){
     const _sc=Math.floor(savedPending.coins);
-    G.pendingOffline={coins:_sc,away:savedPending.away||0,boostedSecs:savedPending.boostedSecs||0,baseCoins:savedPending.baseCoins!=null?Math.floor(savedPending.baseCoins):_sc,capCoins:savedPending.capCoins!=null?Math.floor(savedPending.capCoins):_sc*2,lockedTeaser:typeof savedPending.lockedTeaser==="boolean"?(savedPending.lockedTeaser&&!G.offlineUnlocked):isTeaser,teaserClaimed:!!savedPending.teaserClaimed,snoozedUntil:typeof savedPending.snoozedUntil==="number"?savedPending.snoozedUntil:0,id:savedPending.id||null};
+    const _restored={coins:_sc,away:savedPending.away||0,boostedSecs:savedPending.boostedSecs||0,baseCoins:savedPending.baseCoins!=null?Math.floor(savedPending.baseCoins):_sc,capCoins:savedPending.capCoins!=null?Math.floor(savedPending.capCoins):_sc*2,lockedTeaser:typeof savedPending.lockedTeaser==="boolean"?(savedPending.lockedTeaser&&!G.offlineUnlocked):isTeaser,teaserClaimed:!!savedPending.teaserClaimed,snoozedUntil:typeof savedPending.snoozedUntil==="number"?savedPending.snoozedUntil:0,id:savedPending.id||null};
+    // Never restore a frozen amount: fold in any new away time since the
+    // last save and re-price the whole accrued duration at the CURRENT
+    // progression basis (strongest beaten foe x coin multiplier).
+    let _extraAway=0;
+    if(savedLastSeen>0&&Date.now()>savedLastSeen){
+      const _raw=(Date.now()-savedLastSeen)/1000;
+      if(_raw>=CONFIG.offline.minAway){
+        _extraAway=_raw;
+        const _boostExpiry=Math.max(G.adCoinBoostUntil||0,G.gemCoinBoostUntil||0);
+        if(_boostExpiry>savedLastSeen){
+          const _boostEnd=Math.min(savedLastSeen+Math.min(_raw,CONFIG.offline.capSeconds)*1000,_boostExpiry);
+          _restored.boostedSecs=(_restored.boostedSecs||0)+Math.max(0,(_boostEnd-savedLastSeen)/1000);
+        }
+      }
+    }
+    G.pendingOffline=refreshPendingOffline(_restored,{baseRatePerSec:offlineBaseRatePerSec(),extraAwaySecs:_extraAway,capSeconds:CONFIG.offline.capSeconds});
   } else if(savedLastSeen>0 && Date.now() > savedLastSeen){
     const rawAway=(Date.now()-savedLastSeen)/1000;
     if(rawAway>=CONFIG.offline.minAway){
       const capped=Math.min(rawAway,CONFIG.offline.capSeconds);
-      let strongestHp=0,strongestBounty=0;G.defeated.forEach((di)=>{if(ENEMIES[di]&&ENEMIES[di].hp>strongestHp){strongestHp=ENEMIES[di].hp;strongestBounty=ENEMIES[di].bounty||0}});
-      // v3.5.1: offline earnings = offline.rate x strongestBounty x coinMult per second
-      // (the ad coin boost is stripped from coinMult here and applied per-second below).
-      const _offCm=stats().coinMult/((((G.adCoinBoostUntil||0)>trustedNowMs()||(G.gemCoinBoostUntil||0)>trustedNowMs()))?2.0:1.0);
-      const baseRate=strongestBounty>0?CONFIG.offline.rate*strongestBounty*_offCm:0;
+      // offline earnings = offline.rate x strongestBounty x coinMult per
+      // second (ad/gem coin boost stripped from the basis, applied below).
+      const baseRate=offlineBaseRatePerSec();
       const boostExpiry=Math.max(G.adCoinBoostUntil||0,G.gemCoinBoostUntil||0);
       let boostedSecs=0;
       if(boostExpiry>savedLastSeen){

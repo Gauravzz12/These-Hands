@@ -27,6 +27,7 @@ import {
   offlineSnoozeUntil,
   isOfflineSnoozed,
   claimOfflineTeaserOnce,
+  refreshPendingOffline,
 } from '../src/game/retention.js';
 import { sanitizeEmblem, emblemIcon } from '../src/game/leaderboard.js';
 import { CONFIG, campaignAtkMult, hardCampaignTarget, ENEMIES } from '../src/game/config.js';
@@ -536,6 +537,40 @@ test('offline teaser claim is idempotent (duplicate ad callbacks grant once)', (
   assert.equal(claimOfflineTeaserOnce(null), 0);
   assert.equal(claimOfflineTeaserOnce({ coins: 0 }), 0);
   assert.equal(claimOfflineTeaserOnce({ coins: 100, claimedAt: 123 }), 0);
+});
+
+test('offline pending refresh: stale low-level amount re-prices at current progression', () => {
+  // The reported bug: 65 coins / 1h15m frozen from low level, still shown
+  // at LV30 after clearing Shogun (stage 30 boss bounty 650K).
+  const stale = { coins: 65, away: 4500, boostedSecs: 0, baseCoins: 65, capCoins: 130, lockedTeaser: true, teaserClaimed: false, snoozedUntil: 123 };
+  const rate = 0.00018 * 650000; // 117 coins/sec at coinMult 1
+  const r = refreshPendingOffline(stale, { baseRatePerSec: rate, capSeconds: 28800 });
+  assert.equal(r.coins, Math.floor(rate * 4500), 're-priced to current basis');
+  assert.equal(r.away, 4500);
+  assert.equal(r.snoozedUntil, 123, 'snooze preserved');
+  assert.equal(r.lockedTeaser, true);
+  // Idempotent: refreshing again at the same basis changes nothing.
+  assert.equal(refreshPendingOffline(r, { baseRatePerSec: rate, capSeconds: 28800 }).coins, r.coins);
+  // Never shrinks below the stored amount (e.g. basis dropped post-prestige).
+  assert.equal(refreshPendingOffline(r, { baseRatePerSec: 0.001, capSeconds: 28800 }).coins, r.coins);
+});
+
+test('offline pending refresh: new away time accumulates, capped at 8h', () => {
+  const pending = { coins: 65, away: 4500, boostedSecs: 0, lockedTeaser: true };
+  const rate = 0.00018 * 650000;
+  const r = refreshPendingOffline(pending, { baseRatePerSec: rate, extraAwaySecs: 3600, capSeconds: 28800 });
+  assert.equal(r.away, 8100, 'stored + new away');
+  assert.equal(r.coins, Math.floor(rate * 8100));
+  const capped = refreshPendingOffline(pending, { baseRatePerSec: rate, extraAwaySecs: 999999, capSeconds: 28800 });
+  assert.equal(capped.away, 28800, 'total away capped at 8h');
+  assert.equal(capped.coins, Math.floor(rate * 28800));
+  // 8h at this basis is ~5.18x the strongest bounty: meaningful, not trivial.
+  assert.ok(capped.coins > 650000 * 5 && capped.coins < 650000 * 5.5);
+  // Boosted seconds still double-count after refresh; claim stays once-only.
+  const boosted = refreshPendingOffline({ coins: 10, away: 1000, boostedSecs: 1000, lockedTeaser: true }, { baseRatePerSec: 10, capSeconds: 28800 });
+  assert.equal(boosted.coins, 20000);
+  assert.equal(claimOfflineTeaserOnce({ ...boosted }), 10000);
+  assert.equal(refreshPendingOffline(null, { baseRatePerSec: 1 }), null);
 });
 
 test('weekly completion bonus: claimable once all missions claimed, auto-grants at rotation', () => {

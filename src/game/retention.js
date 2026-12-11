@@ -59,6 +59,37 @@ export function claimOfflineTeaserOnce(pending) {
   return Math.max(1, Math.floor(pending.coins * 0.5));
 }
 
+// Refresh a saved pendingOffline against CURRENT progression. The old boot
+// path restored a saved pending verbatim and never recomputed it, so a
+// teaser created at low level stayed frozen (same coins/duration) through
+// hours of play and huge progression until claimed, and any new away time
+// while it existed was discarded. This recomputes the amount from the
+// accrued away seconds (stored + newly elapsed, capped) at the current
+// per-second basis, never shrinking below the stored amount. Snooze /
+// teaser / claim state is preserved, so claim idempotency is untouched.
+export function refreshPendingOffline(pending, opts = {}) {
+  if (!pending || !(pending.coins > 0)) return pending;
+  const capSeconds = opts.capSeconds > 0 ? opts.capSeconds : 28800;
+  const storedAway = Math.max(0, pending.away || 0);
+  const extraAway = Math.max(0, opts.extraAwaySecs || 0);
+  const away = Math.min(capSeconds, storedAway + extraAway);
+  const boostedSecs = Math.min(away, Math.max(0, pending.boostedSecs || 0));
+  const baseRate = opts.baseRatePerSec || 0;
+  if (!(baseRate > 0)) return { ...pending, away: Math.floor(away), boostedSecs };
+  const baseCoins = Math.floor(baseRate * away);
+  const recomputed = Math.floor(baseRate * (away + boostedSecs));
+  const coins = Math.max(Math.floor(pending.coins), recomputed);
+  const keptBase = Math.max(baseCoins, coins - Math.floor(baseRate * boostedSecs));
+  return {
+    ...pending,
+    coins,
+    away: Math.floor(away),
+    boostedSecs,
+    baseCoins: keptBase,
+    capCoins: keptBase * 2,
+  };
+}
+
 export function stageGemsLeft(counters, cap = DAILY_CAPS.stageGems) {
   const used = (counters && typeof counters.stageGems === 'number') ? counters.stageGems : 0;
   return Math.max(0, cap - used);
