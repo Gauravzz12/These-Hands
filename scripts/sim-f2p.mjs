@@ -11,6 +11,7 @@ import {
   campaignAtkMult,
   hardCampaignTarget,
   fightTimeLimitFor,
+  berserkAtFor,
   ENEMIES,
 } from '../src/game/config.js';
 import { worldEnemyDef } from '../src/game/worlds.js';
@@ -246,7 +247,7 @@ function hardMultsFor(idx, isBoss) {
   return {
     hp: t.hp / def.hp, atk: t.atk / def.atkDmg,
     dmg: L(H.dmgMult || 1, H.dmgMultLate || 1),
-    interval: Math.min(t.interval / def.atkInterval, L(H.intervalMult || 1, H.intervalMultLate || 1)),
+    interval: t.interval / def.atkInterval, // single formula in hardCampaignTarget (audit #13)
     bounty: t.bounty / def.bounty, target: t,
   };
 }
@@ -316,7 +317,7 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
 
   while (t < maxTime && eHp > 0 && pHp > 0) {
     t += dt;
-    if (!berserk && t >= 45) {
+    if (!berserk && t >= berserkAtFor(baseDef, null)) { // 25/35/45s by tier (audit #3)
       berserk = true;
     }
     if (invulnT > 0) invulnT = Math.max(0, invulnT - dt);

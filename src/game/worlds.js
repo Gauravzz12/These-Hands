@@ -12,8 +12,13 @@ import { getV2Sprite } from './enemySpritesV2.js';
 
 export const WORLD_IDX_BASE = [200, 210];
 
-// Bounty is stored explicitly per stage (Bible S8.1): 0.286 x HP on S0-S4, 0.286 x 1.35 on the S5 final boss.
-export const WORLD_RATES = [0.286, 0.286];
+// Bounty is stored explicitly per stage below and scaled x3 in
+// worldEnemyDef (HP x4.5), so the effective bounty/HP ratio is NOT a
+// constant: it falls from ~0.0062 (Asura Footman) to ~0.0022 (Dark
+// Slapper) as HP outgrows bounty across the realms. The old
+// "0.286 x HP" claim and the unused WORLD_RATES export were removed
+// 2026-12-11 (audit S23 Enemies #8); coinRate is derived per enemy as
+// bounty/hp in worldEnemyDef. No balance change.
 
 export const WORLDS = [
   {
@@ -71,7 +76,7 @@ export function worldEnemyDef(w, s) {
     miniBoss: mini,
     worldBoss: boss,
     hp,
-    coinRate: hp ? bounty / hp : 0.286,
+    coinRate: hp ? bounty / hp : 0,
     bounty,
     embersFirst: e.embersFirst,
     embersRepeat: e.embersRepeat,

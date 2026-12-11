@@ -30,7 +30,7 @@ import {
   refreshPendingOffline,
 } from '../src/game/retention.js';
 import { sanitizeEmblem, emblemIcon } from '../src/game/leaderboard.js';
-import { CONFIG, campaignAtkMult, effectiveHitsToKill, targetHitsToKill, hardCampaignTarget, ENEMIES } from '../src/game/config.js';
+import { CONFIG, campaignAtkMult, effectiveHitsToKill, targetHitsToKill, hardCampaignTarget, ENEMIES, enemyTier, isBossTierEnemy, berserkAtFor, fightTimeLimitFor, SIG_FX, calcEnemyHp, calcEnemyDamage, calcEnemyInterval, calcEnemyBounty } from '../src/game/config.js';
 import {
   computeStageReadiness,
   computeNextGoal,
@@ -485,8 +485,9 @@ test('campaign ATK: hits-to-kill normalization, floored at old x1.30, campaign-o
   for (let i = 0; i <= 49; i++) {
     const e = ENEMIES[i];
     const mult = campaignAtkMult(i, e);
-    // Never easier than the previous flat +30% uplift.
-    assert.ok(mult >= 1.30, `stage ${i + 1} mult ${mult}`);
+    // Never easier than the previous flat +30% uplift -- except stage 45,
+    // capped at x1.287 by the 4.0 effective-hit floor (audit S23-B #12).
+    assert.ok(mult >= (i === 44 ? 1.28 : 1.30), `stage ${i + 1} mult ${mult}`);
     const hits = effectiveHitsToKill(i, e.atkDmg * mult);
     // At or below the tier target (late stages sit under it via the floor);
     // early stages stay gentle (<=11), frontier boss/elite/normal <=6/7/8
@@ -647,4 +648,80 @@ test('hard campaign target: tougher than next elite, equal to next boss', () => 
     assert.ok(t.atk > ENEMIES[i].atkDmg, `stage ${i + 1} atk`);
     assert.ok(t.bounty >= Math.round(CONFIG.hard.coinMult * ENEMIES[i].bounty), `stage ${i + 1} bounty`);
   }
+});
+
+test('S23-B: enemy tier helper classifies overlapping flags once', () => {
+  assert.equal(enemyTier(ENEMIES[0]), 'normal');
+  assert.equal(enemyTier(ENEMIES[8]), 'elite');
+  assert.equal(enemyTier(ENEMIES[4]), 'miniboss'); // elite+miniBoss flags
+  assert.equal(enemyTier(ENEMIES[9]), 'boss');
+  assert.equal(enemyTier({ worldBoss: true, boss: true, elite: true }), 'worldboss');
+  assert.equal(enemyTier({ miniBoss: true, boss: true, elite: true }), 'miniboss'); // world mini
+  assert.ok(isBossTierEnemy(ENEMIES[4]) && isBossTierEnemy(ENEMIES[9]) && !isBossTierEnemy(ENEMIES[8]));
+  // Timer + target hits follow the tier table.
+  assert.equal(fightTimeLimitFor(ENEMIES[0], null), 30);
+  assert.equal(fightTimeLimitFor(ENEMIES[8], null), 40);
+  assert.equal(fightTimeLimitFor(ENEMIES[4], null), 50);
+  assert.equal(targetHitsToKill(30, ENEMIES[29]), 6);
+  assert.equal(targetHitsToKill(30, ENEMIES[24]), 6); // mini = boss hits
+});
+
+test('S23-B: berserk triggers 5s before the fight timer (25/35/45)', () => {
+  assert.equal(berserkAtFor(ENEMIES[0], null), 25);
+  assert.equal(berserkAtFor(ENEMIES[8], null), 35);
+  assert.equal(berserkAtFor(ENEMIES[4], null), 45);
+  assert.equal(berserkAtFor(ENEMIES[9], 'bossrush'), 45);
+  assert.equal(berserkAtFor(ENEMIES[0], 'endless'), 25);
+  assert.equal(berserkAtFor(ENEMIES[0], 'training'), 45); // timer-exempt keeps 45
+});
+
+test('S23-B: no campaign stage kills in under 4 effective hits; late stages stay hard', () => {
+  for (let i = 0; i < 50; i++) {
+    const hits = effectiveHitsToKill(i, ENEMIES[i].atkDmg * campaignAtkMult(i, ENEMIES[i]));
+    assert.ok(hits >= 4 - 1e-9, `stage ${i + 1} hits ${hits}`);
+    if (i >= 33) assert.ok(hits <= 7.1, `stage ${i + 1} eased too far: ${hits}`);
+  }
+  // Stage 45 was 3.96 hits at the x1.30 floor; lifted to exactly 4.0.
+  assert.ok(Math.abs(effectiveHitsToKill(44, ENEMIES[44].atkDmg * campaignAtkMult(44, ENEMIES[44])) - 4) < 1e-9);
+});
+
+test('S23-B: hard payout premium uses max(hpF, atkF); final boss premium is real', () => {
+  const T = (i) => hardCampaignTarget(i, ENEMIES[i], ENEMIES[Math.min(i + 1, 49)]);
+  // Stages 1-49 payouts unchanged from the pre-fix table (spot checks).
+  assert.equal(T(0).bounty, 460);
+  assert.equal(T(7).bounty, 5950);
+  assert.equal(T(48).bounty, 159375000);
+  // Stage 50: 4.25 x max(1.25, 1.15) x own bounty (was flat 4.25x = 178.5M).
+  assert.equal(T(49).bounty, Math.round(4.25 * 1.25 * ENEMIES[49].bounty));
+  assert.equal(T(49).bounty, 223125000);
+  for (let i = 0; i < 50; i++) assert.ok(T(i).bounty >= Math.round(CONFIG.hard.coinMult * ENEMIES[i].bounty));
+});
+
+test('S23-B: hard interval single formula (reference x0.95 vs easing, faster wins)', () => {
+  for (let i = 0; i < 50; i++) {
+    const self = ENEMIES[i], ref = ENEMIES[Math.min(i + 1, 49)];
+    const et = i > 20 ? Math.min(1, (i - 20) / 20) : 0;
+    const ease = CONFIG.hard.intervalMult + (CONFIG.hard.intervalMultLate - CONFIG.hard.intervalMult) * et;
+    const expected = Math.round(Math.min(Math.min(self.atkInterval, ref.atkInterval) * 0.95, self.atkInterval * ease) * 100) / 100;
+    assert.equal(hardCampaignTarget(i, self, ref).interval, expected, `stage ${i + 1}`);
+  }
+});
+
+test('S23-B: dead config gone; tables + idx>=50 extrapolation only', () => {
+  assert.deepEqual(Object.keys(CONFIG.enemyProgression.hp), ['hpTable']);
+  assert.deepEqual(Object.keys(CONFIG.enemyProgression.damage), ['dmgTable']);
+  assert.deepEqual(Object.keys(CONFIG.enemyProgression.interval), ['table']);
+  for (const k of ['hpMult', 'bossHpMult', 'atkMult', 'hpMultLate', 'bossHpMultLate', 'atkMultLate']) {
+    assert.equal(CONFIG.hard[k], undefined, k);
+  }
+  assert.equal(CONFIG.bossSpecials['49'].mult, undefined); // Hellfire dead mult
+  assert.equal(CONFIG.bossSpecials['49'].pctPerSec, 0.012);
+  // Fallback past the table grows sensibly and monotonically.
+  assert.ok(calcEnemyHp(50) > CONFIG.enemyProgression.hp.hpTable[49]);
+  assert.ok(calcEnemyHp(55) > calcEnemyHp(50));
+  assert.ok(calcEnemyDamage(50) > CONFIG.enemyProgression.damage.dmgTable[49]);
+  assert.ok(calcEnemyBounty(0, 50).bounty > CONFIG.enemyProgression.bounty.bountyTable[49]);
+  assert.ok(calcEnemyInterval(60) >= 1.2 && calcEnemyInterval(60) < calcEnemyInterval(50));
+  // Signature constants exist for every group move.
+  assert.deepEqual(Object.keys(SIG_FX).sort(), ['dragonfire', 'emp', 'glass', 'mite', 'mud', 'recoil', 'sands', 'siphon', 'thorns', 'wither']);
 });
