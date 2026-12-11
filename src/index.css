@@ -7775,8 +7775,11 @@ margin-top: 7px;
   color: #14532d;
   white-space: nowrap;
 }
-.hgb-pip.yellow { background: #fef08a; color: #713f12; }
-.hgb-pip.red { background: #fee2e2; color: #7f1d1d; }
+.hgb-pip.easy { background: #bbf7d0; color: #14532d; }
+.hgb-pip.hard { background: #fde68a; color: #713f12; }
+.hgb-pip.insane { background: #fed7aa; color: #7c2d12; }
+.hgb-pip.impossible { background: #fecaca; color: #7f1d1d; }
+.hgb-pip.miracle { background: #581c87; color: #f5d0fe; }
 
 #hubFinishersCard.slim {
   padding: 8px 12px;
@@ -7873,9 +7876,11 @@ margin-top: 7px;
   margin-left: 4px;
   white-space: nowrap;
 }
-.sr-pip.green { background: #dcfce7; color: #14532d; }
-.sr-pip.yellow { background: #fef08a; color: #713f12; }
-.sr-pip.red { background: #fee2e2; color: #7f1d1d; }
+.sr-pip.easy { background: #bbf7d0; color: #14532d; }
+.sr-pip.hard { background: #fde68a; color: #713f12; }
+.sr-pip.insane { background: #fed7aa; color: #7c2d12; }
+.sr-pip.impossible { background: #fecaca; color: #7f1d1d; }
+.sr-pip.miracle { background: #581c87; color: #f5d0fe; }
 
 .aw-records-grid {
   display: grid;

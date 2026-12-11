@@ -27,28 +27,28 @@ export function computeStageReadiness({
   const ratio = safeDps / Math.max(1, neededDps);
   const pct = Math.max(1, Math.min(999, Math.round(ratio * 100)));
 
-  if (ratio >= 1.0 && survivalSec >= ttk * 1.15) {
-    return { tier: 'green', dot: '🟢', label: 'READY', pct, ttk, neededDps, shortfallPct: 0 };
-  }
-  if (ratio >= 0.72 && survivalSec >= ttk * 0.82) {
-    return {
-      tier: 'yellow',
-      dot: '🟡',
-      label: 'TOUGH',
-      pct,
-      ttk,
-      neededDps,
-      shortfallPct: Math.max(0, Math.round((1 - ratio) * 100)),
-    };
-  }
+  // Difficulty label bands on ratio = player DPS / needed DPS (needed = kill
+  // inside targetTtk AND inside the survival clock with buffer, so survival
+  // is already baked into the ratio). 100% = exactly enough DPS.
+  //   Easy       >= 1.00  enough DPS, comfortable clear
+  //   Hard       >= 0.72  close — winnable with effort (old TOUGH band)
+  //   Insane     >= 0.45  needs ~1.4-2.2x more DPS
+  //   Impossible >= 0.25  needs ~2.2-4x more DPS
+  //   Miracle    <  0.25  needs >4x more DPS
+  const difficulty =
+    ratio >= 1.0 ? { tier: 'easy', dot: '🟢', label: 'EASY' }
+    : ratio >= 0.72 ? { tier: 'hard', dot: '🟡', label: 'HARD' }
+    : ratio >= 0.45 ? { tier: 'insane', dot: '🟠', label: 'INSANE' }
+    : ratio >= 0.25 ? { tier: 'impossible', dot: '🔴', label: 'IMPOSSIBLE' }
+    : { tier: 'miracle', dot: '🟣', label: 'MIRACLE' };
+
   return {
-    tier: 'red',
-    dot: '🔴',
-    label: 'WALL',
+    ...difficulty,
     pct,
+    ratio,
     ttk,
     neededDps,
-    shortfallPct: Math.max(1, Math.round((1 - Math.min(0.99, ratio)) * 100)),
+    shortfallPct: ratio >= 1 ? 0 : Math.max(1, Math.round((1 - Math.min(0.99, ratio)) * 100)),
   };
 }
 
@@ -101,7 +101,7 @@ export function computeDefeatCoaching({
 
   const dpsGap = Math.max(0, Math.round(r.neededDps - dps));
   const headline = dpsGap > 0
-    ? `${r.shortfallPct}% short (${Math.round(dps)} vs ~${Math.round(r.neededDps)} DPS needed)`
+    ? `${r.label} fight (${Math.round(dps)} vs ~${Math.round(r.neededDps)} DPS needed)`
     : `Foe survived with ${hpLeftPct}% HP left — boost burst or defense`;
 
   return {

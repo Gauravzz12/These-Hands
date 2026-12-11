@@ -209,15 +209,32 @@ test('config Phase 2 catalog updates match specification', () => {
 
 test('readiness, next-goal, and defeat coaching math return accurate honest feedback', () => {
   const ready = computeStageReadiness({ dps: 500, playerHp: 2000, damageReduction: 0.2, enemyHp: 4000, enemyAtk: 50, enemyInterval: 2 });
-  assert.equal(ready.tier, 'green');
+  assert.equal(ready.tier, 'easy');
+  assert.equal(ready.label, 'EASY');
   assert.equal(ready.shortfallPct, 0);
 
   const tough = computeStageReadiness({ dps: 160, playerHp: 1200, damageReduction: 0.1, enemyHp: 4000, enemyAtk: 50, enemyInterval: 2 });
-  assert.equal(tough.tier, 'yellow');
+  assert.equal(tough.tier, 'hard');
+  assert.equal(tough.label, 'HARD');
 
   const wall = computeStageReadiness({ dps: 40, playerHp: 400, damageReduction: 0, enemyHp: 4000, enemyAtk: 80, enemyInterval: 2 });
-  assert.equal(wall.tier, 'red');
+  assert.equal(wall.tier, 'miracle');
+  assert.equal(wall.label, 'MIRACLE');
   assert.ok(wall.shortfallPct > 0);
+
+  // Difficulty label bands on ratio = dps / neededDps (needed = 100 here).
+  const band = (dps) => computeStageReadiness({ dps, playerHp: 100000, enemyHp: 2200, enemyAtk: 1, enemyInterval: 2 }).label;
+  assert.equal(band(150), 'EASY');
+  assert.equal(band(100), 'EASY');
+  assert.equal(band(99), 'HARD');
+  assert.equal(band(72), 'HARD');
+  assert.equal(band(71), 'INSANE');
+  assert.equal(band(45), 'INSANE');
+  assert.equal(band(44), 'IMPOSSIBLE');
+  assert.equal(band(31), 'IMPOSSIBLE');
+  assert.equal(band(25), 'IMPOSSIBLE');
+  assert.equal(band(24), 'MIRACLE');
+  assert.equal(band(1), 'MIRACLE');
 
   const goal = computeNextGoal({
     currentCoins: 100,
@@ -248,6 +265,8 @@ test('readiness, next-goal, and defeat coaching math return accurate honest feed
   assert.equal(coachClose.levers.length, 3);
   assert.match(coachClose.levers[0].label, /#9 Trash Panda/);
   assert.match(coachClose.levers[1].label, /Close-Revive/);
+  assert.match(coachClose.headline, /^(EASY|HARD|INSANE|IMPOSSIBLE|MIRACLE) fight \(/);
+  assert.doesNotMatch(coachClose.headline, /% short/);
 });
 
 test('Option B gem sinks, 300-gem Iron Knuckle skin, star milestones, and codex math', () => {
