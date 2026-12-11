@@ -1409,6 +1409,35 @@ margin-top: 7px;
 }
 .ach-row img { width: 42px; height: 42px; image-rendering: auto; flex: none; }
 .ach-row.locked img { filter: grayscale(1) brightness(.6); opacity: .55; }
+.ach-medal {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 2.5px solid #221407;
+  box-shadow: 0 3px 0 #221407, inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 1.5px 0 #221407, -1px -1px 0 #221407, 1px -1px 0 #221407, -1px 1px 0 #221407, 1px 1px 0 #221407;
+  user-select: none;
+}
+.ach-medal span { transform: translateY(1px); }
+.ach-medal.t0 { background: linear-gradient(180deg, #ffd54f 0%, #e69500 100%); font-size: 19px; }
+.ach-medal.t1 { background: linear-gradient(180deg, #dfa066 0%, #9c561a 100%); }
+.ach-medal.t2 { background: linear-gradient(180deg, #e4ecf5 0%, #8a9bb0 100%); }
+.ach-medal.t3 { background: linear-gradient(180deg, #ffe055 0%, #d48806 100%); }
+.ach-medal.t4 { background: linear-gradient(180deg, #4ade80 0%, #059669 100%); }
+.ach-medal.t5 { background: linear-gradient(180deg, #c084fc 0%, #7e22ce 100%); }
+.ach-medal.t6 { background: linear-gradient(180deg, #fb7185 0%, #be123c 100%); }
+.ach-medal.t7 { background: linear-gradient(180deg, #67e8f9 0%, #0284c7 100%); font-size: 13px; }
+.ach-row.locked .ach-medal { filter: saturate(0.28) brightness(0.76); opacity: 0.7; }
+.ach-row.claimable .ach-medal { box-shadow: 0 3px 0 #221407, 0 0 0 2.5px #ffd54f, inset 0 2px 0 rgba(255, 255, 255, 0.55); }
 .ach-row.unlocked { border-color: var(--gold-dark); background: rgba(242,176,30,.10); }
 .ach-main { flex: 1; min-width: 0; }
 .ach-name { font-weight: 800; font-size: 14px; line-height: 1.2; }

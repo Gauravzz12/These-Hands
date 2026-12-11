@@ -76,6 +76,7 @@ function playerMaxHp(S) {
   if (hasAbility(S, 'titanStature')) mult *= 1 + (af.titanStatureHpPct ?? 0.25);
   if (hasAbility(S, 'dragonbloodVigour')) mult *= 1 + (af.dragonbloodHpPct ?? 0.25);
   if (hasAbility(S, 'ironWill')) mult *= 1 + (af.ironWillHpPct ?? 0.15);
+  if (S.level >= 50) mult *= (af.grandmasterHp ?? 1.25);
   return Math.max(100, Math.round(baseHp * mult));
 }
 
@@ -94,11 +95,22 @@ function statsFor(S, enemy = null) {
 
   const levelMult = Math.pow(1.04, Math.max(0, S.level - 1));
   const inWorld = !!(enemy && enemy.world != null);
-  const intFloor = inWorld ? 0.20 : 0.24;
+  const perHandFloor = f.speedFloor || 0.80;
   const attrInterval = Math.max(
-    f.speedFloor || 0.7,
+    perHandFloor,
     b.attackInterval * Math.pow(f.speedPerLevel || 0.94, a.speed || 0)
   );
+  const rawInterval =
+    attrInterval *
+    (hasSkill(S, 'quickReflexes') ? sf.quickSpeed || 0.85 : 1) *
+    (hasSkill(S, 'dualHand') ? sf.dualSpeed || 0.85 : 1) *
+    (hasAbility(S, 'quickening') ? af.quickening || 0.92 : 1) *
+    (hasAbility(S, 'transcendentHand') ? af.transcendentSpeed || 0.9 : 1);
+  const interval = Math.max(perHandFloor, rawInterval);
+  const speedOverflowMult =
+    rawInterval < perHandFloor
+      ? 1 + (perHandFloor / Math.max(0.1, rawInterval) - 1) * (f.speedOverflowDmgCoeff ?? 0.5)
+      : 1.0;
 
   const overchargeMult = hasAbility(S, 'overcharge')
     ? 1 + Math.min(af.overchargeCap || 0.32, (a.defense || 0) * (af.overchargeDefScale || 0.008))
@@ -120,21 +132,13 @@ function statsFor(S, enemy = null) {
   const damage =
     basePowerDmg *
     levelMult *
+    speedOverflowMult *
     (hasSkill(S, 'strongerHands') ? sf.strongerDmg : 1) *
     (hasAbility(S, 'ironPalm') ? af.ironPalm : 1) *
     (S.level >= 50 ? af.grandmasterDmg || 1.3 : 1) *
     (S.dragonMastery >= 2 ? 1.45 : S.dragonMastery >= 1 ? 1.25 : 1) *
     (inWorld && hasAbility(S, 'asuraSlayer') ? 1.25 : 1) *
     (inWorld && S.level >= 45 ? 1.3 : 1);
-
-  const interval = Math.max(
-    intFloor,
-    attrInterval *
-      (hasSkill(S, 'quickReflexes') ? sf.quickSpeed || 0.85 : 1) *
-      (hasSkill(S, 'dualHand') ? sf.dualSpeed || 0.85 : 1) *
-      (hasAbility(S, 'quickening') ? af.quickening || 0.92 : 1) *
-      (hasAbility(S, 'transcendentHand') ? af.transcendentSpeed || 0.9 : 1)
-  );
 
   const critChance = Math.min(
     f.critChanceCap || 0.75,
@@ -195,8 +199,10 @@ function statsFor(S, enemy = null) {
 
 function cycleInterval(S, enemy = null) {
   const st = statsFor(S, enemy);
+  const perHandFloor = CONFIG.fx.speedFloor || 0.80;
+  const minCycle = hasSkill(S, 'secondHand') ? perHandFloor / 2 : perHandFloor;
   return Math.max(
-    0.1,
+    minCycle,
     st.interval / (hasSkill(S, 'secondHand') ? 2 : 1) * (hasSkill(S, 'twinMastery') ? 0.875 : 1)
   );
 }

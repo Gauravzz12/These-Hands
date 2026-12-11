@@ -20,7 +20,7 @@ export const CONFIG = {
       "name": "Speed",
       "baseCost": 135,
       "growth": 1.9837,
-      "maxLevel": 25
+      "maxLevel": 28
     },
     "critChance": {
       "name": "Crit Chance",
@@ -101,7 +101,8 @@ export const CONFIG = {
     "skillCostMult": 1.0,
     "lossSlapCoinCapFrac": 0.40,
     "speedPerLevel": 0.98,
-    "speedFloor": 0.35,
+    "speedFloor": 0.80,
+    "speedOverflowDmgCoeff": 0.50,
     "critChancePerLevel": 0.01,
     "critChanceCap": 0.6,
     "critDamagePerLevel": 0.05,
@@ -110,7 +111,7 @@ export const CONFIG = {
     "coinPerLevel": 0.04,
     "accuracyBase": 0.85,
     "accuracyPerLevel": 0.02,
-    "powerGrowth": 1.08,
+    "powerGrowth": 1.086,
     "powerFlatPerLvl": 2.5,
     "powerMilestoneMult": 1.25,
     "accuracyCap": 1.25,
@@ -829,7 +830,8 @@ export const CONFIG = {
     "riposteFrenzyGain": 10,
     "thunderFocusCadencePct": 0.25,
     "transcendentCritDmg": 0.15,
-    "grandmasterDmg": 1.30
+    "grandmasterDmg": 1.30,
+    "grandmasterHp": 1.25
   },
   "boss": {
     "enrageBelow": 0.4,
@@ -1860,7 +1862,7 @@ export const GROUPS = [
 // Aura" is the Lv18 Golden Aura ability — one coinMult consumer, no second stack.
 export const BELT_RANKS = {
   5:  { id: 'yellow',      name: 'Yellow Belt — Shockwave',      reqStage: 5,   desc: 'Every 5th slap deals 2x damage + screen shake.' },
-  10: { id: 'orange',      name: 'Orange Belt — Vampire Grip',   reqStage: 10,  desc: 'Every 8th slap heals 1% Max HP (minimum 10 HP).' },
+  10: { id: 'orange',      name: 'Orange Belt — Vampire Grip',   reqStage: 10,  desc: 'Every 8th slap (2.5s CD) heals 0.6% Max HP (minimum 10 HP).' },
   15: { id: 'green',       name: 'Green Belt — Second Wind',     reqStage: 15,  desc: 'Survive a fatal blow once per fight at 30% HP + 1.5s invulnerability.' },
   20: { id: 'blue',        name: 'Blue Belt — Counter Slap',     reqStage: 20,  desc: 'Taking a hit charges your next slap to 1.8x damage.' },
   25: { id: 'purple',      name: 'Purple Belt — Boss Breaker',   reqStage: 25,  desc: '+25% damage vs Elites/Bosses & reduces boss self-heals by 30%.' },

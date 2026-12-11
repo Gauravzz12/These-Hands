@@ -212,3 +212,70 @@ test('skin trial practice wiring: KO branches before progression and end card hi
   assert.ok(eng.includes('!currentSkinTrialPractice())'),
     'finisher prompt/trial is preserved during skin-trial practice');
 });
+
+test('hand speed cap (0.80s/hand) + power curve + overflow scaling', () => {
+  assert.equal(CONFIG.fx.speedFloor, 0.80);
+  assert.equal(CONFIG.attrs.speed.maxLevel, 28);
+  assert.ok(CONFIG.fx.powerGrowth > 1.08, `expected powerGrowth > 1.08, got ${CONFIG.fx.powerGrowth}`);
+  assert.equal(CONFIG.fx.speedOverflowDmgCoeff, 0.50);
+  assert.equal(CONFIG.abilityFx.grandmasterHp, 1.25);
+
+  const maxSpeedInterval = Math.max(
+    CONFIG.fx.speedFloor,
+    CONFIG.playerBase.attackInterval * Math.pow(CONFIG.fx.speedPerLevel, CONFIG.attrs.speed.maxLevel),
+  );
+  assert.equal(Number(maxSpeedInterval.toFixed(2)), 0.80, 'max Speed attr reaches 0.80s/hit');
+
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const cycStart = eng.indexOf('function cycleInterval(){');
+  const cycEnd = eng.indexOf('function decayFactor()', cycStart);
+  const cycBody = eng.slice(cycStart, cycEnd);
+  assert.ok(cycBody.includes('minCycle=hasSkill("secondHand")?perHandFloor/2:perHandFloor'),
+    'cycleInterval uses perHandFloor / 2 with Second Hand');
+  const brownIdx = cycBody.indexOf('effLevel()>=30');
+  const clampIdx = cycBody.indexOf('Math.max(minCycle,iv)');
+  assert.ok(brownIdx > 0 && clampIdx > brownIdx, 'cycleInterval clamps to minCycle AFTER Brown Belt speed boost');
+
+  const maxHpStart = eng.indexOf('function playerMaxHp(){');
+  const maxHpEnd = eng.indexOf('function isBossTier(', maxHpStart);
+  const maxHpBody = eng.slice(maxHpStart, maxHpEnd);
+  assert.ok(maxHpBody.includes('grandmasterHp'), 'playerMaxHp applies Grandmaster LV 50 HP multiplier');
+});
+
+test('no impossible attribute-level achievements + purple belt no double-dip', () => {
+  const maxAttrSum = Object.values(CONFIG.attrs).reduce((sum, a) => sum + (a.maxLevel || 0), 0);
+  assert.equal(maxAttrSum, 517);
+
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const upgLine = eng.split(/\r?\n/).find((l) => l.includes('["upgrades","Level & Upgrades"'));
+  assert.ok(upgLine, 'upgrades achievement ladder must exist');
+  const targets = [...upgLine.matchAll(/\[(\d+),"[^"]+"/g)].map((m) => Number(m[1]));
+  assert.equal(targets.length, 5);
+  for (const t of targets) {
+    assert.ok(t <= maxAttrSum, `upgrades achievement target ${t} must be <= maxAttrSum ${maxAttrSum}`);
+  }
+
+  const ahStart = eng.indexOf('function applyHit(kind){');
+  const ahEnd = eng.indexOf('function groupComplete(', ahStart);
+  const ahBody = eng.slice(ahStart, ahEnd);
+  assert.ok(!ahBody.includes('e.worldBoss)){\n    damage = Math.round(damage * 1.25)'),
+    'applyHit must not double-apply Purple Belt 1.25x (already in DamageCalculator.roll)');
+});
+
+test('achievement rows use tier medals + 12 regenerated open-palm skill webps exist', () => {
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('<div class="ach-medal t\'+tIdx+'), 'renderAwards uses tier medal badge');
+
+  const regenerated = [
+    'heavySlap', 'strongerHands', 'dizzyPunisher', 'unstoppable',
+    'frenzy', 'titanSlayer', 'rapidBarrage', 'ironStance2',
+    'ultimateSlap', 'comboMastery', 'thunderclap', 'bossHunter',
+  ];
+  for (const id of regenerated) {
+    const p = new URL(`../public/icons/${id}.webp`, import.meta.url);
+    assert.ok(fs.existsSync(p), `missing regenerated skill icon public/icons/${id}.webp`);
+    const buf = fs.readFileSync(p);
+    assert.ok(buf.length > 500 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP',
+      `invalid WebP header/size for ${id}.webp`);
+  }
+});
