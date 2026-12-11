@@ -1372,7 +1372,7 @@ export const CONFIG = {
       "id": "iron",
       "name": "Iron Knuckle",
       "rarity": "UNCOMMON",
-      "desc": "Forged steel plates & brass knuckle studs. An accessible mid-game brawler.",
+      "desc": "Crimson & gold armor plates with a glowing arc core. An accessible mid-game brawler.",
       "bonus": {
         "stat": "dmg",
         "amt": 0.08,

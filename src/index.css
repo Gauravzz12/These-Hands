@@ -346,7 +346,7 @@ background: var(--gold); color: #2b1c10; white-space: nowrap; margin-top: 2px;
 .ar-title-wrap, .at-title-wrap { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .ar-ico { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .at-ico { width: 17px; height: 17px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.ar-ico svg, .at-ico svg { width: 100%; height: 100%; display: block; }
+.ar-ico svg, .at-ico svg, .ar-ico img, .at-ico img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .ar-label, .at-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ar-name .at-lv { font-size: 10.5px; color: var(--ink-soft); letter-spacing: .04em; white-space: nowrap; }
 .ar-desc { font-size: 11px; font-weight: 700; color: var(--ink-soft); margin-top: 1px; line-height: 1.3; }
@@ -7482,6 +7482,8 @@ margin-top: 7px;
   box-shadow: 2px 2px 0 var(--ap-ink), inset 0 -3px 0 rgba(101,43,0,.15);
 }
 .quest-medal svg { width: 25px; height: 25px; display: block; }
+.quest-medal img { width: 30px; height: 30px; object-fit: contain; display: block; }
+.fin-ico-img { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; display: inline-block; }
 .quest-row.done .quest-medal { background: radial-gradient(circle at 32% 28%, #fff3ae, #ffd23e 65%, #f2b01e); }
 .quest-row.claimable .quest-medal { background: radial-gradient(circle at 32% 28%, #dcfce7, #86efac 65%, #4ade80); }
 .quest-top { align-items: center; }
