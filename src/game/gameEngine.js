@@ -5,7 +5,7 @@ import { WORLDS, worldEnemyDef } from './worlds.js';
 import { getIconDataUrl, UPGRADED_ATTR_SVGS, UPGRADED_QUEST_SVGS, FIN_FLAVOR_SVGS, generatedIconImg } from './icons.js';
 import { DAILY_CAPS, STREAK_FREEZE_GEM_COST, localDateKey, mondayKey, genDailyQuestSet, defaultWeeklyCounters, defaultWeekly, WEEKLY_MISSION_DEFS, buildWeeklyMissions, dailyCounterLeft, consumeDailyCounter, evaluateChestState, applyStreakFreeze, isForwardKey, grantCappedStageGems, stageGemsLeft, offlineSnoozeUntil, isOfflineSnoozed, claimOfflineTeaserOnce, completedUnclaimedWeeklyMissions, monotonicNowMs, extendBoostUntil, trialSurvivesLoad } from './retention.js';
 import { NotificationService } from '../services/notifications.js';
-import { computeStageReadiness, computeNextGoal, computeDefeatCoaching } from './readiness.js';
+import { computeStageReadiness, computeNextGoal } from './readiness.js';
 import { STAR_MILESTONES, GEM_COIN_BOOST_COST, GEM_COIN_BOOST_DURATION_MS, claimableStarMilestones, codexCompletionStats, prestigeBonusMults, eventThemeForWeek, eligibleEventAnomalies, defaultEventState, ensureEventWeek, eventShopItems, defaultWeeklyBoards, ensureWeeklyBoards, queueWeeklySubmission, removeWeeklySubmission } from './events.js';
 import { submitWeeklyScore, fetchWeeklyTop, emblemIcon } from './leaderboard.js';
 // These Hands — Authentic Game Engine
@@ -4647,37 +4647,6 @@ const FM3=G.fightMode;if(FM3&&FM3.type==="bossrush"){nextBtnEl.style.display="no
       }
     }
   }
-  const coachEl=$("endDefeatCoach");
-  if(coachEl){
-    if(!win&&!FM2&&e){
-      let farmIdx=Math.max(0,(e.idx||1)-1);
-      for(let fi=farmIdx;fi>=0;fi--){if(G.defeated.has(fi)){farmIdx=fi;break}}
-      const farmE=ENEMIES[farmIdx]||ENEMIES[0];
-      let minUpgCost=levelUpCost();
-      for(const ak of (CONFIG.attrOrder||[])){const c=attrCost(ak);if(c<minUpgCost)minUpgCost=c}
-      const coach=computeDefeatCoaching({
-        dps:DamageCalculator.theoreticalDPS(),
-        playerHp:playerMaxHp(),
-        damageReduction:stats().damageReduction||0,
-        enemyHp:e.hp,
-        enemyMaxHp:e.maxHp,
-        enemyAtk:e.atkDmg,
-        enemyInterval:e.atkInterval||2,
-        farmStageIdx:farmIdx,
-        farmStageName:farmE?farmE.name:"Previous Stage",
-        farmBounty:farmE?(farmE.bounty||30):30,
-        cheapestUpgradeCost:minUpgCost,
-        currentCoins:G.totalCoins,
-        hasStarterBundle:G.bundlesOwned.indexOf("starter")>=0,
-      });
-      coachEl.innerHTML='<div class="edc-head">📊 '+coach.headline+'</div>'
-        +'<ul class="edc-list">'+coach.levers.map((lv)=>'<li>'+lv.label+'</li>').join("")+'</ul>';
-      coachEl.style.display="";
-    }else{
-      coachEl.style.display="none";
-      coachEl.innerHTML="";
-    }
-  }
   if(endStatsEl){
     endStatsEl.style.display="";
     let statsHtml="";
@@ -6158,7 +6127,7 @@ function openEventModal(){
 $("hubEventBtn")?.addEventListener("click",()=>{Sound.unlock();openEventModal();});
 $("hubLeaderboardBtn")?.addEventListener("click",()=>{Sound.unlock();openLeaderboardModal("endless");});
 $("hubAscendCard")?.addEventListener("click",()=>{Sound.unlock();openAscendModal();});
-if(Save.corrupted)$("saveNotice").style.display="";try{initCloudSave()}catch{}window.__th={cloud:{status:cloudGetStatus,syncNow:cloudSyncNow,google:cloudGoogle,signOut:cloudSignOut,compare:compareSaveObjs},Ads,Music,hardUnlocked,G,CONFIG,ENEMIES,stats,progressionCaps,attrCap,tickCharges,shopPackCoins,frontierIdx,currentTarget,currentTargetIdx,currentTargetDef,enterHubTarget,levelUpCost,attrCost,fireSkinPower,procEvery,counterBlockInfo:()=>({chance:counterBlockChance(),mult:counterBlockMult()}),tryStunEnemy,trySpecialStun,slapCoinTaper,DamageCalculator,playerMaxHp,fightMaxHp,openSigIntel,openSigIntelWorld,castSpecial,activateFrenzy,specUpgCost,SP,Save,switchTab,PFX,startBossRush,startEndless,startBlitz,maybeShowModeUnlock,pendingModeUnlocks,modeWasPlayed,markModePlayed,rerollQuest,endlessPick,endlessSpecKey,endlessPool,questProg,buildQuest,openDraft,openEndlessDraft,evaluateFightStars,getStageStarScenarios,getGroupStarReq,getWorldStarReq,groupStarsCount,worldStarsCount,totalCampaignStars,updateStarLiveHud,renderPauseEffects,effLevel,ANOMALIES,BUFFS,ENDLESS_BUFFS,tickWeakSpot,precisionSlap,hurtPlayer,skillDef,enemyGeom,renderHub,renderAttrs,renderChest,renderStartShowcase,hasSkill,killEnemy,spawnEnemy,showEndOverlay,hideEndOverlay,renderShop,updateAdBoostersUi,StoreProvider,startStorePurchase,tutEnd,ensureWeekly,chestPreview,applyStreakFreezeUI,openNeedFundsOffer,refillModeWithAd,maybeShowStarterSpotlight,maybeOpenRemoveAdsOffer,doubleQuestWithAd,doubleChestWithAd,trialFinisher,finisherAvailable,startFinisherPrompt,triggerFinisher,maybeShowAwayCard,NotificationService,localDateKey,mondayKey,DAILY_CAPS,stageReadinessFor,upgradeDeltaInfo,computeDefeatCoaching,STAR_MILESTONES,claimableStarMilestones,codexCompletionStats,prestigeBonusMults,eventThemeForWeek,performDragonAscension,openAscendModal,openLeaderboardModal,openEventModal,grantEventTokens,startSkinTrial,buyGemCoinBoost,recordWeeklyBoardScore};requestAnimationFrame(frame);if(window.__bootSet)window.__bootSet(80,"Sharpening the slaps…");(function finishBoot(){
+if(Save.corrupted)$("saveNotice").style.display="";try{initCloudSave()}catch{}window.__th={cloud:{status:cloudGetStatus,syncNow:cloudSyncNow,google:cloudGoogle,signOut:cloudSignOut,compare:compareSaveObjs},Ads,Music,hardUnlocked,G,CONFIG,ENEMIES,stats,progressionCaps,attrCap,tickCharges,shopPackCoins,frontierIdx,currentTarget,currentTargetIdx,currentTargetDef,enterHubTarget,levelUpCost,attrCost,fireSkinPower,procEvery,counterBlockInfo:()=>({chance:counterBlockChance(),mult:counterBlockMult()}),tryStunEnemy,trySpecialStun,slapCoinTaper,DamageCalculator,playerMaxHp,fightMaxHp,openSigIntel,openSigIntelWorld,castSpecial,activateFrenzy,specUpgCost,SP,Save,switchTab,PFX,startBossRush,startEndless,startBlitz,maybeShowModeUnlock,pendingModeUnlocks,modeWasPlayed,markModePlayed,rerollQuest,endlessPick,endlessSpecKey,endlessPool,questProg,buildQuest,openDraft,openEndlessDraft,evaluateFightStars,getStageStarScenarios,getGroupStarReq,getWorldStarReq,groupStarsCount,worldStarsCount,totalCampaignStars,updateStarLiveHud,renderPauseEffects,effLevel,ANOMALIES,BUFFS,ENDLESS_BUFFS,tickWeakSpot,precisionSlap,hurtPlayer,skillDef,enemyGeom,renderHub,renderAttrs,renderChest,renderStartShowcase,hasSkill,killEnemy,spawnEnemy,showEndOverlay,hideEndOverlay,renderShop,updateAdBoostersUi,StoreProvider,startStorePurchase,tutEnd,ensureWeekly,chestPreview,applyStreakFreezeUI,openNeedFundsOffer,refillModeWithAd,maybeShowStarterSpotlight,maybeOpenRemoveAdsOffer,doubleQuestWithAd,doubleChestWithAd,trialFinisher,finisherAvailable,startFinisherPrompt,triggerFinisher,maybeShowAwayCard,NotificationService,localDateKey,mondayKey,DAILY_CAPS,stageReadinessFor,upgradeDeltaInfo,STAR_MILESTONES,claimableStarMilestones,codexCompletionStats,prestigeBonusMults,eventThemeForWeek,performDragonAscension,openAscendModal,openLeaderboardModal,openEventModal,grantEventTokens,startSkinTrial,buyGemCoinBoost,recordWeeklyBoardScore};requestAnimationFrame(frame);if(window.__bootSet)window.__bootSet(80,"Sharpening the slaps…");(function finishBoot(){
   if(typeof initHandCanvases==="function")initHandCanvases();if(typeof initLeftCanvases==="function")initLeftCanvases();
   if(typeof buildSkinArt==="function")buildSkinArt();
   if(typeof updateAutoAdvanceBtn==="function")updateAutoAdvanceBtn();

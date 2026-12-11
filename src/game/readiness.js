@@ -1,4 +1,4 @@
-// Pure progression readiness, upgrade impact deltas, next-goal banner, and honest defeat coaching.
+// Pure progression readiness, upgrade impact deltas, and next-goal banner.
 // Zero DOM dependencies so gameEngine.js and Node tests share identical math.
 
 export function computeStageReadiness({
@@ -79,47 +79,3 @@ export function computeNextGoal({
   };
 }
 
-export function computeDefeatCoaching({
-  dps = 1,
-  playerHp = 100,
-  damageReduction = 0,
-  enemyHp = 100,
-  enemyMaxHp = 100,
-  enemyAtk = 10,
-  enemyInterval = 2,
-  farmStageIdx = 0,
-  farmStageName = 'Stage',
-  farmBounty = 50,
-  cheapestUpgradeCost = 200,
-  currentCoins = 0,
-  hasStarterBundle = false,
-} = {}) {
-  const r = computeStageReadiness({ dps, playerHp, damageReduction, enemyHp: enemyMaxHp, enemyAtk, enemyInterval });
-  const hpLeftPct = Math.min(100, Math.max(1, Math.ceil((Math.max(1, enemyHp) / Math.max(1, enemyMaxHp)) * 100)));
-  const deficit = Math.max(0, cheapestUpgradeCost - currentCoins);
-  const fightsNeeded = deficit <= 0 ? 1 : Math.min(25, Math.max(1, Math.ceil(deficit / Math.max(1, farmBounty * 1.1))));
-
-  const dpsGap = Math.max(0, Math.round(r.neededDps - dps));
-  const headline = dpsGap > 0
-    ? `${r.label} fight (${Math.round(dps)} vs ~${Math.round(r.neededDps)} DPS needed)`
-    : `Foe survived with ${hpLeftPct}% HP left — boost burst or defense`;
-
-  return {
-    headline,
-    readiness: r,
-    levers: [
-      {
-        kind: 'grind',
-        label: `Grind #${farmStageIdx + 1} ${farmStageName} (~${fightsNeeded} fight${fightsNeeded === 1 ? '' : 's'})`,
-      },
-      {
-        kind: 'ad',
-        label: hpLeftPct <= 10 ? 'Watch Ad to Close-Revive at 50% HP (boss ≤10% HP)' : 'Watch Ad for 2× Damage boost',
-      },
-      {
-        kind: 'iap',
-        label: hasStarterBundle ? 'Upgrade Skills / Gems in Shop' : 'Grab Starter Bundle (+Coins & Iron Hand)',
-      },
-    ],
-  };
-}

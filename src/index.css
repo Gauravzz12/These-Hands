@@ -7904,18 +7904,6 @@ margin-top: 7px;
 .rw-details-box { display: none; flex-direction: column; gap: 3px; margin-top: 4px; padding-top: 4px; border-top: 1.5px dashed #c8b288; }
 .rw-details-box.open { display: flex; }
 
-.end-defeat-coach {
-  background: #fff1f2;
-  border: 2.5px solid #221407;
-  border-radius: 12px;
-  box-shadow: 0 3px 0 #221407;
-  padding: 9px 11px;
-  margin: 8px 0 4px;
-  text-align: left;
-}
-.edc-head { font-family: "Bungee", "Nunito", sans-serif; font-size: 11px; color: #991b1b; margin-bottom: 4px; }
-.edc-list { margin: 0; padding-left: 16px; font-size: 11.5px; font-weight: 800; color: #221407; display: flex; flex-direction: column; gap: 2px; }
-
 .end-ad-double-wrap.secondary { margin: 4px 0 0; }
 .end-ad-double-wrap.secondary .end-ad-double-btn {
   background: #fffdf4 !important;

@@ -763,7 +763,6 @@ export default function App() {
           <div className="end-stars-box" id="endStars" style={{'display': 'none'}}></div>
           <div className="end-unlock" id="endUnlock"></div>
           <div className="end-stats" id="endStats"></div>
-          <div className="end-defeat-coach" id="endDefeatCoach" style={{ display: 'none' }}></div>
           <div className="end-tip" id="endTip"></div>
           <div id="endHardHint" className="end-hard-hint" style={{'display': 'none'}}></div>
           <div id="endAdDoubleWrap" className="end-ad-double-wrap">

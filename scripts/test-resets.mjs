@@ -31,7 +31,6 @@ import { CONFIG } from '../src/game/config.js';
 import {
   computeStageReadiness,
   computeNextGoal,
-  computeDefeatCoaching,
 } from '../src/game/readiness.js';
 import {
   STAR_MILESTONES,
@@ -207,7 +206,7 @@ test('config Phase 2 catalog updates match specification', () => {
   assert.equal(CONFIG.ads.placements, undefined);
 });
 
-test('readiness, next-goal, and defeat coaching math return accurate honest feedback', () => {
+test('readiness and next-goal math return accurate honest feedback', () => {
   const ready = computeStageReadiness({ dps: 500, playerHp: 2000, damageReduction: 0.2, enemyHp: 4000, enemyAtk: 50, enemyInterval: 2 });
   assert.equal(ready.tier, 'easy');
   assert.equal(ready.label, 'EASY');
@@ -248,25 +247,6 @@ test('readiness, next-goal, and defeat coaching math return accurate honest feed
   assert.ok(goal.fightsNeeded >= 3);
   assert.equal(goal.impactLabel, '+8.2% DPS');
 
-  const coachClose = computeDefeatCoaching({
-    dps: 120,
-    playerHp: 500,
-    enemyHp: 300,
-    enemyMaxHp: 4000,
-    enemyAtk: 70,
-    enemyInterval: 2,
-    farmStageIdx: 8,
-    farmStageName: 'Trash Panda',
-    farmBounty: 90,
-    cheapestUpgradeCost: 400,
-    currentCoins: 100,
-    hasStarterBundle: false,
-  });
-  assert.equal(coachClose.levers.length, 3);
-  assert.match(coachClose.levers[0].label, /#9 Trash Panda/);
-  assert.match(coachClose.levers[1].label, /Close-Revive/);
-  assert.match(coachClose.headline, /^(EASY|HARD|INSANE|IMPOSSIBLE|MIRACLE) fight \(/);
-  assert.doesNotMatch(coachClose.headline, /% short/);
 });
 
 test('Option B gem sinks, 300-gem Iron Knuckle skin, star milestones, and codex math', () => {
@@ -477,13 +457,6 @@ test('P3: monotonic clock guard — clock back cannot extend a boost', () => {
   assert.equal(monotonicNowMs(anchor, anchor + 86400_000, 0, anchor), anchor + 86400_000);
   assert.equal(extendBoostUntil(anchor + 1000, anchor, 3600_000), anchor + 1000 + 3600_000);
   assert.equal(extendBoostUntil(0, anchor, 3600_000), anchor + 3600_000);
-});
-
-test('P3: defeat coaching revive copy matches engine (50% HP, boss ≤10%)', () => {
-  const coach = computeDefeatCoaching({ enemyHp: 5, enemyMaxHp: 100 });
-  const labels = coach.levers.map((c) => c.label).join(' | ');
-  assert.match(labels, /Close-Revive at 50% HP/);
-  assert.doesNotMatch(labels, /Close-Revive at 10% HP/);
 });
 
 test('P3: stage 30/40 ATK no longer spikes vs neighbours', () => {
