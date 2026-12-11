@@ -1302,7 +1302,27 @@ transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease;
 .tnode:active { transform: translate(-50%, -50%) scale(.92); }
 .tnode.owned { border-color: var(--gold-dark); background: rgba(242,176,30,.22); box-shadow: 0 0 0 2px rgba(242,176,30,.35); }
 .tnode.ready { border-color: var(--accent); animation: nodePulse 1.3s ease-in-out infinite; }
-.tnode.locked img { filter: grayscale(1) brightness(.55); opacity: .45; }
+.tnode.locked { background: #efe4cc; border-color: #7c6852; }
+.tnode.locked img { filter: grayscale(.35) brightness(.92); opacity: .78; }
+.tnode.locked::after {
+  content: "🔒";
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #221407;
+  color: #fffdf4;
+  border: 1.5px solid #fffdf4;
+  font-size: 8.5px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 4;
+}
 .tnode.poor { border-color: var(--chrome-edge); }
 .tnode.selected { outline: 3px solid var(--gold-dark); outline-offset: 2px; box-shadow: 0 0 0 3px rgba(242,176,30,.45); z-index: 3; }
 @keyframes nodePulse {
@@ -5747,7 +5767,7 @@ margin-top: 7px;
 /* ===== DECONGEST: skill tree room + battle breathing space ===== */
 #skillTreeWrap { height: min(680px, 155vw); }
 .tnode { width: 42px; height: 42px; }
-.tnode img { width: 25px; height: 25px; }
+.tnode img { width: 30px; height: 30px; }
 .tnode, .snode { border-width: 2px; box-shadow: 2px 2px 0 var(--ap-ink); }
 #app[data-screen="battle"] #hpTrack { border-width: 2.5px; box-shadow: 2px 2px 0 var(--ap-ink); }
 #app[data-screen="battle"] #playerBar,
@@ -7366,7 +7386,9 @@ margin-top: 7px;
 
 /* 6. Compact Achievement Toast + Victory Modal height fit */
 #achToast {
-  top: 52px;
+  top: auto;
+  bottom: 92px;
+  transform: translate(-50%, 14px);
   padding: 7px 12px;
   font-size: 12px;
   max-width: min(312px, calc(100% - 24px));

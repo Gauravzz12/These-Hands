@@ -708,14 +708,15 @@ export const NativeBridge = {
     this._purchasesInitPromise = (async () => {
       try {
         if (!this.purchasesInitialized) {
+          const isDev = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
           try {
-            await Purchases.setLogLevel({ level: LOG_LEVEL.DEBUG });
+            await Purchases.setLogLevel({ level: isDev ? LOG_LEVEL.DEBUG : LOG_LEVEL.WARN });
           } catch (logErr) {
             console.warn('[RevenueCat] Could not set log level:', logErr);
           }
           await Purchases.configure({ apiKey: revenueCatApiKey });
           this.purchasesInitialized = true;
-          console.log('[RevenueCat] Google Play Purchases bridge initialized via RevenueCat with DEBUG logging.');
+          console.log('[RevenueCat] Google Play Purchases bridge initialized via RevenueCat.');
         }
         await this.loadProducts();
         return true;

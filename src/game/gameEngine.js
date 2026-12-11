@@ -4128,7 +4128,7 @@ function finSparklePath(r,rot){const tips=[],ctls=[];for(let i=0;i<4;i++){const 
    blast-off star — before the victory overlay. Quick pop-in, then it
    lingers at full size: glow, rays, a slow sway, a gentle pulse and
    twinkling satellite sparkles. Sound.finTwinkle lands as it appears. */
-function drawFinBigStar(fs,geo,fl){const st=fs.t-(fs.starT!=null?fs.starT:FIN_SKY_HIT+FIN_SKY_FLY);if(st<0)return;
+function drawFinBigStar(fs,_geo,_fl){const st=fs.t-(fs.starT!=null?fs.starT:FIN_SKY_HIT+FIN_SKY_FLY);if(st<0)return;
   const tg=finSkyTarget(fs),R=tg.R,ax=tg.x,ay=tg.y;
   let pop=1;if(st<0.16){const k=st/0.16;pop=1+2.70158*Math.pow(k-1,3)+1.70158*Math.pow(k-1,2)}
   const r=R*pop*(1+0.045*Math.sin(st*7)),rot=Math.sin(st*1.6)*0.10;
@@ -4220,7 +4220,7 @@ function tickClapFx(fs,dt){const e=G.enemy;if(!e)return;const geo=enemyGeom();
 /* Enemy transform while the finisher owns the corpse. drawEnemy has already
    translated to (geo.cx, geo.feetY), so scaleY squashes INTO the ground. */
 function finDizzySway(){ctx.rotate(Math.sin(G.time*2.6)*0.05);const db=Math.sin(G.time*2.4);ctx.translate(0,-db*4);ctx.scale(1-0.004*db,1+0.009*db)}
-function finTransform(e){const fs=G.finState;if(!fs)return;ctx.globalAlpha=1;
+function finTransform(_e){const fs=G.finState;if(!fs)return;ctx.globalAlpha=1;
   if(fs.stage==="anim"&&fs.type==="sky"){const t=fs.t;
     if(t<FIN_SKY_HIT){finDizzySway();if(t>FIN_SKY_HIT-0.09){const k=(t-(FIN_SKY_HIT-0.09))/0.09;ctx.scale(1+0.05*k,1-0.07*k)}}
     else{const fl=finSkyFlight(fs);if(fl){if(fl.p>=1){ctx.translate(fl.dx,fl.dy);ctx.scale(0.0001,0.0001)}else{const geo=enemyGeom();ctx.translate(fl.dx,fl.dy-geo.h*0.5);ctx.rotate(fl.rot);ctx.scale(fl.sc,fl.sc);ctx.translate(0,geo.h*0.5)}}}
