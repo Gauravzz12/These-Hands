@@ -6507,58 +6507,92 @@ margin-top: 7px;
   color: #221407;
   box-shadow: 0 3px 0 #221407, 0 0 10px rgba(242, 176, 30, 0.55);
 }
+/* Finisher prompt: Fighting-Game KO (owner pick B, 2026-12-11) */
 #finPrompt {
   position: absolute;
   left: 50%;
-  bottom: 18px;
+  bottom: 24px;
   transform: translateX(-50%);
   z-index: 96;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
-  width: min(340px, calc(100vw - 32px));
+  gap: 10px;
+  width: min(368px, calc(100vw - 28px));
+}
+#finPrompt::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  box-shadow: inset 0 0 95px 32px rgba(205, 0, 0, .6);
+  animation: finVignette .45s ease-in-out infinite alternate;
 }
 #finBtn {
+  position: relative;
   font-family: "Bungee", cursive;
-  letter-spacing: 0.02em;
-  color: #221407;
-  background: linear-gradient(180deg, #ffe066, #f2b01e);
-  border: 3.5px solid #221407;
-  border-radius: 20px;
-  box-shadow: 0 6px 0 #221407, 0 0 26px rgba(242, 176, 30, 0.65);
-  padding: 12px 18px;
+  letter-spacing: 0.01em;
+  color: #fff;
+  background: linear-gradient(180deg, #ff4438 0%, #d40000 52%, #7f0000 100%);
+  border: none;
+  border-radius: 0;
+  clip-path: polygon(4.5% 0, 100% 0, 95.5% 100%, 0 100%);
+  filter: drop-shadow(0 7px 0 #160202) drop-shadow(0 0 24px rgba(255, 30, 20, .65));
+  padding: 19px 30px 17px;
   cursor: pointer;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  animation: finPulse 0.45s ease-in-out infinite alternate;
+  overflow: hidden;
+  animation: finBIn .38s cubic-bezier(.16, 1.4, .3, 1), finBPulse .34s .38s ease-in-out infinite alternate, finUrge 2.5s linear forwards;
 }
-.fin-btn-main { font-size: clamp(24px, 7.5vw, 30px); line-height: 1.1; white-space: nowrap; }
-.fin-btn-sub { font-size: clamp(15px, 4.6vw, 19px); line-height: 1.15; white-space: nowrap; opacity: 0.85; }
-#finBtn:active {
-  transform: translateY(3px);
-  box-shadow: 0 3px 0 #221407;
+#finBtn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(112deg, transparent 0 15px, rgba(255, 255, 255, .16) 15px 18px);
+  animation: finSpeed .5s linear infinite;
 }
+.fin-btn-main {
+  position: relative; z-index: 1;
+  font-size: clamp(31px, 9vw, 39px); line-height: 1.1; white-space: nowrap;
+  font-style: italic; color: #fff; transform: skewX(-9deg);
+  text-shadow: 3px 3px 0 #160202, -1px -1px 0 #160202, 1px -1px 0 #160202, -1px 1px 0 #160202, 0 0 18px rgba(255, 210, 62, .75);
+}
+.fin-btn-sub {
+  position: relative; z-index: 1;
+  font-size: clamp(15px, 4.6vw, 19px); line-height: 1.15; white-space: nowrap;
+  font-style: italic; color: #ffd23e; transform: skewX(-9deg); letter-spacing: .08em;
+  text-shadow: 2px 2px 0 #160202;
+}
+#finBtn:active { transform: translateY(4px); }
+@keyframes finBIn { 0% { transform: scale(1.7) translateY(-26px); opacity: 0; } 55% { transform: scale(.96) translateY(3px); opacity: 1; } 75% { transform: scale(1.04) translateY(-2px); } 100% { transform: scale(1) translateY(0); } }
+@keyframes finBPulse { from { scale: 1; } to { scale: 1.045; } }
+@keyframes finSpeed { from { background-position: 0 0; } to { background-position: 64px 0; } }
+@keyframes finVignette { from { opacity: .45; } to { opacity: 1; } }
+@keyframes finUrge { 0% { filter: brightness(1) saturate(1); } 70% { filter: brightness(1.12) saturate(1.2); } 100% { filter: brightness(1.3) saturate(1.45); } }
+@keyframes finCoinBob { from { transform: translateY(0) rotate(-1deg); } to { transform: translateY(-3px) rotate(1deg); } }
 @keyframes finPulse {
   from { scale: 1; }
   to { scale: 1.055; }
 }
-#finBonusTag{font-family:var(--font-head);font-size:13px;letter-spacing:1px;color:var(--ink);background:#f2b01e;border:2.5px solid var(--ink);border-radius:999px;padding:3px 14px;box-shadow:0 3px 0 var(--ink)}
+#finBonusTag{font-family:var(--font-head);font-size:16px;font-style:italic;letter-spacing:1px;color:#ffd23e;background:#160202;border:none;border-radius:0;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);padding:6px 24px;animation:finCoinBob .34s ease-in-out infinite alternate}
 #finishersScroll{overflow-y:auto;padding:12px;flex:1;min-height:0}
 #finTimer {
-  width: min(280px, 100%);
-  height: 11px;
-  background: rgba(20, 10, 2, 0.55);
-  border: 2px solid #221407;
+  width: min(300px, 100%);
+  height: 13px;
+  background: rgba(10, 0, 0, .7);
+  border: 2px solid #160202;
   border-radius: 7px;
   overflow: hidden;
 }
 #finTimerFill {
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, #ffd23e, #ff8a3c);
+  background: linear-gradient(90deg, #ffd23e, #ff3b30);
   border-radius: 5px;
 }
 #finSkip {
@@ -8411,7 +8445,7 @@ html, body { overflow-x: clip; }
 }
 
 /* Achievement toast lifts clear of the finisher prompt while it is up */
-#achToast.fin-shift { bottom: 262px; }
+#achToast.fin-shift { bottom: 288px; }
 /* Fight countdown pill (30/40/50s limits) */
 #fightTimer {
   font-family: "Bungee", cursive;

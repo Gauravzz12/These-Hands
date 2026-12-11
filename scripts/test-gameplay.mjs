@@ -88,3 +88,13 @@ test('every generated buff icon referenced by the engine exists on disk', () => 
     assert.ok(fs.existsSync(p), `missing public/icons/buff-${id}.webp`);
   }
 });
+
+test('finisher prompt: variant B Fighting-Game KO installed', () => {
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('@keyframes finBIn'), 'slam entrance');
+  assert.ok(css.includes('@keyframes finVignette'), 'red vignette pulse');
+  assert.ok(css.includes('clip-path: polygon(4.5% 0, 100% 0, 95.5% 100%, 0 100%)'), 'slanted banner');
+  assert.ok(!css.includes('data-finvar'), 'no temporary variant keying shipped');
+  // toast lift still clears the taller prompt
+  assert.ok(css.includes('#achToast.fin-shift { bottom: 288px; }'));
+});
