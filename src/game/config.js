@@ -119,33 +119,21 @@ export const CONFIG = {
     "luckPerLevel": 0.005,
     "luckChanceCap": 0.25,
     "luckDmgMult": 1.5,
-    "strikeCoinMult": 0.32,
-    "critCoinMult": 0.5,
-    "slapBaseFrac": 0.1,
-    "slapEarlyBaseFrac": 0.07,
-    "slapMidBaseFrac": 0.055,
-    "slapLateBaseFrac": 0.055,
-    "slapDmgBonusScale": 4,
-    "slapDmgBonusCap": 1,
     "slapFightCapFrac": 0.85,
     "modeSlapCapFrac": 0.85,
     "slapTaperFrac": 0.25,
     "stunImmunitySec": 2.5,
     "bossStunMult": 0.5,
-    "slapEarlyMult": 2.0,
-    "slapEarlyBossMult": 1.5,
-    "slapMidMult": 1.4,
-    "slapMidBossMult": 1.15,
-    "slapLateMult": 1.3,
-    "slapLateBossMult": 1.1,
     "worldSlapCapFrac": 1.35,
     "slapEarlyCapFrac": 1.75,
     "slapEarlyFrontierCapFrac": 2.0,
     "slapFrontierCapFrac": 1.35,
     "worldSlapFrontierCapFrac": 1.75,
     "slapMidCapFrac": 0.85,
-    "slapCritPayFrac": 0.35,
-    "luckCoinMult": 2.5,
+    "slapCoinBaseFrac": 0.18,
+    "slapCoinDmgExponent": 0.45,
+    "slapCoinCritMult": 1.35,
+    "slapCoinLuckMult": 2.5,
     "vampPerLevel": 0.00035,
     "stunChanceBase": 0.05,
     "stunChancePerLevel": 0.004,
@@ -383,7 +371,6 @@ export const CONFIG = {
     "recoverEnd": 0.68
   },
   "feel": {
-    "dizzyBelow": 0.5,
     "coinVisualsMax": 12,
     "shakePx": 7,
     "shakeCritPx": 13,
@@ -520,7 +507,7 @@ export const CONFIG = {
       "cost": 1600000,
       "prereq": "criticalSlaps",
       "reqBoss": 19,
-      "fx": "+20% coins from every KO."
+      "fx": "+20% coins from all sources."
     },
     {
       "id": "bossHunter",
@@ -855,6 +842,9 @@ export const CONFIG = {
     "toughGritReduction": 0.8,
     "toughGritLifesteal": 0.05,
     "toughGritLeechCap": 0.01,
+    "brownBeltReduction": 0.85,
+    "purpleBeltDmgMult": 1.25,
+    "purpleBeltHealCut": 0.30,
     "ironResolveEvery": 20,
     "ironResolveShieldPct": 0.1,
     "overchargeDefScale": 0.008,
@@ -1909,6 +1899,14 @@ export const GROUPS = [
 
 // Centralized formula calculators driven entirely by CONFIG
 
+// Belt gate (§23 A2): levelling INTO a belt level requires highestStageCleared >= reqStage
+// (reqStage = belt level for every rank; Master was 40 vs level 45, aligned to 45).
+// Enforced in engine bulkLevelCount via beltGateFor(); saves already past a belt level
+// when the gate shipped are grandfathered (persisted beltGrandfatherLv, see engine).
+// Intentional duplicate effects (§23 A8, do not double-stack): Orange Belt (Lv10) IS
+// Vampire Slap (Lv10 ability, single consumer in applyHit); Red Belt Executioner (Lv35)
+// vs Executioner ability (Lv36) deduped by _beltExec; Grandmaster "permanent Golden
+// Aura" is the Lv18 Golden Aura ability — one coinMult consumer, no second stack.
 export const BELT_RANKS = {
   5:  { id: 'yellow',      name: 'Yellow Belt — Shockwave',      reqStage: 5,   desc: 'Every 5th slap deals 2x damage + screen shake.' },
   10: { id: 'orange',      name: 'Orange Belt — Vampire Grip',   reqStage: 10,  desc: 'Every 8th slap heals 1% Max HP (minimum 10 HP).' },
@@ -1918,7 +1916,7 @@ export const BELT_RANKS = {
   30: { id: 'brown',       name: "Brown Belt — Titan's Guard",   reqStage: 30,  desc: 'Below 40% HP: take -15% damage & slap +15% faster. Total damage reduction caps at 45%.' },
   35: { id: 'red',         name: 'Red Belt — Executioner',       reqStage: 35,  desc: '+35% damage against enemies below 30% HP.' },
   40: { id: 'black',       name: 'Black Belt — Godhand',         reqStage: 40,  desc: 'Every 25th slap unleashes a 3x Thunder Slap + 1s stun.' },
-  45: { id: 'master',      name: 'Master Belt — Realm Breaker',  reqStage: 40,  desc: '+30% damage in Worlds + 25% Crit Damage.' },
+  45: { id: 'master',      name: 'Master Belt — Realm Breaker',  reqStage: 45,  desc: '+30% damage in Worlds + 25% Crit Damage.' },
   50: { id: 'grandmaster', name: 'Grandmaster — Transcendent',   reqStage: 50,  desc: '1.30x Damage, 1.25x Max HP, permanent Golden Aura.' }, // 50 = Beat Dragon Lord
 };
 
@@ -1977,7 +1975,7 @@ export function canLevelUp(state) {
   }
 
   const belt = BELT_RANKS[nextLevel];
-  if (belt && (state.highestStageCleared || 0) < belt.reqStage) {
+  if (belt && nextLevel > (state.beltGrandfatherLv || 0) && (state.highestStageCleared || 0) < belt.reqStage) {
     return { ok: false, reason: 'BOSS_GATE', reqStage: belt.reqStage, belt };
   }
 
@@ -1991,7 +1989,7 @@ export function canLevelUp(state) {
 
 export function getLevelMasteryMultiplier(level) {
   const lv = Math.max(1, Number(level) || 1);
-  return Math.pow(1.04, lv - 1); // +4% compounding damage EVERY level from Lv 1
+  return Math.pow(1 + ((CONFIG.abilityFx && CONFIG.abilityFx.masteryPer) || 0.04), lv - 1); // +4% compounding damage EVERY level from Lv 1
 }
 
 
@@ -2007,12 +2005,13 @@ export function calculateSlapCoins({
 
   const dmgRatio = Math.min(1.0, slapDamage / enemyMaxHP);
   let hitBonus = 1.0;
-  if (isCrit) hitBonus *= 1.35;
-  if (isLucky) hitBonus *= 2.50;
+  const fx = CONFIG.fx || {};
+  if (isCrit) hitBonus *= (fx.slapCoinCritMult != null ? fx.slapCoinCritMult : 1.35);
+  if (isLucky) hitBonus *= (fx.slapCoinLuckMult != null ? fx.slapCoinLuckMult : 2.50);
 
   // Zero mid-fight taper/decay; per-fight cap is enforced separately in slapCoinGain.
   // Higher stageBounty immediately boosts coins/slap; higher slapDamage also boosts coins/slap.
-  const rawCoins = stageBounty * 0.18 * Math.pow(dmgRatio, 0.45) * hitBonus * coinMult;
+  const rawCoins = stageBounty * (fx.slapCoinBaseFrac != null ? fx.slapCoinBaseFrac : 0.18) * Math.pow(dmgRatio, fx.slapCoinDmgExponent != null ? fx.slapCoinDmgExponent : 0.45) * hitBonus * coinMult;
   return Math.max(1, Math.round(rawCoins));
 }
 
@@ -2785,6 +2784,8 @@ export function mergeKeptProgress(winner, loser) {
       }
     }
   }
+  const _gf = Math.max(winner.beltGrandfatherLv || 0, loser.beltGrandfatherLv || 0);
+  if (_gf !== (winner.beltGrandfatherLv || 0)) { winner.beltGrandfatherLv = _gf; changed = true; }
   if (backfillHardCleared(winner)) changed = true;
   return changed;
 }
