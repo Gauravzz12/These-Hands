@@ -3,7 +3,7 @@ import { cloudBoot, cloudNotifySaved, cloudFlushPush, cloudSyncNow, cloudGoogle,
 import { getV2Sprite, preloadV2Sprites, healV2Sprites } from './enemySpritesV2.js';
 import { WORLDS, worldEnemyDef } from './worlds.js';
 import { getIconDataUrl, UPGRADED_ATTR_SVGS, UPGRADED_QUEST_SVGS, FIN_FLAVOR_SVGS, generatedIconImg } from './icons.js';
-import { DAILY_CAPS, STREAK_FREEZE_GEM_COST, localDateKey, mondayKey, genDailyQuestSet, defaultWeeklyCounters, defaultWeekly, WEEKLY_MISSION_DEFS, buildWeeklyMissions, dailyCounterLeft, consumeDailyCounter, evaluateChestState, applyStreakFreeze, isForwardKey, grantCappedStageGems, stageGemsLeft, completedUnclaimedWeeklyMissions, monotonicNowMs, extendBoostUntil, trialSurvivesLoad } from './retention.js';
+import { DAILY_CAPS, STREAK_FREEZE_GEM_COST, localDateKey, mondayKey, genDailyQuestSet, defaultWeeklyCounters, defaultWeekly, WEEKLY_MISSION_DEFS, buildWeeklyMissions, dailyCounterLeft, consumeDailyCounter, evaluateChestState, applyStreakFreeze, isForwardKey, grantCappedStageGems, stageGemsLeft, offlineSnoozeUntil, isOfflineSnoozed, claimOfflineTeaserOnce, completedUnclaimedWeeklyMissions, monotonicNowMs, extendBoostUntil, trialSurvivesLoad } from './retention.js';
 import { NotificationService } from '../services/notifications.js';
 import { computeStageReadiness, computeNextGoal, computeDefeatCoaching } from './readiness.js';
 import { STAR_MILESTONES, GEM_COIN_BOOST_COST, GEM_COIN_BOOST_DURATION_MS, claimableStarMilestones, codexCompletionStats, prestigeBonusMults, eventThemeForWeek, eligibleEventAnomalies, defaultEventState, ensureEventWeek, eventShopItems, defaultWeeklyBoards, ensureWeeklyBoards, queueWeeklySubmission, removeWeeklySubmission } from './events.js';
@@ -2894,6 +2894,7 @@ function openNeedFundsOffer(kind) {
     if (G.tab === "shop") renderShop();
     renderHub();
     Save.store();
+    if (awayCardEl && awayCardEl.classList.contains("open")) maybeShowAwayCard(true);
   }, k === "gems" ? "need_gems" : "need_coins");
 }
 document.addEventListener("click", (e) => {
@@ -3713,32 +3714,42 @@ function showPlayLoader(pct){const el=$("playLoader");if(!el)return;const ph=el.
 function setPlayProgress(pct){const f=$("playFill"),p=$("playPct");if(f)f.style.width=Math.max(0,Math.min(100,pct))+"%";if(p)p.textContent=pct>=100?"READY!":Math.round(pct)+"%"}
 function hidePlayLoader(){const el=$("playLoader");if(el)el.classList.remove("show");clearInterval(playTipTimer);clearTimeout(playLoaderFailsafe)}
 let hubReadyPromise=null,hubReadyState="idle",hubProgressHook=null;window.__hubReadyState="idle";function setHubState(s){hubReadyState=s;window.__hubReadyState=s}function ensureHubReady(){if(hubReadyPromise)return hubReadyPromise;setHubState("building");hubReadyPromise=new Promise((resolve)=>{try{if(!window.__hubBuilt){renderHub();window.__hubBuilt=true;if(G.skin!=="classic")ensureSkinArt(G.skin)}void currentTargetDef().spr;HubScene.refresh();if(G.tab!=="home")switchTab("home");else{renderHub();HubScene.start()}}catch(e){console.warn("[Idle Slapper] hub build error:",e)}setHubState("ready");if(hubProgressHook)hubProgressHook(100);resolve(true)});return hubReadyPromise}function enterHub(t0){try{Music.sync()}catch(e){console.warn("[Idle Slapper] music sync failed",e)}document.body.classList.remove("locked");G.menuOpen=false;startMenuEl.classList.remove("open");Ads.refreshBanner();maybeShowAwayCard();hidePlayLoader();hubProgressHook=null;window.__playMs=Math.round(performance.now()-t0);if(!G.seenIntro&&!$("introOverlay").classList.contains("open"))showIntro()}window.__playStep="idle";function setPlayStep(s){window.__playStep=s}function hideHangToast(){const t=$("hangToast");if(t)t.style.display="none"}$("hangRetry").addEventListener("click",()=>{hideHangToast();hubReadyPromise=null;setHubState("idle");setPlayStep("hub-build");showPlayLoader(6);hubProgressHook=(pct)=>setPlayProgress(pct);ensureHubReady().then(()=>{hidePlayLoader();hubProgressHook=null;if(G.menuOpen)enterHub(performance.now());setPlayStep("done")})});$("hangDismiss").addEventListener("click",hideHangToast);window.__startMenuClickBound = true;
-$("playBtn").addEventListener("click",(e)=>{e.stopPropagation();const t0=performance.now();hideHangToast();try{Sound.unlock();if(Sound.ctx&&Sound.ctx.state!=="running")Sound.ctx.resume()}catch{}if(hubReadyState==="ready"){enterHub(t0);return}showPlayLoader(18);ensureHubReady().then(()=>{enterHub(t0)}).catch(()=>{enterHub(t0)})});function fmtAway(seconds){const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60);if(h>0)return h+"h "+m+"m";if(m>0)return m+"m";return Math.floor(seconds)+"s"}function maybeShowAwayCard(){
+$("playBtn").addEventListener("click",(e)=>{e.stopPropagation();const t0=performance.now();hideHangToast();try{Sound.unlock();if(Sound.ctx&&Sound.ctx.state!=="running")Sound.ctx.resume()}catch{}if(hubReadyState==="ready"){enterHub(t0);return}showPlayLoader(18);ensureHubReady().then(()=>{enterHub(t0)}).catch(()=>{enterHub(t0)})});function fmtAway(seconds){const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60);if(h>0)return h+"h "+m+"m";if(m>0)return m+"m";return Math.floor(seconds)+"s"}function maybeShowAwayCard(force){
   const p=G.pendingOffline;
   if(!p||!(p.coins>0)||G.menuOpen)return;
   if(p.lockedTeaser&&!G.offlineUnlocked&&p.teaserClaimed)return;
+  if(!force&&isOfflineSnoozed(p,trustedNowMs()))return;
+  awayCardEl.classList.toggle("teaser",!!(p.lockedTeaser&&!G.offlineUnlocked));
+  const awayMinerEl=$("awayMinerInfo");
   const isTeaser=!!(p.lockedTeaser&&!G.offlineUnlocked);
   const awayDoubleBtn=$("awayDoubleBtn");
   const awayClaimBtn=$("awayClaim");
   const awayUnlockBtn=$("awayUnlockBtn");
   if(isTeaser){
     const halfCoins=Math.max(1,Math.floor(p.coins*0.5));
-    awayTextEl.textContent="Your hands fought for "+fmtAway(p.away)+"! Watch an ad to claim 50% (+ "+fmtNum(halfCoins)+"), or unlock Permanent Offline Miner (💎 "+fmtNum(CONFIG.offline.price)+") for 100%:";
-    awayAmtEl.innerHTML=COIN_SVG+" +"+fmtNum(p.coins)+' <span style="font-size:12px;opacity:.8;">(50% Teaser: +'+fmtNum(halfCoins)+")</span>";
+    awayTextEl.textContent="Your hands kept slapping for "+fmtAway(p.away)+" while you were away and earned:";
+    awayAmtEl.innerHTML=COIN_SVG+" +"+fmtNum(p.coins)+' <span class="away-amt-sub">coins</span>';
+    if(awayMinerEl){
+      awayMinerEl.style.display="";
+      const capH=Math.round(CONFIG.offline.capSeconds/3600);
+      const gemLeft=needFundsLeft("gems");
+      awayMinerEl.innerHTML="<b>⛏️ What is the Offline Miner?</b> A one-time 💎 "+fmtNum(CONFIG.offline.price)+" unlock: your hands earn coins while you're away (based on your strongest beaten foe's payout and coin multiplier), up to "+capH+" hours per return, and you claim <b>100% with no ad</b>. Without it, this teaser pays only 50% (+ "+fmtNum(halfCoins)+") for watching an ad."+(G.gems<CONFIG.offline.price&&gemLeft>0?'<div class="away-miner-note">Short on gems? Tap the Miner button to watch an ad for +'+needFundsGemAmt()+' 💎 ('+gemLeft+'/3 left today). You have 💎 '+fmtNum(G.gems)+'.</div>':"");
+    }
     if(awayDoubleBtn){
-      awayDoubleBtn.textContent="🎬 CLAIM 50% · AD (+"+fmtNum(halfCoins)+")";
+      awayDoubleBtn.textContent="🎬 CLAIM +"+fmtNum(halfCoins)+" · WATCH AD";
       awayDoubleBtn.disabled=false;
     }
     if(awayUnlockBtn){
       awayUnlockBtn.style.display="";
       const canBuy=G.gems>=CONFIG.offline.price;
-      awayUnlockBtn.textContent=(canBuy?"🔓 UNLOCK MINER & CLAIM 100% · 💎 ":"🔓 MINER NEEDS 💎 ")+fmtNum(CONFIG.offline.price);
+      awayUnlockBtn.textContent=(canBuy?"🔓 UNLOCK MINER · 💎 ":"🔓 MINER NEEDS 💎 ")+fmtNum(CONFIG.offline.price);
       awayUnlockBtn.disabled=false;
     }
     if(awayClaimBtn)awayClaimBtn.textContent="LATER";
   }else{
-    awayTextEl.textContent="Your hands kept slapping for "+fmtAway(p.away)+" while you were gone (up to 8 hours). Here's what they earned:";
-    awayAmtEl.innerHTML=COIN_SVG+" +"+fmtNum(p.coins);
+    awayTextEl.textContent="Your Offline Miner kept your hands slapping for "+fmtAway(p.away)+" while you were gone (up to "+Math.round(CONFIG.offline.capSeconds/3600)+" hours). Here's what they earned:";
+    awayAmtEl.innerHTML=COIN_SVG+" +"+fmtNum(p.coins)+' <span class="away-amt-sub">coins</span>';
+    if(awayMinerEl)awayMinerEl.style.display="none";
     if(awayUnlockBtn)awayUnlockBtn.style.display="none";
     if(awayClaimBtn)awayClaimBtn.textContent="CLAIM";
     if(awayDoubleBtn){
@@ -3753,7 +3764,7 @@ $("playBtn").addEventListener("click",(e)=>{e.stopPropagation();const t0=perform
           awayDoubleBtn.textContent="✓ 2× BOOST ALREADY APPLIED";
           awayDoubleBtn.disabled=true;
         }else{
-          awayDoubleBtn.textContent="📺 WATCH AD TO DOUBLE (+ "+fmtNum(addBonus)+")";
+          awayDoubleBtn.textContent="📺 DOUBLE TO +"+fmtNum(max2xTotal)+" · WATCH AD";
           awayDoubleBtn.disabled=false;
         }
       }
@@ -3765,9 +3776,14 @@ $("awayClaim").addEventListener("click",()=>{
   const p=G.pendingOffline;
   if(!p){awayCardEl.classList.remove("open");return}
   if(p.lockedTeaser&&!G.offlineUnlocked){
+    p.snoozedUntil=offlineSnoozeUntil(trustedNowMs());
     awayCardEl.classList.remove("open");
+    Save.store();
+    toast("🌙 Saved for later — we'll remind you in a few hours.",2600);
     return;
   }
+  if(p.claimedAt){awayCardEl.classList.remove("open");return}
+  p.claimedAt=Date.now();
   G.pendingOffline=null;G.totalCoins+=p.coins;G.stats.coinsEarned+=p.coins;G.stats.offlineCoins=(G.stats.offlineCoins||0)+p.coins;G.stats.offlineClaims=(G.stats.offlineClaims||0)+1;awayCardEl.classList.remove("open");syncCoinsToTruth();renderHub();Sound.win();checkAchievements();Save.store();try{cloudFlushPush()}catch{}
 });
 $("awayUnlockBtn")?.addEventListener("click",()=>{
@@ -3780,7 +3796,9 @@ $("awayUnlockBtn")?.addEventListener("click",()=>{
   buyOffline();
   if(G.offlineUnlocked&&p){
     p.lockedTeaser=false;
-    maybeShowAwayCard();
+    p.snoozedUntil=0;
+    Save.store();
+    maybeShowAwayCard(true);
   }
 });const stageWrap=$("stageWrap"),canvas=$("game"),ctx=canvas.getContext("2d");
 const procItemEl=$("procItem");if(procItemEl)procItemEl.addEventListener("click",()=>{if(!fireSkinPower()){const c=$("procCircle");if(c&&skinDef().power){c.classList.remove("denied");void c.offsetWidth;c.classList.add("denied")}}});
@@ -5818,7 +5836,7 @@ G.ownedSkins=Array.isArray(saved.ownedSkins)?saved.ownedSkins.filter((id,ix)=>CO
   const isTeaser=!G.offlineUnlocked;
   if(savedPending&&savedPending.coins>0&&!(isTeaser&&savedPending.teaserClaimed)){
     const _sc=Math.floor(savedPending.coins);
-    G.pendingOffline={coins:_sc,away:savedPending.away||0,boostedSecs:savedPending.boostedSecs||0,baseCoins:savedPending.baseCoins!=null?Math.floor(savedPending.baseCoins):_sc,capCoins:savedPending.capCoins!=null?Math.floor(savedPending.capCoins):_sc*2,lockedTeaser:typeof savedPending.lockedTeaser==="boolean"?(savedPending.lockedTeaser&&!G.offlineUnlocked):isTeaser,teaserClaimed:!!savedPending.teaserClaimed};
+    G.pendingOffline={coins:_sc,away:savedPending.away||0,boostedSecs:savedPending.boostedSecs||0,baseCoins:savedPending.baseCoins!=null?Math.floor(savedPending.baseCoins):_sc,capCoins:savedPending.capCoins!=null?Math.floor(savedPending.capCoins):_sc*2,lockedTeaser:typeof savedPending.lockedTeaser==="boolean"?(savedPending.lockedTeaser&&!G.offlineUnlocked):isTeaser,teaserClaimed:!!savedPending.teaserClaimed,snoozedUntil:typeof savedPending.snoozedUntil==="number"?savedPending.snoozedUntil:0,id:savedPending.id||null};
   } else if(savedLastSeen>0 && Date.now() > savedLastSeen){
     const rawAway=(Date.now()-savedLastSeen)/1000;
     if(rawAway>=CONFIG.offline.minAway){
@@ -5838,7 +5856,7 @@ G.ownedSkins=Array.isArray(saved.ownedSkins)?saved.ownedSkins.filter((id,ix)=>CO
       const unboostedCoins=Math.floor(baseRate*unboostedSecs);
       const boostedCoins=Math.floor(baseRate*2.0*boostedSecs);
       const coins=unboostedCoins+boostedCoins;
-      if(coins>0)G.pendingOffline={coins,away:Math.floor(capped),boostedSecs,baseCoins:Math.floor(baseRate*capped),capCoins:Math.floor(baseRate*capped)*2,lockedTeaser:isTeaser,teaserClaimed:false};
+      if(coins>0)G.pendingOffline={coins,away:Math.floor(capped),boostedSecs,baseCoins:Math.floor(baseRate*capped),capCoins:Math.floor(baseRate*capped)*2,lockedTeaser:isTeaser,teaserClaimed:false,snoozedUntil:0,id:"off-"+savedLastSeen};
     }
   }
   if(G.pendingOffline)Save.store();
@@ -6232,11 +6250,12 @@ if (awayDoubleBtn) {
     if (!p) return;
     if (p.lockedTeaser && !G.offlineUnlocked) {
       if (p.teaserClaimed) { toast("Teaser already claimed for this return!", 2200); return; }
-      const halfCoins = Math.max(1, Math.floor(p.coins * 0.5));
       awayDoubleBtn.disabled = true;
       playRewardedAd((success) => {
         if (!success) { awayDoubleBtn.disabled = false; return; }
-        p.teaserClaimed = true;
+        if (G.pendingOffline !== p) return;
+        const halfCoins = claimOfflineTeaserOnce(p);
+        if (!(halfCoins > 0)) { awayCardEl.classList.remove("open"); return; }
         G.pendingOffline = null;
         G.totalCoins += halfCoins;
         G.stats.coinsEarned += halfCoins;
@@ -6248,6 +6267,7 @@ if (awayDoubleBtn) {
         Sound.win();
         checkAchievements();
         Save.store();
+        try { cloudFlushPush(); } catch {}
         toast("🎉 Claimed +" + fmtNum(halfCoins) + " coins! Unlock Miner (200💎) for 100% offline gains.", 3200);
       }, "offline_teaser_half");
       return;

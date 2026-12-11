@@ -21,6 +21,10 @@ import {
   monotonicNowMs,
   extendBoostUntil,
   trialSurvivesLoad,
+  OFFLINE_SNOOZE_MS,
+  offlineSnoozeUntil,
+  isOfflineSnoozed,
+  claimOfflineTeaserOnce,
 } from '../src/game/retention.js';
 import { sanitizeEmblem, emblemIcon } from '../src/game/leaderboard.js';
 import { CONFIG } from '../src/game/config.js';
@@ -498,4 +502,26 @@ test('Hard mode / Street Brawl excludes storm anomaly until Precision Instinct i
   // Owned Precision Instinct keeps storm in the anomaly pool.
   const withPrec = eligibleEventAnomalies(thunderPool, { needsStun: false, hasPrecision: true });
   assert.equal(withPrec.includes('storm'), true);
+});
+
+test('offline teaser: LATER snooze hides the modal until it expires', () => {
+  const now = 1_700_000_000_000;
+  const pending = { coins: 65, lockedTeaser: true, teaserClaimed: false, snoozedUntil: 0 };
+  assert.equal(isOfflineSnoozed(pending, now), false);
+  pending.snoozedUntil = offlineSnoozeUntil(now);
+  assert.equal(pending.snoozedUntil, now + OFFLINE_SNOOZE_MS);
+  assert.equal(isOfflineSnoozed(pending, now + 60_000), true, 'still snoozed on re-open');
+  assert.equal(isOfflineSnoozed(pending, now + OFFLINE_SNOOZE_MS + 1), false, 'shows again after snooze');
+  assert.equal(isOfflineSnoozed(null, now), false);
+  assert.equal(isOfflineSnoozed({}, now), false);
+});
+
+test('offline teaser claim is idempotent (duplicate ad callbacks grant once)', () => {
+  const pending = { coins: 65, lockedTeaser: true, teaserClaimed: false };
+  assert.equal(claimOfflineTeaserOnce(pending), 32);
+  assert.equal(pending.teaserClaimed, true);
+  assert.equal(claimOfflineTeaserOnce(pending), 0, 'second claim grants nothing');
+  assert.equal(claimOfflineTeaserOnce(null), 0);
+  assert.equal(claimOfflineTeaserOnce({ coins: 0 }), 0);
+  assert.equal(claimOfflineTeaserOnce({ coins: 100, claimedAt: 123 }), 0);
 });

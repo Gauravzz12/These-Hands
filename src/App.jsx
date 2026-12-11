@@ -839,6 +839,7 @@ export default function App() {
           <div className="away-head">WELCOME BACK!</div>
           <div className="away-sub" id="awayText"></div>
           <div className="away-amt" id="awayAmt"></div>
+          <div className="away-miner-info" id="awayMinerInfo" style={{ display: 'none' }}></div>
           <div className="away-btns">
             <button id="awayClaim">CLAIM</button>
             <button id="awayDoubleBtn" className="away-double-btn">📺 2× AD</button>

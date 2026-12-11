@@ -8213,3 +8213,35 @@ margin-top: 7px;
 
 .ri-ico-img { width: 40px; height: 40px; object-fit: contain; display: block; }
 .buff-row-ico { width: 22px; height: 22px; object-fit: contain; vertical-align: -5px; }
+
+/* Welcome Back offline modal: stacked, balanced buttons (teaser + miner) */
+#awayCard .away-inner { max-width: 360px; padding: 20px 18px 18px; }
+.away-amt-sub { font-size: 14px; opacity: .75; }
+.away-miner-info {
+  margin-top: 14px; text-align: left;
+  font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--ink-soft);
+  background: rgba(56, 189, 248, 0.12);
+  border: 2.5px dashed #2b7ea8; border-radius: 12px; padding: 10px 12px;
+}
+.away-miner-info b { color: var(--ink); }
+.away-miner-note { margin-top: 6px; font-size: 12px; color: #14607f; }
+#awayCard .away-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+#awayCard .away-btns button {
+  width: 100%; flex: none; min-height: 54px; margin-top: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 12px 14px; border-radius: 13px;
+  border: 3px solid var(--ap-ink); box-shadow: 4px 4px 0 var(--ap-ink);
+  font-family: "Bungee", "Nunito", sans-serif; font-size: 15px; line-height: 1.25;
+  cursor: pointer; white-space: normal; text-align: center;
+}
+#awayCard .away-btns button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ap-ink); }
+#awayCard .away-double-btn { background: #22c55e; color: #fff; order: 1; }
+#awayCard .away-unlock-btn { background: #38bdf8; color: #082f49; order: 2; font-size: 13.5px; }
+#awayCard #awayClaim { background: var(--gold); color: #221407; order: 1; font-size: 17px; }
+#awayCard.teaser #awayClaim {
+  order: 3; min-height: 44px; font-size: 13px;
+  background: transparent; color: var(--ink-soft);
+  border-color: rgba(34, 20, 7, 0.35); box-shadow: none;
+}
+#awayCard:not(.teaser) .away-double-btn { order: 2; background: rgba(34, 197, 94, 0.15); color: #15803d; }
+#awayCard .away-double-btn:disabled { opacity: .6; cursor: not-allowed; }

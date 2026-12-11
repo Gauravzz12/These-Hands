@@ -40,6 +40,25 @@ export function grantCappedStageGems(counters, amount, cap = DAILY_CAPS.stageGem
   return granted;
 }
 
+// --- Offline Welcome-Back teaser: snooze + idempotent claim ---
+// LATER snoozes the modal for a few hours (persisted on pendingOffline)
+// instead of re-showing it on every hub entry / reload.
+export const OFFLINE_SNOOZE_MS = 4 * 60 * 60 * 1000;
+export function offlineSnoozeUntil(nowMs) {
+  return (typeof nowMs === 'number' ? nowMs : 0) + OFFLINE_SNOOZE_MS;
+}
+export function isOfflineSnoozed(pending, nowMs) {
+  return !!(pending && typeof pending.snoozedUntil === 'number' && pending.snoozedUntil > nowMs);
+}
+// Claim the 50% teaser exactly once. Returns coins to grant (0 if the
+// pending reward is missing/already claimed, e.g. a duplicate ad callback).
+export function claimOfflineTeaserOnce(pending) {
+  if (!pending || !(pending.coins > 0) || pending.teaserClaimed || pending.claimedAt) return 0;
+  pending.teaserClaimed = true;
+  pending.claimedAt = Date.now();
+  return Math.max(1, Math.floor(pending.coins * 0.5));
+}
+
 export function stageGemsLeft(counters, cap = DAILY_CAPS.stageGems) {
   const used = (counters && typeof counters.stageGems === 'number') ? counters.stageGems : 0;
   return Math.max(0, cap - used);
