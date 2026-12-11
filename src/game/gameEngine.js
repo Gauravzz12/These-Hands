@@ -4003,7 +4003,7 @@ function rewardCardHtml(rows,notes){
     for(const r of extras){
       const lbl=String(r[0]||"");
       const isCoinSub=!!tot&&/slap coins|ko bonus|finisher bonus|strike coins|rush completion/i.test(lbl);
-      if(!isCoinSub&&/gem|\u{1F48E}/iu.test(lbl)&&summary.length<2)summary.push(r);
+      if(!isCoinSub&&summary.length<2)summary.push(r);
       else details.push(r);
     }
   }
