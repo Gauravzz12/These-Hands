@@ -279,3 +279,53 @@ test('achievement rows use tier medals + 12 regenerated open-palm skill webps ex
       `invalid WebP header/size for ${id}.webp`);
   }
 });
+
+test('asset optimization: dead files removed, skins externalized, and all sprite/FX paths exist', () => {
+  // 1. Legacy artData.js deleted
+  assert.equal(fs.existsSync(new URL('../src/game/artData.js', import.meta.url)), false,
+    'dead src/game/artData.js must stay removed');
+
+  // 2. All 6 premium skins use /fx/skin-*.webp external files, not inline base64
+  const premSkins = CONFIG.skins.filter((s) => s.id !== 'classic');
+  assert.equal(premSkins.length, 6);
+  for (const sk of premSkins) {
+    assert.equal(sk.sprite, `/fx/skin-${sk.id}.webp`, `skin ${sk.id} must use external WebP path`);
+    const p = new URL(`../public${sk.sprite}`, import.meta.url);
+    assert.ok(fs.existsSync(p), `missing public${sk.sprite}`);
+    const buf = fs.readFileSync(p);
+    assert.ok(buf.length > 1000 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP',
+      `invalid WebP header for public${sk.sprite}`);
+  }
+
+  // 3. Deleted unused/duplicate images stay gone
+  const deletedFiles = [
+    '../public/icons/ach-firstKo.webp',
+    '../public/icons/ach-centurySlayer.webp',
+    '../public/icons/parry.webp',
+    '../public/fx/meteor-fall.webp',
+    '../public/fx/meteor-burst.webp',
+    '../public/enemy-sprites-v2/poses/10-monkey-anim-atk-follow.webp',
+    '../public/enemy-sprites-v2/poses/10-monkey-anim-atk-windup.webp',
+    '../public/enemy-sprites-v2/poses/10-monkey-extras-banana-throw.webp',
+    '../public/enemy-sprites-v2/poses/w2-06-dark-slapper-sppose.webp',
+  ];
+  for (const rel of deletedFiles) {
+    assert.equal(fs.existsSync(new URL(rel, import.meta.url)), false, `unused file ${rel} must not exist`);
+  }
+
+  // 4. Every /enemy-sprites-v2/... path in enemySpritesV2.js exists on disk
+  const sprSrc = fs.readFileSync(new URL('../src/game/enemySpritesV2.js', import.meta.url), 'utf8');
+  const sprPaths = new Set([...sprSrc.matchAll(/\/enemy-sprites-v2\/[^"']+\.webp/g)].map((m) => m[0]));
+  assert.ok(sprPaths.size >= 270, `expected >= 270 V2 sprite paths, got ${sprPaths.size}`);
+  for (const rel of sprPaths) {
+    assert.ok(fs.existsSync(new URL(`../public${rel}`, import.meta.url)), `missing sprite public${rel}`);
+  }
+
+  // 5. Every /fx/... path referenced in gameEngine.js FX_DEFS & SPEC_ICONS exists on disk
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const fxPaths = new Set([...eng.matchAll(/\/fx\/[^"']+\.webp/g)].map((m) => m[0]));
+  assert.ok(fxPaths.size >= 14, `expected >= 14 FX paths, got ${fxPaths.size}`);
+  for (const rel of fxPaths) {
+    assert.ok(fs.existsSync(new URL(`../public${rel}`, import.meta.url)), `missing FX public${rel}`);
+  }
+});

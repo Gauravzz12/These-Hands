@@ -361,28 +361,28 @@ export const V2_CONFIGS = [
       "gFull": 1
     },
     "bananaSling": {
-      "src": "/enemy-sprites-v2/poses/10-monkey-extras-banana-throw.webp",
+      "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp",
       "w": 861,
       "h": 908,
       "gCx": 0.498,
       "gFull": 1
     },
     "spPose": {
-      "src": "/enemy-sprites-v2/poses/10-monkey-extras-banana-throw.webp",
+      "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp",
       "w": 861,
       "h": 908,
       "gCx": 0.498,
       "gFull": 1
     },
     "atkWindup": {
-      "src": "/enemy-sprites-v2/poses/10-monkey-anim-atk-windup.webp",
+      "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp",
       "w": 861,
       "h": 908,
       "gCx": 0.498,
       "gFull": 1
     },
     "atkFollow": {
-      "src": "/enemy-sprites-v2/poses/10-monkey-anim-atk-follow.webp",
+      "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp",
       "w": 877,
       "h": 925,
       "gCx": 0.498,
@@ -2106,7 +2106,7 @@ export const V2_CONFIGS = [
       "h": 909
     },
     "spPose": {
-      "src": "/enemy-sprites-v2/poses/w2-06-dark-slapper-sppose.webp",
+      "src": "/enemy-sprites-v2/poses/w2-06-dark-slapper-dizzy.webp",
       "w": 500,
       "h": 900
     }

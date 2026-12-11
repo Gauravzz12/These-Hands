@@ -15,8 +15,7 @@ export default defineConfig({
           if (id.includes('src/game/config.js') || id.includes('src\\game\\config.js')) {
             return 'game-config'
           }
-          if (id.includes('src/game/artData.js') || id.includes('src\\game\\artData.js') ||
-              id.includes('src/game/enemySpritesV2.js') || id.includes('src\\game\\enemySpritesV2.js')) {
+          if (id.includes('src/game/enemySpritesV2.js') || id.includes('src\\game\\enemySpritesV2.js')) {
             return 'game-art'
           }
         }

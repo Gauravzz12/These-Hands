@@ -1,8 +1,7 @@
 // These Hands — Authentic Enemies Definition & Sprite Generation
 import { ROSTER } from './roster.js';
 import { calcEnemyHp, calcEnemyDamage, calcEnemyInterval, calcEnemyBounty } from './config.js';
-import { ENEMY_ART, makeSprite } from './artData.js';
-import { getV2Sprite, isV2Enemy } from './enemySpritesV2.js';
+import { getV2Sprite } from './enemySpritesV2.js';
 
 export const GIANT_SCALE = {"Giant Rooster":1.6,"Giant Spider":1.6,"Giant Serpent":1.6,"Giant Scorpion":1.6,"Storm Giant":1.65,"Kraken Spawn":1.6,"T-Rex King":1.6,"Glacier Titan":1.65};
 
@@ -39,13 +38,10 @@ function buildAllEnemies() {
       bossAnim: i === 9 ? "vine" : i === 19 ? "rubble" : i === 29 ? "drop" : i === 39 ? "burrow" : i === 49 ? "fly" : null,
       scale: r[0] === "Dragon Lord" ? 1.65 : r[0] === "The Almighty Hand" ? 1.7 : (/giant|titan|dragon|golem|king|colossus|almighty/i.test(r[0]) ? (GIANT_SCALE[r[0]] || 1.45) : (boss ? 1.15 : (elite ? 1.08 : 1.0)))
     };
-    let sprCache = null;
     Object.defineProperty(built, "spr", {
       enumerable: true,
       get() {
-        if (isV2Enemy(i)) return getV2Sprite(i);
-        if (!sprCache) sprCache = makeSprite(ENEMY_ART[i]);
-        return sprCache;
+        return getV2Sprite(i);
       }
     });
     return built;
