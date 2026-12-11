@@ -745,7 +745,7 @@ test('S23-B: hard payout premium uses max(hpF, atkF); final boss premium is real
   // Stage 50: 4.25 x max(1.25, 1.15) x own bounty (was flat 4.25x = 178.5M).
   assert.equal(T(49).bounty, Math.round(4.25 * 1.25 * ENEMIES[49].bounty));
   assert.equal(T(49).bounty, 223125000);
-  for (let i = 0; i < 50; i++) assert.ok(T(i).bounty >= Math.round(CONFIG.hard.coinMult * ENEMIES[i].bounty));
+  for (let i = 0; i < 50; i++) assert.ok(T(i).bounty >= Math.round(CONFIG.hard.bountyFloorMult * ENEMIES[i].bounty));
 });
 
 test('S23-B: hard interval single formula (reference x0.95 vs easing, faster wins)', () => {

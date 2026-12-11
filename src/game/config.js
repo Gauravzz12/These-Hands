@@ -2216,8 +2216,9 @@ export function campaignAtkMult(i, enemy = null) {
 //     ATK x1.25, the elite premium), then x1.15 tougher still.
 //   - Stage 50 (no N+1)       -> Dragon Lord x1.25 HP / x1.15 ATK.
 // Swing interval: faster of reference x0.95 and own x easing (see below).
-// Payout keeps the old
-// Hard floor (bountyFloorMult x own bounty) or pays payoutPremium x the reference// bounty, whichever is higher, so tougher fights pay accordingly and no
+// Payout keeps the old Hard floor (bountyFloorMult x own bounty) or pays
+// payoutPremium x the reference bounty, whichever is higher, so tougher
+// fights pay accordingly and no
 // existing Hard payout drops. No per-slap coins on Hard (unchanged).
 export function hardCampaignTarget(idx, self, ref) {
   const H = CONFIG.hard || {};
