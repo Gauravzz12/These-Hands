@@ -29,7 +29,7 @@ import {
   claimOfflineTeaserOnce,
 } from '../src/game/retention.js';
 import { sanitizeEmblem, emblemIcon } from '../src/game/leaderboard.js';
-import { CONFIG, campaignAtkMult } from '../src/game/config.js';
+import { CONFIG, campaignAtkMult, hardCampaignTarget, ENEMIES } from '../src/game/config.js';
 import {
   computeStageReadiness,
   computeNextGoal,
@@ -568,4 +568,32 @@ test('gem prices raised: early sinks cost days of income, ladder stays ordered',
   const skinPrices = CONFIG.skins.filter((sk) => sk.price).map((sk) => sk.price.amt);
   assert.deepEqual(skinPrices, [600, 1500, 4000, 8000, 13000, 32000]);
   for (let i = 1; i < skinPrices.length; i++) assert.ok(skinPrices[i] > skinPrices[i - 1]);
+});
+
+test('hard campaign target: tougher than next elite, equal to next boss', () => {
+  const T = (i) => hardCampaignTarget(i, ENEMIES[i], ENEMIES[Math.min(i + 1, 49)]);
+  // Stage 9 (idx8) -> next is boss stage 10: equivalent to that boss.
+  assert.equal(T(8).kind, 'next-boss');
+  assert.equal(T(8).hp, ENEMIES[9].hp);
+  assert.equal(T(8).atk, ENEMIES[9].atkDmg);
+  // Stage 4 (idx3) -> next is mini-boss stage 5: equivalent.
+  assert.equal(T(3).kind, 'next-boss');
+  assert.equal(T(3).hp, ENEMIES[4].hp);
+  // Stage 8 (idx7) -> next is elite stage 9: tougher than that elite.
+  assert.equal(T(7).kind, 'next-elite');
+  assert.ok(T(7).hp > ENEMIES[8].hp && T(7).atk > ENEMIES[8].atkDmg);
+  // Stage 1 (idx0) -> next is regular: elite-equivalent of stage 2, tougher.
+  assert.equal(T(0).kind, 'next-regular-elite-equivalent');
+  assert.ok(T(0).hp >= ENEMIES[1].hp * 1.6);
+  // Stage 50: Dragon Lord scaled up.
+  assert.equal(T(49).kind, 'final-boss');
+  assert.equal(T(49).hp, Math.round(ENEMIES[49].hp * 1.25));
+  // Every Hard stage is tougher than its normal self and pays at least the
+  // old Hard floor (coinMult x own bounty).
+  for (let i = 0; i < 50; i++) {
+    const t = T(i);
+    assert.ok(t.hp > ENEMIES[i].hp, `stage ${i + 1} hp`);
+    assert.ok(t.atk > ENEMIES[i].atkDmg, `stage ${i + 1} atk`);
+    assert.ok(t.bounty >= Math.round(CONFIG.hard.coinMult * ENEMIES[i].bounty), `stage ${i + 1} bounty`);
+  }
 });

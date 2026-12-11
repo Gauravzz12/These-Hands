@@ -355,6 +355,12 @@ export const CONFIG = {
     "worldDmgMult": 1.10,
     "worldIntervalMult": 0.94,
     "coinMult": 4.25,
+    "nextEliteFactor": 1.15,
+    "eliteHpUplift": 1.6,
+    "eliteAtkUplift": 1.25,
+    "finalHpFactor": 1.25,
+    "finalAtkFactor": 1.15,
+    "payoutPremium": 2.0,
     "noSlapCoins": true,
     "gemReward": 5,
     "emberBonus": 1.5,
@@ -2112,6 +2118,51 @@ export function calcEnemyDamage(i, isBoss = false, isElite = false) {
 export function campaignAtkMult(i) {
   if (typeof i !== 'number' || i < 0 || i > 49) return 1;
   return 1.30;
+}
+
+// Hard Mode campaign scaling (2026-12-11, owner: "a stage's first enemy
+// should be tougher than the next stage's elite and if next stage has boss
+// it should be equivalent to that. Make hard actually hard and pay
+// accordingly"). Hard stage N is derived from stage N+1, not from flat
+// multipliers on stage N:
+//   - N+1 is a boss/mini-boss -> Hard N equals that boss (x1.0).
+//   - N+1 is an elite         -> Hard N is tougher: elite x1.15.
+//   - N+1 is a regular        -> elite-equivalent of N+1 (HP x1.6,
+//     ATK x1.25, the elite premium), then x1.15 tougher still.
+//   - Stage 50 (no N+1)       -> Dragon Lord x1.25 HP / x1.15 ATK.
+// Swing interval follows the reference enemy (x0.95). Payout keeps the old
+// Hard floor (coinMult x own bounty) or pays payoutPremium x the reference
+// bounty, whichever is higher, so tougher fights pay accordingly and no
+// existing Hard payout drops. No per-slap coins on Hard (unchanged).
+export function hardCampaignTarget(idx, self, ref) {
+  const H = CONFIG.hard || {};
+  const coinMult = H.coinMult || 4.25;
+  const premium = H.payoutPremium || 2.0;
+  if (idx >= 49 || !ref) {
+    const hpF = H.finalHpFactor || 1.25;
+    return {
+      kind: 'final-boss',
+      hp: Math.round(self.hp * hpF),
+      atk: Math.max(1, Math.round(self.atkDmg * (H.finalAtkFactor || 1.15))),
+      interval: Math.round(self.atkInterval * 0.95 * 100) / 100,
+      bounty: Math.round(Math.max(coinMult * self.bounty, premium * hpF * self.bounty)),
+    };
+  }
+  let kind, hpF, atkF;
+  if (ref.boss || ref.miniBoss) { kind = 'next-boss'; hpF = 1; atkF = 1; }
+  else if (ref.elite) { kind = 'next-elite'; hpF = H.nextEliteFactor || 1.15; atkF = hpF; }
+  else {
+    kind = 'next-regular-elite-equivalent';
+    hpF = (H.eliteHpUplift || 1.6) * (H.nextEliteFactor || 1.15);
+    atkF = (H.eliteAtkUplift || 1.25) * (H.nextEliteFactor || 1.15);
+  }
+  return {
+    kind,
+    hp: Math.max(Math.round(ref.hp * hpF), Math.round(self.hp * 1.3)),
+    atk: Math.max(1, Math.round(ref.atkDmg * atkF), Math.round(self.atkDmg * 1.1)),
+    interval: Math.round(Math.min(self.atkInterval, ref.atkInterval) * 0.95 * 100) / 100,
+    bounty: Math.round(Math.max(coinMult * self.bounty, premium * hpF * ref.bounty)),
+  };
 }
 
 export function calcEnemyInterval(i, isBoss = false, isMiniBoss = false) {

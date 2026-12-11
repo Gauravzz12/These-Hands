@@ -9,6 +9,8 @@ import {
   calcPlayerMaxHp,
   calculateSlapCoins,
   campaignAtkMult,
+  hardCampaignTarget,
+  ENEMIES,
 } from '../src/game/config.js';
 import { worldEnemyDef } from '../src/game/worlds.js';
 
@@ -232,15 +234,19 @@ function hardMultsFor(idx, isBoss) {
       atk: H.worldAtkMult || 1.15,
       dmg: H.worldDmgMult || 1.1,
       interval: H.worldIntervalMult || 0.94,
+      bounty: H.coinMult || 4.25,
     };
   }
-  const t = typeof idx === 'number' && idx > 20 ? Math.min(1, (idx - 20) / 20) : 0;
-  const L = (a, b) => a + (b - a) * t;
+  const def = ENEMIES[idx];
+  if (!def) return { hp: 1, atk: 1, dmg: 1, interval: 1, bounty: 1 };
+  const t = hardCampaignTarget(idx, def, ENEMIES[Math.min(idx + 1, 49)]);
+  const et = idx > 20 ? Math.min(1, (idx - 20) / 20) : 0;
+  const L = (a, b) => a + (b - a) * et;
   return {
-    hp: L(isBoss ? H.bossHpMult || H.hpMult || 1 : H.hpMult || 1, isBoss ? H.bossHpMultLate || 1.35 : H.hpMultLate || 1.45),
-    atk: L(H.atkMult || 1, H.atkMultLate || 1.05),
-    dmg: L(H.dmgMult || 1, H.dmgMultLate || 1.02),
-    interval: L(H.intervalMult || 1, H.intervalMultLate || 0.98),
+    hp: t.hp / def.hp, atk: t.atk / def.atkDmg,
+    dmg: L(H.dmgMult || 1, H.dmgMultLate || 1),
+    interval: Math.min(t.interval / def.atkInterval, L(H.intervalMult || 1, H.intervalMultLate || 1)),
+    bounty: t.bounty / def.bounty, target: t,
   };
 }
 
@@ -417,7 +423,10 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
   let bonus = 0;
   if (win) {
     if (hard) {
-      bonus = Math.round(((CONFIG.hard && CONFIG.hard.coinMult) || 4.25) * baseDef.bounty * st.coinMult);
+      bonus = Math.round((baseDef.world != null ? ((CONFIG.hard && CONFIG.hard.coinMult) || 4.25) : (hm.bounty || 1)) * baseDef.bounty * st.coinMult);
+      if (baseDef.world == null && baseDef.idx <= frontierI - 6) {
+        bonus = Math.max(1, Math.round(bonus * Math.max(0.4, 1 - 0.1 * (frontierI - 5 - baseDef.idx))));
+      }
     } else {
       bonus = Math.round(baseDef.bounty * st.coinMult);
       if (baseDef.world == null && baseDef.idx <= frontierI - 6) {
