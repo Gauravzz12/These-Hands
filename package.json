@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.3.0",
-    "@capacitor-firebase/authentication": "^8.6.0",
+    "@capacitor-firebase/authentication": "^8.7.0",
     "@capacitor/android": "^8.6.0",
     "@capacitor/app": "^8.1.2",
     "@capacitor/cli": "^8.6.0",
@@ -27,7 +27,7 @@
     "@fontsource/bungee": "^5.3.1",
     "@fontsource/nunito": "^5.3.1",
     "@revenuecat/purchases-capacitor": "^14.0.0",
-    "firebase": "^12.19.0",
+    "firebase": "^13.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
