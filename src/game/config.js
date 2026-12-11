@@ -145,63 +145,22 @@ export const CONFIG = {
     "defenseCap": 0.3,
     "adOverdriveMult": 2.0
   },
+  // Campaign enemy stats: the four tables below are the ONLY source for
+  // stages 1-50 (idx 0-49). The old growth/tail/bossMult/eliteMult/early
+  // curve fields were dead (shadowed by the tables, and disagreeing with
+  // them) and were deleted 2026-12-11 (audit S23 Enemies #1) so editing
+  // config can no longer silently do nothing. idx>=50 (hypothetical
+  // extension only; nothing spawns there) extrapolates from the last
+  // table entries -- see tableExtrapolate() below. earlyRate/baseRate are
+  // live: they are the per-stage coinRate returned with the bounty.
   "enemyProgression": {
     "hp": {
-      "base0": 65,
-      "early": [
-        65,
-        97,
-        145,
-        220,
-        365,
-        455,
-        640,
-        895,
-        1300,
-        2415
-      ],
-      "hpTable": [55,88,128,180,270,820,1400,2300,3900,9800,15500,21500,30500,43000,67000,88500,130000,195000,325000,650000,600000,620000,820000,1150000,1950000,2050000,2650000,3450000,5650000,14500000,14500000,14500000,14500000,15000000,22000000,23000000,30000000,39500000,65000000,185000000,185000000,188000000,192000000,215000000,375000000,375000000,535000000,760000000,1500000000,3750000000],
-      "base10": 3200,
-      "growth": 1.255,
-      "tailStart": 30,
-      "tailGrowth": 1.442,
-      "bossMult": 2.5,
-      "eliteMult": 1.55
+      "hpTable": [55,88,128,180,270,820,1400,2300,3900,9800,15500,21500,30500,43000,67000,88500,130000,195000,325000,650000,600000,620000,820000,1150000,1950000,2050000,2650000,3450000,5650000,14500000,14500000,14500000,14500000,15000000,22000000,23000000,30000000,39500000,65000000,185000000,185000000,188000000,192000000,215000000,375000000,375000000,535000000,760000000,1500000000,3750000000]
     },
     "damage": {
-      "earlyDmg": [
-        8,
-        12,
-        15,
-        20,
-        26,
-        28,
-        32,
-        38,
-        46,
-        54
-      ],
-      "dmgTable": [6,7,8,9,10,12,15,18,22,32,27,30,33,37,43,46,51,57,65,108,82,99,120,145,182,209,251,300,366,575,540,703,915,1191,1612,1905,2342,2879,3610,5200,4800,5795,6997,8448,10608,10332,11375,12523,14388,18975],
-      "base10": 64,
-      "growth": 1.11,
-      "tailStart": 30,
-      "tailGrowth": 1.14,
-      "bossMult": 1.8,
-      "eliteMult": 1.4
+      "dmgTable": [6,7,8,9,10,12,15,18,22,32,27,30,33,37,43,46,51,57,65,108,82,99,120,145,182,209,251,300,366,575,540,703,915,1191,1612,1905,2342,2879,3610,5200,4800,5795,6997,8448,10608,10332,11375,12523,14388,18975]
     },
     "interval": {
-      "early": [
-        2.4,
-        2.35,
-        2.3,
-        2.25,
-        2.05,
-        2.2,
-        2.15,
-        2.1,
-        2.05,
-        1.95
-      ],
       "table": [
         2.3,
         2.25,
@@ -253,22 +212,11 @@ export const CONFIG = {
         1.39,
         1.38,
         1.38
-      ],
-      "base": 2.4,
-      "decay": 0.988,
-      "floor": 1.4,
-      "bossMult": 0.95,
-      "bossFloor": 1.4,
-      "miniBossMult": 0.95
+      ]
     },
     "bounty": {
       "earlyRate": 0.5,
       "baseRate": 0.55,
-      "rateDecay": 1.0,
-      "minRate": 0.55,
-      "minBounty": 30,
-      "scale": 0.52,
-      "bossBonusMult": 1.35,
       "bountyTable": [
         80,
         125,
@@ -320,21 +268,17 @@ export const CONFIG = {
         33200000,
         37500000,
         42000000
-      ],
-      "normalKillBonusMult": 0.3,
-      "hardKillBonusMult": 1.25
+      ]
     }
   },
-  
+
+  // Hard campaign stats derive from the NEXT stage (hardCampaignTarget);
+  // only the dmg/interval easing below and the world* flat mults are live.
+  // The old flat hpMult/bossHpMult/atkMult (+Late) were deleted 2026-12-11
+  // (audit S23 Enemies #2) -- they no longer drove anything.
   "hard": {
-    "hpMult": 1.88,
-    "bossHpMult": 1.98,
-    "atkMult": 1.29,
     "dmgMult": 1.35,
     "intervalMult": 0.88,
-    "hpMultLate": 1.32,
-    "bossHpMultLate": 1.28,
-    "atkMultLate": 0.90,
     "dmgMultLate": 1.0,
     "intervalMultLate": 1.0,
     "worldHpMult": 1.55,
@@ -928,7 +872,6 @@ export const CONFIG = {
       "kind": "burn",
       "exposed": true,
       "dur": 5,
-      "mult": 8.0,
       "pctPerSec": 0.012,
       "blurb": "Unblockable burn: 1.2% Max HP/s for 5s. Next hit +35%.",
       "desc": "Fiery dragon breath scorching everything"
@@ -2047,24 +1990,71 @@ export function calcPlayerMaxHp(playerLevel, hasStamina = false, hasUnstoppable 
   return Math.max(100, Math.round(hp));
 }
 
-function calcEnemyHpBase(i, isBoss = false, isElite = false) {
-  const cfg = CONFIG.enemyProgression.hp;
-  if (cfg.hpTable && i < cfg.hpTable.length) return cfg.hpTable[i];
-  if (i === 0) return cfg.base0;
-  if (i < 10) {
-    if (cfg.early && cfg.early[i] != null) return cfg.early[i];
-    let h = cfg.base0;
-    for (let k = 1; k <= i; k++) h = Math.round(h * cfg.earlyMult[k]);
-    return h;
-  }
-  const step = i - 10;
-  const tailStart = cfg.tailStart != null ? cfg.tailStart : Infinity;
-  let h;
-  if (i <= tailStart) h = cfg.base10 * Math.pow(cfg.growth, step);
-  else h = cfg.base10 * Math.pow(cfg.growth, tailStart - 10) * Math.pow(cfg.tailGrowth || 1.10, i - tailStart);
-  if (isBoss) h *= cfg.bossMult;
-  else if (isElite) h *= cfg.eliteMult;
-  return Math.round(h);
+
+// Enemy tier -- the single classification every system must use instead of
+// re-deriving it from the boss/miniBoss/elite/worldBoss flags (audit S23
+// Enemies #6). The flags overlap by construction: campaign mini-bosses are
+// elite+miniBoss, world mini/boss are elite+boss (+miniBoss/worldBoss).
+// Intended per-tier behaviour (explicit, preserved from before):
+//   tier       fight timer  target hits  signature*  boss special/heal**
+//   normal     30s          8            yes         no
+//   elite      40s          7            yes         no
+//   miniboss   50s          6 (boss)     yes         only if configured
+//   boss       50s          6            no          yes (configured)
+//   worldboss  50s          6 (boss)     no          yes (configured)
+// * signature = group signature move, every 3rd attack (campaign; world
+//   foes only in Endless). Campaign mini-bosses keep their group signature:
+//   they have no bossSpecials/healBosses entry, so the signature IS their
+//   special. World mini-bosses DO have bossSpecials+healBosses entries
+//   (idx 202/212) and those fire -- config presence is the gate, not tier.
+// ** heal/special fire iff CONFIG.healBosses/bossSpecials has the idx
+//   (Boss Rush's generic Second Wind heal stays boss/worldboss-only).
+export function enemyTier(enemy) {
+  if (!enemy) return 'normal';
+  if (enemy.worldBoss) return 'worldboss';
+  if (enemy.miniBoss) return 'miniboss';
+  if (enemy.boss) return 'boss';
+  if (enemy.elite) return 'elite';
+  return 'normal';
+}
+export function isBossTierEnemy(enemy) {
+  const t = enemyTier(enemy);
+  return t === 'miniboss' || t === 'boss' || t === 'worldboss';
+}
+
+// Signature-move constants (audit S23 Enemies #11): the ONE source for the
+// numbers the engine applies AND the SIG_INFO text the player reads --
+// SIG_INFO in gameEngine.js is built from these, and applySignatureHit /
+// sigDamage / the PFX tick consumers read them, so text and behaviour
+// cannot drift apart. Values are the shipped balance, unchanged.
+export const SIG_FX = {
+  mite:       { dmgMult: 0.8, dur: 6, coinEatFrac: 0.30 },
+  mud:        { dur: 9, cycle: 3, slipWindow: 1, missBonus: 0.35 },
+  recoil:     { slaps: 24, every: 8, frac: 0.30, capFrac: 0.05 },
+  thorns:     { dur: 8, reflectFrac: 0.06, capFrac: 0.03 },
+  wither:     { dur: 10, decayPerSec: 0.04, decayCap: 0.40 },
+  emp:        { dur: 8, cdSpeedMult: 0.5 },
+  sands:      { stacksPerHit: 2, maxStacks: 4, slowPerStack: 0.10, shedEverySec: 3, shedEverySlaps: 10 },
+  siphon:     { dur: 6, healFrac: 0.01 },
+  glass:      { dur: 8, dmgMult: 1.25 },
+  dragonfire: { dur: 6, tickFrac: 0.008, tickEvery: 0.5, idleAfter: 1.5, idleMult: 2 },
+};
+
+// idx>=50 fallback (audit S23 Enemies #1): extrapolate a stat table past
+// its last entry at the geometric-mean growth of its last 5 steps. Only a
+// hypothetical stage-51+ extension reads this; stages 1-50 are table-exact
+// and unchanged. Tier premiums are already baked into the table pattern,
+// so no boss/elite multiplier is applied on top.
+function tableExtrapolate(table, i) {
+  const n = table.length;
+  if (i < n) return table[Math.max(0, i)];
+  const steps = Math.min(5, n - 1);
+  const growth = Math.pow(table[n - 1] / table[n - 1 - steps], 1 / steps);
+  return table[n - 1] * Math.pow(growth, i - (n - 1));
+}
+
+function calcEnemyHpBase(i) {
+  return Math.round(tableExtrapolate(CONFIG.enemyProgression.hp.hpTable, i));
 }
 
 // Phase 1 flattened difficulty ramp: campaign stages 11-50 (idx 10-49) scale in four
@@ -2087,26 +2077,16 @@ export function difficultyRamp351(i) {
   return [1, 1];
 }
 
-export function calcEnemyHp(i, isBoss = false, isElite = false) {
-  return Math.round(calcEnemyHpBase(i, isBoss, isElite) * difficultyRamp351(i)[0]);
+export function calcEnemyHp(i) {
+  return Math.round(calcEnemyHpBase(i) * difficultyRamp351(i)[0]);
 }
 
-function calcEnemyDamageBase(i, isBoss = false, isElite = false) {
-  const cfg = CONFIG.enemyProgression.damage;
-  if (cfg.dmgTable && i < cfg.dmgTable.length) return cfg.dmgTable[i];
-  if (i < 10) return cfg.earlyDmg[i];
-  const step = i - 10;
-  const tailStart = cfg.tailStart != null ? cfg.tailStart : Infinity;
-  let d;
-  if (i <= tailStart) d = cfg.base10 * Math.pow(cfg.growth, step);
-  else d = cfg.base10 * Math.pow(cfg.growth, tailStart - 10) * Math.pow(cfg.tailGrowth || 1.14, i - tailStart);
-  if (isBoss) d *= cfg.bossMult;
-  else if (isElite) d *= cfg.eliteMult;
-  return Math.round(d);
+function calcEnemyDamageBase(i) {
+  return Math.round(tableExtrapolate(CONFIG.enemyProgression.damage.dmgTable, i));
 }
 
-export function calcEnemyDamage(i, isBoss = false, isElite = false) {
-  return Math.round(calcEnemyDamageBase(i, isBoss, isElite) * difficultyRamp351(i)[1]);
+export function calcEnemyDamage(i) {
+  return Math.round(calcEnemyDamageBase(i) * difficultyRamp351(i)[1]);
 }
 
 // Campaign enemy ATK: hits-to-kill normalization (2026-12-11, owner at
@@ -2134,9 +2114,19 @@ export function calcEnemyDamage(i, isBoss = false, isElite = false) {
 //   6-8 hits are to actually defeat the player, not to first proc.
 //
 // The multiplier is floored at the previous flat x1.30: late stages
-// already land harder than the 6-8 target (effective ~3.5-5 hits), and
-// this retune must never make any stage easier than it was. Early/mid
-// stages rise well above the floor (up to ~x2.4 total at stage ~19).
+// already land harder than the 6-8 target, and this retune must never
+// make any stage easier than it was. Early/mid stages rise well above
+// the floor (up to ~x2.4 total at stage ~19).
+//
+// Stages 34-50 stay HARD on purpose (owner direction, audit S23 Enemies
+// #12): pinned at the x1.30 floor they land at 4.0-7.0 effective hits
+// (34:7.0 35:5.8 36:5.4 37:5.8 38:5.6 39:6.0 40:4.8 41:5.7 42:5.3
+// 43:4.9 44:4.5 45:4.0 46:4.5 47:4.6 48:5.2 49:5.0 50:5.3) -- below the
+// 6-8 headline, deliberately. The only guard is a 4.0-hit floor: no
+// stage may kill the expected frontier player in under 4 landed hits.
+// Stage 45 (Stone Golem mini-boss) was the sole breach at 3.96 hits and
+// is lifted to exactly 4.0 (mult x1.287 instead of the x1.30 floor);
+// every other stage is untouched.
 //
 // Campaign + Hard only (Hard derives from the next stage, then this
 // multiplier applies on top, landing Hard at the low end ~4-6 hits).
@@ -2169,8 +2159,9 @@ export function expectedPlayerHpAtStage(stage) {
 }
 
 export function targetHitsToKill(stage, enemy = null) {
-  const boss = !!(enemy && (enemy.boss || enemy.miniBoss));
-  const elite = !boss && !!(enemy && enemy.elite);
+  const tier = enemyTier(enemy);
+  const boss = tier === 'miniboss' || tier === 'boss' || tier === 'worldboss';
+  const elite = tier === 'elite';
   const late = boss ? 6 : elite ? 7 : 8;
   const early = boss ? 9 : elite ? 10 : 11;
   if (stage <= 10) return early;
@@ -2178,11 +2169,12 @@ export function targetHitsToKill(stage, enemy = null) {
   return early + ((late - early) * (stage - 10)) / 10;
 }
 
-export function campaignTargetAtk(i, enemy = null) {
+export function campaignTargetAtk(i, enemy = null, hitsOverride = null) {
   const stage = i + 1;
   const mitigationFrac = stage <= 10 ? 0.92 : stage >= 30 ? 0.62 : 0.92 - ((stage - 10) / 20) * 0.30;
   const poolFactor = stage >= 15 ? 1.35 : 1.10;
-  return (expectedPlayerHpAtStage(stage) * poolFactor) / (targetHitsToKill(stage, enemy) * mitigationFrac);
+  const hits = hitsOverride != null ? hitsOverride : targetHitsToKill(stage, enemy);
+  return (expectedPlayerHpAtStage(stage) * poolFactor) / (hits * mitigationFrac);
 }
 
 // Effective landed hits to defeat the expected frontier player, for
@@ -2198,11 +2190,17 @@ export function campaignAtkMult(i, enemy = null) {
   if (typeof i !== 'number' || i < 0 || i > 49) return 1;
   // Tier from the enemy when given, else from the roster pattern
   // (boss every 10th, elite at position 5 and stage 9/19/29/39/49).
-  const boss = enemy ? !!(enemy.boss || enemy.miniBoss) : i % 10 === 9;
-  const elite = enemy ? !!enemy.elite : i % 5 === 4 || i % 10 === 8;
-  const baseAtk = enemy && enemy.atkDmg ? enemy.atkDmg : calcEnemyDamage(i, boss, elite);
-  const normalized = campaignTargetAtk(i, enemy || { boss, elite }) / Math.max(1, baseAtk);
-  return Math.max(1.30, normalized);
+  const tier = enemy ? enemyTier(enemy)
+    : i % 10 === 9 ? 'boss'
+    : i % 10 === 4 ? 'miniboss'
+    : (i % 5 === 4 || i % 10 === 8) ? 'elite' : 'normal';
+  const tierEnemy = enemy || { boss: tier === 'boss', miniBoss: tier === 'miniboss', elite: tier === 'elite' || tier === 'miniboss' };
+  const baseAtk = enemy && enemy.atkDmg ? enemy.atkDmg : calcEnemyDamage(i);
+  const normalized = campaignTargetAtk(i, tierEnemy) / Math.max(1, baseAtk);
+  // 4.0 effective-hit floor (see header): cap the multiplier so no stage
+  // kills in under 4 landed hits. Only stage 45 binds today.
+  const capFor4Hits = campaignTargetAtk(i, tierEnemy, 4) / Math.max(1, baseAtk);
+  return Math.min(Math.max(1.30, normalized), capFor4Hits);
 }
 
 // Hard Mode campaign scaling (2026-12-11, owner: "a stage's first enemy
@@ -2215,7 +2213,8 @@ export function campaignAtkMult(i, enemy = null) {
 //   - N+1 is a regular        -> elite-equivalent of N+1 (HP x1.6,
 //     ATK x1.25, the elite premium), then x1.15 tougher still.
 //   - Stage 50 (no N+1)       -> Dragon Lord x1.25 HP / x1.15 ATK.
-// Swing interval follows the reference enemy (x0.95). Payout keeps the old
+// Swing interval: faster of reference x0.95 and own x easing (see below).
+// Payout keeps the old
 // Hard floor (coinMult x own bounty) or pays payoutPremium x the reference
 // bounty, whichever is higher, so tougher fights pay accordingly and no
 // existing Hard payout drops. No per-slap coins on Hard (unchanged).
@@ -2223,19 +2222,38 @@ export function hardCampaignTarget(idx, self, ref) {
   const H = CONFIG.hard || {};
   const coinMult = H.coinMult || 4.25;
   const premium = H.payoutPremium || 2.0;
+  // Swing interval, ONE formula for spawn/intel/readiness (audit S23
+  // Enemies #13): the faster of (a) the reference enemy's interval x0.95
+  // and (b) own interval x the easing curve (x0.88 early, fading to x1.0
+  // by idx 40 -- early Hard swings faster than the reference alone would
+  // give, which is the intended early pressure). hardMultsFor derives its
+  // interval multiplier from this value, so target/spawn/intel agree.
+  const et = idx > 20 ? Math.min(1, (idx - 20) / 20) : 0;
+  const easeMult = (H.intervalMult || 1) + ((H.intervalMultLate || 1) - (H.intervalMult || 1)) * et;
+  const intervalFor = (refInterval) => Math.round(Math.min(
+    Math.min(self.atkInterval, refInterval) * 0.95,
+    self.atkInterval * easeMult,
+  ) * 100) / 100;
   if (idx >= 49 || !ref) {
     const hpF = H.finalHpFactor || 1.25;
+    const atkF = H.finalAtkFactor || 1.15;
     return {
       kind: 'final-boss',
       hp: Math.round(self.hp * hpF),
-      atk: Math.max(1, Math.round(self.atkDmg * (H.finalAtkFactor || 1.15))),
-      interval: Math.round(self.atkInterval * 0.95 * 100) / 100,
-      bounty: Math.round(Math.max(coinMult * self.bounty, premium * hpF * self.bounty)),
+      atk: Math.max(1, Math.round(self.atkDmg * atkF)),
+      interval: intervalFor(self.atkInterval),
+      // Payout (audit #5): the old premium term (2.0 x hpF x own = 2.5x)
+      // could never beat the 4.25x coinMult floor -- dead branch. The
+      // floor now scales with the tougher of the HP/ATK factors, so the
+      // final-boss premium is real: 4.25 x 1.25 = 5.3125x own bounty
+      // (+25% vs the old 178.5M, i.e. 223.125M). No Hard payout drops.
+      bounty: Math.round(coinMult * Math.max(hpF, atkF) * self.bounty),
     };
   }
   let kind, hpF, atkF;
-  if (ref.boss || ref.miniBoss) { kind = 'next-boss'; hpF = 1; atkF = 1; }
-  else if (ref.elite) { kind = 'next-elite'; hpF = H.nextEliteFactor || 1.15; atkF = hpF; }
+  const refTier = enemyTier(ref);
+  if (refTier === 'boss' || refTier === 'miniboss' || refTier === 'worldboss') { kind = 'next-boss'; hpF = 1; atkF = 1; }
+  else if (refTier === 'elite') { kind = 'next-elite'; hpF = H.nextEliteFactor || 1.15; atkF = hpF; }
   else {
     kind = 'next-regular-elite-equivalent';
     hpF = (H.eliteHpUplift || 1.6) * (H.nextEliteFactor || 1.15);
@@ -2245,30 +2263,28 @@ export function hardCampaignTarget(idx, self, ref) {
     kind,
     hp: Math.max(Math.round(ref.hp * hpF), Math.round(self.hp * 1.3)),
     atk: Math.max(1, Math.round(ref.atkDmg * atkF), Math.round(self.atkDmg * 1.1)),
-    interval: Math.round(Math.min(self.atkInterval, ref.atkInterval) * 0.95 * 100) / 100,
-    bounty: Math.round(Math.max(coinMult * self.bounty, premium * hpF * ref.bounty)),
+    interval: intervalFor(ref.atkInterval),
+    // Premium basis (audit #5): pay for the tougher dimension,
+    // max(hpFactor, atkFactor), not HP alone. In every current case
+    // hpF >= atkF (next-regular 1.84 vs 1.4375; others equal), so no
+    // stage's payout changes -- the formula is now principled if the
+    // uplifts are ever retuned ATK-heavy.
+    bounty: Math.round(Math.max(coinMult * self.bounty, premium * Math.max(hpF, atkF) * ref.bounty)),
   };
 }
 
-export function calcEnemyInterval(i, isBoss = false, isMiniBoss = false) {
-  const cfg = CONFIG.enemyProgression.interval;
-  if (cfg.table && i < cfg.table.length) return cfg.table[i];
-  if (i < 10 && cfg.early && cfg.early[i] != null) return cfg.early[i];
-  let interval = Math.max(cfg.floor, cfg.base * Math.pow(cfg.decay, i));
-  if (isBoss) interval = Math.max(cfg.bossFloor, interval * cfg.bossMult);
-  else if (isMiniBoss) interval = Math.max(cfg.floor, interval * (cfg.miniBossMult || 0.95));
-  return Math.round(interval * 100) / 100;
+export function calcEnemyInterval(i) {
+  const table = CONFIG.enemyProgression.interval.table;
+  if (i < table.length) return table[Math.max(0, i)];
+  // Past the table: keep decaying 1%/stage from the last entry, floored
+  // at 1.20s (the table itself ends flat at 1.38s).
+  return Math.round(Math.max(1.2, table[table.length - 1] * Math.pow(0.99, i - (table.length - 1))) * 100) / 100;
 }
 
-export function calcEnemyBounty(hp, i, isBoss = false) {
+export function calcEnemyBounty(hp, i) {
   const cfg = CONFIG.enemyProgression.bounty;
-  if (cfg.bountyTable && i < cfg.bountyTable.length) {
-    return { coinRate: i < 10 ? (cfg.earlyRate || 0.50) : (cfg.baseRate || 0.55), bounty: cfg.bountyTable[i] };
-  }
   const coinRate = i < 10 ? (cfg.earlyRate || 0.50) : (cfg.baseRate || 0.55);
-  let bounty = Math.max(cfg.minBounty, Math.round(hp * coinRate * (cfg.scale || 0.52)));
-  if (isBoss && cfg.bossBonusMult) bounty = Math.round(bounty * cfg.bossBonusMult);
-  return { coinRate, bounty };
+  return { coinRate, bounty: Math.round(tableExtrapolate(cfg.bountyTable, i)) };
 }
 
 
@@ -2729,9 +2745,22 @@ export function calcAvgUpgradeCost(playerLevel = 1, attrs = {}) {
 export const FIGHT_TIME_LIMITS = { normal: 30, elite: 40, boss: 50 };
 export function fightTimeLimitFor(enemy, modeType) {
   if (!enemy || modeType === 'blitz' || modeType === 'training') return 0;
-  if (enemy.boss || enemy.miniBoss || enemy.worldBoss) return FIGHT_TIME_LIMITS.boss;
-  if (enemy.elite) return FIGHT_TIME_LIMITS.elite;
+  const tier = enemyTier(enemy);
+  if (tier === 'miniboss' || tier === 'boss' || tier === 'worldboss') return FIGHT_TIME_LIMITS.boss;
+  if (tier === 'elite') return FIGHT_TIME_LIMITS.elite;
   return FIGHT_TIME_LIMITS.normal;
+}
+
+// Berserk (audit S23 Enemies #3): at 45s the enemy doubles ATK and swings
+// 25% faster -- but normal (30s) and elite (40s) fights timed out before
+// 45s, so only boss-tier ever saw it. Berserk now triggers 5s before the
+// fight timer expires, capped at the old 45s: normal 25s, elite 35s,
+// boss/mini/world 45s. Timer-exempt fights (Training) keep 45s. Applies
+// in every mode with a fight timer (Boss Rush / Endless included); Blitz
+// is excluded by the engine (its dummy cannot attack).
+export function berserkAtFor(enemy, modeType) {
+  const limit = fightTimeLimitFor(enemy, modeType);
+  return limit > 0 ? Math.min(45, limit - 5) : 45;
 }
 
 /* ---------- Kept-progress cloud merge ----------

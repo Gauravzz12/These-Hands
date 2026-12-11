@@ -17,10 +17,10 @@ function buildAllEnemies() {
     const miniBoss = pos === 4 && !boss;
     const elite = pos === 4 || i % 10 === 8;
 
-    const hp = calcEnemyHp(i, boss, elite);
-    const { coinRate, bounty } = calcEnemyBounty(hp, i, boss);
-    const interval = calcEnemyInterval(i, boss, miniBoss);
-    const atkDmg = calcEnemyDamage(i, boss, elite);
+    const hp = calcEnemyHp(i);
+    const { coinRate, bounty } = calcEnemyBounty(hp, i);
+    const interval = calcEnemyInterval(i);
+    const atkDmg = calcEnemyDamage(i);
 
     const evasion = i < 20 ? 0 : i < 24 ? 0.05 : i < 28 ? 0.06 : i < 30 ? 0.08 : i < 38 ? 0.10 : i < 48 ? 0.12 : i === 48 ? 0.14 : 0.15;
     const built = {
