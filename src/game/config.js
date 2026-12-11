@@ -332,9 +332,7 @@ export const CONFIG = {
         33200000,
         37500000,
         42000000
-      ],
-      "normalKillBonusMult": 0.3,
-      "hardKillBonusMult": 1.25
+      ]
     }
   },
   
@@ -354,7 +352,8 @@ export const CONFIG = {
     "worldAtkMult": 1.15,
     "worldDmgMult": 1.10,
     "worldIntervalMult": 0.94,
-    "coinMult": 4.25,
+    "bountyFloorMult": 4.25,
+    "worldCoinMult": 4.25,
     "nextEliteFactor": 1.15,
     "eliteHpUplift": 1.6,
     "eliteAtkUplift": 1.25,
@@ -1752,6 +1751,7 @@ export const CONFIG = {
     "adQuestBoardChance": 0.4,
     "adQuestRerollChance": 0.25,
     "adQuestMaxAds": 5,
+    "needGemsReward": 5,
     "questPool": [
       "defeats",
       "battleCoins",
@@ -2217,12 +2217,12 @@ export function campaignAtkMult(i, enemy = null) {
 //     ATK x1.25, the elite premium), then x1.15 tougher still.
 //   - Stage 50 (no N+1)       -> Dragon Lord x1.25 HP / x1.15 ATK.
 // Swing interval follows the reference enemy (x0.95). Payout keeps the old
-// Hard floor (coinMult x own bounty) or pays payoutPremium x the reference
+// Hard floor (bountyFloorMult x own bounty) or pays payoutPremium x the reference
 // bounty, whichever is higher, so tougher fights pay accordingly and no
 // existing Hard payout drops. No per-slap coins on Hard (unchanged).
 export function hardCampaignTarget(idx, self, ref) {
   const H = CONFIG.hard || {};
-  const coinMult = H.coinMult || 4.25;
+  const coinMult = H.bountyFloorMult || 4.25; // campaign Hard bounty floor only; world Hard payout uses hard.worldCoinMult
   const premium = H.payoutPremium || 2.0;
   if (idx >= 49 || !ref) {
     const hpF = H.finalHpFactor || 1.25;
@@ -2262,6 +2262,8 @@ export function calcEnemyInterval(i, isBoss = false, isMiniBoss = false) {
 }
 
 export function calcEnemyBounty(hp, i, isBoss = false) {
+  // bountyTable covers stages 1-50 verbatim; earlyRate/baseRate/scale/
+  // minBounty/bossBonusMult only feed the idx>=50 fallback below.
   const cfg = CONFIG.enemyProgression.bounty;
   if (cfg.bountyTable && i < cfg.bountyTable.length) {
     return { coinRate: i < 10 ? (cfg.earlyRate || 0.50) : (cfg.baseRate || 0.55), bounty: cfg.bountyTable[i] };

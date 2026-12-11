@@ -10,15 +10,11 @@ export const DAILY_CAPS = {
   needGemsAds: 3,
   chestDoubled: 1,
   questDoubled: 1,
-  dragonGemKills: 3,
   skinTrial: 1,
   finisherTrial: 1,
-  // Total gems/day from elite + pair-boss stage victories and the
-  // Golden Touch / Berserk +1 bonuses combined. Bounds repeat farming
-  // (e.g. stage 5 elite) while a normal progression day (5 elites +
-  // 4 pair bosses = 17) stays under the cap. Dragon gems (25 x 3/day)
-  // are a separate pool.
-  stageGems: 20,
+  // Stage-gem and Dragon-gem daily caps live ONLY in CONFIG.gems
+  // (stageGemDailyMax / finalDragonDailyMax, config.js) — callers pass
+  // that cap into grantCappedStageGems/stageGemsLeft explicitly.
 };
 
 // Monotonic calendar guard: a stored date/week key may only move FORWARD.
@@ -32,8 +28,8 @@ export function isForwardKey(currentKey, storedKey) {
 
 // Grant up to `amount` gems from the daily stage-gem pool, consuming the
 // shared counter. Returns the amount actually granted (0 when capped).
-export function grantCappedStageGems(counters, amount, cap = DAILY_CAPS.stageGems) {
-  if (!counters || !(amount > 0)) return 0;
+export function grantCappedStageGems(counters, amount, cap) {
+  if (!counters || !(amount > 0) || !(cap > 0)) return 0;
   const used = typeof counters.stageGems === 'number' ? counters.stageGems : 0;
   const granted = Math.max(0, Math.min(Math.floor(amount), cap - used));
   counters.stageGems = used + granted;
@@ -90,7 +86,8 @@ export function refreshPendingOffline(pending, opts = {}) {
   };
 }
 
-export function stageGemsLeft(counters, cap = DAILY_CAPS.stageGems) {
+export function stageGemsLeft(counters, cap) {
+  if (!(cap > 0)) return 0;
   const used = (counters && typeof counters.stageGems === 'number') ? counters.stageGems : 0;
   return Math.max(0, cap - used);
 }
@@ -363,17 +360,59 @@ export function applyStreakFreeze(chest, mode, yesterdayStr, currentMondayStr, c
 }
 
 
-// Weekly completion bonus state. Complete = every mission on the board
-// has been claimed; claimable once per week until completionClaimed.
+export const WEEKLY_BOARD_SIZE = 7;
+
+// Legacy-board migration: boards saved before the guaranteed watchAds
+// mission existed have 7 gameplay missions. Swap ONE gameplay mission
+// for watchAds (keeping the board at 7) instead of appending an 8th.
+// Prefers the last mission that is neither claimed nor completed, then
+// the last unclaimed, then the last; the swapped slot's claimed flag is
+// cleared so watchAds never inherits a free claim. Other missions and
+// their progress/claims are untouched. Boards already containing
+// watchAds (including already-migrated 8-boards) are left as-is;
+// weeklyCompletionState lets those complete at 7 claimed.
+export function ensureWatchAdsMission(weekly, adsQuest) {
+  const w = weekly || {};
+  const quests = Array.isArray(w.quests) ? w.quests : [];
+  if (!adsQuest || quests.some((q) => q && q.id === 'watchAds')) return w;
+  if (quests.length < WEEKLY_BOARD_SIZE) {
+    w.quests = quests.concat([adsQuest]);
+    return w;
+  }
+  const claimed = Array.isArray(w.claimed) ? w.claimed : [];
+  const counters = w.counters || {};
+  const isClaimed = (i) => claimed.indexOf(i) >= 0;
+  const isDone = (i) => (counters[quests[i].id] || 0) >= (quests[i].target || Infinity);
+  let swap = -1;
+  for (let i = quests.length - 1; i >= 0 && swap < 0; i--) {
+    if (!isClaimed(i) && !isDone(i)) swap = i;
+  }
+  for (let i = quests.length - 1; i >= 0 && swap < 0; i--) {
+    if (!isClaimed(i)) swap = i;
+  }
+  if (swap < 0) swap = quests.length - 1;
+  const next = quests.slice();
+  next[swap] = adsQuest;
+  w.quests = next;
+  w.claimed = claimed.filter((i) => i !== swap);
+  return w;
+}
+
+// Weekly completion bonus state. Complete = WEEKLY_BOARD_SIZE missions
+// claimed (or every mission on a smaller board); a legacy 8-mission
+// board therefore completes at 7 claimed, same as a fresh board.
+// Claimable once per week until completionClaimed.
 export function weeklyCompletionState(weekly) {
   const w = weekly || {};
   const quests = Array.isArray(w.quests) ? w.quests : [];
   const claimed = Array.isArray(w.claimed) ? w.claimed : [];
   const claimedCount = quests.filter((_, i) => claimed.indexOf(i) >= 0).length;
-  const complete = quests.length > 0 && claimedCount >= quests.length;
+  const required = Math.min(WEEKLY_BOARD_SIZE, quests.length);
+  const complete = quests.length > 0 && claimedCount >= required;
   const gems = Math.max(0, Math.floor(Number(w.completionGems) || WEEKLY_COMPLETION_GEMS));
   return {
     total: quests.length,
+    required,
     claimedCount,
     complete,
     claimed: !!w.completionClaimed,
@@ -405,12 +444,15 @@ export function completedUnclaimedWeeklyMissions(weekly) {
     coins += reward.coins;
     gems += reward.gems;
   });
-  // Completion bonus auto-grants too when every mission was completed
+  // Completion bonus auto-grants too when enough missions were completed
   // (claimed or auto-claimed above) and the bonus was never claimed.
+  // Legacy 8-boards need only WEEKLY_BOARD_SIZE completed, like fresh 7s.
   const quests = Array.isArray(w.quests) ? w.quests : [];
-  const allCompleted = quests.length > 0 && quests.every(
-    (q) => (counters[q.id] || 0) >= (q.target || Infinity)
-  );
+  const completedCount = quests.filter(
+    (q) => q && (counters[q.id] || 0) >= (q.target || Infinity)
+  ).length;
+  const allCompleted = quests.length > 0
+    && completedCount >= Math.min(WEEKLY_BOARD_SIZE, quests.length);
   const completionGems = allCompleted && !w.completionClaimed
     ? Math.max(0, Math.floor(Number(w.completionGems) || WEEKLY_COMPLETION_GEMS))
     : 0;

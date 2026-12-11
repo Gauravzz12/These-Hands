@@ -1079,6 +1079,7 @@ export default function App() {
             <button type="button" className="lb-save-btn" id="lbSaveNameBtn">SET</button>
           </div>
           <div id="lbPrevRewardBanner" className="lb-prev-reward" style={{ display: 'none' }}></div>
+          <div className="lb-meta">Weekly qualify reward (not rank-based): hit the Endless Wave or Blitz Tier target shown on the hub card and next week you can claim flat gems + a badge. Ranking higher pays no extra gems.</div>
           <div className="lb-meta" id="lbMeta">RESETS MONDAY 00:00 LOCAL</div>
           <div className="lb-rows" id="lbRows"></div>
         </div>

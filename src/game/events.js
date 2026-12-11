@@ -10,6 +10,11 @@ export const STAR_MILESTONES = [
 ];
 
 export const GEM_COIN_BOOST_COST = 200;
+
+// Weekly leaderboard reward is QUALIFY-only (no rank-based payout):
+// hit either target during a week and next week queues a flat gem
+// reward + badge. Hub/modal copy must say exactly this.
+export const WEEKLY_QUALIFY = { endlessWave: 5, blitzTier: 3, gems: 10 };
 export const GEM_COIN_BOOST_DURATION_MS = 24 * 60 * 60 * 1000;
 
 export const PRESTIGE_DMG_PER_RANK = 0.35;
@@ -273,7 +278,7 @@ export function ensureWeeklyBoards(boardsState, currentWeekStr) {
   // Monotonic: an earlier weekKey (clock toggled back) never rotates, so
   // the +10 gem qualify reward cannot be re-earned for the same week.
   if (b.weekKey && String(currentWeekStr || '') > String(b.weekKey)) {
-    const qualified = (b.endlessWave || 0) >= 5 || (b.blitzTier || 0) >= 3;
+    const qualified = (b.endlessWave || 0) >= WEEKLY_QUALIFY.endlessWave || (b.blitzTier || 0) >= WEEKLY_QUALIFY.blitzTier;
     const alreadyClaimed = b.claimedWeeks.indexOf(b.weekKey) >= 0;
     const alreadyQueued = b.pendingRewards.some((r) => r.weekKey === b.weekKey);
     // Carry every unclaimed reward forward as a queue. Rotating again
@@ -281,7 +286,7 @@ export function ensureWeeklyBoards(boardsState, currentWeekStr) {
     if (qualified && !alreadyClaimed && !alreadyQueued) {
       b.pendingRewards.push({
         weekKey: b.weekKey,
-        gems: 10,
+        gems: WEEKLY_QUALIFY.gems,
         badgeId: 'wb_' + b.weekKey,
         endlessWave: b.endlessWave || 0,
         blitzTier: b.blitzTier || 0,

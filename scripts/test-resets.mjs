@@ -19,6 +19,7 @@ import {
   stageGemsLeft,
   completedUnclaimedWeeklyMissions,
   weeklyCompletionState,
+  ensureWatchAdsMission,
   WEEKLY_COMPLETION_GEMS,
   monotonicNowMs,
   extendBoostUntil,
@@ -112,11 +113,15 @@ test('all daily counters enforce exact Phase 2 daily caps', () => {
     needGemsAds: 3,
     chestDoubled: 1,
     questDoubled: 1,
-    dragonGemKills: 3,
     skinTrial: 1,
     finisherTrial: 1,
-    stageGems: 20,
   };
+  // Stage/Dragon gem caps are single-sourced in CONFIG.gems.
+  assert.equal(DAILY_CAPS.stageGems, undefined);
+  assert.equal(DAILY_CAPS.dragonGemKills, undefined);
+  assert.equal(CONFIG.gems.stageGemDailyMax, 20);
+  assert.equal(CONFIG.gems.finalDragonDailyMax, 3);
+  assert.equal(CONFIG.daily.needGemsReward, 5);
   assert.deepEqual(DAILY_CAPS, expected);
 
   const counters = {};
@@ -344,15 +349,15 @@ test('P1: monotonic calendar guard — clock toggled backward never resets', () 
 });
 
 test('P1: stage-gem daily cap bounds elite/pair-boss + bonus farming', () => {
+  const cap = CONFIG.gems.stageGemDailyMax;
   const counters = {};
-  assert.equal(stageGemsLeft(counters), 20);
+  assert.equal(stageGemsLeft(counters, cap), 20);
   let total = 0;
-  for (let i = 0; i < 100; i++) total += grantCappedStageGems(counters, 1); // stage-5 elite farm
+  for (let i = 0; i < 100; i++) total += grantCappedStageGems(counters, 1, cap); // stage-5 elite farm
   assert.equal(total, 20);
-  assert.equal(grantCappedStageGems(counters, 3), 0);
+  assert.equal(grantCappedStageGems(counters, 3, cap), 0);
   const c2 = { stageGems: 19 };
-  assert.equal(grantCappedStageGems(c2, 3), 1); // partial grant at cap edge
-  assert.equal(CONFIG.gems.stageGemDailyMax, DAILY_CAPS.stageGems);
+  assert.equal(grantCappedStageGems(c2, 3, cap), 1); // partial grant at cap edge
 });
 
 test('P1: coin packs — bigger pack is strictly better frontier value per gem', () => {
@@ -611,6 +616,52 @@ test('weekly completion bonus: claimable once all missions claimed, auto-grants 
   assert.equal(completedUnclaimedWeeklyMissions({ quests: board, counters: {}, claimed: [] }).completionGems, 0);
 });
 
+test('weekly board migration swaps in watchAds at 7; legacy 8-board completes at 7', () => {
+  const adsQ = { id: 'watchAds', target: 10, coins: 1000, gems: 12 };
+  const legacy = {
+    quests: ['defeats', 'bossKills', 'crits', 'slaps', 'frenzies', 'starClears', 'specials']
+      .map((id) => ({ id, target: 10, coins: 100, gems: 8 })),
+    counters: { defeats: 10, specials: 3 },
+    claimed: [0],
+  };
+  ensureWatchAdsMission(legacy, adsQ);
+  assert.equal(legacy.quests.length, 7);
+  assert.equal(legacy.quests.filter((q) => q.id === 'watchAds').length, 1);
+  // Claimed/completed progress on untouched missions survives; the
+  // swapped slot (last incomplete+unclaimed) does not inherit a claim.
+  assert.deepEqual(legacy.claimed, [0]);
+  assert.equal(legacy.quests[0].id, 'defeats');
+  assert.equal(legacy.counters.defeats, 10);
+  // Idempotent: a board already containing watchAds is unchanged.
+  const before = legacy.quests.map((q) => q.id);
+  ensureWatchAdsMission(legacy, adsQ);
+  assert.deepEqual(legacy.quests.map((q) => q.id), before);
+  // Already-migrated 8-board: completion at 7 claimed, not 8.
+  const board8 = [...legacy.quests, { id: 'extra', target: 1, coins: 1, gems: 1 }];
+  const st = weeklyCompletionState({ quests: board8, claimed: [0, 1, 2, 3, 4, 5, 6] });
+  assert.equal(st.total, 8);
+  assert.equal(st.required, 7);
+  assert.equal(st.complete, true);
+  assert.equal(st.claimable, true);
+  assert.equal(weeklyCompletionState({ quests: board8, claimed: [0, 1, 2, 3, 4, 5] }).complete, false);
+  // Rotation auto-grant: 7 of 8 completed earns the completion bonus.
+  const counters8 = {};
+  board8.forEach((q, i) => { counters8[q.id] = i < 7 ? q.target : 0; });
+  assert.equal(
+    completedUnclaimedWeeklyMissions({ quests: board8, counters: counters8, claimed: [] }).completionGems,
+    WEEKLY_COMPLETION_GEMS,
+  );
+});
+
+test('hard coin mults split: campaign floor vs world payout, both 4.25', () => {
+  assert.equal(CONFIG.hard.bountyFloorMult, 4.25);
+  assert.equal(CONFIG.hard.worldCoinMult, 4.25);
+  assert.equal(CONFIG.hard.coinMult, undefined);
+  assert.equal(CONFIG.enemyProgression.bounty.normalKillBonusMult, undefined);
+  assert.equal(CONFIG.enemyProgression.bounty.hardKillBonusMult, undefined);
+  assert.equal(CONFIG.ads.enabled, true);
+});
+
 test('gem prices raised: early sinks cost days of income, ladder stays ordered', () => {
   assert.equal(CONFIG.offline.price, 450);
   assert.equal(GEM_COIN_BOOST_COST, 200);
@@ -645,6 +696,6 @@ test('hard campaign target: tougher than next elite, equal to next boss', () => 
     const t = T(i);
     assert.ok(t.hp > ENEMIES[i].hp, `stage ${i + 1} hp`);
     assert.ok(t.atk > ENEMIES[i].atkDmg, `stage ${i + 1} atk`);
-    assert.ok(t.bounty >= Math.round(CONFIG.hard.coinMult * ENEMIES[i].bounty), `stage ${i + 1} bounty`);
+    assert.ok(t.bounty >= Math.round(CONFIG.hard.bountyFloorMult * ENEMIES[i].bounty), `stage ${i + 1} bounty`);
   }
 });
