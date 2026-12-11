@@ -286,7 +286,8 @@ export const CONFIG = {
     "worldAtkMult": 1.15,
     "worldDmgMult": 1.10,
     "worldIntervalMult": 0.94,
-    "coinMult": 4.25,
+    "bountyFloorMult": 4.25,
+    "worldCoinMult": 4.25,
     "nextEliteFactor": 1.15,
     "eliteHpUplift": 1.6,
     "eliteAtkUplift": 1.25,
@@ -1685,6 +1686,7 @@ export const CONFIG = {
     "adQuestBoardChance": 0.4,
     "adQuestRerollChance": 0.25,
     "adQuestMaxAds": 5,
+    "needGemsReward": 5,
     "questPool": [
       "defeats",
       "battleCoins",
@@ -2215,12 +2217,11 @@ export function campaignAtkMult(i, enemy = null) {
 //   - Stage 50 (no N+1)       -> Dragon Lord x1.25 HP / x1.15 ATK.
 // Swing interval: faster of reference x0.95 and own x easing (see below).
 // Payout keeps the old
-// Hard floor (coinMult x own bounty) or pays payoutPremium x the reference
-// bounty, whichever is higher, so tougher fights pay accordingly and no
+// Hard floor (bountyFloorMult x own bounty) or pays payoutPremium x the reference// bounty, whichever is higher, so tougher fights pay accordingly and no
 // existing Hard payout drops. No per-slap coins on Hard (unchanged).
 export function hardCampaignTarget(idx, self, ref) {
   const H = CONFIG.hard || {};
-  const coinMult = H.coinMult || 4.25;
+  const coinMult = H.bountyFloorMult || 4.25; // campaign Hard bounty floor only; world Hard payout uses hard.worldCoinMult
   const premium = H.payoutPremium || 2.0;
   // Swing interval, ONE formula for spawn/intel/readiness (audit S23
   // Enemies #13): the faster of (a) the reference enemy's interval x0.95
@@ -2281,8 +2282,7 @@ export function calcEnemyInterval(i) {
   return Math.round(Math.max(1.2, table[table.length - 1] * Math.pow(0.99, i - (table.length - 1))) * 100) / 100;
 }
 
-export function calcEnemyBounty(hp, i) {
-  const cfg = CONFIG.enemyProgression.bounty;
+export function calcEnemyBounty(hp, i) {  const cfg = CONFIG.enemyProgression.bounty;
   const coinRate = i < 10 ? (cfg.earlyRate || 0.50) : (cfg.baseRate || 0.55);
   return { coinRate, bounty: Math.round(tableExtrapolate(cfg.bountyTable, i)) };
 }

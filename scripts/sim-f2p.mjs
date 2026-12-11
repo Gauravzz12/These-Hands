@@ -236,7 +236,7 @@ function hardMultsFor(idx, isBoss) {
       atk: H.worldAtkMult || 1.15,
       dmg: H.worldDmgMult || 1.1,
       interval: H.worldIntervalMult || 0.94,
-      bounty: H.coinMult || 4.25,
+      bounty: H.worldCoinMult || 4.25,
     };
   }
   const def = ENEMIES[idx];
@@ -425,7 +425,7 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
   let bonus = 0;
   if (win) {
     if (hard) {
-      bonus = Math.round((baseDef.world != null ? ((CONFIG.hard && CONFIG.hard.coinMult) || 4.25) : (hm.bounty || 1)) * baseDef.bounty * st.coinMult);
+      bonus = Math.round((baseDef.world != null ? ((CONFIG.hard && CONFIG.hard.worldCoinMult) || 4.25) : (hm.bounty || 1)) * baseDef.bounty * st.coinMult);
       if (baseDef.world == null && baseDef.idx <= frontierI - 6) {
         bonus = Math.max(1, Math.round(bonus * Math.max(0.4, 1 - 0.1 * (frontierI - 5 - baseDef.idx))));
       }
