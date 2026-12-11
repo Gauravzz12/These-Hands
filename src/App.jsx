@@ -660,7 +660,6 @@ export default function App() {
             <div className="shop-sandbox-tag">🛡️ GOOGLE PLAY & REVENUECAT SECURE</div>
           </div>
         </div>
-        <div id="shopToast" role="status"></div>
       </section>
 
       <section id="pageSettings" className="page" aria-label="Settings">
@@ -1096,6 +1095,9 @@ export default function App() {
         </div>
       </div>
       <div id="achToast" role="status"></div>
+      {/* Root-level: inside a .page it was display:none with the page, so
+          purchase feedback fired from the hub (Remove Ads pill) was invisible. */}
+      <div id="shopToast" role="status"></div>
       <div id="globalToast" role="status"></div>
       <div id="hangToast" role="alert">
         <span id="hangMsg"></span>

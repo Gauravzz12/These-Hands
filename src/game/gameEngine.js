@@ -2295,9 +2295,44 @@ async function startStorePurchase(item) {
   }
   if (allowMockStore()) {
     openStoreCheckoutModal(item);
-  } else {
+  } else if (bridge && bridge.isNative) {
+    // Native app but billing not ready — a retry can genuinely help.
     showShopToast("Google Play billing unavailable — check your connection and try again.");
+  } else {
+    // Web: store purchases cannot complete here. Explain honestly instead
+    // of a dead tap / misleading "check your connection" toast.
+    openWebPurchaseInfoModal(item, productId);
   }
+}
+
+// Honest web fallback for every store-purchase tap (hub Remove Ads pill,
+// shop cards, offer modals): what the item is, its price, and that buying
+// happens in the Android app. No fake checkout, no silent dead button.
+function openWebPurchaseInfoModal(item, productId) {
+  let name = "STORE ITEM", price = "", desc = "";
+  if (item.kind === "bundle") {
+    const bd = item.bundle || CONFIG.bundles.find(x => x.id === item.id);
+    if (bd) { name = bd.name; price = storePriceOf(productId, bd.price); }
+  } else if (item.kind === "gem") {
+    const pk = item.pack || (CONFIG.gemPacks || []).find(x => x.id === item.id);
+    if (pk) { name = pk.name; price = storePriceOf(productId, pk.price); desc = "+" + fmtNum(pk.gems + (pk.bonusGems || 0)) + " gems."; }
+  } else {
+    const ft = item.data || item;
+    name = ft.name || name;
+    price = storePriceOf(productId, ft.price || "");
+    desc = ft.desc || "";
+  }
+  const oneTime = item.kind === "feature" || item.kind === "bundle";
+  openPhase2OfferModal({
+    badge: "📱 ANDROID APP PURCHASE",
+    title: String(name).toUpperCase(),
+    desc: (desc ? desc + " " : "") + "Store purchases can't complete on web — open Idle Slapper in the Android app to buy this.",
+    meta: price ? (price + (oneTime ? " · One-time purchase" : "")) : "",
+    primaryLabel: "GOT IT",
+    onPrimary: null,
+    secondaryLabel: "",
+    onSecondary: null
+  });
 }
 
 function openStoreCheckoutModal(item) {
@@ -2728,7 +2763,7 @@ function fmtMinSec(ms) {
 let p2oHandlers = { primary: null, secondary: null };
 function closePhase2OfferModal() {
   const ov = $("phase2OfferOverlay");
-  if (ov) ov.classList.remove("open");
+  if (ov) { ov.classList.remove("open"); ov.style.display = "none"; }
 }
 function openPhase2OfferModal({ badge, title, desc, meta, primaryLabel, onPrimary, secondaryLabel, onSecondary }) {
   const ov = $("phase2OfferOverlay");
@@ -2769,6 +2804,9 @@ function openPhase2OfferModal({ badge, title, desc, meta, primaryLabel, onPrimar
     sb.textContent = secondaryLabel || "NOT NOW";
     sb.style.display = secondaryLabel ? "" : "none";
   }
+  // Markup carries inline display:none and there is no .sheet-overlay.open
+  // rule — without this every phase-2 offer opened invisibly.
+  ov.style.display = "flex";
   ov.classList.add("open");
 }
 function maybeOpenRemoveAdsOffer() {
