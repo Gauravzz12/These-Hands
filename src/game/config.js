@@ -2110,15 +2110,100 @@ export function calcEnemyDamage(i, isBoss = false, isElite = false) {
   return Math.round(calcEnemyDamageBase(i, isBoss, isElite) * difficultyRamp351(i)[1]);
 }
 
-// Campaign-only enemy ATK uplift (2026-12-11, owner: game felt too easy,
-// "increase by at least 30% for all enemies from 1 to 50"). Flat x1.30 on
-// every campaign stage 1-50 incl. Dragon Lord. Applied at campaign spawn /
-// readiness / stage intel / sim ONLY — base atkDmg is untouched, so Worlds,
-// Endless seed, Boss Rush anchor and Blitz (which derive from base stats)
-// keep their existing damage.
-export function campaignAtkMult(i) {
+// Campaign enemy ATK: hits-to-kill normalization (2026-12-11, owner at
+// LV30: "enemies are still so easy... increase damage a lot so that only
+// 6-8 of their attacks are enough to defeat us or find a better logic").
+//
+// Better logic than a flat multiplier: derive each campaign enemy's ATK
+// from the player it is meant to threaten, so a level-appropriate player
+// at the frontier dies in ~6-8 LANDED hits (boss ~6, elite ~7, normal ~8;
+// stages 1-10 gentler at ~9-11, ramping down by stage 20):
+//
+//   targetAtk = expectedHp(stage) * poolFactor
+//               / (targetHits * mitigationFrac(stage))
+//
+// - expectedHp: frontier player level (sim pacing anchors) through
+//   calcPlayerMaxHp + Stamina, with HP ability unlocks (Thick Skin 6,
+//   Iron Will 14, Titan 30, Dragonblood 38) smoothed over the 4 levels
+//   before each threshold so ATK does not cliff on unlock stages.
+// - mitigationFrac: share of a landed hit that gets through expected
+//   defense/Thick Skin/low-HP reduction (0.92 early -> 0.62 from stage 30;
+//   engine floors taken damage at 55%). Blocked/dodged swings are not
+//   "landed" and are excluded — active defence still buys survival.
+// - poolFactor: Second Wind (+30% once, LV15+) plus shield/sustain over a
+//   fight, counted partially (1.10 early, 1.35 from stage 15) so the
+//   6-8 hits are to actually defeat the player, not to first proc.
+//
+// The multiplier is floored at the previous flat x1.30: late stages
+// already land harder than the 6-8 target (effective ~3.5-5 hits), and
+// this retune must never make any stage easier than it was. Early/mid
+// stages rise well above the floor (up to ~x2.4 total at stage ~19).
+//
+// Campaign + Hard only (Hard derives from the next stage, then this
+// multiplier applies on top, landing Hard at the low end ~4-6 hits).
+// Base atkDmg is untouched, so Worlds / Endless seed / Boss Rush anchor /
+// Blitz keep their existing damage — deliberate: mode balance is tuned
+// around base stats and their own scaling chains.
+const FRONTIER_LEVEL_ANCHORS = [
+  [1, 1], [5, 2], [10, 6], [15, 9], [20, 16], [25, 20],
+  [30, 28], [35, 32], [40, 39], [45, 44], [50, 50],
+];
+export function expectedFrontierLevel(stage) {
+  const s = Math.min(50, Math.max(1, stage || 1));
+  for (let k = 1; k < FRONTIER_LEVEL_ANCHORS.length; k++) {
+    const [s1, l1] = FRONTIER_LEVEL_ANCHORS[k];
+    if (s <= s1) {
+      const [s0, l0] = FRONTIER_LEVEL_ANCHORS[k - 1];
+      return l0 + ((l1 - l0) * (s - s0)) / (s1 - s0);
+    }
+  }
+  return 50;
+}
+
+export function expectedPlayerHpAtStage(stage) {
+  const lv = expectedFrontierLevel(stage);
+  let hp = calcPlayerMaxHp(Math.round(lv), true, false); // + Stamina Training
+  const ramp = (threshold, factor) =>
+    1 + (factor - 1) * Math.min(1, Math.max(0, (lv - (threshold - 4)) / 4));
+  hp *= ramp(6, 1.15) * ramp(14, 1.15) * ramp(30, 1.25) * ramp(38, 1.25);
+  return hp;
+}
+
+export function targetHitsToKill(stage, enemy = null) {
+  const boss = !!(enemy && (enemy.boss || enemy.miniBoss));
+  const elite = !boss && !!(enemy && enemy.elite);
+  const late = boss ? 6 : elite ? 7 : 8;
+  const early = boss ? 9 : elite ? 10 : 11;
+  if (stage <= 10) return early;
+  if (stage >= 20) return late;
+  return early + ((late - early) * (stage - 10)) / 10;
+}
+
+export function campaignTargetAtk(i, enemy = null) {
+  const stage = i + 1;
+  const mitigationFrac = stage <= 10 ? 0.92 : stage >= 30 ? 0.62 : 0.92 - ((stage - 10) / 20) * 0.30;
+  const poolFactor = stage >= 15 ? 1.35 : 1.10;
+  return (expectedPlayerHpAtStage(stage) * poolFactor) / (targetHitsToKill(stage, enemy) * mitigationFrac);
+}
+
+// Effective landed hits to defeat the expected frontier player, for
+// tests/audits. `atk` is the enemy's final campaign ATK.
+export function effectiveHitsToKill(i, atk) {
+  const stage = i + 1;
+  const mitigationFrac = stage <= 10 ? 0.92 : stage >= 30 ? 0.62 : 0.92 - ((stage - 10) / 20) * 0.30;
+  const poolFactor = stage >= 15 ? 1.35 : 1.10;
+  return (expectedPlayerHpAtStage(stage) * poolFactor) / (Math.max(1, atk) * mitigationFrac);
+}
+
+export function campaignAtkMult(i, enemy = null) {
   if (typeof i !== 'number' || i < 0 || i > 49) return 1;
-  return 1.30;
+  // Tier from the enemy when given, else from the roster pattern
+  // (boss every 10th, elite at position 5 and stage 9/19/29/39/49).
+  const boss = enemy ? !!(enemy.boss || enemy.miniBoss) : i % 10 === 9;
+  const elite = enemy ? !!enemy.elite : i % 5 === 4 || i % 10 === 8;
+  const baseAtk = enemy && enemy.atkDmg ? enemy.atkDmg : calcEnemyDamage(i, boss, elite);
+  const normalized = campaignTargetAtk(i, enemy || { boss, elite }) / Math.max(1, baseAtk);
+  return Math.max(1.30, normalized);
 }
 
 // Hard Mode campaign scaling (2026-12-11, owner: "a stage's first enemy

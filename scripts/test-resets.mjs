@@ -30,7 +30,7 @@ import {
   refreshPendingOffline,
 } from '../src/game/retention.js';
 import { sanitizeEmblem, emblemIcon } from '../src/game/leaderboard.js';
-import { CONFIG, campaignAtkMult, hardCampaignTarget, ENEMIES } from '../src/game/config.js';
+import { CONFIG, campaignAtkMult, effectiveHitsToKill, targetHitsToKill, hardCampaignTarget, ENEMIES } from '../src/game/config.js';
 import {
   computeStageReadiness,
   computeNextGoal,
@@ -481,8 +481,24 @@ test('P3: stage 30/40 ATK no longer spikes vs neighbours', () => {
   assert.ok(dmg[39] / dmg[40] < 1.25, `stage40/41 = ${dmg[39] / dmg[40]}`);
 });
 
-test('campaign ATK uplift: flat +30% stages 1-50, campaign-only', () => {
-  for (let i = 0; i <= 49; i++) assert.equal(campaignAtkMult(i), 1.30);
+test('campaign ATK: hits-to-kill normalization, floored at old x1.30, campaign-only', () => {
+  for (let i = 0; i <= 49; i++) {
+    const e = ENEMIES[i];
+    const mult = campaignAtkMult(i, e);
+    // Never easier than the previous flat +30% uplift.
+    assert.ok(mult >= 1.30, `stage ${i + 1} mult ${mult}`);
+    const hits = effectiveHitsToKill(i, e.atkDmg * mult);
+    // At or below the tier target (late stages sit under it via the floor);
+    // early stages stay gentle (<=11), frontier boss/elite/normal <=6/7/8
+    // once past the stage-20 ramp, mini-bosses count as boss tier.
+    assert.ok(hits <= targetHitsToKill(i + 1, e) + 0.6, `stage ${i + 1} ${e.name} hits ${hits}`);
+    if (i + 1 >= 21) assert.ok(hits <= 8.1, `stage ${i + 1} ${e.name} hits ${hits}`);
+    if (i + 1 <= 10) assert.ok(hits >= 7.5, `stage ${i + 1} ${e.name} too deadly early: ${hits}`);
+  }
+  // The LV30 complaint stage: Giant Spider (32) now ~8 effective hits, was ~10.7.
+  const spider = ENEMIES[31];
+  assert.ok(effectiveHitsToKill(31, spider.atkDmg * campaignAtkMult(31, spider)) <= 8.1);
+  assert.ok(campaignAtkMult(31, spider) > 1.30);
   // World/mode indices and out-of-range get no uplift.
   assert.equal(campaignAtkMult(50), 1);
   assert.equal(campaignAtkMult(200), 1);
