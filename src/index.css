@@ -8205,3 +8205,11 @@ margin-top: 7px;
 }
 .ev-buy-btn:disabled { opacity: .55; cursor: not-allowed; background: #e5e7eb; }
 .ctl-btn.mr-ranks { background: #bae6fd; color: #0c2d48; margin-bottom: 6px; }
+
+.afc-ico-img { width: 36px; height: 36px; object-fit: contain; display: block; }
+.rs-ico-img { width: 28px; height: 28px; object-fit: contain; display: block; margin: 0 auto; }
+.rt-ico-img { width: 34px; height: 34px; object-fit: contain; display: block; margin: 0 auto; }
+.draft-ico-img { width: 40px; height: 40px; object-fit: contain; display: block; }
+
+.ri-ico-img { width: 40px; height: 40px; object-fit: contain; display: block; }
+.buff-row-ico { width: 22px; height: 22px; object-fit: contain; vertical-align: -5px; }

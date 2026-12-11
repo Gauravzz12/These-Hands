@@ -70,20 +70,6 @@ function drawStar(cx = 32, cy = 32, rOut = 18, rIn = 8, fill = '#ffd84d', pts = 
   return `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>`;
 }
 
-function drawBelt(col, stripeCol = '#ffd23e', stripes = 1) {
-  let bars = '';
-  if (stripes >= 1) bars += `<rect x="40" y="34" width="3.2" height="7" rx="0.8" fill="${stripeCol}"/>`;
-  if (stripes >= 2) bars += `<rect x="44.8" y="34" width="3.2" height="7" rx="0.8" fill="${stripeCol}"/>`;
-  return (
-    `<path d="M12 27c6-4.5 34-4.5 40 0v8c-6-3-34-3-40 0v-8z" fill="${col}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` +
-    `<path d="M27 32l-9 17 7 3 6-15z" fill="${col}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>` +
-    `<path d="M37 32l9 17-7 3-6-15z" fill="${col}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>` +
-    `<rect x="26" y="25" width="12" height="10" rx="3" fill="${col}" stroke="${INK}" stroke-width="2.6"/>` +
-    `<path d="M16 27c8-2.5 24-2.5 32 0" fill="none" stroke="#ffffff" stroke-width="1.8" opacity="0.32" stroke-linecap="round"/>` +
-    bars
-  );
-}
-
 function drawCoinMini(cx = 32, cy = 32, r = 11) {
   return (
     `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffd23e" stroke="${INK}" stroke-width="2.4"/>` +
@@ -489,6 +475,7 @@ const LADDER_MAP = {
   skins: 'skinsCustom',
   quests: 'questsCustom',
   chests: 'chestsCustom',
+  combo: 'comboCustom',
   streak: 'frenzyCustom',
   cycles: 'chestsCustom',
   offline: 'clockCustom',
@@ -541,6 +528,7 @@ const GENERATED_SKILL_ICONS = new Set([
   'clutchSurge', 'coinMagnet', 'bossHunter', 'goldenTouch',
   'echoStrike', 'dualHand', 'unstoppable', 'kineticShield',
   'frenzy', 'titanSlayer', 'rapidBarrage', 'aegisBulwark',
+  'ultimateSlap', 'parry', 'retaliation',
 ]);
 
 const GENERATED_ACH_MAP = {
@@ -554,10 +542,24 @@ const GENERATED_ACH_MAP = {
   precisionCustom: 'precisionInstinct',
   frenzyCustom: 'frenzy',
   bossHunterCustom: 'bossHunter',
-  skillsCustom: 'comboMastery',
   hard10: 'quest-hardClear',
-  hard25: 'quest-hardClear',
   upgradesCustom: 'quest-buys',
+  firstKo: 'ach-firstKo',
+  millionClub: 'ultimateSlap',
+  groupGraduate: 'ach-groupGraduate',
+  richHands: 'ach-richHands',
+  dragonSlayer: 'ach-dragonSlayer',
+  centurySlayer: 'ach-centurySlayer',
+  hard100: 'ach-hard100',
+  hard25: 'ach-hard25',
+  luckCustom: 'ach-luck',
+  gemsCustom: 'ach-gems',
+  skinsCustom: 'ach-skins',
+  questsCustom: 'ach-quests',
+  chestsCustom: 'ach-chests',
+  clockCustom: 'ach-clock',
+  skillsCustom: 'ach-skills',
+  comboCustom: 'ach-combo',
 };
 
 export function getIconDataUrl(kind, id) {
@@ -573,10 +575,22 @@ export function getIconDataUrl(kind, id) {
     }
     body = (SKILL_ART[id] || SKILL_ART.basic)();
   } else if (kind === 'ability') {
+    const GENERATED_ABILITY = {
+      vampireCustom: 'ability-vampire', executionerCustom: 'executioner',
+      dragonCustom: 'ability-dragon', asuraCustom: 'ability-asura',
+    };
+    const abilityTarget = ABILITY_ALIASES[id] || id;
+    if (GENERATED_ABILITY[abilityTarget]) {
+      const uri = '/icons/' + GENERATED_ABILITY[abilityTarget] + '.webp';
+      ICON_CACHE[key] = uri;
+      return uri;
+    }
     if (BELT_MAP[id]) {
-      const [c, rim, st] = BELT_MAP[id];
-      body = badgeBg('belt_' + id, '#fff9e6', '#e6c98a', rim) + drawBelt(c, '#ffd23e', st);
-    } else {
+      const uri = '/icons/belt-' + id + '.webp';
+      ICON_CACHE[key] = uri;
+      return uri;
+    }
+    {
       const target = ABILITY_ALIASES[id] || id;
       if (GENERATED_SKILL_ICONS.has(target)) {
         const uri = '/icons/' + target + '.webp';
@@ -586,7 +600,12 @@ export function getIconDataUrl(kind, id) {
       body = (CUSTOM_EXTRA[target] || SKILL_ART[target] || SKILL_ART.basic)();
     }
   } else if (kind === 'sig') {
-    body = (SIG_ART[id] || SIG_ART.knockback)();
+    if (SIG_ART[id]) {
+      const uri = '/icons/sig-' + id + '.webp';
+      ICON_CACHE[key] = uri;
+      return uri;
+    }
+    body = SIG_ART.knockback();
   } else {
     let resolved = id;
     if (!ACH_BASE[resolved] && typeof id === 'string' && id.startsWith('L_')) {
@@ -608,46 +627,36 @@ export function getIconDataUrl(kind, id) {
   return uri;
 }
 
-const SYM_INK = '#3a220e';
-
 export const UPGRADED_ATTR_SVGS = {
   power: '<img class="attr-ico-img" src="/icons/attr-power.webp" alt="">',
   speed: '<img class="attr-ico-img" src="/icons/attr-speed.webp" alt="">',
   critChance: '<img class="attr-ico-img" src="/icons/attr-critChance.webp" alt="">',
   critDamage: '<img class="attr-ico-img" src="/icons/attr-critDamage.webp" alt="">',
-  defense: '<img class="attr-ico-img" src="/icons/ironStance1.webp" alt="">',
-  stun: '<img class="attr-ico-img" src="/icons/dizzyPunisher.webp" alt="">',
-  combo: '<img class="attr-ico-img" src="/icons/comboMastery.webp" alt="">',
-  bossDamage: '<img class="attr-ico-img" src="/icons/bossHunter.webp" alt="">',
-  vampirism:
-    `<svg viewBox="0 0 24 24" aria-hidden="true">` +
-      `<path d="M12 21C6 16.5 2.8 12.8 2.8 8.9 2.8 5.9 5.1 3.6 8 3.6c1.6 0 3.1.8 4 2.1.9-1.3 2.4-2.1 4-2.1 2.9 0 5.2 2.3 5.2 5.3 0 3.9-3.2 7.6-9.2 12.1z" fill="#e63946" stroke="${SYM_INK}" stroke-width="1.5" stroke-linejoin="round"/>` +
-      `<ellipse cx="8" cy="8.2" rx="2" ry="1.2" fill="#ffc2c7" transform="rotate(-30 8 8.2)"/>` +
-    `</svg>`,
-  luck:
-    `<svg viewBox="0 0 24 24" aria-hidden="true">` +
-      `<path d="M12 3a2.8 2.8 0 0 0-2.8 2.8c0 1.8 2.8 4.4 2.8 4.4s2.8-2.6 2.8-4.4A2.8 2.8 0 0 0 12 3zM3 12a2.8 2.8 0 0 0 2.8 2.8c1.8 0 4.4-2.8 4.4-2.8s-2.6-2.8-4.4-2.8A2.8 2.8 0 0 0 3 12zm18 0a2.8 2.8 0 0 0-2.8-2.8c-1.8 0-4.4 2.8-4.4 2.8s2.6 2.8 4.4 2.8A2.8 2.8 0 0 0 21 12zM12 13.8s-2.8 2.6-2.8 4.4a2.8 2.8 0 0 0 5.6 0c0-1.8-2.8-4.4-2.8-4.4z" fill="#3bc455" stroke="${SYM_INK}" stroke-width="1.3" stroke-linejoin="round"/>` +
-      `<path d="M12 13v8" stroke="${SYM_INK}" stroke-width="1.6" stroke-linecap="round"/>` +
-    `</svg>`,
-  accuracy: '<img class="attr-ico-img" src="/icons/precisionInstinct.webp" alt="">',
+  defense: '<img class="attr-ico-img" src="/icons/attr-defense.webp" alt="">',
+  stun: '<img class="attr-ico-img" src="/icons/attr-stun.webp" alt="">',
+  combo: '<img class="attr-ico-img" src="/icons/attr-combo.webp" alt="">',
+  bossDamage: '<img class="attr-ico-img" src="/icons/attr-bossDamage.webp" alt="">',
+  vampirism: '<img class="attr-ico-img" src="/icons/attr-vampirism.webp" alt="">',
+  luck: '<img class="attr-ico-img" src="/icons/attr-luck.webp" alt="">',
+  accuracy: '<img class="attr-ico-img" src="/icons/attr-accuracy.webp" alt="">',
 };
 
 export const UPGRADED_QUEST_SVGS = {
-  defeats: '<img class="quest-ico-img" src="/icons/strongerHands.webp" alt="">',
+  defeats: '<img class="quest-ico-img" src="/icons/quest-defeats.webp" alt="">',
   battleCoins: '<img class="quest-ico-img" src="/icons/quest-battleCoins.webp" alt="">',
-  crits: '<img class="quest-ico-img" src="/icons/attr-critDamage.webp" alt="">',
+  crits: '<img class="quest-ico-img" src="/icons/quest-crits.webp" alt="">',
   slaps: '<img class="quest-ico-img" src="/icons/quest-slaps.webp" alt="">',
   hardClear: '<img class="quest-ico-img" src="/icons/quest-hardClear.webp" alt="">',
-  frenzies: '<img class="quest-ico-img" src="/icons/frenzy.webp" alt="">',
+  frenzies: '<img class="quest-ico-img" src="/icons/quest-frenzies.webp" alt="">',
   buys: '<img class="quest-ico-img" src="/icons/quest-buys.webp" alt="">',
-  bossKills: '<img class="quest-ico-img" src="/icons/bossHunter.webp" alt="">',
+  bossKills: '<img class="quest-ico-img" src="/icons/quest-bossKills.webp" alt="">',
   specials: '<img class="quest-ico-img" src="/icons/quest-specials.webp" alt="">',
-  weakHits: '<img class="quest-ico-img" src="/icons/precisionInstinct.webp" alt="">',
-  stuns: '<img class="quest-ico-img" src="/icons/dizzyPunisher.webp" alt="">',
-  parries: '<img class="quest-ico-img" src="/icons/deflect.webp" alt="">',
+  weakHits: '<img class="quest-ico-img" src="/icons/quest-weakHits.webp" alt="">',
+  stuns: '<img class="quest-ico-img" src="/icons/quest-stuns.webp" alt="">',
+  parries: '<img class="quest-ico-img" src="/icons/quest-parries.webp" alt="">',
   heavies: '<img class="quest-ico-img" src="/icons/quest-heavies.webp" alt="">',
-  starClears: '<img class="quest-ico-img" src="/icons/attr-critDamage.webp" alt="">',
-  luckyHits: UPGRADED_ATTR_SVGS.luck,
+  starClears: '<img class="quest-ico-img" src="/icons/quest-starClears.webp" alt="">',
+  luckyHits: '<img class="quest-ico-img" src="/icons/quest-luckyHits.webp" alt="">',
   worldKills: '<img class="quest-ico-img" src="/icons/quest-worldKills.webp" alt="">',
   watchAds: '<img class="quest-ico-img" src="/icons/quest-watchAds.webp" alt="">',
 };
@@ -659,3 +668,7 @@ export const FIN_FLAVOR_SVGS = {
   clap: '<img class="fin-ico-img" src="/icons/fin-clap.webp" alt="">',
 };
 
+
+export function generatedIconImg(prefix, id, cls) {
+  return '<img class="' + cls + '" src="/icons/' + prefix + '-' + id + '.webp" alt="">';
+}
