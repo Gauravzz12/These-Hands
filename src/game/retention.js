@@ -64,7 +64,7 @@ export function stageGemsLeft(counters, cap = DAILY_CAPS.stageGems) {
   return Math.max(0, cap - used);
 }
 
-export const STREAK_FREEZE_GEM_COST = 30;
+export const STREAK_FREEZE_GEM_COST = 60;
 
 export function localDateKey(baseDate = new Date(), offsetDays = 0) {
   const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + (offsetDays || 0));
@@ -135,8 +135,12 @@ export function defaultWeeklyCounters() {
     worldKills: 0,
     battleCoins: 0,
     heavies: 0,
+    watchAds: 0,
   };
 }
+
+// Bonus for claiming every weekly mission on the board.
+export const WEEKLY_COMPLETION_GEMS = 30;
 
 export function defaultWeekly() {
   return {
@@ -144,6 +148,8 @@ export function defaultWeekly() {
     counters: defaultWeeklyCounters(),
     quests: [],
     claimed: [],
+    completionClaimed: false,
+    completionGems: WEEKLY_COMPLETION_GEMS,
   };
 }
 
@@ -197,12 +203,25 @@ export const WEEKLY_MISSION_DEFS = [
     coinsMult: 2.6,
     gems: 10,
   },
+  {
+    id: 'watchAds',
+    label: (t) => `Watch ${t} rewarded ads this week`,
+    targets: [10, 14, 20, 28],
+    coinsMult: 2.6,
+    gems: 12,
+  },
 ];
 
 export function buildWeeklyMissions(weekStr, { tier = 0, upgradeBasis = 300, coinMult = 1 } = {}) {
   const safeTier = Math.max(0, Math.min(3, tier | 0));
   const rootCoin = Math.max(500, Math.round(upgradeBasis * Math.sqrt(Math.max(1, coinMult))));
-  const ordered = seededPickList('weekly-' + weekStr, WEEKLY_MISSION_DEFS, WEEKLY_MISSION_DEFS.length);
+  // Board is always 7 missions: 6 seeded gameplay missions + 1 guaranteed
+  // rewarded-ads mission (inserted at a seeded position).
+  const gameplayDefs = WEEKLY_MISSION_DEFS.filter((d) => d.id !== 'watchAds');
+  const adsDef = WEEKLY_MISSION_DEFS.find((d) => d.id === 'watchAds');
+  const ordered = seededPickList('weekly-' + weekStr, gameplayDefs, 6);
+  const adsPos = hashString32('weekly-ads-' + weekStr) % (ordered.length + 1);
+  ordered.splice(adsPos, 0, adsDef);
   return ordered.map((def) => ({
     id: def.id,
     target: def.targets[safeTier],
@@ -313,6 +332,25 @@ export function applyStreakFreeze(chest, mode, yesterdayStr, currentMondayStr, c
 }
 
 
+// Weekly completion bonus state. Complete = every mission on the board
+// has been claimed; claimable once per week until completionClaimed.
+export function weeklyCompletionState(weekly) {
+  const w = weekly || {};
+  const quests = Array.isArray(w.quests) ? w.quests : [];
+  const claimed = Array.isArray(w.claimed) ? w.claimed : [];
+  const claimedCount = quests.filter((_, i) => claimed.indexOf(i) >= 0).length;
+  const complete = quests.length > 0 && claimedCount >= quests.length;
+  const gems = Math.max(0, Math.floor(Number(w.completionGems) || WEEKLY_COMPLETION_GEMS));
+  return {
+    total: quests.length,
+    claimedCount,
+    complete,
+    claimed: !!w.completionClaimed,
+    claimable: complete && !w.completionClaimed,
+    gems,
+  };
+}
+
 // Completed-but-unclaimed weekly missions at rotation. The engine
 // auto-grants these before replacing the board, so a Monday rollover
 // can never silently delete earned coins/gems.
@@ -336,7 +374,17 @@ export function completedUnclaimedWeeklyMissions(weekly) {
     coins += reward.coins;
     gems += reward.gems;
   });
-  return { rewards, coins, gems, count: rewards.length };
+  // Completion bonus auto-grants too when every mission was completed
+  // (claimed or auto-claimed above) and the bonus was never claimed.
+  const quests = Array.isArray(w.quests) ? w.quests : [];
+  const allCompleted = quests.length > 0 && quests.every(
+    (q) => (counters[q.id] || 0) >= (q.target || Infinity)
+  );
+  const completionGems = allCompleted && !w.completionClaimed
+    ? Math.max(0, Math.floor(Number(w.completionGems) || WEEKLY_COMPLETION_GEMS))
+    : 0;
+  gems += completionGems;
+  return { rewards, coins, gems, count: rewards.length, completionGems };
 }
 
 // Forward-only wall clock for timed boosts. `highWaterMs` is persisted;

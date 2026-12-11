@@ -3,7 +3,7 @@ import { cloudBoot, cloudNotifySaved, cloudFlushPush, cloudSyncNow, cloudGoogle,
 import { getV2Sprite, preloadV2Sprites, healV2Sprites } from './enemySpritesV2.js';
 import { WORLDS, worldEnemyDef } from './worlds.js';
 import { getIconDataUrl, UPGRADED_ATTR_SVGS, UPGRADED_QUEST_SVGS, FIN_FLAVOR_SVGS, generatedIconImg } from './icons.js';
-import { DAILY_CAPS, STREAK_FREEZE_GEM_COST, localDateKey, mondayKey, genDailyQuestSet, defaultWeeklyCounters, defaultWeekly, WEEKLY_MISSION_DEFS, buildWeeklyMissions, dailyCounterLeft, consumeDailyCounter, evaluateChestState, applyStreakFreeze, isForwardKey, grantCappedStageGems, stageGemsLeft, offlineSnoozeUntil, isOfflineSnoozed, claimOfflineTeaserOnce, completedUnclaimedWeeklyMissions, monotonicNowMs, extendBoostUntil, trialSurvivesLoad } from './retention.js';
+import { DAILY_CAPS, STREAK_FREEZE_GEM_COST, localDateKey, mondayKey, genDailyQuestSet, defaultWeeklyCounters, defaultWeekly, WEEKLY_MISSION_DEFS, buildWeeklyMissions, dailyCounterLeft, consumeDailyCounter, evaluateChestState, applyStreakFreeze, isForwardKey, grantCappedStageGems, stageGemsLeft, offlineSnoozeUntil, isOfflineSnoozed, claimOfflineTeaserOnce, completedUnclaimedWeeklyMissions, weeklyCompletionState, WEEKLY_COMPLETION_GEMS, monotonicNowMs, extendBoostUntil, trialSurvivesLoad } from './retention.js';
 import { NotificationService } from '../services/notifications.js';
 import { computeStageReadiness, computeNextGoal } from './readiness.js';
 import { STAR_MILESTONES, GEM_COIN_BOOST_COST, GEM_COIN_BOOST_DURATION_MS, claimableStarMilestones, codexCompletionStats, prestigeBonusMults, eventThemeForWeek, eligibleEventAnomalies, defaultEventState, ensureEventWeek, eventShopItems, defaultWeeklyBoards, ensureWeeklyBoards, queueWeeklySubmission, removeWeeklySubmission } from './events.js';
@@ -3242,11 +3242,11 @@ function questLiveCoins(q){
   return def.dynamicCoins?def.reward().coins:(q.coins||0);
 }
 function ensureDaily(){const tk=todayKey();const defCounters=defaultDaily().counters;if(!G.daily||isForwardKey(tk,G.daily.date)){G.daily={date:tk,counters:defCounters,quests:genQuests(tk),claimed:[]}}else{G.daily.counters=Object.assign(defCounters,G.daily.counters||{});if(G.daily.counters.hardClear==null)G.daily.counters.hardClear=G.daily.counters.hardClears||0;if(!Array.isArray(G.daily.quests)||!G.daily.quests.length)G.daily.quests=genQuests(G.daily.date||tk);}return G.daily}
-function ensureWeekly(){const mk=mondayKey();const defC=defaultWeeklyCounters();if(G.weekly&&isForwardKey(mk,G.weekly.weekKey)){const carry=completedUnclaimedWeeklyMissions(G.weekly);if(carry.count>0){if(carry.coins>0){G.totalCoins+=carry.coins;syncCoinsToTruth()}if(carry.gems>0)grantGems(carry.gems);G.stats.questsDone=(G.stats.questsDone||0)+carry.count;setTimeout(()=>toast("📅 Weekly missions auto-claimed: +"+fmtNum(carry.coins)+" coins"+(carry.gems?" · +"+carry.gems+" 💎":"")+" ("+carry.count+" completed before rotation)",3600),600)}}if(!G.weekly||isForwardKey(mk,G.weekly.weekKey)){G.weekly={weekKey:mk,counters:defC,quests:buildWeeklyMissions(mk,{tier:dailyTier(),upgradeBasis:upgradeRewardBasis(),coinMult:stats().coinMult}),claimed:[]}}else{G.weekly.counters=Object.assign(defC,G.weekly.counters||{});if(!Array.isArray(G.weekly.quests)||!G.weekly.quests.length)G.weekly.quests=buildWeeklyMissions(G.weekly.weekKey||mk,{tier:dailyTier(),upgradeBasis:upgradeRewardBasis(),coinMult:stats().coinMult});if(!Array.isArray(G.weekly.claimed))G.weekly.claimed=[]}return G.weekly}
+function ensureWeekly(){const mk=mondayKey();const defC=defaultWeeklyCounters();if(G.weekly&&isForwardKey(mk,G.weekly.weekKey)){const carry=completedUnclaimedWeeklyMissions(G.weekly);if(carry.count>0||carry.completionGems>0){if(carry.coins>0){G.totalCoins+=carry.coins;syncCoinsToTruth()}if(carry.gems>0)grantGems(carry.gems);G.stats.questsDone=(G.stats.questsDone||0)+carry.count;setTimeout(()=>toast("📅 Weekly missions auto-claimed: +"+fmtNum(carry.coins)+" coins"+(carry.gems?" · +"+carry.gems+" 💎":"")+(carry.completionGems?" (incl. +"+carry.completionGems+" 💎 completion bonus)":"")+" ("+carry.count+" completed before rotation)",3600),600)}}if(!G.weekly||isForwardKey(mk,G.weekly.weekKey)){G.weekly={weekKey:mk,counters:defC,quests:buildWeeklyMissions(mk,{tier:dailyTier(),upgradeBasis:upgradeRewardBasis(),coinMult:stats().coinMult}),claimed:[],completionClaimed:false,completionGems:WEEKLY_COMPLETION_GEMS}}else{G.weekly.counters=Object.assign(defC,G.weekly.counters||{});if(!Array.isArray(G.weekly.quests)||!G.weekly.quests.length)G.weekly.quests=buildWeeklyMissions(G.weekly.weekKey||mk,{tier:dailyTier(),upgradeBasis:upgradeRewardBasis(),coinMult:stats().coinMult});if(!Array.isArray(G.weekly.claimed))G.weekly.claimed=[];if(typeof G.weekly.completionClaimed!=="boolean")G.weekly.completionClaimed=false;if(!(G.weekly.completionGems>0))G.weekly.completionGems=WEEKLY_COMPLETION_GEMS;if(G.weekly.weekKey&&!G.weekly.quests.some((q)=>q&&q.id==="watchAds")){const adsQ=buildWeeklyMissions(G.weekly.weekKey,{tier:dailyTier(),upgradeBasis:upgradeRewardBasis(),coinMult:stats().coinMult}).find((q)=>q.id==="watchAds");if(adsQ)G.weekly.quests.push(adsQ)}}return G.weekly}
 function questsUnlocked(){return G.defeated.has(9)}
 function weeklyDefById(id){return WEEKLY_MISSION_DEFS.find((m)=>m.id===id)||null}
 function weeklyProg(w,q){return Math.max(0,(w.counters&&w.counters[q.id])||0)}
-function weeklyClaimableCount(){if(!questsUnlocked())return 0;const w=ensureWeekly();let n=0;for(let i=0;i<w.quests.length;i++){if(w.claimed.indexOf(i)<0&&weeklyProg(w,w.quests[i])>=w.quests[i].target)n++}return n}
+function weeklyClaimableCount(){if(!questsUnlocked())return 0;const w=ensureWeekly();let n=0;for(let i=0;i<w.quests.length;i++){if(w.claimed.indexOf(i)<0&&weeklyProg(w,w.quests[i])>=w.quests[i].target)n++}if(weeklyCompletionState(w).claimable)n++;return n}
 function dailyAdd(key,n){if(!questsUnlocked())return;const d=ensureDaily();if(typeof d.counters[key]!=="number")d.counters[key]=0;const prev=d.counters[key];d.counters[key]+=n;const w=ensureWeekly();let wHit=false;if(Object.prototype.hasOwnProperty.call(w.counters,key)){const wPrev=w.counters[key]||0;w.counters[key]=wPrev+n;for(let wi=0;wi<w.quests.length;wi++){const wq=w.quests[wi];if(wq.id===key&&w.claimed.indexOf(wi)<0&&wPrev<wq.target&&w.counters[key]>=wq.target){wHit=true;break}}}if(G.tab==="quests")renderQuests();let dHit=false;for(let i=0;i<d.quests.length;i++){const q=d.quests[i];if(q.id===key&&d.claimed.indexOf(i)<0&&(prev-(q.base||0))<q.target&&questProg(d,q)>=q.target){dHit=true;break}}if(dHit||wHit)renderQuestBadge()}
 function questClaimableCount(){if(!questsUnlocked())return 0;const d=ensureDaily();let n=0;for(let i=0;i<d.quests.length;i++){if(d.claimed.indexOf(i)<0&&questProg(d,d.quests[i])>=d.quests[i].target)n++}return n}
 function renderQuestBadge(){const badge=$("hubQuestBadge");const sub=$("hubQuestsSub");const qBtn=$("hubQuestsBtn");if(!questsUnlocked()){if(badge)badge.style.display="none";if(sub)sub.textContent="🔒 #10";if(qBtn)qBtn.classList.add("locked-slot");updateMoreBadge();return}if(qBtn)qBtn.classList.remove("locked-slot");const dReady=questClaimableCount();const wReady=weeklyClaimableCount();const n=dReady+wReady;if(badge){badge.style.display=n>0?"":"none";badge.textContent=n}if(sub){const d=ensureDaily();sub.textContent=n>0?(n+" READY!"):(d.claimed.length+"/"+d.quests.length+" DONE")}updateMoreBadge()}
@@ -3304,6 +3304,8 @@ function renderQuests(){
             claimedN++;
           }
         }
+        const comp=weeklyCompletionState(ww);
+        if(comp.claimable){ww.completionClaimed=true;grantGems(comp.gems);claimedN++;}
         if(claimedN>0){Sound.levelup();renderQuests();renderQuestBadge();checkAchievements();Save.store();}
         return;
       }
@@ -3325,7 +3327,9 @@ function renderQuests(){
     const wReady=[];
     for(let i=0;i<w.quests.length;i++){if(w.claimed.indexOf(i)<0&&weeklyProg(w,w.quests[i])>=w.quests[i].target)wReady.push(i)}
     if(caBtn){caBtn.style.display=wReady.length>0?"inline-flex":"none";caBtn.textContent="CLAIM ALL ("+wReady.length+")";}
-    $("questList").innerHTML=w.quests.map((q,i)=>{
+    const comp=weeklyCompletionState(w);
+    const compBanner='<div class="quest-row weekly-completion'+(comp.claimable?" done claimable":"")+'"><div class="quest-main"><div class="quest-medal" aria-hidden="true">🏆</div><div class="quest-body"><div class="quest-top"><div class="quest-name">Complete all '+comp.total+' missions</div><div class="quest-reward"><span class="q-chip gem">'+GEM_SVG_SM+"<b>"+comp.gems+"</b></span></div></div>"+'<div class="quest-bar"><i style="width:'+Math.min(100,Math.floor(comp.claimedCount/Math.max(1,comp.total)*100))+'%"></i></div>'+'<div class="quest-bot"><div class="quest-prog">'+comp.claimedCount+" / "+comp.total+' claimed</div>'+(comp.claimed?'<span class="quest-claimed-tag"><span class="qct-check">✓</span>CLAIMED</span>':comp.claimable?'<button class="quest-claim" data-wcompletion="1">CLAIM</button>':'<span class="quest-claimed-tag">IN PROGRESS</span>')+"</div></div></div></div>";
+    $("questList").innerHTML=compBanner+w.quests.map((q,i)=>{
       const def=weeklyDefById(q.id);if(!def)return"";
       const cur=Math.min(weeklyProg(w,q),q.target);
       const done=weeklyProg(w,q)>=q.target;
@@ -3336,6 +3340,8 @@ function renderQuests(){
     }).join("");
     const wbtns=$("questList").querySelectorAll("[data-wclaim]");
     for(let i=0;i<wbtns.length;i++)wbtns[i].addEventListener("click",()=>claimWeeklyMission(parseInt(wbtns[i].getAttribute("data-wclaim"),10)));
+    const cbtn=$("questList").querySelector("[data-wcompletion]");
+    if(cbtn)cbtn.addEventListener("click",()=>claimWeeklyCompletion());
     return;
   }
   $("questsSub").textContent=d.claimed.length+" / "+d.quests.length+" CLAIMED TODAY";
@@ -3401,6 +3407,20 @@ function claimWeeklyMission(i){
   if(q.coins)creditCoinsQuiet(q.coins);
   if(q.gems)grantGems(q.gems);
   Sound.levelup();
+  renderQuests();
+  renderQuestBadge();
+  checkAchievements();
+  Save.store();
+}
+function claimWeeklyCompletion(){
+  if(!questsUnlocked())return;
+  const w=ensureWeekly();
+  const comp=weeklyCompletionState(w);
+  if(!comp.claimable)return;
+  w.completionClaimed=true;
+  grantGems(comp.gems);
+  Sound.levelup();
+  toast("🏆 Weekly completion bonus: +"+comp.gems+" 💎",3000);
   renderQuests();
   renderQuestBadge();
   checkAchievements();
@@ -4068,7 +4088,7 @@ function starPanelHtml(sr,opts){
   return h;
 }
 /* ================= FINISHER SYSTEM (feat/finisher-prototype) =================
-   Finishers are bought with gems on the GROW > FINISHERS screen (500 gems
+   Finishers are bought with gems on the GROW > FINISHERS screen (900 gems
    each) and equipped there or via the pause-panel chips. The FINISH! prompt
    arms ONLY on boss-tier KOs — campaign boss/mini-boss and world
    mini-boss/final boss, via isBossTier — and only when the player OWNS the
@@ -4101,7 +4121,7 @@ const FIN_TYPES={sky:"\u{1F4A8} FLY-OFF SLAP",pancake:"\u270B GROUND SLAM",pinba
    that fight (G.lastFinisherUsed, set in triggerFinisher, reset every
    spawnEnemy / prompt). Skip/expire leaves it null -> no banner. */
 const FIN_FLAVOR={sky:{ico:FIN_FLAVOR_SVGS.sky,name:"FLY-OFF SLAP",line:"Blasted off into the stars!"},pancake:{ico:FIN_FLAVOR_SVGS.pancake,name:"GROUND SLAM",line:"Flattened into the ground!"},pinball:{ico:FIN_FLAVOR_SVGS.pinball,name:"PINBALL",line:"Bounced right out of the arena!"},clap:{ico:FIN_FLAVOR_SVGS.clap,name:"THE CLAP",line:"Clapped out of existence!"}};
-const FIN_PRICE_FIRST=150,FIN_PRICE_NEXT=500,FIN_BONUS_PCT=20,FIN_ORDER=["sky","pancake","pinball","clap"];
+const FIN_PRICE_FIRST=300,FIN_PRICE_NEXT=900,FIN_BONUS_PCT=20,FIN_ORDER=["sky","pancake","pinball","clap"];
 function finPrice(){return ((G.ownedFinishers||[]).length===0)?FIN_PRICE_FIRST:FIN_PRICE_NEXT}
 const FIN_COLORS={sky:"#2f9db8",pancake:"#ef7d1a",pinball:"#7a5aa0",clap:"#d63c30"};
 function finOwned(id){return !!(G.ownedFinishers&&G.ownedFinishers.indexOf(id)>=0)}
@@ -6275,7 +6295,7 @@ if (awayDoubleBtn) {
         checkAchievements();
         Save.store();
         try { cloudFlushPush(); } catch {}
-        toast("🎉 Claimed +" + fmtNum(halfCoins) + " coins! Unlock Miner (200💎) for 100% offline gains.", 3200);
+        toast("🎉 Claimed +" + fmtNum(halfCoins) + " coins! Unlock Miner (" + CONFIG.offline.price + "💎) for 100% offline gains.", 3200);
       }, "offline_teaser_half");
       return;
     }

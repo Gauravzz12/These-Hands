@@ -18,6 +18,8 @@ import {
   grantCappedStageGems,
   stageGemsLeft,
   completedUnclaimedWeeklyMissions,
+  weeklyCompletionState,
+  WEEKLY_COMPLETION_GEMS,
   monotonicNowMs,
   extendBoostUntil,
   trialSurvivesLoad,
@@ -41,6 +43,7 @@ import {
   eligibleEventAnomalies,
   ensureEventWeek,
   ensureWeeklyBoards,
+  GEM_COIN_BOOST_COST,
   queueWeeklySubmission,
   removeWeeklySubmission,
 } from '../src/game/events.js';
@@ -135,6 +138,15 @@ test('weekly missions reset cleanly on Monday and scale tiers deterministically'
   const mHigh = buildWeeklyMissions('2026-12-07', { tier: 3, upgradeBasis: 200, coinMult: 4 });
   assert.equal(mLow.length, 7);
   assert.equal(mHigh.length, 7);
+  // Exactly one guaranteed rewarded-ads mission every week.
+  for (const wk of ['2026-12-07', '2026-12-14', '2026-12-21', '2027-01-04', '2027-06-07']) {
+    const board = buildWeeklyMissions(wk, { tier: 1 });
+    assert.equal(board.length, 7);
+    assert.equal(board.filter((q) => q.id === 'watchAds').length, 1, `ads mission guaranteed ${wk}`);
+    assert.equal(new Set(board.map((q) => q.id)).size, 7, 'missions distinct');
+  }
+  assert.equal(mLow.find((q) => q.id === 'watchAds').target, 10);
+  assert.equal(mHigh.find((q) => q.id === 'watchAds').target, 28);
   assert.deepEqual(mLow.map((q) => q.id), mHigh.map((q) => q.id));
   assert.ok(mHigh[0].target >= mLow[0].target);
   assert.ok(mHigh[0].gems > mLow[0].gems);
@@ -174,12 +186,12 @@ test('7-day streak freeze handles normal, atRisk, free/ad/gems/decline, and week
   assert.equal(adSave.ok, true);
   assert.equal(adSave.chest.lastClaim, '2026-12-10');
 
-  // Gem freeze validates 30 gems cost
+  // Gem freeze validates 60 gems cost
   const gemFail = applyStreakFreeze({ lastClaim: '2026-12-06', cycleDay: 4 }, 'gems', '2026-12-10', mon1, STREAK_FREEZE_GEM_COST - 1);
   assert.equal(gemFail.ok, false);
   const gemOk = applyStreakFreeze({ lastClaim: '2026-12-06', cycleDay: 4 }, 'gems', '2026-12-10', mon1, STREAK_FREEZE_GEM_COST);
   assert.equal(gemOk.ok, true);
-  assert.equal(gemOk.gemsSpent, 30);
+  assert.equal(gemOk.gemsSpent, 60);
   assert.equal(gemOk.chest.lastClaim, '2026-12-10');
 
   // Next Monday week refreshes free weekly freeze
@@ -249,12 +261,12 @@ test('readiness and next-goal math return accurate honest feedback', () => {
 
 });
 
-test('Option B gem sinks, 300-gem Iron Knuckle skin, star milestones, and codex math', () => {
+test('Option B gem sinks, 600-gem Iron Knuckle skin, star milestones, and codex math', () => {
   assert.equal(DAILY_CAPS.skinTrial, 1);
   const iron = CONFIG.skins.find((s) => s.id === 'iron');
   assert.ok(iron, 'iron mid skin present');
   assert.equal(iron.price.cur, 'gems');
-  assert.equal(iron.price.amt, 300);
+  assert.equal(iron.price.amt, 600);
 
   assert.deepEqual(STAR_MILESTONES.map((m) => m.stars), [30, 60, 90, 120]);
   const due65 = claimableStarMilestones(65, [30]);
@@ -524,4 +536,36 @@ test('offline teaser claim is idempotent (duplicate ad callbacks grant once)', (
   assert.equal(claimOfflineTeaserOnce(null), 0);
   assert.equal(claimOfflineTeaserOnce({ coins: 0 }), 0);
   assert.equal(claimOfflineTeaserOnce({ coins: 100, claimedAt: 123 }), 0);
+});
+
+test('weekly completion bonus: claimable once all missions claimed, auto-grants at rotation', () => {
+  const board = buildWeeklyMissions('2026-12-07', { tier: 0 });
+  const counters = {};
+  board.forEach((q) => { counters[q.id] = q.target; });
+  const partial = weeklyCompletionState({ quests: board, claimed: [0, 1, 2] });
+  assert.equal(partial.complete, false);
+  assert.equal(partial.claimable, false);
+  assert.equal(partial.gems, WEEKLY_COMPLETION_GEMS);
+  const done = weeklyCompletionState({ quests: board, claimed: board.map((_, i) => i) });
+  assert.equal(done.complete, true);
+  assert.equal(done.claimable, true);
+  assert.equal(weeklyCompletionState({ quests: board, claimed: board.map((_, i) => i), completionClaimed: true }).claimable, false);
+  // Rotation: all completed but none claimed -> missions + completion bonus carry.
+  const carry = completedUnclaimedWeeklyMissions({ quests: board, counters, claimed: [] });
+  assert.equal(carry.count, 7);
+  assert.equal(carry.completionGems, WEEKLY_COMPLETION_GEMS);
+  assert.equal(carry.gems, board.reduce((a, q) => a + q.gems, 0) + WEEKLY_COMPLETION_GEMS);
+  // Already-claimed bonus never re-grants; incomplete board gets no bonus.
+  assert.equal(completedUnclaimedWeeklyMissions({ quests: board, counters, claimed: board.map((_, i) => i), completionClaimed: true }).completionGems, 0);
+  assert.equal(completedUnclaimedWeeklyMissions({ quests: board, counters: {}, claimed: [] }).completionGems, 0);
+});
+
+test('gem prices raised: early sinks cost days of income, ladder stays ordered', () => {
+  assert.equal(CONFIG.offline.price, 450);
+  assert.equal(GEM_COIN_BOOST_COST, 200);
+  assert.equal(STREAK_FREEZE_GEM_COST, 60);
+  assert.deepEqual(CONFIG.coinPacks.map((pk) => pk.gems), [300, 1400, 5000]);
+  const skinPrices = CONFIG.skins.filter((sk) => sk.price).map((sk) => sk.price.amt);
+  assert.deepEqual(skinPrices, [600, 1500, 4000, 8000, 13000, 32000]);
+  for (let i = 1; i < skinPrices.length; i++) assert.ok(skinPrices[i] > skinPrices[i - 1]);
 });

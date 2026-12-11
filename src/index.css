@@ -8294,3 +8294,13 @@ html, body { overflow-x: clip; }
 }
 .skin-card { min-width: 0; }
 .skin-desc { min-height: 0; }
+
+/* Weekly completion bonus banner (top of Weekly Missions) */
+.quest-row.weekly-completion {
+  border-color: var(--gold-dark, #b8860b);
+  background: linear-gradient(180deg, #fff6d8, #ffe9a8);
+}
+.quest-row.weekly-completion .quest-medal {
+  background: radial-gradient(circle at 32% 28%, #fff3ae, #ffd23e 65%, #f2b01e);
+  font-size: 20px;
+}

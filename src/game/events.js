@@ -9,7 +9,7 @@ export const STAR_MILESTONES = [
   { stars: 120, gems: 60, label: '120★ Grandmaster' },
 ];
 
-export const GEM_COIN_BOOST_COST = 100;
+export const GEM_COIN_BOOST_COST = 200;
 export const GEM_COIN_BOOST_DURATION_MS = 24 * 60 * 60 * 1000;
 
 export const PRESTIGE_DMG_PER_RANK = 0.35;

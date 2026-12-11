@@ -228,7 +228,7 @@ export default function App() {
             <span className="hc-main">
               <span className="hub-mode-badge mode-new-badge" id="hubFinishersBadge" style={{'display': 'none'}}>NEW</span>
               <span className="hc-title">FINISHERS</span>
-              <span className="hc-sub" id="hubFinishersSub">BOSS KOs PAY +20% · FIRST 💎 150 · OTHERS 💎 500</span>
+              <span className="hc-sub" id="hubFinishersSub">BOSS KOs PAY +20% · FIRST 💎 300 · OTHERS 💎 900</span>
             </span>
           </button>
 
@@ -841,7 +841,7 @@ export default function App() {
           <div className="away-btns">
             <button id="awayClaim">CLAIM</button>
             <button id="awayDoubleBtn" className="away-double-btn">📺 2× AD</button>
-            <button id="awayUnlockBtn" className="away-unlock-btn" style={{ display: 'none' }}>🔓 UNLOCK MINER · 💎 200</button>
+            <button id="awayUnlockBtn" className="away-unlock-btn" style={{ display: 'none' }}>🔓 UNLOCK MINER · 💎 450</button>
           </div>
         </div>
       </div>
