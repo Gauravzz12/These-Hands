@@ -8,6 +8,7 @@ import {
   calcAttrCost,
   calcPlayerMaxHp,
   calculateSlapCoins,
+  campaignAtkMult,
 } from '../src/game/config.js';
 import { worldEnemyDef } from '../src/game/worlds.js';
 
@@ -253,7 +254,7 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
   const maxHpE = hm ? Math.round(baseDef.hp * hm.hp) : baseDef.hp;
   const atkIvBase = hm ? Math.round(baseDef.atkInterval * hm.interval * 100) / 100 : baseDef.atkInterval;
   let atkDmgBase = hm ? Math.max(1, Math.round(baseDef.atkDmg * hm.atk)) : baseDef.atkDmg;
-  if (baseDef.world == null) atkDmgBase = Math.max(1, Math.round(atkDmgBase * overLevelDmgMult(S, baseDef.idx)));
+  if (baseDef.world == null) atkDmgBase = Math.max(1, Math.round(atkDmgBase * campaignAtkMult(baseDef.idx) * overLevelDmgMult(S, baseDef.idx)));
   const hardDmgMult = hm ? hm.dmg : 1;
 
   const st = statsFor(S, baseDef);

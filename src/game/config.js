@@ -2103,6 +2103,17 @@ export function calcEnemyDamage(i, isBoss = false, isElite = false) {
   return Math.round(calcEnemyDamageBase(i, isBoss, isElite) * difficultyRamp351(i)[1]);
 }
 
+// Campaign-only enemy ATK uplift (2026-12-11, owner: game felt too easy,
+// "increase by at least 30% for all enemies from 1 to 50"). Flat x1.30 on
+// every campaign stage 1-50 incl. Dragon Lord. Applied at campaign spawn /
+// readiness / stage intel / sim ONLY — base atkDmg is untouched, so Worlds,
+// Endless seed, Boss Rush anchor and Blitz (which derive from base stats)
+// keep their existing damage.
+export function campaignAtkMult(i) {
+  if (typeof i !== 'number' || i < 0 || i > 49) return 1;
+  return 1.30;
+}
+
 export function calcEnemyInterval(i, isBoss = false, isMiniBoss = false) {
   const cfg = CONFIG.enemyProgression.interval;
   if (cfg.table && i < cfg.table.length) return cfg.table[i];

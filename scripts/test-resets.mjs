@@ -27,7 +27,7 @@ import {
   claimOfflineTeaserOnce,
 } from '../src/game/retention.js';
 import { sanitizeEmblem, emblemIcon } from '../src/game/leaderboard.js';
-import { CONFIG } from '../src/game/config.js';
+import { CONFIG, campaignAtkMult } from '../src/game/config.js';
 import {
   computeStageReadiness,
   computeNextGoal,
@@ -466,6 +466,14 @@ test('P3: stage 30/40 ATK no longer spikes vs neighbours', () => {
   assert.ok(dmg[29] / dmg[30] < 1.25, `stage30/31 = ${dmg[29] / dmg[30]}`);
   assert.ok(dmg[39] / dmg[38] < 1.75, `stage40/39 = ${dmg[39] / dmg[38]}`);
   assert.ok(dmg[39] / dmg[40] < 1.25, `stage40/41 = ${dmg[39] / dmg[40]}`);
+});
+
+test('campaign ATK uplift: flat +30% stages 1-50, campaign-only', () => {
+  for (let i = 0; i <= 49; i++) assert.equal(campaignAtkMult(i), 1.30);
+  // World/mode indices and out-of-range get no uplift.
+  assert.equal(campaignAtkMult(50), 1);
+  assert.equal(campaignAtkMult(200), 1);
+  assert.equal(campaignAtkMult(-1), 1);
 });
 
 test('P3: offline-cap push only for Miner owners without a full stash', () => {
