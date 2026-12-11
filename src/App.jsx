@@ -747,6 +747,7 @@ export default function App() {
       <div id="endOverlay" role="dialog" aria-label="Fight result">
         <div className="end-rays" aria-hidden="true"></div>
         <div className="end-card">
+          <div className="end-scroll">
           <div className="end-hero">
             <div className="end-hero-art">
               <div id="endTrophy" style={{'display': 'none'}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2zm-2 5a3 3 0 0 0 3 3V7H4zm16 0h-3v3a3 3 0 0 0 3-3z" fill="currentColor"/></svg></div>
@@ -764,6 +765,8 @@ export default function App() {
           <div className="end-stats" id="endStats"></div>
           <div className="end-tip" id="endTip"></div>
           <div id="endHardHint" className="end-hard-hint" style={{'display': 'none'}}></div>
+          </div>
+          <div className="end-foot">
           <div id="endAdDoubleWrap" className="end-ad-double-wrap">
             <button className="end-ad-double-btn" id="endAdDoubleBtn" type="button">
               <span className="ead-icon">🎬</span>
@@ -789,6 +792,7 @@ export default function App() {
             <button className="ctl-btn end-again" id="againBtn">FIGHT AGAIN</button>
             <button className="ctl-btn end-choose" id="chooseBtn">STAGES</button>
             <button className="ctl-btn end-home" id="endHomeBtn" style={{'display': 'none'}}>HOME</button>
+          </div>
           </div>
         </div>
       </div>

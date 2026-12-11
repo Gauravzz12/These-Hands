@@ -8304,3 +8304,102 @@ html, body { overflow-x: clip; }
   background: radial-gradient(circle at 32% 28%, #fff3ae, #ffd23e 65%, #f2b01e);
   font-size: 20px;
 }
+
+/* ===== END CARD COMPACT REDESIGN (2026-12-11) =====
+   Gaurav: card sat too close to the phone borders, info too spread out.
+   Card now floats centred with clear margin on every side; content is
+   tightened (smaller stars/rows/tiles, less air) without dropping any
+   info; ad + action buttons live in a pinned footer so they are always
+   reachable, and only the middle scrolls if a tall result (group clear
+   + unlock banner) exceeds a short viewport. */
+#endOverlay { padding: 22px 18px; }
+#endOverlay .end-card {
+  display: flex; flex-direction: column;
+  width: 100%; max-width: 352px; max-height: 100%;
+  padding: 0; overflow: hidden;
+  border-width: 3.5px; border-radius: 20px;
+  box-shadow: 7px 8px 0 #221407, 0 24px 48px rgba(0,0,0,.5);
+}
+#endOverlay .end-scroll {
+  overflow-y: auto; min-height: 0;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  padding: 12px 14px 10px;
+  scrollbar-width: none;
+}
+#endOverlay .end-scroll::-webkit-scrollbar { display: none; }
+#endOverlay .end-foot {
+  flex: none; padding: 9px 14px 12px;
+  background: #fff7e6; border-top: 2.5px solid #221407;
+}
+/* Hero */
+#endOverlay .end-hero { gap: 10px; margin-bottom: 2px; }
+#endOverlay #endSprite, #endOverlay.win #endSprite {
+  width: 52px !important; height: 52px !important; padding: 6px; margin: 0;
+}
+#endOverlay .end-badge { font-size: 10px; padding: 3px 9px; margin-bottom: 4px; box-shadow: 2px 2px 0 #221407; }
+#endOverlay .end-head, #endOverlay.lose .end-head { font-size: 23px; line-height: 1.05; }
+#endOverlay .end-sub { font-size: 13px; line-height: 1.3; margin-top: 2px; overflow-wrap: break-word; }
+/* Finisher banner */
+#endOverlay .end-finisher { margin: 7px 2px 1px; }
+#endOverlay .ef-banner { font-size: 14px; padding: 5px 12px 6px; box-shadow: 3px 3px 0 #221407; }
+#endOverlay .ef-line { margin-top: 5px; font-size: 12.5px; }
+/* Star goals */
+#endOverlay .end-stars-box { margin-top: 8px; padding: 7px 9px 8px; border-radius: 12px; box-shadow: 2.5px 2.5px 0 #221407; }
+#endOverlay .bsp-stars { gap: 8px; margin: 0 0 1px; }
+#endOverlay .bsp-star { font-size: 30px; }
+#endOverlay .esb-lbl { font-size: 11px; margin-bottom: 5px; }
+#endOverlay .bsp-rows { gap: 4px; margin-top: 0; }
+#endOverlay .bsp-row { gap: 7px; padding: 4px 8px; border-width: 2px; border-radius: 9px; box-shadow: 2px 2px 0 #221407; }
+#endOverlay .bsp-badge { width: 17px; height: 17px; font-size: 10.5px; border-width: 1.5px; }
+#endOverlay .bsp-name { font-size: 11.5px; min-width: 0; }
+#endOverlay .bsp-val { font-size: 11px; }
+#endOverlay .bsp-note { margin-top: 5px; font-size: 10px; line-height: 1.3; }
+/* Reward card (victory) */
+#endOverlay .end-unlock { margin-top: 8px; }
+#endOverlay .end-unlock.show { padding: 8px 10px; border-radius: 12px; box-shadow: 2.5px 2.5px 0 #221407; }
+#endOverlay .rw-card { gap: 2px; }
+#endOverlay .rw-row { font-size: 12.5px; }
+#endOverlay .rw-row.total { margin-top: 2px; padding-top: 4px; font-size: 13.5px; }
+#endOverlay .rw-note { font-size: 11.5px; margin-top: 2px; }
+#endOverlay .rw-details-toggle { margin-top: 3px; padding: 3px 9px; font-size: 10px; }
+#endOverlay .rw-banners { gap: 5px; margin-top: 7px; padding-top: 7px; }
+#endOverlay .rw-banner { padding: 5px 9px; font-size: 11px; line-height: 1.3; border-radius: 9px; }
+/* Stat tiles (defeat) */
+#endOverlay .end-stats { margin-top: 8px; padding: 0; gap: 6px; flex-wrap: wrap; }
+#endOverlay .end-stats .es { padding: 6px 3px 5px; border-width: 2.5px; border-radius: 10px; box-shadow: 3px 3px 0 #221407; }
+#endOverlay .end-stats .es span { font-size: 8.5px; }
+#endOverlay .end-stats .es b { font-size: 14px; margin-top: 1px; }
+/* Tip / hard hint */
+#endOverlay .end-tip { margin-top: 8px; font-size: 11.5px; line-height: 1.35; }
+#endOverlay .end-hard-hint { margin-top: 8px; padding: 6px 9px; font-size: 11px; line-height: 1.35; border-radius: 9px; }
+/* Footer: ad offers + actions, always visible */
+#endOverlay .end-foot .end-ad-double-wrap,
+#endOverlay .end-foot .end-boss-revive-wrap { margin: 0 0 7px; }
+#endOverlay .end-foot .end-ad-row { margin: 0; }
+#endOverlay .end-foot .end-ad-row:has(.end-ad-cell:not([style*="none"])) { margin-bottom: 7px; }
+#endOverlay .end-ad-double-btn { max-width: none; padding: 8px 12px; border-radius: 11px; box-shadow: 3px 3px 0 #221407; }
+#endOverlay .end-boss-revive-btn { max-width: none; padding: 10px 12px; font-size: 14px; border-radius: 11px; }
+#endOverlay .end-boss-revive-sub, #endOverlay .end-revive-sub { font-size: 10.5px; }
+#endOverlay .end-ad-cell .end-boss-dmg-btn,
+#endOverlay .end-ad-cell .end-revive-btn { padding: 8px 6px; font-size: 11.5px; border-radius: 11px; box-shadow: 3px 3px 0 #221407; }
+#endOverlay .end-btns {
+  position: static; margin: 0; padding: 0; border-top: none; background: none;
+  gap: 7px;
+}
+#endOverlay .end-btns .ctl-btn { padding: 9px 6px; font-size: 11.5px; border-radius: 12px; box-shadow: 4px 4px 0 #221407; min-height: 40px; }
+#endOverlay.win #nextBtn, #endOverlay.lose #againBtn { font-size: 14px; padding: 11px 12px; min-height: 46px; }
+/* Short phones: squeeze a touch more so the whole card fits without scroll */
+@media (max-height: 700px) {
+  #endOverlay { padding: 16px 14px; }
+  #endOverlay .end-scroll { padding: 10px 12px 8px; }
+  #endOverlay .end-foot { padding: 8px 12px 10px; }
+  #endOverlay #endSprite, #endOverlay.win #endSprite { width: 44px !important; height: 44px !important; }
+  #endOverlay .end-head, #endOverlay.lose .end-head { font-size: 20px; }
+  #endOverlay .end-sub { font-size: 12px; }
+  #endOverlay .bsp-star { font-size: 24px; }
+  #endOverlay .bsp-row { padding: 3px 7px; }
+  #endOverlay .bsp-name { font-size: 11px; }
+  #endOverlay .end-stats .es b { font-size: 13px; }
+  #endOverlay .end-btns .ctl-btn { min-height: 38px; padding: 8px 6px; }
+  #endOverlay.win #nextBtn, #endOverlay.lose #againBtn { min-height: 42px; padding: 10px 12px; }
+}
