@@ -310,6 +310,7 @@ export default function App() {
               </div>
               <div id="modeHud" style={{'display': 'none'}}></div>
               <div className="stage-top-right">
+                <div id="fightTimer" style={{'display': 'none'}} aria-label="Fight time remaining"></div>
                 <button id="blitzTiersBtn" type="button" style={{'display': 'none'}}>🏆 TIERS ▾</button>
               </div>
             </div>

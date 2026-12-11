@@ -6512,25 +6512,31 @@ margin-top: 7px;
   left: 50%;
   bottom: 18px;
   transform: translateX(-50%);
-  z-index: 34;
+  z-index: 96;
   flex-direction: column;
   align-items: center;
   gap: 9px;
+  width: min(340px, calc(100vw - 32px));
 }
 #finBtn {
   font-family: "Bungee", cursive;
-  font-size: 27px;
   letter-spacing: 0.02em;
   color: #221407;
   background: linear-gradient(180deg, #ffe066, #f2b01e);
   border: 3.5px solid #221407;
   border-radius: 20px;
   box-shadow: 0 6px 0 #221407, 0 0 26px rgba(242, 176, 30, 0.65);
-  padding: 15px 30px;
+  padding: 12px 18px;
   cursor: pointer;
-  white-space: nowrap;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   animation: finPulse 0.45s ease-in-out infinite alternate;
 }
+.fin-btn-main { font-size: clamp(24px, 7.5vw, 30px); line-height: 1.1; white-space: nowrap; }
+.fin-btn-sub { font-size: clamp(15px, 4.6vw, 19px); line-height: 1.15; white-space: nowrap; opacity: 0.85; }
 #finBtn:active {
   transform: translateY(3px);
   box-shadow: 0 3px 0 #221407;
@@ -6542,7 +6548,7 @@ margin-top: 7px;
 #finBonusTag{font-family:var(--font-head);font-size:13px;letter-spacing:1px;color:var(--ink);background:#f2b01e;border:2.5px solid var(--ink);border-radius:999px;padding:3px 14px;box-shadow:0 3px 0 var(--ink)}
 #finishersScroll{overflow-y:auto;padding:12px;flex:1;min-height:0}
 #finTimer {
-  width: 230px;
+  width: min(280px, 100%);
   height: 11px;
   background: rgba(20, 10, 2, 0.55);
   border: 2px solid #221407;
@@ -8403,3 +8409,20 @@ html, body { overflow-x: clip; }
   #endOverlay .end-btns .ctl-btn { min-height: 38px; padding: 8px 6px; }
   #endOverlay.win #nextBtn, #endOverlay.lose #againBtn { min-height: 42px; padding: 10px 12px; }
 }
+
+/* Achievement toast lifts clear of the finisher prompt while it is up */
+#achToast.fin-shift { bottom: 262px; }
+/* Fight countdown pill (30/40/50s limits) */
+#fightTimer {
+  font-family: "Bungee", cursive;
+  font-size: 15px;
+  color: #221407;
+  background: #fff8ea;
+  border: 2.5px solid #221407;
+  border-radius: 999px;
+  padding: 4px 12px;
+  box-shadow: 0 3px 0 #221407;
+  white-space: nowrap;
+}
+#fightTimer.urgent { background: #ffd23e; }
+#fightTimer.critical { background: #e63b3b; color: #fff8ea; animation: finPulse 0.3s ease-in-out infinite alternate; }

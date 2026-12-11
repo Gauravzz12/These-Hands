@@ -10,6 +10,7 @@ import {
   calculateSlapCoins,
   campaignAtkMult,
   hardCampaignTarget,
+  fightTimeLimitFor,
   ENEMIES,
 } from '../src/game/config.js';
 import { worldEnemyDef } from '../src/game/worlds.js';
@@ -287,7 +288,7 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
   let berserk = false;
 
   const dt = 0.05;
-  const maxTime = 120;
+  const maxTime = fightTimeLimitFor(baseDef, null) || 120; // 30/40/50s fight limits; timeout = defeat
   const dpsAvg = theoreticalDPS(S, baseDef, st.comboMax);
   // Per-slap expected damage (matched to theoreticalDPS * iv)
   const avgSlapDmg = dpsAvg * iv;
@@ -320,7 +321,7 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
     }
     if (invulnT > 0) invulnT = Math.max(0, invulnT - dt);
     if (hasSkill(S, 'unstoppable')) {
-      pHp = Math.min(pMax, pHp + (sf.regen || 0.0025) * pMax * healMult * dt);
+      pHp = Math.min(pMax, pHp + (sf.regen || 0.0015) * pMax * healMult * dt);
     }
 
     // Player slap tick
@@ -332,11 +333,11 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
       if (S.level >= 35 && eHp / maxHpE < 0.3) dmg *= 1.35;
       else if (hasAbility(S, 'executioner') && eHp / maxHpE <= 0.3) dmg *= af.executionerDmgMult || 1.35;
       if (hasAbility(S, 'toughGrit') && pHp / pMax <= 0.4) {
-        const leech = Math.min(dmg * (af.toughGritLifesteal || 0.15) * healMult, pMax * 0.05);
+        const leech = Math.min(dmg * (af.toughGritLifesteal || 0.05) * healMult, pMax * (af.toughGritLeechCap || 0.01));
         pHp = Math.min(pMax, pHp + leech);
       }
       if ((S.attrs.vampirism || 0) > 0 && slaps % 3 === 0) {
-        const hv = Math.round(pMax * Math.min(0.009, S.attrs.vampirism * (CONFIG.fx.vampPerLevel || 0.00035) * st.interval) * healMult);
+        const hv = Math.round(pMax * Math.min(0.0045, S.attrs.vampirism * (CONFIG.fx.vampPerLevel || 0.00035) * st.interval) * healMult);
         pHp = Math.min(pMax, pHp + hv);
       }
       if (hasAbility(S, 'vampireSlap') && slaps % 8 === 0) {
@@ -388,7 +389,7 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
       else {
         let dr = st.damageReduction;
         if (hasAbility(S, 'toughGrit') || S.level >= 30) {
-          if (pHp / pMax <= 0.4) dr = 1 - (1 - dr) * (S.level >= 30 ? 0.75 : 0.8);
+          if (pHp / pMax <= 0.4) dr = 1 - (1 - dr) * (S.level >= 30 ? 0.85 : 0.8);
         }
         if (hasAbility(S, 'thickSkin')) dr = 1 - (1 - dr) * 0.9;
         dr = Math.min(0.45, dr);

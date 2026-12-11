@@ -556,7 +556,7 @@ export const CONFIG = {
       "cost": 18000000,
       "prereq": "clutchSurge",
       "reqBoss": 29,
-      "fx": "+30% Max HP. Regen 0.25% Max HP/s in fights."
+      "fx": "+30% Max HP. Regen 0.15% Max HP/s in fights."
     },
     {
       "id": "kineticShield",
@@ -658,7 +658,7 @@ export const CONFIG = {
     "heavyMult": 2.5,
     "staminaHpPct": 1.15,
     "unstoppableHpPct": 1.30,
-    "regen": 0.0025,
+    "regen": 0.0015,
     "comboMasteryStacks": 5,
     "comboMasteryPer": 0.005,
     "bossMult": 1.25,
@@ -752,7 +752,7 @@ export const CONFIG = {
       "level": 24,
       "id": "toughGrit",
       "name": "Tough Grit",
-      "fx": "Below 40% HP: -20% damage taken, 15% lifesteal (cap 45%)."
+      "fx": "Below 40% HP: -20% damage taken, 5% lifesteal (heal cap 1% Max HP/slap)."
     },
     {
       "level": 26,
@@ -853,7 +853,8 @@ export const CONFIG = {
     "battleFocusStunDur": 0.25,
     "toughGritHp": 0.4,
     "toughGritReduction": 0.8,
-    "toughGritLifesteal": 0.15,
+    "toughGritLifesteal": 0.05,
+    "toughGritLeechCap": 0.01,
     "ironResolveEvery": 20,
     "ironResolveShieldPct": 0.1,
     "overchargeDefScale": 0.008,
@@ -1914,7 +1915,7 @@ export const BELT_RANKS = {
   15: { id: 'green',       name: 'Green Belt — Second Wind',     reqStage: 15,  desc: 'Survive a fatal blow once per fight at 30% HP + 1.5s invulnerability.' },
   20: { id: 'blue',        name: 'Blue Belt — Counter Slap',     reqStage: 20,  desc: 'Taking a hit charges your next slap to 1.8x damage.' },
   25: { id: 'purple',      name: 'Purple Belt — Boss Breaker',   reqStage: 25,  desc: '+25% damage vs Elites/Bosses & reduces boss self-heals by 30%.' },
-  30: { id: 'brown',       name: "Brown Belt — Titan's Guard",   reqStage: 30,  desc: 'Below 40% HP: take -25% damage & slap +15% faster. Total damage reduction caps at 45%.' },
+  30: { id: 'brown',       name: "Brown Belt — Titan's Guard",   reqStage: 30,  desc: 'Below 40% HP: take -15% damage & slap +15% faster. Total damage reduction caps at 45%.' },
   35: { id: 'red',         name: 'Red Belt — Executioner',       reqStage: 35,  desc: '+35% damage against enemies below 30% HP.' },
   40: { id: 'black',       name: 'Black Belt — Godhand',         reqStage: 40,  desc: 'Every 25th slap unleashes a 3x Thunder Slap + 1s stun.' },
   45: { id: 'master',      name: 'Master Belt — Realm Breaker',  reqStage: 40,  desc: '+30% damage in Worlds + 25% Crit Damage.' },
@@ -2636,4 +2637,69 @@ export function calcAvgUpgradeCost(playerLevel = 1, attrs = {}) {
   return Math.max(100, Math.round((lvCost + avgAttrCost) / 2));
 }
 
+/* ---------- Fight time limits ----------
+   Normal fights 30s, elites 40s, bosses/mini-bosses/world bosses 50s.
+   Expiry is a timeout defeat. Golden Blitz is already timed and Training
+   is a sandbox, so both are exempt (limit 0). Boss Rush and Endless use
+   the same per-tier limits. */
+export const FIGHT_TIME_LIMITS = { normal: 30, elite: 40, boss: 50 };
+export function fightTimeLimitFor(enemy, modeType) {
+  if (!enemy || modeType === 'blitz' || modeType === 'training') return 0;
+  if (enemy.boss || enemy.miniBoss || enemy.worldBoss) return FIGHT_TIME_LIMITS.boss;
+  if (enemy.elite) return FIGHT_TIME_LIMITS.elite;
+  return FIGHT_TIME_LIMITS.normal;
+}
 
+/* ---------- Kept-progress cloud merge ----------
+   Cloud sync picks one save as the winner; monotonic "kept" progress from
+   the loser must be union-merged or it silently disappears (e.g. Hard
+   clears erased -> "FIRST HARD CLEAR!" + gem reward fire again on stages
+   already cleared). Campaign `defeated` is deliberately NOT merged:
+   Dragon Ascension prestige resets it on purpose. */
+const KEPT_NUM_ARRAYS = ['hardCleared', 'hardMastered', 'worldsHardMastered', 'groupRewards', 'starMilestonesClaimed'];
+const KEPT_STR_ARRAYS = ['ownedFinishers', 'claimedAchievements', 'arts', 'blitzGemsClaimed'];
+export function backfillHardCleared(save) {
+  if (!save || typeof save !== 'object') return false;
+  let changed = false;
+  if (!Array.isArray(save.hardCleared)) { save.hardCleared = []; changed = true; }
+  const have = new Set(save.hardCleared);
+  for (const g of (Array.isArray(save.hardMastered) ? save.hardMastered : [])) {
+    if (typeof g !== 'number' || g < 0 || g >= 10) continue;
+    for (let k = 0; k < 5; k++) {
+      const idx = g * 5 + k;
+      if (!have.has(idx)) { have.add(idx); save.hardCleared.push(idx); changed = true; }
+    }
+  }
+  return changed;
+}
+export function mergeKeptProgress(winner, loser) {
+  if (!winner || !loser || typeof winner !== 'object' || typeof loser !== 'object') return false;
+  let changed = false;
+  const union = (key, valid) => {
+    if (!Array.isArray(loser[key])) return;
+    if (!Array.isArray(winner[key])) { winner[key] = []; changed = true; }
+    const have = new Set(winner[key]);
+    for (const v of loser[key]) {
+      if (!valid(v) || have.has(v)) continue;
+      have.add(v); winner[key].push(v); changed = true;
+    }
+  };
+  for (const k of KEPT_NUM_ARRAYS) union(k, (v) => typeof v === 'number' && Number.isFinite(v));
+  for (const k of KEPT_STR_ARRAYS) union(k, (v) => typeof v === 'string');
+  // Nested per-world arrays: worldsDefeated / worldsHardCleared / worldGemsClaimed
+  for (const k of ['worldsDefeated', 'worldsHardCleared', 'worldGemsClaimed']) {
+    if (!Array.isArray(loser[k])) continue;
+    if (!Array.isArray(winner[k])) { winner[k] = [[], []]; changed = true; }
+    for (let w = 0; w < loser[k].length; w++) {
+      if (!Array.isArray(loser[k][w])) continue;
+      if (!Array.isArray(winner[k][w])) { winner[k][w] = []; changed = true; }
+      const have = new Set(winner[k][w]);
+      for (const v of loser[k][w]) {
+        if (typeof v !== 'number' || have.has(v)) continue;
+        have.add(v); winner[k][w].push(v); changed = true;
+      }
+    }
+  }
+  if (backfillHardCleared(winner)) changed = true;
+  return changed;
+}
