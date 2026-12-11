@@ -35,6 +35,7 @@ import {
   codexCompletionStats,
   prestigeBonusMults,
   eventThemeForWeek,
+  eligibleEventAnomalies,
   ensureEventWeek,
   ensureWeeklyBoards,
   queueWeeklySubmission,
@@ -480,4 +481,21 @@ test('P3: offline-cap push only for Miner owners without a full stash', () => {
   assert.equal(miner.some((n) => /offline/i.test(n.title + n.body)), true);
   const full = buildNotificationPayloads({ ...base, offlineUnlocked: true, offlineCapFull: true }, now);
   assert.equal(full.some((n) => /offline/i.test(n.title + n.body)), false);
+});
+
+test('Hard mode / Street Brawl excludes storm anomaly until Precision Instinct is unlocked', () => {
+  const thunderPool = ['storm', 'storm', 'pinata', 'berserk'];
+  const noPrec = eligibleEventAnomalies(thunderPool, { needsStun: false, hasPrecision: false });
+  assert.deepEqual(noPrec, ['pinata', 'berserk']);
+  assert.equal(noPrec.includes('storm'), false);
+
+  const noPrecNeedsStun = eligibleEventAnomalies(thunderPool, { needsStun: true, hasPrecision: false });
+  assert.deepEqual(noPrecNeedsStun, ['pinata']);
+
+  // Fallback to pinata if every entry in a custom pool is filtered out.
+  assert.deepEqual(eligibleEventAnomalies(['storm', 'berserk'], { needsStun: true, hasPrecision: false }), ['pinata']);
+
+  // Owned Precision Instinct keeps storm in the anomaly pool.
+  const withPrec = eligibleEventAnomalies(thunderPool, { needsStun: false, hasPrecision: true });
+  assert.equal(withPrec.includes('storm'), true);
 });

@@ -1090,6 +1090,7 @@ export default function App() {
             <div className="ev-tagline" id="evTagline"></div>
             <div className="ev-wallet" id="evTokensVal">🎟️ 0 EVENT TOKENS</div>
           </div>
+          <div className="ev-earn-box" id="evEarnBox"></div>
           <div className="ev-emblems" id="evEmblemsRow"></div>
           <div className="ev-shop-list" id="evShopList"></div>
         </div>

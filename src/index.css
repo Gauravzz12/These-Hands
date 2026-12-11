@@ -8115,8 +8115,42 @@ margin-top: 7px;
   margin-bottom: 8px;
 }
 .ev-badge { font-family: "Bungee", "Nunito", sans-serif; font-size: 10px; color: #92400e; }
-.ev-tagline { font-size: 11.5px; font-weight: 800; color: #221407; margin: 3px 0 5px; }
+.ev-tagline { font-size: 11.5px; font-weight: 800; color: #221407; margin: 3px 0 6px; }
 .ev-wallet { font-family: "Bungee", "Nunito", sans-serif; font-size: 12px; color: #14532d; background: #dcfce7; display: inline-block; padding: 3px 8px; border-radius: 8px; border: 1.5px solid #221407; }
+.ev-earn-box {
+  background: #fffdf4;
+  border: 2px solid #221407;
+  border-radius: 11px;
+  padding: 7px 9px;
+  margin-bottom: 8px;
+}
+.ev-earn-head {
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 10px;
+  color: #92400e;
+  letter-spacing: 0.4px;
+  margin-bottom: 5px;
+}
+.ev-earn-list { display: flex; flex-direction: column; gap: 5px; }
+.ev-earn-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ev-earn-left { flex: 1; min-width: 0; }
+.ev-earn-title { font-size: 11px; font-weight: 900; color: #221407; line-height: 1.15; }
+.ev-earn-sub { font-size: 10px; font-weight: 700; color: #5c3a14; line-height: 1.15; }
+.ev-earn-pill {
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 10px;
+  color: #221407;
+  background: #fde047;
+  border: 1.5px solid #221407;
+  border-radius: 8px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
 .ev-emblems { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
 .ev-emblem-chip { font-size: 10.5px; font-weight: 900; padding: 3px 7px; border-radius: 8px; border: 1.5px solid #221407; background: #fffdf4; color: #221407; }
 .ev-shop-list { display: flex; flex-direction: column; gap: 7px; }

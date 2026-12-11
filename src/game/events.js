@@ -60,7 +60,7 @@ export const EVENT_THEMES = [
     name: 'PINATA FIESTA WEEK',
     ico: '🪅',
     badge: '🎉 SEASONAL EVENT',
-    tagline: 'Extra Golden Piñatas · Event Token Drops · Vault Stash',
+    tagline: 'More Golden Piñata brawls all week',
     featuredAnomaly: 'pinata',
     anomalyPool: ['pinata', 'pinata', 'storm', 'sudden'],
     emblemId: 'emblem_pinata_26',
@@ -72,7 +72,7 @@ export const EVENT_THEMES = [
     name: 'THUNDER BRAWL WEEK',
     ico: '⚡',
     badge: '⚡ SEASONAL EVENT',
-    tagline: 'Weak-Spot Storms Surge · Precision Crits Pay Tokens',
+    tagline: 'More Weak-Spot Storm brawls all week',
     featuredAnomaly: 'storm',
     anomalyPool: ['storm', 'storm', 'pinata', 'berserk'],
     emblemId: 'emblem_storm_26',
@@ -84,7 +84,7 @@ export const EVENT_THEMES = [
     name: 'INFERNAL CLASH WEEK',
     ico: '🔥',
     badge: '🔥 SEASONAL EVENT',
-    tagline: 'High-Stakes Sudden Death & Berserk Bouts · Big Tokens',
+    tagline: 'More Sudden Death & Berserk brawls all week',
     featuredAnomaly: 'berserk',
     anomalyPool: ['berserk', 'sudden', 'pinata', 'storm'],
     emblemId: 'emblem_infernal_26',
@@ -98,6 +98,12 @@ function weekSeedNumber(weekKey) {
   if (!m) return 0;
   const dt = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   return Math.max(0, Math.floor(dt / (7 * 86400000)));
+}
+
+export function eligibleEventAnomalies(pool, { needsStun = false, hasPrecision = true } = {}) {
+  const src = Array.isArray(pool) && pool.length ? pool : ['pinata', 'sudden', 'storm', 'berserk'];
+  const filtered = src.filter((id) => (!needsStun || id !== 'berserk') && (hasPrecision || id !== 'storm'));
+  return filtered.length ? filtered : ['pinata'];
 }
 
 export function eventThemeForWeek(weekKey) {
@@ -143,8 +149,8 @@ export function eventShopItems(weekKey) {
   return [
     {
       id: 'ev_coins',
-      name: 'Event Coin Crate (4× Frontier)',
-      desc: 'Pays 4× your current Frontier coin bounty immediately.',
+      name: 'Event Coin Crate',
+      desc: 'Instant 4× Frontier coin payout.',
       ico: '🪙',
       cost: 6,
       limit: 3,
@@ -152,8 +158,8 @@ export function eventShopItems(weekKey) {
     },
     {
       id: 'ev_boost',
-      name: '2× Coins Overdrive (1h)',
-      desc: 'Activates or extends 2× battle coin multiplier for 1 hour.',
+      name: '1h 2× Coin Overdrive',
+      desc: '+1 hour of 2× coins (stacks).',
       ico: '⚡',
       cost: 5,
       limit: 2,
@@ -161,8 +167,8 @@ export function eventShopItems(weekKey) {
     },
     {
       id: 'ev_gems',
-      name: 'Event Diamond Stash (+15 💎)',
-      desc: 'Add 15 Gems directly to your vault.',
+      name: 'Event Gem Stash',
+      desc: 'Instant +15 Gems.',
       ico: '💎',
       cost: 8,
       limit: 2,
@@ -172,7 +178,7 @@ export function eventShopItems(weekKey) {
     {
       id: 'ev_emblem',
       name: theme.emblemName,
-      desc: 'Permanent seasonal emblem displayed on your Hero Profile & Leaderboards.',
+      desc: 'Permanent profile & leaderboard badge.',
       ico: theme.emblemIco,
       cost: 14,
       limit: 1,
