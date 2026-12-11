@@ -8,6 +8,11 @@ import {
   fightTimeLimitFor,
   mergeKeptProgress,
   backfillHardCleared,
+  FINISHER_PRICE_FIRST,
+  FINISHER_PRICE_NEXT,
+  finisherPriceForOwnedCount,
+  finisherBuyState,
+  skinTrialPracticePolicy,
 } from '../src/game/config.js';
 
 test('fight time limits: normal 30 / elite 40 / boss+mini 50', () => {
@@ -97,4 +102,72 @@ test('finisher prompt: variant B Fighting-Game KO installed', () => {
   assert.ok(!css.includes('data-finvar'), 'no temporary variant keying shipped');
   // toast lift still clears the taller prompt
   assert.ok(css.includes('#achToast.fin-shift { bottom: 288px; }'));
+});
+
+test('finisher affordability: first 300, later 900, exact forged balances', () => {
+  assert.equal(FINISHER_PRICE_FIRST, 300);
+  assert.equal(FINISHER_PRICE_NEXT, 900);
+  assert.equal(finisherPriceForOwnedCount(0), 300);
+  assert.equal(finisherPriceForOwnedCount(1), 900);
+  assert.equal(finisherPriceForOwnedCount(3), 900);
+
+  for (const [gems, afford, shortBy] of [
+    [0, false, 300],
+    [299, false, 1],
+    [300, true, 0],
+    [900, true, 0],
+    [5000, true, 0],
+  ]) {
+    assert.deepEqual(
+      finisherBuyState(gems, 0),
+      { price: 300, afford, canBuy: afford, shortBy },
+      `first finisher at ${gems} gems`,
+    );
+  }
+
+  assert.equal(finisherBuyState(299, 1).afford, false);
+  assert.equal(finisherBuyState(300, 1).afford, false);
+  assert.equal(finisherBuyState(899, 1).shortBy, 1);
+  assert.equal(finisherBuyState(900, 1).afford, true);
+  assert.equal(finisherBuyState(5000, 1).afford, true);
+  assert.equal(finisherBuyState(5000, 1, true).canBuy, false, 'owned finisher is not buyable again');
+});
+
+test('skin trial practice policy: campaign/world win cannot progress or pay clear rewards', () => {
+  const trial = { id: 'iron', active: true, started: true };
+  assert.deepEqual(skinTrialPracticePolicy(trial, null), {
+    active: true,
+    practice: true,
+    keepSlapCoins: true,
+    payKoBounty: false,
+    bankStars: false,
+    advanceProgress: false,
+    grantClearRewards: false,
+  });
+
+  // Modes that do not clear a stage keep their existing one-fight consumption.
+  for (const mode of ['bossrush', 'endless', 'blitz']) {
+    const policy = skinTrialPracticePolicy(trial, mode);
+    assert.equal(policy.active, true, mode);
+    assert.equal(policy.practice, false, mode);
+  }
+
+  assert.equal(skinTrialPracticePolicy(null, null).practice, false);
+  assert.equal(skinTrialPracticePolicy({ id: 'iron', active: false }, null).practice, false);
+});
+
+test('skin trial practice wiring: KO branches before progression and end card hides next victim', () => {
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const killAt = eng.indexOf('function killEnemy()');
+  const practiceAt = eng.indexOf('settleSkinTrialPractice(e,_skinPractice)', killAt);
+  const payoutAt = eng.indexOf('let payout=', killAt);
+  assert.ok(killAt >= 0 && practiceAt > killAt && practiceAt < payoutAt,
+    'practice settlement must run before KO payout/progression settlement');
+  assert.ok(eng.includes('TRIAL KO!'), 'practice end-card headline');
+  assert.ok(eng.includes('Stage not cleared; no stars, unlock or clear rewards.'),
+    'practice end-card no-progress copy');
+  assert.ok(eng.includes('Ads.onFightEnd(win&&!practiceEnd)'),
+    'practice win does not count toward interstitial win cadence');
+  assert.ok(eng.includes('!currentSkinTrialPractice())'),
+    'finisher prompt/trial is preserved during skin-trial practice');
 });

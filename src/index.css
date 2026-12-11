@@ -7766,6 +7766,97 @@ margin-top: 7px;
   color: #14361e !important;
 }
 .fin-actions { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+
+/* Finishers shop cards: full-width copy, one-line title, clear buy state. */
+#finList { display: grid; gap: 10px; }
+.fin-card {
+  padding: 12px;
+  background: var(--chrome);
+  border: 2.5px solid var(--chrome-edge);
+  border-radius: 16px;
+  box-shadow: 0 3px 0 rgba(43, 28, 16, .22);
+}
+.fin-card.is-affordable {
+  border-color: var(--gold-dark);
+  background: #fff3cf;
+  box-shadow: 0 3px 0 var(--gold-dark), 0 0 0 3px rgba(242, 176, 30, .22);
+}
+.fin-card.is-owned { border-color: #7c9a52; }
+.fin-card.is-equipped { border-color: var(--gold-dark); background: #fff7dc; }
+.fin-card.is-trial { border-color: #38a169; }
+.fin-card.is-locked .fin-card-ico { filter: saturate(.72); }
+.fin-card-head { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.fin-card-ico {
+  width: 52px; height: 52px; flex: 0 0 52px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 2.5px solid var(--ink); border-radius: 14px;
+  box-shadow: 0 3px 0 var(--ink); color: #fff;
+}
+.fin-card-ico svg { width: 34px; height: 34px; display: block; }
+.fin-card-title {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.fin-card-name {
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-family: "Bungee", "Nunito", sans-serif; font-size: 17px; line-height: 1.1;
+}
+.fin-card-status {
+  flex: none; padding: 4px 8px; border: 2px solid var(--ink); border-radius: 999px;
+  background: #eadfc8; color: var(--ink-soft);
+  font-size: 9.5px; font-weight: 900; letter-spacing: .06em; white-space: nowrap;
+}
+.is-affordable .fin-card-status { background: var(--gold); color: var(--ink); }
+.is-owned .fin-card-status, .is-trial .fin-card-status { background: #bbf7d0; color: #14532d; }
+.is-equipped .fin-card-status { background: var(--ink); color: #ffe9b0; }
+.fin-card-desc {
+  margin: 9px 1px 11px; color: var(--ink-soft);
+  font-size: 12.5px; font-weight: 750; line-height: 1.35;
+}
+.fin-card-desc strong { color: var(--gold-dark); white-space: nowrap; }
+.fin-card-actions {
+  display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 8px; align-items: stretch;
+}
+.fin-card-actions.is-single { grid-template-columns: 1fr; }
+.fin-card-actions .skin-btn,
+.fin-card-actions .fin-trial-armed {
+  min-height: 42px; margin: 0; padding: 8px 7px;
+  border: 2.5px solid var(--ink); border-radius: 11px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-family: "Bungee", "Nunito", sans-serif; font-size: 11.5px;
+  line-height: 1.15; text-align: center; white-space: nowrap;
+}
+.fin-card-actions .fin-buy.is-affordable {
+  background: var(--gold); color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink), 0 0 14px rgba(242, 176, 30, .75);
+}
+.fin-card-actions .fin-buy:disabled {
+  background: #d8cbb2; color: #7a6a55; opacity: 1;
+  box-shadow: 0 2px 0 rgba(43, 28, 16, .45);
+}
+.fin-card-actions .fin-trial-btn { margin-left: 0; }
+.fin-trial-armed {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #bbf7d0; color: #14532d;
+}
+.fin-trial-armed.is-used { background: #e7ddca; color: var(--ink-soft); }
+.fin-card-actions .fin-need-funds {
+  grid-column: 1 / -1; min-height: 34px; margin: 0;
+  justify-content: center; font-size: 10.5px;
+}
+.fin-card-actions .fin-equip { background: var(--gold); color: var(--ink); }
+.fin-card-actions .skin-btn.equipped { background: var(--ink); color: #ffe9b0; opacity: 1; }
+@media (max-width: 380px) {
+  .fin-card { padding: 10px; }
+  .fin-card-ico { width: 46px; height: 46px; flex-basis: 46px; border-radius: 12px; }
+  .fin-card-ico svg { width: 30px; height: 30px; }
+  .fin-card-name { font-size: 15px; }
+  .fin-card-status { padding: 3px 6px; font-size: 8.5px; }
+  .fin-card-desc { font-size: 12px; }
+  .fin-card-actions .skin-btn,
+  .fin-card-actions .fin-trial-armed { font-size: 10.5px; padding-inline: 4px; }
+}
 .p2o-meta { font-size: 12px; font-weight: 800; color: #7a4a21; margin: 6px 0 12px; }
 
 .need-funds-btn {

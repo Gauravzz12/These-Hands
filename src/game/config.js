@@ -2764,6 +2764,46 @@ export function berserkAtFor(enemy, modeType) {
   return limit > 0 ? Math.min(45, limit - 5) : 45;
 }
 
+/* ---------- Finishers + skin-trial practice policy ----------
+   Finisher pricing has one source of truth so the shop render, buy action
+   and tests cannot disagree about the first (300) vs later (900) price or
+   about whether the current gem balance can afford it. */
+export const FINISHER_PRICE_FIRST = 300;
+export const FINISHER_PRICE_NEXT = 900;
+export function finisherPriceForOwnedCount(ownedCount) {
+  return (ownedCount || 0) === 0 ? FINISHER_PRICE_FIRST : FINISHER_PRICE_NEXT;
+}
+export function finisherBuyState(gems, ownedCount, owned = false) {
+  const price = finisherPriceForOwnedCount(ownedCount);
+  const balance = Math.max(0, Math.floor(gems || 0));
+  const afford = !owned && balance >= price;
+  return {
+    price,
+    afford,
+    canBuy: afford,
+    shortBy: owned ? 0 : Math.max(0, price - balance),
+  };
+}
+
+/* A skin trial in a campaign / Hard / World fight is practice only: the
+   player may fight and keep slap coins already earned, but the KO must not
+   settle stage/world progression or clear rewards. Boss Rush, Endless and
+   Blitz do not clear a stage and keep their existing one-fight trial
+   consumption, so they are deliberately outside this policy. */
+export function skinTrialPracticePolicy(skinTrial, modeType) {
+  const active = !!(skinTrial && skinTrial.active && skinTrial.id);
+  const practice = active && !modeType;
+  return {
+    active,
+    practice,
+    keepSlapCoins: practice,
+    payKoBounty: !practice,
+    bankStars: !practice,
+    advanceProgress: !practice,
+    grantClearRewards: !practice,
+  };
+}
+
 /* ---------- Kept-progress cloud merge ----------
    Cloud sync picks one save as the winner; monotonic "kept" progress from
    the loser must be union-merged or it silently disappears (e.g. Hard
