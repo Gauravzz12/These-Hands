@@ -8237,3 +8237,59 @@ margin-top: 7px;
 }
 #awayCard:not(.teaser) .away-double-btn { order: 2; background: rgba(34, 197, 94, 0.15); color: #15803d; }
 #awayCard .away-double-btn:disabled { opacity: .6; cursor: not-allowed; }
+
+/* ===== Overflow fix (2026-12-11): battle HUD never spills off-screen ===== */
+html, body { overflow-x: clip; }
+#app { max-width: 100vw; overflow-x: clip; }
+#fxChips {
+  flex-wrap: wrap;
+  overflow: visible;
+  justify-content: center;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.fx-chip {
+  flex: 0 1 auto;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+#stageBanner {
+  width: min(360px, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+}
+.sb-title, .sb-sub { overflow-wrap: break-word; }
+#enemyName, #enemyMeta { max-width: 100%; overflow-wrap: break-word; }
+#comboTag, #modeHud { max-width: 100%; box-sizing: border-box; overflow-wrap: break-word; }
+#playerTrack { min-width: 0; }
+.attr-head { min-width: 0; }
+#attrToggle { flex: 1 1 auto; min-width: 0; }
+#levelUpBtn {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: clamp(9.5px, 2.9vw, 11px);
+  padding: 4px clamp(5px, 1.8vw, 8px);
+}
+#levelUpBtn .lu-lbl, #levelUpBtn .lu-cost { white-space: nowrap; }
+#pauseBtn { flex: none; }
+@media (max-width: 430px) {
+  #attrToggle { font-size: 10.5px; padding: 6px 2px; }
+  #app[data-screen="battle"] .pause-btn { padding: 7px 6px; font-size: 10px; }
+  #app[data-screen="battle"] .attr-head { gap: 5px; }
+  .sb-title { font-size: 12px; }
+  .sb-sub { font-size: 10.5px; }
+}
+
+/* Short descriptions sit cleanly in their boxes (2026-12-11) */
+.skin-name, .skin-desc, .skin-power, .spec-desc, .spec-fx,
+.at-desc, .ar-desc, .draft-desc, .bundle-power, .bundle-tagline {
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.skin-card { min-width: 0; }
+.skin-desc { min-height: 0; }

@@ -978,14 +978,14 @@ function updateNavBadges(){try{let attrN=0;for(const k of CONFIG.attrOrder){if((
   speed:"How fast your hands cycle.",
   critChance:"Chance a slap lands critical.",
   critDamage:"How hard critical slaps hit.",
-  defense:"Reduces incoming enemy attack damage. Total damage reduction caps at 45%.",
-  stun:"Chance to stun the enemy & freeze their attack.",
+  defense:"Less damage taken (cap 45%).",
+  stun:"Chance to stun and freeze attacks.",
   combo:"Damage bonus for every combo stack.",
   coinMult:"Multiplies every coin you earn.",
   accuracy:"Chance a slap actually lands.",
-  bossDamage:"Deals bonus damage against Elites & Bosses.",
-  vampirism:"Leech vitality from slaps to recover your hands HP.",
-  luck:"Chance for Lucky Slaps dealing 1.5x dmg & 2.5x coins."
+  bossDamage:"Bonus damage vs Elites & Bosses.",
+  vampirism:"Slaps heal your HP.",
+  luck:"Lucky slaps: 1.5x damage, 2.5x coins."
 };
 const ATTR_SVGS=Object.assign({},UPGRADED_ATTR_SVGS,{coinMult:'<img class="attr-ico-img" src="/icons/attr-coinMult.webp" alt="">'});
 function statsWith(key){const old=G.attrs[key]||0;G.attrs[key]=old+1;const st=stats();G.attrs[key]=old;return st}
@@ -1432,17 +1432,17 @@ function renderSelect(){
   selListEl.innerHTML=html;wireSelectCards();
   if(prevScroll>0&&selListEl){selListEl.scrollTop=prevScroll}else{requestAnimationFrame(()=>{const curRow=selListEl.querySelector(".stage-row.current");if(curRow)curRow.scrollIntoView({block:"center",behavior:"auto"})})}
 }function chooseEnemy(idx){if(!enemyUnlocked(idx))return;G.current=idx;G.hardMode=false;G.pendingRespawn=false;Save.store();switchTab("battle")}function startHardFight(idx){if(!hardUnlocked(idx))return;G.current=idx;G.hardMode=true;G.pendingRespawn=false;Save.store();switchTab("battle")}// ===== STREET BRAWL ANOMALIES · CORNERMAN DRAFTS · BLITZ =====
-const ANOMALIES={pinata:{name:"GOLDEN PIÑATA",banner:"🪅 STREET BRAWL — GOLDEN PIÑATA!",sub:"Enemy HP \u00D70.6 · damage halved · slap coins \u00D73 · FLEES in 15s · crack 50% HP for a 1.35\u00D7 bounty chest!"},sudden:{name:"SUDDEN DEATH",banner:"💀 STREET BRAWL — SUDDEN DEATH!",sub:"BOTH sides deal 2.2\u00D7 damage \u2014 win pays 1.4\u00D7 coins"},storm:{name:"WEAK-SPOT STORM",banner:"🎯 STREET BRAWL — WEAK-SPOT STORM!",sub:"Weak spots rain every 1.5s · slap & enemy damage halved"},berserk:{name:"BERSERK CHALLENGER",banner:"😤 STREET BRAWL — BERSERK CHALLENGER!",sub:"Attacks 30% faster \u00B7 immune to stuns \u00B7 +1 \u{1F48E} and 1.35\u00D7 coins on KO"}};
+const ANOMALIES={pinata:{name:"GOLDEN PIÑATA",banner:"🪅 STREET BRAWL — GOLDEN PIÑATA!",sub:"HP \u00D70.6 · damage halved · coins \u00D73 · flees in 15s!"},sudden:{name:"SUDDEN DEATH",banner:"💀 STREET BRAWL — SUDDEN DEATH!",sub:"Both deal 2.2\u00D7 damage. Win: 1.4\u00D7 coins."},storm:{name:"WEAK-SPOT STORM",banner:"🎯 STREET BRAWL — WEAK-SPOT STORM!",sub:"Weak spots every 1.5s. All damage halved."},berserk:{name:"BERSERK CHALLENGER",banner:"😤 STREET BRAWL — BERSERK CHALLENGER!",sub:"Attacks 30% faster, stun-immune. KO: +1 gem, 1.35\u00D7 coins."}};
 function upgradeRewardBasis(){
   return calcAvgUpgradeCost(effLevel(),G.attrs);
 }
 
 
 
-const BUFFS=[{id:"icePack",icon:"\u{1F9CA}",name:"ICE PACK",desc:"Heal 35% Max HP right now \u00B7 damage-over-time taken \u221250% for the run"},{id:"towel",icon:"\u{1F6E1}\uFE0F",name:"CORNER TOWEL",desc:"Start every fight this run behind a 25% Max HP shield"},{id:"loadedWraps",icon:"\u{1F94A}",name:"LOADED WRAPS",desc:"Your first 8 slaps each fight deal \u00D71.75 and ignore boss shields"},{id:"salts",icon:"\u{1F9C2}",name:"SMELLING SALTS",desc:"Specials start every fight fully charged \u00B7 Frenzy gain +40%"},{id:"spotter",icon:"\u{1F52D}",name:"COACH'S SPOTTER",desc:"First weak spot at 1.5s \u00B7 weak-spot window +0.5s and damage +30%"},{id:"bell",icon:"\u{1F514}",name:"SAVED BY THE BELL",desc:"Bosses start each fight dazed 1.5s \u00B7 enemy swings 15% slower"},{id:"tonic",icon:"\u{1F9EA}",name:"SECOND WIND TONIC",desc:"Once per fight: dropping below 35% HP heals 25% and speeds you up for 5s"},{id:"highRoller",icon:"\u{1F3B2}",name:"HIGH-ROLLER PURSE",desc:"You take +25% damage \u00B7 Boss Rush completion bonus +60%"}];
+const BUFFS=[{id:"icePack",icon:"\u{1F9CA}",name:"ICE PACK",desc:"Heal 35% Max HP. DoT taken \u221250% this run."},{id:"towel",icon:"\u{1F6E1}\uFE0F",name:"CORNER TOWEL",desc:"Start each fight with a 25% Max HP shield."},{id:"loadedWraps",icon:"\u{1F94A}",name:"LOADED WRAPS",desc:"First 8 slaps/fight: \u00D71.75, ignore boss shields."},{id:"salts",icon:"\u{1F9C2}",name:"SMELLING SALTS",desc:"Specials start charged. Frenzy gain +40%."},{id:"spotter",icon:"\u{1F52D}",name:"COACH'S SPOTTER",desc:"Weak spot at 1.5s, window +0.5s, damage +30%."},{id:"bell",icon:"\u{1F514}",name:"SAVED BY THE BELL",desc:"Bosses start dazed 1.5s. Swings 15% slower."},{id:"tonic",icon:"\u{1F9EA}",name:"SECOND WIND TONIC",desc:"Once/fight below 35% HP: heal 25%, speed up 5s."},{id:"highRoller",icon:"\u{1F3B2}",name:"HIGH-ROLLER PURSE",desc:"You take +25% damage. Rush bonus +60%."}];
 function openDraft(sub,finish){const _tt0=$("draftTitle");if(_tt0)_tt0.textContent="PICK A FIGHT BUFF";G.draftOpen=true;G.phase="draft";G.runBuffs=G.runBuffs||{};const pool=BUFFS.filter((b)=>!G.runBuffs[b.id]);const picks=[];const cp=pool.slice();while(picks.length<3&&cp.length)picks.push(cp.splice(Math.floor(Math.random()*cp.length),1)[0]);if(!picks.length){G.draftOpen=false;try{if(finish)finish()}catch{}return}const ov=$("draftOverlay");const subEl=$("draftSub");if(subEl)subEl.textContent=sub||"It lasts for the rest of this run.";const wrap=$("draftCards");if(wrap){wrap.innerHTML=picks.map((b)=>'<button class="draft-card" data-buff="'+b.id+'" type="button"><div class="draft-ico">'+generatedIconImg('buff',b.id,'draft-ico-img')+'</div><div class="draft-txt"><div class="draft-name">'+b.name+'</div><div class="draft-desc">'+b.desc+'</div></div></button>').join("");const btns=wrap.querySelectorAll("[data-buff]");for(let i=0;i<btns.length;i++)btns[i].addEventListener("click",()=>{const id=btns[i].getAttribute("data-buff");G.runBuffs[id]=true;if(id==="icePack"){const _h=Math.round(playerMaxHp()*0.35);G.playerHp=Math.min(playerMaxHp(),G.playerHp+_h);if(G.carryHp!=null)G.carryHp=Math.min(playerMaxHp(),G.carryHp+_h);updatePlayerBar()}G.draftOpen=false;if(ov)ov.style.display="none";try{Sound.levelup()}catch{}showCombatBanner("🥊 CORNERMAN: "+((BUFFS.find((b)=>b.id===id)||{}).name||"BUFF")+"!","proc");try{if(finish)finish()}catch{}})}if(ov)ov.style.display="flex"}
 function buffDef(id){try{const a=BUFFS.concat(ENDLESS_BUFFS);for(let i=0;i<a.length;i++)if(a[i].id===id)return a[i]}catch{}return null}
-const ENDLESS_BUFFS=[{id:"towel",icon:"\u{1F6E1}\uFE0F",name:"CORNERMAN'S TOWEL",desc:"Start every wave behind a shield of 25% Max HP",once:true},{id:"salts",icon:"\u{1F9C2}",name:"SMELLING SALTS",desc:"Your special cooldowns reset at every wave start",once:true},{id:"bell",icon:"\u{1F514}",name:"RING BELL",desc:"The enemy starts every wave stunned for 1.5s",once:true},{id:"spotter",icon:"\u{1F52D}",name:"SPOTTER",desc:"Weak spots arrive sooner every wave",once:true},{id:"icePack",icon:"\u{1F9CA}",name:"ICE PACK",desc:"Burn damage you take is halved for the rest of the run",once:true},{id:"heavyHands",icon:"\u{270A}",name:"HEAVY HANDS",desc:"+10% slap damage for the rest of the run",stack:true},{id:"greed",icon:"\u{1F4B0}",name:"GREED CHARM",desc:"+25% coins in Endless for the rest of the run",stack:true},{id:"secondHeart",icon:"\u{2764}\uFE0F",name:"SECOND HEART",desc:"Heal 40% of Max HP right now",repeat:true}];
+const ENDLESS_BUFFS=[{id:"towel",icon:"\u{1F6E1}\uFE0F",name:"CORNERMAN'S TOWEL",desc:"Start each wave with a 25% Max HP shield.",once:true},{id:"salts",icon:"\u{1F9C2}",name:"SMELLING SALTS",desc:"Special cooldowns reset each wave.",once:true},{id:"bell",icon:"\u{1F514}",name:"RING BELL",desc:"The enemy starts every wave stunned for 1.5s",once:true},{id:"spotter",icon:"\u{1F52D}",name:"SPOTTER",desc:"Weak spots arrive sooner every wave",once:true},{id:"icePack",icon:"\u{1F9CA}",name:"ICE PACK",desc:"Burn damage taken halved this run.",once:true},{id:"heavyHands",icon:"\u{270A}",name:"HEAVY HANDS",desc:"+10% slap damage for the rest of the run",stack:true},{id:"greed",icon:"\u{1F4B0}",name:"GREED CHARM",desc:"+25% coins in Endless for the rest of the run",stack:true},{id:"secondHeart",icon:"\u{2764}\uFE0F",name:"SECOND HEART",desc:"Heal 40% of Max HP right now",repeat:true}];
 function endlessBuffDesc(b){let d=b.desc;const n=(G.runBuffs&&typeof G.runBuffs[b.id]==="number")?G.runBuffs[b.id]:0;if(b.stack&&n>0)d+=" \u00B7 YOU HAVE \u00D7"+n+" (+"+((b.id==="greed"?25:10)*n)+"%)";return d}
 function applyEndlessBuff(id){G.runBuffs=G.runBuffs||{};if(id==="secondHeart"){const _h=Math.round(playerMaxHp()*0.40);G.playerHp=Math.min(playerMaxHp(),G.playerHp+_h);if(G.carryHp!=null)G.carryHp=Math.min(playerMaxHp(),G.carryHp+_h);G.runBuffs.secondHeart=(G.runBuffs.secondHeart||0)+1;updatePlayerBar();return}if(id==="heavyHands"||id==="greed"){G.runBuffs[id]=(G.runBuffs[id]||0)+1;return}G.runBuffs[id]=true}
 /* Endless BONUS BUFF draft: offered after every 3rd cleared wave. The three
@@ -4003,7 +4003,7 @@ function rewardCardHtml(rows,notes){
     for(const r of extras){
       const lbl=String(r[0]||"");
       const isCoinSub=!!tot&&/slap coins|ko bonus|finisher bonus|strike coins|rush completion/i.test(lbl);
-      if(!isCoinSub&&summary.length<2)summary.push(r);
+      if(!isCoinSub&&/gem|\u{1F48E}/iu.test(lbl)&&summary.length<2)summary.push(r);
       else details.push(r);
     }
   }

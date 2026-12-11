@@ -428,7 +428,7 @@ export const CONFIG = {
       "tier": 2,
       "cost": 2500,
       "prereq": "secondHand",
-      "fx": "Slap cycle is 12.5% shorter and Frenzy charges +10% faster."
+      "fx": "Slaps 12.5% faster. Frenzy charges +10% faster."
     },
     {
       "id": "deflect",
@@ -436,7 +436,7 @@ export const CONFIG = {
       "tier": 2,
       "cost": 6500,
       "prereq": "basic",
-      "fx": "Passive Counter-Block: 15% chance to auto-block a normal enemy hit, negating all damage and counter-slapping for 1.5x damage. Cannot block Signature Moves or boss specials."
+      "fx": "15% chance to block a normal hit and counter for 1.5x. No Signature/boss-special blocks."
     },
     {
       "id": "quickReflexes",
@@ -462,7 +462,7 @@ export const CONFIG = {
       "cost": 35000,
       "prereq": "staminaTraining",
       "reqBoss": 9,
-      "fx": "Every 8th slap lands a devastating SEISMIC SLAM dealing 3x damage and dazing the enemy for 0.4s (0.2s vs bosses)!"
+      "fx": "Every 8th slap: 3x damage + 0.4s daze (0.2s vs bosses)."
     },
     {
       "id": "heavySlap",
@@ -480,7 +480,7 @@ export const CONFIG = {
       "cost": 80000,
       "prereq": "strongerHands",
       "reqBoss": 9,
-      "fx": "Unlocks PRECISION strikes: tap weak spots for 2.5x damage on top of your crit multiplier! Max 3/fight (+1 per 5 Fortune Luck, up to 6; Fortune Luck also makes weak spots appear more frequently)."
+      "fx": "Tap weak spots for 2.5x damage. Max 3/fight (+1 per 5 Luck, max 6)."
     },
     {
       "id": "comboMastery",
@@ -532,7 +532,7 @@ export const CONFIG = {
       "cost": 8000000,
       "prereq": "comboMastery",
       "reqBoss": 29,
-      "fx": "Critical slaps have a 20% chance to echo for +100% bonus damage."
+      "fx": "Crits have 20% chance to echo for +100% damage."
     },
     {
       "id": "dualHand",
@@ -550,7 +550,7 @@ export const CONFIG = {
       "cost": 18000000,
       "prereq": "clutchSurge",
       "reqBoss": 29,
-      "fx": "+30% Max HP and regenerate 0.25% Max HP/s during fights."
+      "fx": "+30% Max HP. Regen 0.25% Max HP/s in fights."
     },
     {
       "id": "kineticShield",
@@ -559,7 +559,7 @@ export const CONFIG = {
       "cost": 28000000,
       "prereq": "clutchSurge",
       "reqBoss": 29,
-      "fx": "Every 10 slaps builds a shield absorbing 10% of Max HP (max 12% of Max HP)."
+      "fx": "Every 10 slaps: shield for 10% Max HP (max 12%)."
     },
     {
       "id": "ironStance1",
@@ -577,7 +577,7 @@ export const CONFIG = {
       "cost": 40000000,
       "prereq": "coinMagnet",
       "reqBoss": 29,
-      "fx": "Elites and Bosses drop +25% bonus coins, and defeat grants +1 extra Gem within the daily stage-gem cap (not in Endless or Boss Rush)."
+      "fx": "Elites/Bosses: +25% coins, +1 gem on defeat (daily cap)."
     },
     {
       "id": "frenzy",
@@ -586,7 +586,7 @@ export const CONFIG = {
       "cost": 55000000,
       "prereq": "bossHunter",
       "reqBoss": 29,
-      "fx": "About 35s of slapping while FRENZY is inactive charges FRENZY (misses from enemy effects count half): 10s of +50% damage and +30% speed."
+      "fx": "~35s of slapping charges FRENZY: 10s of +50% damage, +30% speed."
     },
     {
       "id": "titanSlayer",
@@ -595,7 +595,7 @@ export const CONFIG = {
       "cost": 95000000,
       "prereq": "bossHunter",
       "reqBoss": 34,
-      "fx": "+35% damage vs Colossi — enemies #35 and up, and all World enemies."
+      "fx": "+35% damage vs enemies #35+ and World foes."
     },
     {
       "id": "rapidBarrage",
@@ -604,7 +604,7 @@ export const CONFIG = {
       "cost": 180000000,
       "prereq": "dualHand",
       "reqBoss": 39,
-      "fx": "Every 6th slap unleashes a barrage: 3 extra hits at 40% damage."
+      "fx": "Every 6th slap: 3 extra hits at 40% damage."
     },
     {
       "id": "ironStance2",
@@ -613,7 +613,7 @@ export const CONFIG = {
       "cost": 220000000,
       "prereq": "ironStance1",
       "reqBoss": 39,
-      "fx": "Counter-Block counter-slaps deal +0.5x bonus damage (2.0x total)."
+      "fx": "Counter-Block counters deal 2.0x total."
     },
     {
       "id": "aegisBulwark",
@@ -622,7 +622,7 @@ export const CONFIG = {
       "cost": 280000000,
       "prereq": "kineticShield",
       "reqBoss": 39,
-      "fx": "When Defense or Barrier mitigates damage, 50% of the blocked damage is reflected back."
+      "fx": "Reflect 50% of damage blocked by Defense/Barrier."
     },
     {
       "id": "ultimateSlap",
@@ -631,7 +631,7 @@ export const CONFIG = {
       "cost": 450000000,
       "prereq": "titanSlayer",
       "reqBoss": 44,
-      "fx": "Slaps charge the Godhand Ultimate: an 8x screen-shattering strike."
+      "fx": "Slaps charge an 8x Ultimate strike."
     },
     {
       "id": "ironStance3",
@@ -692,7 +692,7 @@ export const CONFIG = {
       "level": 6,
       "id": "thickSkin",
       "name": "Thick Skin",
-      "fx": "-10% damage taken & +15% Max HP. Total damage reduction caps at 45%."
+      "fx": "-10% damage taken, +15% Max HP (reduction cap 45%)."
     },
     {
       "level": 8,
@@ -722,7 +722,7 @@ export const CONFIG = {
       "level": 16,
       "id": "bossBane",
       "name": "Boss Bane",
-      "fx": "1.20x damage vs Group Elites, Mini-Bosses, and Bosses."
+      "fx": "1.20x damage vs Elites, Mini-Bosses, Bosses."
     },
     {
       "level": 18,
@@ -734,49 +734,49 @@ export const CONFIG = {
       "level": 20,
       "id": "riposteMastery",
       "name": "Riposte Mastery",
-      "fx": "When Guard blocks an enemy hit, counter-slap for 2.2x damage and gain +10 Frenzy meter. Counter-Block procs also grant +10 Frenzy."
+      "fx": "Guard block: counter 2.2x + 10 Frenzy. Counter-Block: +10 Frenzy."
     },
     {
       "level": 22,
       "id": "battleFocus",
       "name": "Battle Focus",
-      "fx": "At 10+ combo: +10% slap speed and stuns last +0.25s longer."
+      "fx": "10+ combo: +10% speed, stuns +0.25s."
     },
     {
       "level": 24,
       "id": "toughGrit",
       "name": "Tough Grit",
-      "fx": "Below 40% HP: take -20% damage (-25% from Lv 30) & lifesteal 15% of damage (max 5% Max HP per slap). Total damage reduction caps at 45%."
+      "fx": "Below 40% HP: -20% damage taken, 15% lifesteal (cap 45%)."
     },
     {
       "level": 26,
       "id": "ironResolve",
       "name": "Iron Resolve",
-      "fx": "Every 20th slap cleanses most debuffs & grants a 10% Max HP shield."
+      "fx": "Every 20th slap: cleanse debuffs + 10% Max HP shield."
     },
     {
       "level": 28,
       "id": "overcharge",
       "name": "Overcharge",
-      "fx": "Crit Damage multiplied by 1 + 0.008 x Defense Level (up to 1.32x)."
+      "fx": "Crit Damage x(1 + 0.008 x Defense Lv), max 1.32x."
     },
     {
       "level": 30,
       "id": "titanStature",
       "name": "Titan Stature",
-      "fx": "1.25x Max HP & +1 extra combo stack on Elite/Boss hits."
+      "fx": "1.25x Max HP. +1 combo stack on Elite/Boss hits."
     },
     {
       "level": 32,
       "id": "swiftRecovery",
       "name": "Swift Recovery",
-      "fx": "Successful Guard blocks grant +25% slap speed for 2.5s."
+      "fx": "Guard block: +25% slap speed for 2.5s."
     },
     {
       "level": 34,
       "id": "midasRhythm",
       "name": "Midas Rhythm",
-      "fx": "Slaps within 0.6s of enemy swing pay 1.60x coins & deal 1.20x damage."
+      "fx": "Slap within 0.6s of enemy swing: 1.60x coins, 1.20x damage."
     },
     {
       "level": 36,
@@ -788,37 +788,37 @@ export const CONFIG = {
       "level": 38,
       "id": "dragonbloodVigour",
       "name": "Dragonblood Vigour",
-      "fx": "1.25x Max HP & -25% damage from Boss Signatures and burns."
+      "fx": "1.25x Max HP. -25% Signature/burn damage."
     },
     {
       "level": 40,
       "id": "thunderFocus",
       "name": "Thunder Focus",
-      "fx": "Cadence strikes (Seismic Slam, Rapid Barrage, Yellow & Black Belt strikes) deal +25% bonus damage."
+      "fx": "Cadence strikes deal +25% damage."
     },
     {
       "level": 42,
       "id": "momentumSurge",
       "name": "Momentum Surge",
-      "fx": "Each 10 combo stacks grants +5% multiplicative Crit Damage."
+      "fx": "Every 10 combo: +5% Crit Damage."
     },
     {
       "level": 44,
       "id": "asuraSlayer",
       "name": "Asura Slayer",
-      "fx": "1.25x damage in Worlds & +10% Accuracy (raises the accuracy cap too)."
+      "fx": "1.25x World damage. +10% Accuracy (and cap)."
     },
     {
       "level": 46,
       "id": "frenzyEcho",
       "name": "Frenzy Echo",
-      "fx": "During Frenzy, every 5th slap triggers a free 100% echo slap."
+      "fx": "In Frenzy, every 5th slap echoes at 100%."
     },
     {
       "level": 48,
       "id": "sovereignsGuard",
       "name": "Sovereign's Guard",
-      "fx": "Boss self-heals are cut by a further 20% (with Purple Belt: 15% to 7.5%) · Boss Specials and Group Signatures deal 15% less damage to you."
+      "fx": "Boss heals -20% more. Boss Specials/Signatures: -15% damage."
     },
     {
       "level": 50,
@@ -896,7 +896,7 @@ export const CONFIG = {
       "dur": 5,
       "amt": 0.4,
       "dmgMult": 1.5,
-      "blurb": "Banana barrage dealing 1.5× damage and Accuracy -40% for 5s — your slaps can MISS!",
+      "blurb": "1.5× damage. Your Accuracy -40% for 5s.",
       "desc": "Launches slippery bananas that blur your vision"
     },
     "19": {
@@ -906,7 +906,7 @@ export const CONFIG = {
       "shieldAmt": 0.65,
       "reflect": 0.1,
       "dmgMult": 1.2,
-      "blurb": "Shield-slam for 1.2× damage as the fortress rises — 6 slaps deal 65% less damage, and 10% of each slap reflects back!",
+      "blurb": "1.2× damage. Next 6 slaps -65%, 10% reflected.",
       "desc": "Raises an impenetrable iron shield"
     },
     "29": {
@@ -914,7 +914,7 @@ export const CONFIG = {
       "kind": "heavy",
       "mult": 1.5,
       "stun": 1.5,
-      "blurb": "Unblockable blade strike dealing 1.5× damage and 1.5s stagger — Guard cannot stop it!",
+      "blurb": "Unblockable: 1.5× damage, 1.5s stagger.",
       "desc": "Swift dual-blade strike leaving you staggered"
     },
     "39": {
@@ -923,7 +923,7 @@ export const CONFIG = {
       "dur": 5,
       "amt": 0.35,
       "dmgMult": 1.0,
-      "blurb": "Sand blast dealing 1.0× damage — ancient sands reduce your slap speed by 35% for 5s!",
+      "blurb": "1.0× damage. Your slap speed -35% for 5s.",
       "desc": "Ancient cursed sands drag down your arms"
     },
     "49": {
@@ -933,7 +933,7 @@ export const CONFIG = {
       "dur": 5,
       "mult": 8.0,
       "pctPerSec": 0.012,
-      "blurb": "Unblockable caldera blaze burns for 1.2% of your Max HP per second over 5s — and leaves you EXPOSED: the next hit on you deals +35%!",
+      "blurb": "Unblockable burn: 1.2% Max HP/s for 5s. Next hit +35%.",
       "desc": "Fiery dragon breath scorching everything"
     },
     "202": {
@@ -941,7 +941,7 @@ export const CONFIG = {
       "kind": "heavy",
       "mult": 2.0,
       "stun": 1.0,
-      "blurb": "A colossal stomp dealing 2× damage and stunning your slaps for 1s!",
+      "blurb": "2× damage. Your slaps stunned 1s.",
       "desc": "Kumbhakaran stomps — and the whole realm shakes"
     },
     "205": {
@@ -951,7 +951,7 @@ export const CONFIG = {
       "stun": 1.0,
       "healCut": 0.2,
       "leechDown": 5,
-      "blurb": "Unblockable moon-blade strike — 1.15× damage, a 1s stagger, -20% healing and -25% lifesteal for 5s!",
+      "blurb": "Unblockable: 1.15× damage, 1s stagger, -20% healing 5s.",
       "desc": "Ten heads howl as the crescent strike falls"
     },
     "212": {
@@ -961,7 +961,7 @@ export const CONFIG = {
       "shieldAmt": 0.5,
       "slowAmt": 0.2,
       "dmgMult": 1.1,
-      "blurb": "String-yank for 1.1× damage — strings weave into a barrier absorbing 5 slaps at 50% damage and slowing your slaps by 20% for 3s!",
+      "blurb": "1.1× damage. Barrier: 5 slaps at 50%. You -20% speed 3s.",
       "desc": "The puppet lunges as a web of strings seals the Puppeteer"
     },
     "215": {
@@ -970,7 +970,7 @@ export const CONFIG = {
       "mult": 1.4,
       "stun": 1.2,
       "stripShield": true,
-      "blurb": "Unblockable perfected slap, returned — 1.40× damage, a 1.2s stagger, and strips your Kinetic Shield!",
+      "blurb": "Unblockable: 1.40× damage, 1.2s stagger, strips shield.",
       "desc": "The shadow slaps back with your own technique"
     }
   },
@@ -981,7 +981,7 @@ export const CONFIG = {
       "at": [
         0.5
       ],
-      "blurb": "The Monkey King gorges mid-fight — heals 15% of his HP at 50% HP (once per fight)."
+      "blurb": "Heals 15% HP once, at 50% HP."
     },
     "19": {
       "name": "DARK RENEWAL",
@@ -989,7 +989,7 @@ export const CONFIG = {
       "at": [
         0.5
       ],
-      "blurb": "Darkness knits his wounds shut — heals 15% of his HP at 50% HP (once per fight)."
+      "blurb": "Heals 15% HP once, at 50% HP."
     },
     "29": {
       "name": "RONIN'S RESOLVE",
@@ -997,7 +997,7 @@ export const CONFIG = {
       "at": [
         0.5
       ],
-      "blurb": "A warrior's second breath — heals 15% of his HP at 50% HP (once per fight)."
+      "blurb": "Heals 15% HP once, at 50% HP."
     },
     "39": {
       "name": "ETERNAL RENEWAL",
@@ -1005,7 +1005,7 @@ export const CONFIG = {
       "at": [
         0.5
       ],
-      "blurb": "The tomb restores him — heals 15% of his HP at 50% HP (once per fight)."
+      "blurb": "Heals 15% HP once, at 50% HP."
     },
     "49": {
       "name": "DRAGON RENEWAL",
@@ -1013,7 +1013,7 @@ export const CONFIG = {
       "at": [
         0.5
       ],
-      "blurb": "Ancient blood knits shut — heals 15% of his HP at 50% HP (once per fight)."
+      "blurb": "Heals 15% HP once, at 50% HP."
     },
     "202": {
       "name": "AMRITA OF THE NAVEL",
@@ -1021,7 +1021,7 @@ export const CONFIG = {
       "at": [
         0.5
       ],
-      "blurb": "The nectar of immortality — heals 15% of his HP, once at 50% HP."
+      "blurb": "Heals 15% HP once, at 50% HP."
     },
     "205": {
       "name": "AMRITA OF THE NAVEL",
@@ -1029,7 +1029,7 @@ export const CONFIG = {
       "at": [
         0.5
       ],
-      "blurb": "The nectar of immortality — heals 15% of his HP, once at 50% HP."
+      "blurb": "Heals 15% HP once, at 50% HP."
     },
     "212": {
       "name": "MARIONETTE MENDING",
@@ -1037,7 +1037,7 @@ export const CONFIG = {
       "at": [
         0.5
       ],
-      "blurb": "The puppeteer re-strings its champion — heals 15% of its HP, once at 50% HP."
+      "blurb": "Heals 15% HP once, at 50% HP."
     },
     "215": {
       "name": "SHADOW RENEWAL",
@@ -1045,7 +1045,7 @@ export const CONFIG = {
       "at": [
         0.5
       ],
-      "blurb": "The shadow knits itself whole — heals 15% of his HP, once at 50% HP."
+      "blurb": "Heals 15% HP once, at 50% HP."
     }
   },
   "firstClearChests": {
@@ -1096,7 +1096,7 @@ export const CONFIG = {
       "icon": "🔁",
       "name": "Echo Palm",
       "cost": 20,
-      "desc": "Every 8th slap echoes — a phantom slap lands at 60% damage."
+      "desc": "Every 8th slap echoes at 60% damage."
     },
     {
       "id": "frenzyHeart",
@@ -1110,14 +1110,14 @@ export const CONFIG = {
       "icon": "🕊️",
       "name": "Phoenix Heart",
       "cost": 35,
-      "desc": "Once per fight, a fatal blow leaves you standing at 25% HP + 1.5s invulnerability."
+      "desc": "Once per fight: survive a fatal blow at 25% HP."
     },
     {
       "id": "battleTrance",
       "icon": "⚡",
       "name": "Battle Trance",
       "cost": 25,
-      "desc": "+12% slap speed and +25% critical damage across all fights."
+      "desc": "+12% slap speed, +25% crit damage."
     },
     {
       "id": "giantsGrip",
@@ -1372,7 +1372,7 @@ export const CONFIG = {
       "id": "iron",
       "name": "Iron Knuckle",
       "rarity": "UNCOMMON",
-      "desc": "Crimson & gold armor plates with a glowing arc core. An accessible mid-game brawler.",
+      "desc": "Crimson-gold armor with a glowing core.",
       "bonus": {
         "stat": "dmg",
         "amt": 0.08,
@@ -1385,7 +1385,7 @@ export const CONFIG = {
       },
       "power": {
         "name": "IRON CLAP",
-        "desc": "Charges every {n} slaps — TAP the battle icon to unleash it: 1.35x damage and stuns the enemy for 0.8s. Then a 4.5s rest"
+        "desc": "Every {n} slaps, tap icon: 1.35x damage + 0.8s stun. 4.5s rest."
       },
       "price": {
         "cur": "gems",
@@ -1397,7 +1397,7 @@ export const CONFIG = {
       "id": "spidey",
       "name": "Web Slinger",
       "rarity": "RARE",
-      "desc": "Neighborhood webbed brawler. Crimson webbed glove, lightning reflexes included.",
+      "desc": "Crimson webbed glove, lightning reflexes.",
       "bonus": {
         "stat": "speed",
         "amt": 0.1,
@@ -1405,7 +1405,7 @@ export const CONFIG = {
       },
       "power": {
         "name": "WEB SNARE",
-        "desc": "Charges every {n} slaps — TAP the battle icon to unleash it: 1.5x damage and webs the enemy, slowing its swings by 25% for 2.5s. Then a 5s rest"
+        "desc": "Every {n} slaps, tap icon: 1.5x damage, enemy swings -25% for 2.5s. 5s rest."
       },
       "price": {
         "cur": "gems",
@@ -1417,7 +1417,7 @@ export const CONFIG = {
       "id": "logan",
       "name": "Claw Brawler",
       "rarity": "EPIC",
-      "desc": "Three forged alloy claws and a ferocious temper. The slap IS the slash.",
+      "desc": "Three alloy claws. The slap is the slash.",
       "bonus": {
         "stat": "critDmg",
         "amt": 0.15,
@@ -1425,7 +1425,7 @@ export const CONFIG = {
       },
       "power": {
         "name": "BERSERKER SLASH",
-        "desc": "Charges every {n} slaps — TAP the battle icon to unleash it: a guaranteed crit for 2.2x damage that heals you for 2% of Max HP. Then a 6s rest"
+        "desc": "Every {n} slaps, tap icon: 2.2x crit, heal 2% Max HP. 6s rest."
       },
       "price": {
         "cur": "gems",
@@ -1437,7 +1437,7 @@ export const CONFIG = {
       "id": "thor",
       "name": "Storm God",
       "rarity": "LEGENDARY",
-      "desc": "The storm answers this hand. Every slap smells faintly of thunder.",
+      "desc": "Every slap smells of thunder.",
       "bonus": {
         "stat": "dmg",
         "amt": 0.15,
@@ -1450,7 +1450,7 @@ export const CONFIG = {
       },
       "power": {
         "name": "THUNDER CALL",
-        "desc": "Charges every {n} slaps — TAP the battle icon to unleash it: 3x damage and dazes the enemy for 0.6s (0.3s vs bosses). Then a 6s rest"
+        "desc": "Every {n} slaps, tap icon: 3x damage + 0.6s daze. 6s rest."
       },
       "price": {
         "cur": "gems",
@@ -1462,7 +1462,7 @@ export const CONFIG = {
       "id": "hulk",
       "name": "Gamma Titan",
       "rarity": "LEGENDARY",
-      "desc": "The biggest hand in the game. It does not knock. It claps.",
+      "desc": "The biggest hand. It claps, not knocks.",
       "bonus": {
         "stat": "dmg",
         "amt": 0.25,
@@ -1475,7 +1475,7 @@ export const CONFIG = {
       },
       "power": {
         "name": "GAMMA SMASH",
-        "desc": "Charges every {n} slaps — TAP the battle icon to unleash it: 4x damage, shatters half the enemy's shield and boosts your damage by 20% for 3s. Then an 8s rest"
+        "desc": "Every {n} slaps, tap icon: 4x damage, +20% damage 3s. 8s rest."
       },
       "price": {
         "cur": "gems",
@@ -1487,7 +1487,7 @@ export const CONFIG = {
       "id": "gauntlet",
       "name": "Cosmic Gauntlet",
       "rarity": "MYTHIC",
-      "desc": "Six astral gems. One mythic gauntlet. Half the arena gets flattened.",
+      "desc": "Six astral gems in one mythic gauntlet.",
       "bonus": {
         "stat": "dmg",
         "amt": 0.35,
@@ -1500,7 +1500,7 @@ export const CONFIG = {
       },
       "power": {
         "name": "TIME STOP",
-        "desc": "Charges every {n} slaps — TAP the battle icon to unleash it: STOPS TIME for 5s (+30% damage, +50% slap speed). The stones then need 16s to recharge — the countdown shows on the icon"
+        "desc": "Every {n} slaps, tap icon: stop time 5s (+30% dmg, +50% speed). 16s recharge."
       },
       "price": {
         "cur": "gems",
@@ -1531,7 +1531,7 @@ export const CONFIG = {
       "kind": "barrier",
       "maxLevel": 3,
       "upgCosts": [25000000, 150000000],
-      "desc": "Cross both hands in an iron guard that completely blocks 100% of the next Normal Attack. Unblockable Signature Moves pierce it without consuming it."
+      "desc": "Block 100% of the next normal attack. Signatures pierce it."
     },
     {
       "id": "uppercut",
@@ -1544,7 +1544,7 @@ export const CONFIG = {
       "kind": "instant",
       "stun": 2.5,
       "upgCosts": [35000000, 110000000, 320000000, 900000000],
-      "desc": "A ferocious rising uppercut that deals massive damage and knocks the enemy dizzy!"
+      "desc": "Huge damage. Knocks the enemy dizzy."
     },
     {
       "id": "goldHand",
@@ -1556,7 +1556,7 @@ export const CONFIG = {
       "pcts": [75, 95, 115, 135, 150],
       "durs": [12, 14, 16, 18, 20],
       "upgCosts": [210000000, 650000000, 1900000000, 5700000000],
-      "desc": "A firecracker burst of coins — every coin from your slaps is boosted by +75% for 12s. KO bounties are not boosted."
+      "desc": "+75% slap coins for 12s. KO bounties not boosted."
     },
     {
       "id": "whistle",
@@ -1569,7 +1569,7 @@ export const CONFIG = {
       "unlockHint": "Clear World 1 — defeat Ravana, the Ten-Headed King, to unlock this special.",
       "bossName": "RAVANA",
       "upgCosts": [250000000, 800000000, 2400000000, 7200000000],
-      "desc": "TWEET! A referee's timeout — the enemy can't swing and its boss-special charge freezes for 3s while you keep slapping. Deals no damage."
+      "desc": "Enemy can't swing for 3s. Boss-special charge frozen."
     }
   ],
   "coinPacks": [
@@ -1580,7 +1580,7 @@ export const CONFIG = {
       "gems": 150,
       "bonus": "",
       "tag": "SMALL BOOST",
-      "desc": "Quick coin infusion scaled to your Frontier enemy for steady upgrades."
+      "desc": "Coins scaled to your Frontier enemy."
     },
     {
       "name": "Chest of Gold",
@@ -1589,7 +1589,7 @@ export const CONFIG = {
       "gems": 750,
       "bonus": "",
       "tag": "POPULAR",
-      "desc": "Reinforced coin chest sized to power past tough mid-game walls."
+      "desc": "Bigger coin chest for mid-game walls."
     },
     {
       "name": "Dragon's Hoard",
@@ -1598,7 +1598,7 @@ export const CONFIG = {
       "gems": 2800,
       "bonus": "",
       "tag": "BEST VALUE",
-      "desc": "Colossal vault fortune scaled to your Frontier for high-tier mastery."
+      "desc": "Huge coins, scaled to your Frontier."
     }
   ],
   "gemPacks": [
@@ -1618,7 +1618,7 @@ export const CONFIG = {
       "bonusGems": 35,
       "price": "₹149",
       "tag": "POPULAR",
-      "desc": "A traveler's gem pouch with 35 bonus diamonds included."
+      "desc": "Gem pouch + 35 bonus gems."
     },
     {
       "id": "gem_chest",
@@ -1627,7 +1627,7 @@ export const CONFIG = {
       "bonusGems": 150,
       "price": "₹399",
       "tag": "+21% BONUS",
-      "desc": "An iron-bound chest brimming with sparkling blue gems."
+      "desc": "Chest full of blue gems."
     },
     {
       "id": "gem_vault",
@@ -1636,7 +1636,7 @@ export const CONFIG = {
       "bonusGems": 500,
       "price": "₹799",
       "tag": "BEST VALUE",
-      "desc": "Heavily fortified vault crate. Affords top-tier hero skins and perks."
+      "desc": "Big gem crate for top skins and perks."
     },
     {
       "id": "gem_treasury",
@@ -1645,7 +1645,7 @@ export const CONFIG = {
       "bonusGems": 1800,
       "price": "₹1,699",
       "tag": "+47% BONUS",
-      "desc": "Ancient mountain treasure chamber filled with mystical crystals."
+      "desc": "Mountain vault of gems."
     },
     {
       "id": "gem_mountain",
@@ -1654,7 +1654,7 @@ export const CONFIG = {
       "bonusGems": 6000,
       "price": "₹3,499",
       "tag": "+67% BONUS · ULTIMATE",
-      "desc": "Infinite cosmic crystal fortune — the biggest pile of gems in the shop."
+      "desc": "The biggest gem pile in the shop."
     }
   ],
   "bundles": [
@@ -1669,7 +1669,7 @@ export const CONFIG = {
       "frontierMult": 4,
       "gems": 200,
       "tagline": "The Webbed Crusader Set",
-      "desc": "Equip the Web Slinger glove plus instant coin and gem boost!"
+      "desc": "Web Slinger glove + coins + gems."
     },
     {
       "id": "weapon_x",
@@ -1695,7 +1695,7 @@ export const CONFIG = {
       "frontierMult": 22,
       "gems": 800,
       "tagline": "Storm Sovereign Set",
-      "desc": "Harness the Storm God with massive coin and gem reserves."
+      "desc": "Storm God skin + big coins + gems."
     },
     {
       "id": "dragon",
@@ -1708,7 +1708,7 @@ export const CONFIG = {
       "frontierMult": 45,
       "gems": 1600,
       "tagline": "Gamma Breaker Set",
-      "desc": "Smash obstacles with the Gamma Titan alongside a colossal treasury."
+      "desc": "Gamma Titan skin + huge coins + gems."
     },
     {
       "id": "cosmic",
@@ -1721,7 +1721,7 @@ export const CONFIG = {
       "frontierMult": 90,
       "gems": 3000,
       "tagline": "Astral Sovereign Set",
-      "desc": "Wield the Mythic Cosmic Gauntlet (true Time Stop & bonus damage) with ultimate coin and gem fortune!"
+      "desc": "Cosmic Gauntlet skin + max coins + gems."
     }
   ],
   
