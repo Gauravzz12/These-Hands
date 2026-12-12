@@ -3,7 +3,7 @@ import { cloudBoot, cloudNotifySaved, cloudFlushPush, cloudSyncNow, cloudGoogle,
 import { getV2Sprite, preloadV2Sprites, healV2Sprites } from './enemySpritesV2.js';
 import { WORLDS, worldEnemyDef } from './worlds.js';
 import { getIconDataUrl, UPGRADED_ATTR_SVGS, UPGRADED_QUEST_SVGS, FIN_FLAVOR_SVGS, generatedIconImg } from './icons.js';
-import { DAILY_CAPS, STREAK_FREEZE_GEM_COST, localDateKey, mondayKey, genDailyQuestSet, defaultWeeklyCounters, defaultWeekly, WEEKLY_MISSION_DEFS, buildWeeklyMissions, dailyCounterLeft, consumeDailyCounter, evaluateChestState, applyStreakFreeze, isForwardKey, grantCappedStageGems, stageGemsLeft, offlineSnoozeUntil, isOfflineSnoozed, claimOfflineTeaserOnce, refreshPendingOffline, completedUnclaimedWeeklyMissions, weeklyCompletionState, ensureWatchAdsMission, WEEKLY_COMPLETION_GEMS, monotonicNowMs, extendBoostUntil, trialSurvivesLoad } from './retention.js';
+import { DAILY_CAPS, STREAK_FREEZE_GEM_COST, localDateKey, mondayKey, genDailyQuestSet, defaultWeeklyCounters, defaultWeekly, WEEKLY_MISSION_DEFS, buildWeeklyMissions, dailyCounterLeft, consumeDailyCounter, evaluateChestState, applyStreakFreeze, isForwardKey, grantCappedStageGems, stageGemsLeft, offlineSnoozeUntil, isOfflineSnoozed, claimOfflineTeaserOnce, refreshPendingOffline, completedUnclaimedWeeklyMissions, weeklyCompletionState, ensureWatchAdsMission, WEEKLY_COMPLETION_GEMS, monotonicNowMs, extendBoostUntil, trialSurvivesLoad, recordRewardedAdWatch, minerTapAction } from './retention.js';
 import { NotificationService } from '../services/notifications.js';
 import { computeStageReadiness, computeNextGoal } from './readiness.js';
 import { STAR_MILESTONES, GEM_COIN_BOOST_COST, GEM_COIN_BOOST_DURATION_MS, claimableStarMilestones, codexCompletionStats, prestigeBonusMults, eventThemeForWeek, eligibleEventAnomalies, defaultEventState, ensureEventWeek, eventShopItems, defaultWeeklyBoards, ensureWeeklyBoards, queueWeeklySubmission, removeWeeklySubmission, WEEKLY_QUALIFY } from './events.js';
@@ -1901,7 +1901,7 @@ function renderShopFeatures(){
       '<div class="feature-title-row"><span class="skin-name">OFFLINE SLAP MINER</span><span class="shop-card-badge badge-perk">PASSIVE INCOME</span></div>' +
       '<div class="skin-desc">Earn coins while away at ' + +(CONFIG.offline.rate * 100).toFixed(4) + '% of your strongest beaten foe\'s payout per second, up to ' + +(CONFIG.offline.rate * CONFIG.offline.capSeconds * 100).toFixed(1).replace(/\.0$/, '') + '% over 8 hours (doubleable to ' + +(CONFIG.offline.rate * CONFIG.offline.capSeconds * 200).toFixed(1).replace(/\.0$/, '') + '% with a rewarded ad). Lifetime unlock!</div>' +
     '</div>' +
-    (offOwned ? '<button class="skin-btn equipped" disabled>OWNED</button>' : '<div class="fin-actions"><button class="skin-btn" id="buyOfflineBtn"' + (offAfford ? '' : ' disabled') + '>' + (offAfford ? 'UNLOCK · ' : 'NEED ') + GEM_SVG_SM + ' ' + fmtNum(CONFIG.offline.price) + '</button>' + (offAfford ? '' : needFundsBtnHtml('gems')) + '</div>') +
+    (offOwned ? '<button class="skin-btn equipped" disabled>OWNED</button>' : '<div class="fin-actions"><button class="skin-btn" id="buyOfflineBtn">' + (offAfford ? 'UNLOCK · ' : 'NEED ') + GEM_SVG_SM + ' ' + fmtNum(CONFIG.offline.price) + '</button>' + (offAfford ? '' : needFundsBtnHtml('gems')) + '</div>') +
   '</div>';
 
   // 2. VIP Pass
@@ -1980,7 +1980,7 @@ function renderShopFeatures(){
   if (gcb) gcb.addEventListener("click", buyGemCoinBoost);
 
   const ob = $("buyOfflineBtn");
-  if (ob) ob.addEventListener("click", buyOffline);
+  if (ob) ob.addEventListener("click", openMinerOffer);
   const vb = $("buyVipBtn");
   if (vb) vb.addEventListener("click", () => startStorePurchase({
     kind: "feature",
@@ -2042,6 +2042,60 @@ function buyOffline(){
   showShopToast("Offline Slap Miner unlocked! Coins earn while you are away.");
   renderShop();
   Save.store();
+}
+
+// Tapping the locked Miner NEVER starts an ad directly. It opens this
+// disclosed choice: price, what Miner does, current gems — then either
+// a purchase confirm (enough gems), an explicit watch-ad-for-+5-gems
+// option with remaining daily count, or a plain "daily ad bonus used
+// up" message with no ad started.
+function openMinerOffer(){
+  const price = CONFIG.offline.price;
+  const left = needFundsLeft("gems");
+  const action = minerTapAction({ owned: !!G.offlineUnlocked, gems: G.gems, price, needGemsLeft: left });
+  if (action === "owned") { toast("⛏️ Offline Miner already unlocked!", 2200); return; }
+  const what = "Your hands earn coins while you're away (based on your strongest beaten foe's payout and coin multiplier), up to " + Math.round(CONFIG.offline.capSeconds / 3600) + " hours per return, claimed 100% with no ad.";
+  if (action === "confirm_buy") {
+    openPhase2OfferModal({
+      badge: "⛏️ OFFLINE MINER",
+      title: "Unlock Offline Miner?",
+      desc: what,
+      meta: "One-time 💎 " + fmtNum(price) + " · You have 💎 " + fmtNum(G.gems) + " · After: 💎 " + fmtNum(G.gems - price),
+      primaryLabel: "UNLOCK · 💎 " + fmtNum(price),
+      onPrimary: () => {
+        buyOffline();
+        const p = G.pendingOffline;
+        if (G.offlineUnlocked && p) { p.lockedTeaser = false; p.snoozedUntil = 0; Save.store(); maybeShowAwayCard(true); }
+      },
+      secondaryLabel: "",
+      onSecondary: null
+    });
+    return;
+  }
+  if (action === "offer_ad") {
+    openPhase2OfferModal({
+      badge: "⛏️ OFFLINE MINER · LOCKED",
+      title: "Miner needs 💎 " + fmtNum(price),
+      desc: what + " Watching an ad does NOT unlock it — it only adds +" + needFundsGemAmt() + " 💎 toward the price.",
+      meta: "You have 💎 " + fmtNum(G.gems) + " · Short by 💎 " + fmtNum(price - G.gems) + " · Ad bonus left today: " + left + "/" + DAILY_CAPS.needGemsAds,
+      primaryLabel: "🎬 WATCH AD · +" + needFundsGemAmt() + " 💎 (" + left + "/" + DAILY_CAPS.needGemsAds + ")",
+      onPrimary: () => openNeedFundsOffer("gems"),
+      secondaryLabel: "",
+      onSecondary: null
+    });
+    return;
+  }
+  // capped: daily need-gems ad allowance used up — no ad starts.
+  openPhase2OfferModal({
+    badge: "⛏️ OFFLINE MINER · LOCKED",
+    title: "Miner needs 💎 " + fmtNum(price),
+    desc: what + " Today's ad bonus for gems (" + DAILY_CAPS.needGemsAds + "/" + DAILY_CAPS.needGemsAds + ") is used up, so no ad will start — come back tomorrow or earn gems from quests and bosses.",
+    meta: "You have 💎 " + fmtNum(G.gems) + " · Short by 💎 " + fmtNum(price - G.gems),
+    primaryLabel: null,
+    onPrimary: null,
+    secondaryLabel: "",
+    onSecondary: null
+  });
 }
 
 function renderShopSkins(){
@@ -2652,10 +2706,21 @@ function playRewardedAd(onComplete, placement) {
     if (onComplete) onComplete(false);
     return;
   }
+  let watchCounted = false;
   const finishCb = (ok) => {
-    if (ok) {
+    // Every completed rewarded ad counts exactly once toward the daily
+    // quest + weekly mission watch-ads progress, from EVERY placement
+    // (all of them route through here). Not gated on questsUnlocked():
+    // the defeat 2x-damage ad taken while stuck on the Monkey (#10,
+    // the quest-unlock fight) must still count once boards unlock.
+    // Failed/abandoned ads (ok=false) count zero; the guard makes a
+    // duplicate callback harmless.
+    if (ok && !watchCounted) {
+      watchCounted = true;
       try {
-        dailyAdd("watchAds", 1);
+        recordRewardedAdWatch(ensureDaily(), ensureWeekly());
+        if (G.tab === "quests" && questsUnlocked()) renderQuests();
+        renderQuestBadge();
         Save.store();
       } catch  {}
     }
@@ -3859,7 +3924,7 @@ function maybeShowAwayCard(force){
       awayMinerEl.style.display="";
       const capH=Math.round(CONFIG.offline.capSeconds/3600);
       const gemLeft=needFundsLeft("gems");
-      awayMinerEl.innerHTML="<b>⛏️ What is the Offline Miner?</b> A one-time 💎 "+fmtNum(CONFIG.offline.price)+" unlock: your hands earn coins while you're away (based on your strongest beaten foe's payout and coin multiplier), up to "+capH+" hours per return, and you claim <b>100% with no ad</b>. Without it, this teaser pays only 50% (+ "+fmtNum(halfCoins)+") for watching an ad."+(G.gems<CONFIG.offline.price&&gemLeft>0?'<div class="away-miner-note">Short on gems? Tap the Miner button to watch an ad for +'+needFundsGemAmt()+' 💎 ('+gemLeft+'/3 left today). You have 💎 '+fmtNum(G.gems)+'.</div>':"");
+      awayMinerEl.innerHTML="<b>⛏️ What is the Offline Miner?</b> A one-time 💎 "+fmtNum(CONFIG.offline.price)+" unlock: your hands earn coins while you're away (based on your strongest beaten foe's payout and coin multiplier), up to "+capH+" hours per return, and you claim <b>100% with no ad</b>. Without it, this teaser pays only 50% (+ "+fmtNum(halfCoins)+") for watching an ad."+(G.gems<CONFIG.offline.price&&gemLeft>0?'<div class="away-miner-note">Short on gems? Tap the Miner button to see your options — including an ad for +'+needFundsGemAmt()+' 💎 ('+gemLeft+'/3 left today). You have 💎 '+fmtNum(G.gems)+'.</div>':"");
     }
     if(awayDoubleBtn){
       awayDoubleBtn.textContent="🎬 CLAIM +"+fmtNum(halfCoins)+" · WATCH AD";
@@ -3868,7 +3933,7 @@ function maybeShowAwayCard(force){
     if(awayUnlockBtn){
       awayUnlockBtn.style.display="";
       const canBuy=G.gems>=CONFIG.offline.price;
-      awayUnlockBtn.textContent=(canBuy?"🔓 UNLOCK MINER · 💎 ":"🔓 MINER NEEDS 💎 ")+fmtNum(CONFIG.offline.price);
+      awayUnlockBtn.textContent=(canBuy?"🔓 UNLOCK MINER · 💎 ":"⛏️ OFFLINE MINER · 💎 ")+fmtNum(CONFIG.offline.price);
       awayUnlockBtn.disabled=false;
     }
     if(awayClaimBtn)awayClaimBtn.textContent="LATER";
@@ -3912,21 +3977,7 @@ $("awayClaim").addEventListener("click",()=>{
   p.claimedAt=Date.now();
   G.pendingOffline=null;G.totalCoins+=p.coins;G.stats.coinsEarned+=p.coins;G.stats.offlineCoins=(G.stats.offlineCoins||0)+p.coins;G.stats.offlineClaims=(G.stats.offlineClaims||0)+1;awayCardEl.classList.remove("open");syncCoinsToTruth();renderHub();Sound.win();checkAchievements();Save.store();try{cloudFlushPush()}catch{}
 });
-$("awayUnlockBtn")?.addEventListener("click",()=>{
-  const p=G.pendingOffline;
-  if(G.gems<CONFIG.offline.price){
-    if(needFundsLeft("gems")>0)openNeedFundsOffer("gems");
-    else toast("💎 Need "+fmtNum(CONFIG.offline.price)+" Gems to unlock Offline Miner!",2600);
-    return;
-  }
-  buyOffline();
-  if(G.offlineUnlocked&&p){
-    p.lockedTeaser=false;
-    p.snoozedUntil=0;
-    Save.store();
-    maybeShowAwayCard(true);
-  }
-});const stageWrap=$("stageWrap"),canvas=$("game"),ctx=canvas.getContext("2d");
+$("awayUnlockBtn")?.addEventListener("click",()=>{ openMinerOffer(); });const stageWrap=$("stageWrap"),canvas=$("game"),ctx=canvas.getContext("2d");
 const procItemEl=$("procItem");if(procItemEl)procItemEl.addEventListener("click",()=>{if(!fireSkinPower()){const c=$("procCircle");if(c&&skinDef().power){c.classList.remove("denied");void c.offsetWidth;c.classList.add("denied")}}});
 canvas.addEventListener("pointerdown",(ev)=>{if(G.tab!=="battle"||G.menuOpen||G.phase!=="fighting"||!G.weak||!G.weak.active)return;const r=canvas.getBoundingClientRect();const x=ev.clientX-r.left,y=ev.clientY-r.top;const rad=Math.max(56,enemyGeom().h*0.21);const dx=x-G.weak.x,dy=y-G.weak.y;if(dx*dx+dy*dy<=rad*rad)precisionSlap();else if(!G._wkMissT||G.time-G._wkMissT>0.25){G._wkMissT=G.time;G.dmgNums.push({x:x,y:y-12,vy:-30,t:0,life:0.5,text:"\u2716",tag:"miss",rot:0})}});let W=0,H=0,DPR=1;function resize(){DPR=Math.min(window.devicePixelRatio||1,1.5);W=stageWrap.clientWidth;H=stageWrap.clientHeight;canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);invalidateSafeBounds();requestDraw()}window.addEventListener("resize",resize);if(typeof ResizeObserver!=="undefined"){const _stageRo=new ResizeObserver((entries)=>{let sizeChg=false;for(const ent of entries){if(ent.target===stageWrap)sizeChg=true;}invalidateSafeBounds();if(sizeChg)resize();else requestDraw();});if(stageWrap)_stageRo.observe(stageWrap);for(const _id of ["stageHudHeader","stageLeftFeed","circleRail"]){const _el=$(_id);if(_el)_stageRo.observe(_el);}}function coinTarget(){const r=canvas.getBoundingClientRect(),p=coinPillEl.getBoundingClientRect();return{x:p.left+p.width/2-r.left,y:p.top+p.height/2-r.top}}const STAGE_FLOOR=[0.80,0.85,0.68,0.83,0.85,0.82,0.90,0.86,0.86,0.89,0.82,0.88,0.88,0.80,0.88,0.80,0.88,0.88,0.90,0.82];const BOSS_FLOOR={49:0.84};const FLOOR_OVERRIDE={47:0.96};function enemyGeom(){const spr=G.enemy.spr;const sc=G.enemy.scale||1.0;let h=Math.min(H*0.50*sc,H*0.72);let w=h*(spr.cols/spr.rows);const maxW=Math.max(120,W-60);if(w>maxW){h*=maxW/w;w=maxW}return{spr,w,h,cx:W/2,feetY:H*(FLOOR_OVERRIDE[G.enemy.idx]||(G.enemy.boss&&BOSS_FLOOR[G.enemy.idx])||STAGE_FLOOR[G.enemy.group]||0.78),px:h/spr.rows}}function slapBounds(){const I=cycleInterval(),S=CONFIG.slap;return{I,windup:S.windup*I,strikeEnd:S.strikeEnd*I,holdEnd:S.holdEnd*I,recoverEnd:S.recoverEnd*I}}function spawnSkinBurst(x,y,tag,procId){const id=effectiveSkinId();if(id==="classic"||!skinDef().power)return;const big=!!procId||tag==="crit"||tag==="heavy"||tag==="ultimate";const n=procId?14:big?9:6;const cols={iron:["#cbd5e1","#64748b","#f59e0b","#fbbf24"],stone:["#8d8578","#6e675c","#a89e8c","#575046"],void:["#7c3aed","#a78bfa","#4c1d95","#e9d5ff"],venom:["#43b04c","#7ed957","#1d6b2a","#c8f169"],flaming:["#ef7d1a","#d63c30","#ffcf3f","#b3540a"],dragon:["#d63c30","#ef7d1a","#8f1f16","#ffcf3f"],hulk:["#22c55e","#16a34a","#4ade80","#15803d","#86efac","#14532d"]}[id];if(!cols)return;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=(procId?150:90)+Math.random()*(procId?190:130);G.bursts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-(id==="flaming"?120:40),grav:id==="stone"?950:id==="void"?-160:id==="venom"?560:id==="flaming"?-260:700,size:(procId?7:5)+Math.random()*6,col:cols[i%cols.length],shape:id==="void"?"shard":"rect",t:0,life:0.45+Math.random()*0.25,rot:Math.random()*Math.PI,vr:(Math.random()*2-1)*9})}if(id==="dragon"){const m=procId?5:3;for(let i=0;i<m;i++)G.claws.push({x:x+(i-(m-1)/2)*13,y:y+(i%2?5:-5),t:0,life:procId?0.4:0.28,rot:(Math.random()*0.3-0.15)+(i%2?0.25:-0.25),big:!!procId})}if(id==="venom")G.venomT=Math.max(G.venomT,0.2);if(id==="void")G.voidT=Math.max(G.voidT,0.2)}
 function applyHit(kind){const e=G.enemy;if(!e||e.dead)return;const st=stats();const hitSide=kind==="barrage"?(Math.random()<0.5?"L":"R"):(hasSkill("secondHand")?G.slapHand:"R");const isPrimary=kind!=="barrage"&&kind!=="special";const pity=isPrimary&&(G.missStreak||0)>=2;const _dbfMiss=PFX.accT>0?(PFX.accAmt!=null?PFX.accAmt:0.25):(mudDipping()?SIG_FX.mud.missBonus:0);if(isPrimary&&!pity&&_dbfMiss>0&&Math.random()<_dbfMiss){G.slapCount+=1;G.fightSlaps=(G.fightSlaps||0)+1;G.fightMisses=(G.fightMisses||0)+1;dailyAdd("slaps",1);G.missStreak=(G.missStreak||0)+1;G.comboStack=Math.max(0,(G.comboStack||0)-2);updateComboTag();spChargePause(1.5);if(G.frenzyT<=0&&hasSkill("frenzy")){G.frenzyMeter=Math.min(100,G.frenzyMeter+50*cycleInterval()/CONFIG.frenzy.cadence);updateFrenzyBar()}const geoB=enemyGeom();G.dmgNums.push({x:geoB.cx+(Math.random()<0.5?-1:1)*geoB.w*0.34,y:geoB.feetY-geoB.h*0.70,vy:-44,t:0,life:0.8,text:"MISS",tag:"miss",rot:0});Sound.whiff();return}if(!pity&&Math.random()>=(e.dodgeT>0?Math.max(0.5,st.hitChance-0.15):Math.max(0.05,st.hitChance-(e.evasion||0)))){if(isPrimary){G.slapCount+=1;G.fightSlaps=(G.fightSlaps||0)+1;G.fightMisses=(G.fightMisses||0)+1;dailyAdd("slaps",1);G.missStreak=(G.missStreak||0)+1;G.comboStack=Math.max(0,(G.comboStack||0)-2);updateComboTag();spChargePause(1.5);}const geoM=enemyGeom();G.dmgNums.push({x:geoM.cx+(Math.random()<0.5?-1:1)*geoM.w*0.34,y:geoM.feetY-geoM.h*0.70,vy:-44,t:0,life:0.8,text:"MISS",tag:"miss",rot:0});Sound.whiff();return}if(isPrimary)G.missStreak=0;if(isPrimary){G.lastSlapAt=G.time||0;if(PFX.webStacks>0){PFX.webSlaps=(PFX.webSlaps||0)+1;if(PFX.webSlaps>=SIG_FX.sands.shedEverySlaps){PFX.webSlaps=0;PFX.webStacks-=1;pushPlayerFloater("\u{1F578}\uFE0F WEB TORN!","block");updateFxChips()}}}const r=DamageCalculator.roll(kind);let damage=r.damage;let _beltExec=false;if(isPrimary&&r.crit&&PFX.decayT>0){PFX.decayStart=G.time||0;pushPlayerFloater("\u{1F940} DECAY RESET!","block")}if(isPrimary&&G.anomaly){if(G.anomaly.id==="sudden")damage=Math.round(damage*2.2);else if(G.anomaly.id==="storm")damage=Math.round(damage*0.5)}if(isPrimary&&G.runBuffs&&G.runBuffs.heavy)damage=Math.round(damage*1.3);if(isPrimary&&!r.crit&&r.tag==="normal"&&(e.elite||e.miniBoss||e.boss||e.worldBoss)&&((e.world!=null)||e.idx>=8)&&(G.comboStack||0)<=4){damage=Math.max(1,Math.round(damage*0.6))}if(isPrimary&&G.runBuffs&&G.runBuffs.loadedWraps&&(G.slapCount||0)<8)damage=Math.round(damage*1.75);if(isPrimary&&e.bsShield>0&&!(G.runBuffs&&G.runBuffs.loadedWraps&&(G.slapCount||0)<8)){const _bsAmt=e.bsShieldAmt||0.5;const _bsBefore=damage;damage=Math.max(1,Math.round(damage*(1-_bsAmt)));e.bsShield-=1;if(e.bsReflect>0){const _rf=Math.min(Math.round(_bsBefore*(e.bsReflect||0)),Math.round(fightMaxHp()*0.08));safeTimeout(()=>{if(G.phase==="fighting"&&G.playerHp>1)hurtPlayer(Math.min(_rf,Math.max(0,G.playerHp-1)),true,false)},60)}updateFxChips()}let tag = r.tag,F=CONFIG.feel,sf=CONFIG.skillFx;let lucky=false;if(isPrimary&&Math.random()<st.luckChance){lucky=true;damage=Math.max(1,Math.round(damage*CONFIG.fx.luckDmgMult));G.stats.luckyHits=(G.stats.luckyHits||0)+1;dailyAdd("luckyHits",1)}if(isPrimary){

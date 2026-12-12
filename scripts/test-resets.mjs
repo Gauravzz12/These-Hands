@@ -29,6 +29,8 @@ import {
   isOfflineSnoozed,
   claimOfflineTeaserOnce,
   refreshPendingOffline,
+  recordRewardedAdWatch,
+  minerTapAction,
 } from '../src/game/retention.js';
 import { sanitizeEmblem, emblemIcon } from '../src/game/leaderboard.js';
 import { CONFIG, campaignAtkMult, effectiveHitsToKill, targetHitsToKill, hardCampaignTarget, ENEMIES, enemyTier, isBossTierEnemy, berserkAtFor, fightTimeLimitFor, SIG_FX, calcEnemyHp, calcEnemyDamage, calcEnemyInterval, calcEnemyBounty } from '../src/game/config.js';
@@ -775,4 +777,33 @@ test('S23-B: dead config gone; tables + idx>=50 extrapolation only', () => {
   assert.ok(calcEnemyInterval(60) >= 1.2 && calcEnemyInterval(60) < calcEnemyInterval(50));
   // Signature constants exist for every group move.
   assert.deepEqual(Object.keys(SIG_FX).sort(), ['dragonfire', 'emp', 'glass', 'mite', 'mud', 'recoil', 'sands', 'siphon', 'thorns', 'wither']);
+});
+
+
+test('rewarded ad watch counts once on daily AND weekly, even pre-quest-unlock boards', () => {
+  // Boards as they exist before the Monkey (#10) quest unlock: counters
+  // present, no quest claimed. The defeat 2x-damage ad taken on that
+  // fight must land on both counters.
+  const daily = { counters: { watchAds: 0 } };
+  const weekly = { counters: defaultWeeklyCounters() };
+  assert.deepEqual(recordRewardedAdWatch(daily, weekly), { daily: 1, weekly: 1 });
+  assert.equal(daily.counters.watchAds, 1);
+  assert.equal(weekly.counters.watchAds, 1);
+  // A second completed ad (another placement) adds exactly one more.
+  assert.deepEqual(recordRewardedAdWatch(daily, weekly), { daily: 2, weekly: 2 });
+  // Missing/garbled counters are repaired, not crashed on.
+  const bare = {};
+  assert.deepEqual(recordRewardedAdWatch(bare, null), { daily: 1, weekly: 0 });
+  assert.equal(bare.counters.watchAds, 1);
+});
+
+test('miner tap never starts an undisclosed ad: offer / capped / confirm / owned', () => {
+  const price = CONFIG.offline.price; // 450
+  assert.equal(minerTapAction({ owned: true, gems: 0, price, needGemsLeft: 3 }), 'owned');
+  assert.equal(minerTapAction({ owned: false, gems: price, price, needGemsLeft: 0 }), 'confirm_buy');
+  assert.equal(minerTapAction({ owned: false, gems: price + 50, price, needGemsLeft: 3 }), 'confirm_buy');
+  // Short on gems with ad allowance left: disclosed choice first.
+  assert.equal(minerTapAction({ owned: false, gems: 10, price, needGemsLeft: 2 }), 'offer_ad');
+  // Short and daily need-gems cap exhausted: no ad may start.
+  assert.equal(minerTapAction({ owned: false, gems: 10, price, needGemsLeft: 0 }), 'capped');
 });

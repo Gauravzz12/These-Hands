@@ -258,6 +258,36 @@ export function buildWeeklyMissions(weekStr, { tier = 0, upgradeBasis = 300, coi
   }));
 }
 
+// One completed rewarded ad = +1 watchAds on BOTH the daily and weekly
+// counters. Deliberately NOT gated on quests being unlocked: quests
+// unlock by beating the Monkey (#10), and the defeat-screen 2x-damage
+// ad a player takes while stuck on that very fight must still count
+// once the boards unlock later that day/week. The engine calls this
+// exactly once per completed ad from the central playRewardedAd
+// callback; failed/abandoned ads never reach it.
+export function recordRewardedAdWatch(daily, weekly) {
+  const bump = (board) => {
+    if (!board) return 0;
+    if (!board.counters || typeof board.counters !== 'object') board.counters = {};
+    const next = (typeof board.counters.watchAds === 'number' ? board.counters.watchAds : 0) + 1;
+    board.counters.watchAds = next;
+    return next;
+  };
+  return { daily: bump(daily), weekly: bump(weekly) };
+}
+
+// What tapping the locked Offline Miner should do. Tapping it must
+// NEVER start an ad directly: 'offer_ad' means show a disclosed
+// choice first (watch an ad for a few gems toward the price, or
+// cancel), 'capped' means the daily need-gems ad allowance is used
+// up so no ad may start at all, 'confirm_buy' means show a purchase
+// confirmation, 'owned' means nothing to sell.
+export function minerTapAction({ owned = false, gems = 0, price = 0, needGemsLeft = 0 } = {}) {
+  if (owned) return 'owned';
+  if (gems >= price) return 'confirm_buy';
+  return needGemsLeft > 0 ? 'offer_ad' : 'capped';
+}
+
 export function dailyCounterLeft(counters, key, cap = DAILY_CAPS[key] || 1) {
   const used = (counters && typeof counters[key] === 'number') ? counters[key] : 0;
   return Math.max(0, cap - used);

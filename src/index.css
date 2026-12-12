@@ -3090,6 +3090,10 @@ margin-top: 7px;
   justify-content: flex-end;
   animation: overlayFadeIn 0.2s ease-out both;
 }
+/* Offer sheet must sit above the Welcome Back card (#awayCard z-260):
+   the Miner disclosure opens from that card. Below mock checkout (300)
+   and the ad modal (500). */
+#phase2OfferOverlay { z-index: 280; }
 @keyframes overlayFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
