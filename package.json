@@ -27,7 +27,7 @@
     "@fontsource/bungee": "^5.3.1",
     "@fontsource/nunito": "^5.3.1",
     "@revenuecat/purchases-capacitor": "^14.0.0",
-    "firebase": "^13.5.0",
+    "firebase": "^12.19.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -39,5 +39,8 @@
     "puppeteer-core": "^25.16.0",
     "sharp": "^0.35.5",
     "vite": "^8.3.4"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
   }
 }
