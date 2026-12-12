@@ -36,7 +36,7 @@ import {
   roundCleanCoins,
 } from '../src/game/retention.js';
 import { sanitizeEmblem, emblemIcon } from '../src/game/leaderboard.js';
-import { CONFIG, campaignAtkMult, effectiveHitsToKill, targetHitsToKill, hardCampaignTarget, ENEMIES, enemyTier, isBossTierEnemy, berserkAtFor, fightTimeLimitFor, SIG_FX, calcEnemyHp, calcEnemyDamage, calcEnemyInterval, calcEnemyBounty } from '../src/game/config.js';
+import { CONFIG, campaignAtkMult, effectiveHitsToKill, targetHitsToKill, hardCampaignTarget, ENEMIES, enemyTier, isBossTierEnemy, berserkAtFor, fightTimeLimitFor, SIG_FX, calcEnemyHp, calcEnemyDamage, calcEnemyInterval, calcEnemyBounty, interstitialEligibility, getLevelUpCost } from '../src/game/config.js';
 import {
   computeStageReadiness,
   computeNextGoal,
@@ -539,12 +539,12 @@ test('campaign ATK: hits-to-kill normalization, floored at old x1.30, campaign-o
     // early stages stay gentle (<=11), frontier boss/elite/normal <=6/7/8
     // once past the stage-20 ramp, mini-bosses count as boss tier.
     assert.ok(hits <= targetHitsToKill(i + 1, e) + 0.6, `stage ${i + 1} ${e.name} hits ${hits}`);
-    if (i + 1 >= 21) assert.ok(hits <= 8.1, `stage ${i + 1} ${e.name} hits ${hits}`);
+    if (i + 1 >= 21) assert.ok(hits <= 7.1, `stage ${i + 1} ${e.name} hits ${hits}`);
     if (i + 1 <= 10) assert.ok(hits >= 7.5, `stage ${i + 1} ${e.name} too deadly early: ${hits}`);
   }
   // The LV30 complaint stage: Giant Spider (32) now ~8 effective hits, was ~10.7.
   const spider = ENEMIES[31];
-  assert.ok(effectiveHitsToKill(31, spider.atkDmg * campaignAtkMult(31, spider)) <= 8.1);
+  assert.ok(effectiveHitsToKill(31, spider.atkDmg * campaignAtkMult(31, spider)) <= 7.1);
   assert.ok(campaignAtkMult(31, spider) > 1.30);
   // World/mode indices and out-of-range get no uplift.
   assert.equal(campaignAtkMult(50), 1);
@@ -754,8 +754,8 @@ test('S23-B: enemy tier helper classifies overlapping flags once', () => {
   assert.equal(fightTimeLimitFor(ENEMIES[0], null), 30);
   assert.equal(fightTimeLimitFor(ENEMIES[8], null), 40);
   assert.equal(fightTimeLimitFor(ENEMIES[4], null), 50);
-  assert.equal(targetHitsToKill(30, ENEMIES[29]), 6);
-  assert.equal(targetHitsToKill(30, ENEMIES[24]), 6); // mini = boss hits
+  assert.equal(targetHitsToKill(30, ENEMIES[29]), 5.5);
+  assert.equal(targetHitsToKill(30, ENEMIES[24]), 5.5); // mini = boss hits
 });
 
 test('S23-B: berserk triggers 5s before the fight timer (25/35/45)', () => {
@@ -845,4 +845,52 @@ test('miner tap never starts an undisclosed ad: offer / capped / confirm / owned
   assert.equal(minerTapAction({ owned: false, gems: 10, price, needGemsLeft: 2 }), 'offer_ad');
   // Short and daily need-gems cap exhausted: no ad may start.
   assert.equal(minerTapAction({ owned: false, gems: 10, price, needGemsLeft: 0 }), 'capped');
+});
+
+
+test('interstitial gate: 5 wins, gap, grace, playtime, ads-removed (2026-12-13)', () => {
+  const now = 10_000_000;
+  const base = { adsRemoved: false, playTimeSec: 3600, adFights: 5, adLastShown: 0, adRewardedGraceUntil: 0 };
+  assert.equal(interstitialEligibility(base, now).ok, true);
+  // 4 straight wins and any number of losses (losses never increment
+  // adFights) correctly do not trigger.
+  assert.deepEqual(interstitialEligibility({ ...base, adFights: 4 }, now).reason, 'wins');
+  assert.deepEqual(interstitialEligibility({ ...base, adFights: 0 }, now).reason, 'wins');
+  assert.equal(interstitialEligibility({ ...base, adLastShown: now - 30_000 }, now).reason, 'min-gap');
+  assert.equal(interstitialEligibility({ ...base, adLastShown: now - 91_000 }, now).ok, true);
+  assert.equal(interstitialEligibility({ ...base, adRewardedGraceUntil: now + 60_000 }, now).reason, 'rewarded-grace');
+  assert.equal(interstitialEligibility({ ...base, playTimeSec: 60 }, now).reason, 'early-playtime');
+  assert.equal(interstitialEligibility({ ...base, adsRemoved: true }, now).reason, 'ads-removed');
+  assert.equal(interstitialEligibility(base, now, { ...CONFIG.ads, enabled: false }).reason, 'disabled');
+  assert.equal(CONFIG.ads.interstitialEveryWins, 5);
+});
+
+test('level-up price: exponential after LV20, Lv1-20 unchanged (2026-12-13)', () => {
+  // Early curve untouched.
+  assert.equal(getLevelUpCost(10), 27194);
+  assert.equal(getLevelUpCost(19), 568213);
+  assert.equal(getLevelUpCost(20), 507604);
+  // Steeper bands after 20: growth ratio per level rises, not falls.
+  const ratio = (lv) => getLevelUpCost(lv + 1) / getLevelUpCost(lv);
+  // (skip belt-surcharge levels 24/29/34/39/44/49 in ratio checks)
+  assert.ok(ratio(21) > 1.33 && ratio(21) < 1.35, `21 ratio ${ratio(21)}`);
+  assert.ok(ratio(31) > ratio(21), '31-40 band steeper than 21-30');
+  assert.ok(ratio(41) > ratio(31), '41-49 band steeper than 31-40');
+  assert.ok(getLevelUpCost(25) > 2_100_000, `LV25 ${getLevelUpCost(25)}`);
+  assert.ok(getLevelUpCost(30) > 9_000_000, `LV30 ${getLevelUpCost(30)}`);
+  assert.ok(getLevelUpCost(40) > 180_000_000, `LV40 ${getLevelUpCost(40)}`);
+  assert.ok(getLevelUpCost(49) > 4_000_000_000, `LV49 ${getLevelUpCost(49)}`);
+  assert.equal(getLevelUpCost(50), Infinity);
+});
+
+test('difficulty 21-35: tighter hits targets, HP exposure up (2026-12-13)', () => {
+  assert.equal(targetHitsToKill(25, ENEMIES[24]), 5.5); // Mummy Guard mini
+  assert.equal(targetHitsToKill(21, ENEMIES[20]), 7); // normal
+  assert.equal(targetHitsToKill(29, ENEMIES[28]), 6.5); // elite
+  for (let i = 20; i < 35; i++) {
+    const hits = effectiveHitsToKill(i, ENEMIES[i].atkDmg * campaignAtkMult(i, ENEMIES[i]));
+    assert.ok(hits <= 7.1 && hits >= 4, `stage ${i + 1} hits ${hits}`);
+  }
+  // Stage 21 no longer dips under the stage-20 boss HP.
+  assert.ok(ENEMIES[20].hp > 900_000, `stage21 hp ${ENEMIES[20].hp}`);
 });

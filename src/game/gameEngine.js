@@ -1,4 +1,4 @@
-import { CONFIG, GROUPS, ENEMIES, calcAttrCost, calcPlayerMaxHp, BELT_RANKS, getLevelUpCost, getLevelMasteryMultiplier, calculateSlapCoins, calcAvgUpgradeCost, STAR_COIN_MULTS, getStageStarScenarios, getRequiredStarsForStageGems, getGroupStarReq, getWorldStarReq, getWorldClearReward, evaluateFightStars, getWorldSlotGemReward, getStageVictoryBaseGems, getStageChestGems, campaignAtkMult, hardCampaignTarget, fightTimeLimitFor, berserkAtFor, enemyTier, isBossTierEnemy, SIG_FX, mergeKeptProgress, FINISHER_PRICE_FIRST, FINISHER_PRICE_NEXT, finisherBuyState, skinTrialPracticePolicy } from './config.js';
+import { CONFIG, GROUPS, ENEMIES, calcAttrCost, calcPlayerMaxHp, BELT_RANKS, getLevelUpCost, getLevelMasteryMultiplier, calculateSlapCoins, calcAvgUpgradeCost, STAR_COIN_MULTS, getStageStarScenarios, getRequiredStarsForStageGems, getGroupStarReq, getWorldStarReq, getWorldClearReward, evaluateFightStars, getWorldSlotGemReward, getStageVictoryBaseGems, getStageChestGems, campaignAtkMult, hardCampaignTarget, fightTimeLimitFor, berserkAtFor, enemyTier, isBossTierEnemy, SIG_FX, mergeKeptProgress, FINISHER_PRICE_FIRST, FINISHER_PRICE_NEXT, finisherBuyState, skinTrialPracticePolicy, interstitialEligibility } from './config.js';
 import { cloudBoot, cloudNotifySaved, cloudFlushPush, cloudSyncNow, cloudGoogle, cloudSignOut, cloudGetStatus, compareSaveObjs, cloudFlushPendingApply } from './cloudSave.js';
 import { getV2Sprite, preloadV2Sprites, healV2Sprites } from './enemySpritesV2.js';
 import { WORLDS, worldEnemyDef } from './worlds.js';
@@ -208,16 +208,30 @@ const Ads={
   },
   cfg(){return CONFIG.ads||{}},
   enabled(){return this.cfg().enabled!==false}, // CONFIG.ads.enabled master gate (default true)
+  lastAttemptAt:0,
+  gate(){
+    return interstitialEligibility({
+      adsRemoved:G.adsRemoved,
+      playTimeSec:G.stats.playTime||0,
+      adFights:G.adFights||0,
+      adLastShown:G.adLastShown||0,
+      adRewardedGraceUntil:G.adRewardedGraceUntil||0,
+    },Date.now(),this.cfg());
+  },
   eligible(){
-    if(!this.enabled())return false;
-    if(G.adsRemoved)return false;
-    if((G.stats.playTime||0)<180)return false;
-    if((G.adRewardedGraceUntil||0)>Date.now())return false;
-    const threshold=5;
-    const minGap=((this.cfg().interstitialMinGapSec)||90)*1000;
-    if((G.adFights||0)<threshold)return false;
-    if((Date.now()-(G.adLastShown||0))<minGap)return false;
-    return true;
+    if(Date.now()-(this.lastAttemptAt||0)<30000)return false; // no-fill retry cooldown
+    return this.gate().ok;
+  },
+  // Natural-break trigger (2026-12-13): after the Nth win the player
+  // usually chains Next/Again/auto-advance and may not return to hub
+  // for many fights -- hub-return-only made interstitials near-invisible
+  // in real play. Show at the break, then proceed either way.
+  maybeShowAtBreak(proceed){
+    if(this.eligible()){
+      return this.showInterstitial(()=>{if(proceed)proceed()});
+    }
+    if(proceed)proceed();
+    return false;
   },
   onFightEnd(win, onAdClose){
     if(!G.adsRemoved&&!G.fightMode&&win){
@@ -237,6 +251,25 @@ const Ads={
     }
     if(onAdClose)onAdClose(false);
     return false;
+  },
+  // Hub return blocked by a pending unlock/skill-reward overlay: defer
+  // and retry while the player stays on hub instead of dropping the
+  // trigger until the next battle->hub trip (2026-12-13 audit).
+  _hubDeferTimer:null,
+  maybeShowOnHubReturnDeferred(isBlocked){
+    if(this._hubDeferTimer){clearTimeout(this._hubDeferTimer);this._hubDeferTimer=null}
+    let tries=0;
+    const attempt=()=>{
+      this._hubDeferTimer=null;
+      if(G.tab!=="home"||G.menuOpen||G.fightMode||G.blitz)return;
+      if(!this.eligible())return;
+      if(isBlocked&&isBlocked()){
+        if(++tries<=30)this._hubDeferTimer=setTimeout(attempt,1000);
+        return;
+      }
+      this.showInterstitial();
+    };
+    attempt();
   },
   onModeRunEnd(runDurationSec, onAdClose){
     if(typeof runDurationSec==="function"){onAdClose=runDurationSec;runDurationSec=0}
@@ -263,11 +296,12 @@ const Ads={
       if(typeof onClose==="function")onClose(false);
       return false;
     }
-    G.adFights=0;
-    G.adWins=0;
-    G.adLastShown=Date.now();
+    // Counter/gap are consumed ONLY when an ad actually shows
+    // (handleClose). Previously they reset up-front, so a native
+    // no-fill/prepare failure silently ate the 5-win trigger and
+    // started the 90s gap with nothing shown.
+    this.lastAttemptAt=Date.now();
     this.setAdPlaying(true);
-    Save.store();
     if(autoAdvanceTimer){
       clearTimeout(autoAdvanceTimer);
       autoAdvanceTimer=null;
@@ -278,6 +312,10 @@ const Ads={
       settled=true;
       this.setAdPlaying(false);
       if(shown){
+        G.adFights=0;
+        G.adWins=0;
+        G.adLastShown=Date.now();
+        Save.store();
         sessionInterstitials++;
         if(sessionInterstitials===3&&!G.adsRemoved&&!removeAdsPromptedThisSession&&!G.menuOpen){
           removeAdsPromptedThisSession=true;
@@ -1682,7 +1720,7 @@ function renderSkills(){if(skillCoinsEl)skillCoinsEl.innerHTML=COIN_SVG+" "+fmtN
     '<div class="ab-state">+'+fmtNum(mPct)+'% DMG</div>' +
   '</div>';
   return html;
-}function renderAbilities(){if(!abilitiesListEl)return;abilitiesListEl.innerHTML=abilitiesHtml();const perks=CONFIG.levelAbilities.filter((ab)=>G.level>=ab.level).length;const totalAb=CONFIG.levelAbilities.length;const sub=$("skillsAbilitiesToggleSub");if(sub)sub.textContent="LV 2 TO 20+ · "+perks+"/"+totalAb+" UNLOCKED"}function renderSkillDetail(){const def=skillDef(G.selectedSkill)||CONFIG.skills[0];const st=skillState(def);const pre=def.prereq?skillDef(def.prereq):null;const bossReq=(def.reqBoss!=null&&!G.defeated.has(def.reqBoss))?ENEMIES[def.reqBoss]:null;let action;if(st==="owned"){action='<div class="sd-owned">OWNED ✓</div>';}else if(bossReq){action='<button class="ctl-btn end-again" id="skillBuyBtn" disabled style="font-size:12.5px;background:#523b2b!important;color:#dfd1b8!important;">'+(def.id==="secondHand"?"🔒 UNLOCKS FREE AFTER STAGE 5 — GRUMPY TEDDY":"🔒 DEFEAT "+(bossReq.boss?"BOSS ":"ELITE ")+bossReq.name.toUpperCase()+" (#"+(def.reqBoss+1)+")")+'</button>';}else if(st==="locked"){action='<button class="ctl-btn end-again" id="skillBuyBtn" disabled style="background:#523b2b!important;color:#dfd1b8!important;">🔒 NEEDS '+(pre?pre.name.toUpperCase():"PREREQUISITE")+'</button>';}else{const lbl=(def.id==="secondHand"&&G.defeated.has(4))?"🎁 CLAIM FREE · SKILL REWARD":COIN_SVG+" BUY · "+fmtNum(skillCostOf(def));action='<div class="fin-actions"><button class="ctl-btn end-again'+(st==="poor"?" poor":"")+'" id="skillBuyBtn"'+(st==="ready"?"":" disabled")+'>'+lbl+'</button>'+(st==="poor"?needFundsBtnHtml("coins"):"")+'</div>';}let metaReq="";if(bossReq){metaReq=' · <span style="color:var(--accent);font-weight:900;">🔒 DEFEAT '+bossReq.name.toUpperCase()+' (#'+(def.reqBoss+1)+')</span>';}else if(pre&&!hasSkill(pre.id)){metaReq=' · NEEDS '+pre.name.toUpperCase();}else if(!def.prereq){metaReq=' · ROOT SKILL';}skillDetailEl.innerHTML='<div class="sd-icon"><img src="'+iconUrl("skill",def.id)+'" alt=""></div>'+'<div class="sd-main"><div class="sd-name">'+def.name+'</div>'+'<div class="sd-fx">'+def.fx+'</div>'+'<div class="sd-meta">'+(SKILL_CATS[def.id]||"").toUpperCase()+' · TIER '+def.tier+metaReq+(st==="poor"?' · <span style="color:var(--accent)">NOT ENOUGH COINS</span>':"")+'</div></div>'+action;const bb=$("skillBuyBtn");if(bb)bb.addEventListener("click",()=>buySkill(def.id));}function buySkill(id){const def=skillDef(id);if(!def)return;if(hasSkill(id))return;if(def.prereq&&!hasSkill(def.prereq))return;if(def.reqBoss!=null&&!G.defeated.has(def.reqBoss))return;if(G.totalCoins<skillCostOf(def))return;G.totalCoins-=skillCostOf(def);const prevMaxHp=fightMaxHp();G.skills.push(id);dailyAdd("buys",1);const maxHpGain=Math.max(0,fightMaxHp()-prevMaxHp);if(maxHpGain>0)G.playerHp=Math.min(playerMaxHp(),(G.playerHp||0)+maxHpGain);updatePlayerBar();syncCoinsToTruth();if(dpsEl)dpsEl.textContent=fmtDPS(DamageCalculator.theoreticalDPS());pulseDps();Sound.buy();renderSkills();renderAttrs();Save.store()}const TAB_PAGES={home:"pageHome",battle:"pageBattle",attrs:"pageAttrs",levels:"pageLevels",worlds:"pageWorlds",sanctuary:"pageSanctuary",skills:"pageSkills",awards:"pageAwards",quests:"pageQuests",specials:"pageSkills",finishers:"pageSkills",shop:"pageShop",help:"pageHelp",settings:"pageSettings"};function updateMoreSheet(){const mas=$("moreAttrsSub");if(mas)mas.textContent="LEVEL "+G.level+" · DPS "+fmtDPS(DamageCalculator.theoreticalDPS());const mss=$("moreSpecSub");if(mss)mss.textContent=CONFIG.specials.filter(sp=>G.specials[sp.id]).length+" / "+CONFIG.specials.length+" UNLOCKED";const mqs=$("moreQuestsSub");if(mqs){if(!questsUnlocked())mqs.textContent="🔒 DEFEAT THE MONKEY (#10)";else{const d=ensureDaily();mqs.textContent=d.claimed.length+" / "+d.quests.length+" CLAIMED TODAY"}}const maw=$("moreAwardsSub");if(maw)maw.textContent=G.achievements.length+" / "+ACHIEVEMENTS.length+" DONE";const msts=$("moreSettingsSub");if(msts)msts.textContent="MUSIC "+(G.settings&&G.settings.music?"ON":"OFF")+" · SFX "+(G.settings&&G.settings.sfx?"ON":"OFF")}function switchTab(name){if(name==="sanctuary"&&!worldsUnlocked())name="shop";if(!TAB_PAGES[name])return;const _fromBattleToHub=(G.tab==="battle"&&name==="home"&&!G.fightMode&&!G.blitz);closeSigIntel();const _rtOv=$("rushTierOverlay");if(_rtOv)_rtOv.classList.remove("open");if(!G.fightMode&&G.modeReturn!=null&&name!=="battle")restoreCampaignStage();if(G.tab==="battle"&&name!=="battle"){if(G.skinTrial&&G.skinTrial.started)consumeSkinTrial("leaving battle");if(G.finisherTrial&&G.finisherTrial.started)consumeFinisherTrial();if(!G.running)setRunning(true);if(G.over==="victory"&&G.pendingSpecialUnlock)acknowledgeSpecialUnlock(G.pendingSpecialUnlock);G.freshOnReturn=true;G.over=null;hideEndOverlay();bossIntroEl.classList.remove("open");const mrOv=$("modeResultOverlay");if(mrOv&&mrOv.style.display!=="none")hideModeResult();const drOv=$("draftOverlay");if(drOv)drOv.style.display="none";G.draftOpen=false;if(!G.testMode&&G.fightMode){if(G.fightMode.type==="endless"&&((G.fightMode.wave||1)>1||(G.fightMode.earned||0)>0))G.endlessReadyAt=Date.now()+3600000;if(G.fightMode.type==="bossrush"&&((G.fightMode.step||0)>0||(G.fightMode.earned||0)>0))G.rushReadyAt=Date.now()+3600000}G.fightMode=null;G.blitz=null;restoreCampaignStage();updateModeHud();if(G.frenzyT>0){G.frenzyT=0;G.frenzyMeter=0}G.timeStopT=0;G.timeStopDur=0;PFX.exposedAtk=false;PFX.exposedT=0;G.pendingStageBanner=null;clearBattleBanners();G.barrierActive=false;G.barrierHits=0;updateGuardHud();G.spawnGate=null;hideFightLoader();if(G.phase==="loading"){G.phase="spawning";G.phaseT=0}updateFrenzyBar();G.worldFight=null}G.tab=name;appEl.setAttribute("data-screen",name);if(name!=="home"&&!G._srShown&&G.defeated&&G.defeated.has(4)&&!hasSkill("secondHand")){G._srShown=true;G.pendingSkillReward="secondHand";setTimeout(()=>{if(G.pendingSkillReward)showSkillReward();},700);}if(name!=="battle"&&G.pendingSkillReward){setTimeout(()=>{if(G.pendingSkillReward)showSkillReward();},700);}if(name==="home"||name==="levels"||name==="skills")maybeShowSpecialUnlock();if(name==="home"||name==="levels"||name==="skills")maybeShowModeUnlock();if(name==="home"||name==="attrs"||name==="shop")maybeShowStarterSpotlight();Ads.refreshBanner();if(_fromBattleToHub&&!G.menuOpen&&!G.pendingSkillReward&&!unclaimedSpecials().length&&!pendingModeUnlocks().length){Ads.maybeShowOnHubReturn()}if(name!=="battle"){try{cloudFlushPendingApply()}catch{}}if(name==="settings")renderDebug();const targetPage=TAB_PAGES[name];const seenPages=new Set();for(const k in TAB_PAGES){const pid=TAB_PAGES[k];if(seenPages.has(pid))continue;seenPages.add(pid);const pel=$(pid);if(pel)pel.classList.toggle("active",pid===targetPage);}const navBtns=document.querySelectorAll("#bottomNav .bnav-btn");navBtns.forEach(btn=>{const tab=btn.getAttribute("data-tab");let active=false;if(name==="home"||name==="battle"){active=(tab==="home")}else if(name==="attrs"||name==="skills"||name==="specials"||name==="finishers"){active=(tab==="attrs")}else if(name==="levels"||name==="worlds"){active=(tab==="levels")}else if(name==="shop"||name==="sanctuary"){active=(tab==="shop")}else{active=(tab==="more")}btn.classList.toggle("active",active)});const overlay=$("moreSheetOverlay");if(overlay)overlay.style.display="none";if(name==="battle"){expireArmedTrials();if(G.skinTrial&&G.skinTrial.active&&!G.skinTrial.started){G.skinTrial.started=true;Save.store()}resize();G.freshOnReturn=false;setPanel(false,true);setRunning(true);spawnEnemy(true);syncActionDock()}if(name==="home"){renderHub()}if(name==="attrs")renderAttrs();if(name==="levels")renderSelect();if(name==="worlds"||name==="sanctuary")renderWorlds();if(name==="skills"||name==="specials"||name==="finishers"){if(name==="specials")buildSubMode="specials";else if(name==="finishers")buildSubMode="finishers";else if(name==="skills"&&buildSubMode!=="specials"&&buildSubMode!=="finishers"&&buildSubMode!=="perks")buildSubMode="tree";growTabMode="build";if(name==="finishers")markModePlayed("finishers");renderSkills();renderSpecials();renderFinishers();}if(name==="awards"){checkAchievements();renderAwards()}if(name==="quests")renderQuests();if(name==="shop"){preloadAllSkins();renderShop();if(window.__nativeBridge&&window.__nativeBridge.isNative&&(!window.__nativeBridge.productsMap||Object.keys(window.__nativeBridge.productsMap).length===0)&&typeof window.__nativeBridge.ensurePurchasesReady==="function"){window.__nativeBridge.ensurePurchasesReady().catch(()=>{});}}if(name==="settings")renderSettings();if(name==="home")HubScene.start();else HubScene.stop();Music.sync();Save.store()}document.addEventListener("click",(e)=>{const gotoBtn=e.target.closest("[data-goto]");if(gotoBtn){Sound.unlock();if(gotoBtn.id==="hubBattleCta"&&enterHubTarget())return;const target=gotoBtn.getAttribute("data-goto");if(target==="battle")G.hardMode=false;switchTab(target);return}const moreBtn=e.target.closest("#bnavMoreBtn");if(moreBtn){Sound.unlock();const overlay=$("moreSheetOverlay");if(overlay){const open=overlay.style.display!=="none";overlay.style.display=open?"none":"flex";if(!open)updateMoreSheet()}return}const overlay=$("moreSheetOverlay");if(overlay&&overlay.style.display!=="none"&&e.target===overlay){overlay.style.display="none"}});const homeBtn=$("hudHomeBtn");if(homeBtn)homeBtn.addEventListener("click",()=>{Sound.unlock();switchTab("home")});/* MODE STATUS PILLS (2026-12-07): states mirror the start gates exactly (startEndless /
+}function renderAbilities(){if(!abilitiesListEl)return;abilitiesListEl.innerHTML=abilitiesHtml();const perks=CONFIG.levelAbilities.filter((ab)=>G.level>=ab.level).length;const totalAb=CONFIG.levelAbilities.length;const sub=$("skillsAbilitiesToggleSub");if(sub)sub.textContent="LV 2 TO 20+ · "+perks+"/"+totalAb+" UNLOCKED"}function renderSkillDetail(){const def=skillDef(G.selectedSkill)||CONFIG.skills[0];const st=skillState(def);const pre=def.prereq?skillDef(def.prereq):null;const bossReq=(def.reqBoss!=null&&!G.defeated.has(def.reqBoss))?ENEMIES[def.reqBoss]:null;let action;if(st==="owned"){action='<div class="sd-owned">OWNED ✓</div>';}else if(bossReq){action='<button class="ctl-btn end-again" id="skillBuyBtn" disabled style="font-size:12.5px;background:#523b2b!important;color:#dfd1b8!important;">'+(def.id==="secondHand"?"🔒 UNLOCKS FREE AFTER STAGE 5 — GRUMPY TEDDY":"🔒 DEFEAT "+(bossReq.boss?"BOSS ":"ELITE ")+bossReq.name.toUpperCase()+" (#"+(def.reqBoss+1)+")")+'</button>';}else if(st==="locked"){action='<button class="ctl-btn end-again" id="skillBuyBtn" disabled style="background:#523b2b!important;color:#dfd1b8!important;">🔒 NEEDS '+(pre?pre.name.toUpperCase():"PREREQUISITE")+'</button>';}else{const lbl=(def.id==="secondHand"&&G.defeated.has(4))?"🎁 CLAIM FREE · SKILL REWARD":COIN_SVG+" BUY · "+fmtNum(skillCostOf(def));action='<div class="fin-actions"><button class="ctl-btn end-again'+(st==="poor"?" poor":"")+'" id="skillBuyBtn"'+(st==="ready"?"":" disabled")+'>'+lbl+'</button>'+(st==="poor"?needFundsBtnHtml("coins"):"")+'</div>';}let metaReq="";if(bossReq){metaReq=' · <span style="color:var(--accent);font-weight:900;">🔒 DEFEAT '+bossReq.name.toUpperCase()+' (#'+(def.reqBoss+1)+')</span>';}else if(pre&&!hasSkill(pre.id)){metaReq=' · NEEDS '+pre.name.toUpperCase();}else if(!def.prereq){metaReq=' · ROOT SKILL';}skillDetailEl.innerHTML='<div class="sd-icon"><img src="'+iconUrl("skill",def.id)+'" alt=""></div>'+'<div class="sd-main"><div class="sd-name">'+def.name+'</div>'+'<div class="sd-fx">'+def.fx+'</div>'+'<div class="sd-meta">'+(SKILL_CATS[def.id]||"").toUpperCase()+' · TIER '+def.tier+metaReq+(st==="poor"?' · <span style="color:var(--accent)">NOT ENOUGH COINS</span>':"")+'</div></div>'+action;const bb=$("skillBuyBtn");if(bb)bb.addEventListener("click",()=>buySkill(def.id));}function buySkill(id){const def=skillDef(id);if(!def)return;if(hasSkill(id))return;if(def.prereq&&!hasSkill(def.prereq))return;if(def.reqBoss!=null&&!G.defeated.has(def.reqBoss))return;if(G.totalCoins<skillCostOf(def))return;G.totalCoins-=skillCostOf(def);const prevMaxHp=fightMaxHp();G.skills.push(id);dailyAdd("buys",1);const maxHpGain=Math.max(0,fightMaxHp()-prevMaxHp);if(maxHpGain>0)G.playerHp=Math.min(playerMaxHp(),(G.playerHp||0)+maxHpGain);updatePlayerBar();syncCoinsToTruth();if(dpsEl)dpsEl.textContent=fmtDPS(DamageCalculator.theoreticalDPS());pulseDps();Sound.buy();renderSkills();renderAttrs();Save.store()}const TAB_PAGES={home:"pageHome",battle:"pageBattle",attrs:"pageAttrs",levels:"pageLevels",worlds:"pageWorlds",sanctuary:"pageSanctuary",skills:"pageSkills",awards:"pageAwards",quests:"pageQuests",specials:"pageSkills",finishers:"pageSkills",shop:"pageShop",help:"pageHelp",settings:"pageSettings"};function updateMoreSheet(){const mas=$("moreAttrsSub");if(mas)mas.textContent="LEVEL "+G.level+" · DPS "+fmtDPS(DamageCalculator.theoreticalDPS());const mss=$("moreSpecSub");if(mss)mss.textContent=CONFIG.specials.filter(sp=>G.specials[sp.id]).length+" / "+CONFIG.specials.length+" UNLOCKED";const mqs=$("moreQuestsSub");if(mqs){if(!questsUnlocked())mqs.textContent="🔒 DEFEAT THE MONKEY (#10)";else{const d=ensureDaily();mqs.textContent=d.claimed.length+" / "+d.quests.length+" CLAIMED TODAY"}}const maw=$("moreAwardsSub");if(maw)maw.textContent=G.achievements.length+" / "+ACHIEVEMENTS.length+" DONE";const msts=$("moreSettingsSub");if(msts)msts.textContent="MUSIC "+(G.settings&&G.settings.music?"ON":"OFF")+" · SFX "+(G.settings&&G.settings.sfx?"ON":"OFF")}function switchTab(name){if(name==="sanctuary"&&!worldsUnlocked())name="shop";if(!TAB_PAGES[name])return;const _fromBattleToHub=(G.tab==="battle"&&name==="home"&&!G.fightMode&&!G.blitz);closeSigIntel();const _rtOv=$("rushTierOverlay");if(_rtOv)_rtOv.classList.remove("open");if(!G.fightMode&&G.modeReturn!=null&&name!=="battle")restoreCampaignStage();if(G.tab==="battle"&&name!=="battle"){if(G.skinTrial&&G.skinTrial.started)consumeSkinTrial("leaving battle");if(G.finisherTrial&&G.finisherTrial.started)consumeFinisherTrial();if(!G.running)setRunning(true);if(G.over==="victory"&&G.pendingSpecialUnlock)acknowledgeSpecialUnlock(G.pendingSpecialUnlock);G.freshOnReturn=true;G.over=null;hideEndOverlay();bossIntroEl.classList.remove("open");const mrOv=$("modeResultOverlay");if(mrOv&&mrOv.style.display!=="none")hideModeResult();const drOv=$("draftOverlay");if(drOv)drOv.style.display="none";G.draftOpen=false;if(!G.testMode&&G.fightMode){if(G.fightMode.type==="endless"&&((G.fightMode.wave||1)>1||(G.fightMode.earned||0)>0))G.endlessReadyAt=Date.now()+3600000;if(G.fightMode.type==="bossrush"&&((G.fightMode.step||0)>0||(G.fightMode.earned||0)>0))G.rushReadyAt=Date.now()+3600000}G.fightMode=null;G.blitz=null;restoreCampaignStage();updateModeHud();if(G.frenzyT>0){G.frenzyT=0;G.frenzyMeter=0}G.timeStopT=0;G.timeStopDur=0;PFX.exposedAtk=false;PFX.exposedT=0;G.pendingStageBanner=null;clearBattleBanners();G.barrierActive=false;G.barrierHits=0;updateGuardHud();G.spawnGate=null;hideFightLoader();if(G.phase==="loading"){G.phase="spawning";G.phaseT=0}updateFrenzyBar();G.worldFight=null}G.tab=name;appEl.setAttribute("data-screen",name);if(name!=="home"&&!G._srShown&&G.defeated&&G.defeated.has(4)&&!hasSkill("secondHand")){G._srShown=true;G.pendingSkillReward="secondHand";setTimeout(()=>{if(G.pendingSkillReward)showSkillReward();},700);}if(name!=="battle"&&G.pendingSkillReward){setTimeout(()=>{if(G.pendingSkillReward)showSkillReward();},700);}if(name==="home"||name==="levels"||name==="skills")maybeShowSpecialUnlock();if(name==="home"||name==="levels"||name==="skills")maybeShowModeUnlock();if(name==="home"||name==="attrs"||name==="shop")maybeShowStarterSpotlight();Ads.refreshBanner();if(name==="home"&&!G.menuOpen&&!G.fightMode&&!G.blitz){Ads.maybeShowOnHubReturnDeferred(()=>!!G.pendingSkillReward||unclaimedSpecials().length>0||pendingModeUnlocks().length>0)}if(name!=="battle"){try{cloudFlushPendingApply()}catch{}}if(name==="settings")renderDebug();const targetPage=TAB_PAGES[name];const seenPages=new Set();for(const k in TAB_PAGES){const pid=TAB_PAGES[k];if(seenPages.has(pid))continue;seenPages.add(pid);const pel=$(pid);if(pel)pel.classList.toggle("active",pid===targetPage);}const navBtns=document.querySelectorAll("#bottomNav .bnav-btn");navBtns.forEach(btn=>{const tab=btn.getAttribute("data-tab");let active=false;if(name==="home"||name==="battle"){active=(tab==="home")}else if(name==="attrs"||name==="skills"||name==="specials"||name==="finishers"){active=(tab==="attrs")}else if(name==="levels"||name==="worlds"){active=(tab==="levels")}else if(name==="shop"||name==="sanctuary"){active=(tab==="shop")}else{active=(tab==="more")}btn.classList.toggle("active",active)});const overlay=$("moreSheetOverlay");if(overlay)overlay.style.display="none";if(name==="battle"){expireArmedTrials();if(G.skinTrial&&G.skinTrial.active&&!G.skinTrial.started){G.skinTrial.started=true;Save.store()}resize();G.freshOnReturn=false;setPanel(false,true);setRunning(true);spawnEnemy(true);syncActionDock()}if(name==="home"){renderHub()}if(name==="attrs")renderAttrs();if(name==="levels")renderSelect();if(name==="worlds"||name==="sanctuary")renderWorlds();if(name==="skills"||name==="specials"||name==="finishers"){if(name==="specials")buildSubMode="specials";else if(name==="finishers")buildSubMode="finishers";else if(name==="skills"&&buildSubMode!=="specials"&&buildSubMode!=="finishers"&&buildSubMode!=="perks")buildSubMode="tree";growTabMode="build";if(name==="finishers")markModePlayed("finishers");renderSkills();renderSpecials();renderFinishers();}if(name==="awards"){checkAchievements();renderAwards()}if(name==="quests")renderQuests();if(name==="shop"){preloadAllSkins();renderShop();if(window.__nativeBridge&&window.__nativeBridge.isNative&&(!window.__nativeBridge.productsMap||Object.keys(window.__nativeBridge.productsMap).length===0)&&typeof window.__nativeBridge.ensurePurchasesReady==="function"){window.__nativeBridge.ensurePurchasesReady().catch(()=>{});}}if(name==="settings")renderSettings();if(name==="home")HubScene.start();else HubScene.stop();Music.sync();Save.store()}document.addEventListener("click",(e)=>{const gotoBtn=e.target.closest("[data-goto]");if(gotoBtn){Sound.unlock();if(gotoBtn.id==="hubBattleCta"&&enterHubTarget())return;const target=gotoBtn.getAttribute("data-goto");if(target==="battle")G.hardMode=false;switchTab(target);return}const moreBtn=e.target.closest("#bnavMoreBtn");if(moreBtn){Sound.unlock();const overlay=$("moreSheetOverlay");if(overlay){const open=overlay.style.display!=="none";overlay.style.display=open?"none":"flex";if(!open)updateMoreSheet()}return}const overlay=$("moreSheetOverlay");if(overlay&&overlay.style.display!=="none"&&e.target===overlay){overlay.style.display="none"}});const homeBtn=$("hudHomeBtn");if(homeBtn)homeBtn.addEventListener("click",()=>{Sound.unlock();switchTab("home")});/* MODE STATUS PILLS (2026-12-07): states mirror the start gates exactly (startEndless /
    startBlitz / startBossRush / worldsUnlocked, same fields renderHub reads) so a pill never
    claims READY when the start path would refuse, nor LOCKED/RECHARGING when it would start. */
 function modeStatusFor(key){const now=Date.now();
@@ -2827,6 +2865,7 @@ function showWebAdModal(onComplete, _placement) {
 }
 
 function finishRewardedAd() {
+  if (!adActiveCallback) return; // stray/hidden claim click: no grace, no state change
   const modal = $("adModal");
   if (modal) modal.style.display = "none";
   if (adTimerInterval) clearInterval(adTimerInterval);
@@ -5011,7 +5050,7 @@ function hideEndOverlay(){
     if(dBonus)dBonus.textContent="+0";
   }
 }
-againBtnEl.addEventListener("click",()=>{
+function doAgain(){
   Sound.unlock();
   if(tutGate())return;
   if(G.pendingSpecialUnlock)acknowledgeSpecialUnlock(G.pendingSpecialUnlock);
@@ -5037,8 +5076,14 @@ againBtnEl.addEventListener("click",()=>{
   hideEndOverlay();
   spawnEnemy(false);
   Save.store();
+}
+againBtnEl.addEventListener("click",()=>{
+  // Interstitial at natural break: campaign victory chain only, never
+  // after a loss, never inside modes (mode-end has its own trigger).
+  if(G.over==="victory"&&!G.fightMode&&!(G.enemy&&G.enemy.world!=null)){Ads.maybeShowAtBreak(doAgain);return}
+  doAgain();
 });
-nextBtnEl.addEventListener("click",()=>{
+function doNext(){
   Sound.unlock();
   if(G.pendingSpecialUnlock)acknowledgeSpecialUnlock(G.pendingSpecialUnlock);
   if(G.enemy&&G.enemy.world!=null&&G.over==="victory"){
@@ -5057,6 +5102,10 @@ nextBtnEl.addEventListener("click",()=>{
   G.hardMode=false;
   spawnEnemy(false);
   Save.store();
+}
+nextBtnEl.addEventListener("click",()=>{
+  if(G.over==="victory"&&!G.fightMode&&!(G.enemy&&G.enemy.world!=null)&&G.enemy&&G.enemy.idx<49){Ads.maybeShowAtBreak(doNext);return}
+  doNext();
 });
 chooseBtnEl.addEventListener("click",()=>{
   Sound.unlock();

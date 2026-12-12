@@ -1274,7 +1274,10 @@ export const CONFIG = {
       "interstitialId": "ca-app-pub-4838625298188198/4210303088",
       "bannerId": "ca-app-pub-4838625298188198/9493052378"
     },
-    "interstitialMinGapSec": 90
+    "interstitialMinGapSec": 90,
+    "interstitialEveryWins": 5,
+    "interstitialRewardedGraceSec": 120,
+    "interstitialMinPlayTimeSec": 180
   },
   "weakSpot": {
     "mult": 2.5,
@@ -1891,25 +1894,32 @@ export function getLevelUpCost(currentLevel) {
   const lv = Math.max(1, currentLevel != null ? currentLevel : 1);
   if (lv >= 50) return Infinity;
 
-  // Phase 1 flattened level-up cost curve (anchor-matched to LV10≈25K, LV30≈8M, LV49->50≈1.07B):
-  // x1.65 (1-10) / x1.34 (11-20) / x1.30 (21-30) / x1.28 (31-40) / x1.27 (41-50)
+  // Level-up cost curve: x1.65 (1-10) / x1.34 (11-20), then STEEPER
+  // exponential after LV20 (2026-12-13, owner: "price to level up should
+  // increase exponentially after level 20" -- the old x1.30/1.28/1.27
+  // bands grew slower than bounty income, so players out-levelled the
+  // campaign: LV19 at stage 20, no deaths 20->25). New bands:
+  // x1.34 (21-30) / x1.35 (31-40) / x1.36 (41-49). Lv1-20 unchanged.
+  // Anchors: LV20->21 508K (same), LV25->26 2.19M (was 1.88M),
+  // LV30->31 9.47M (was 7.0M), LV40->41 191M (was 82.6M),
+  // LV49->50 4.55B (was 1.07B; post-Dragon, belt-gated anyway).
   let baseCost;
   const costAt10 = 300 * Math.pow(1.65, 9);
   const costAt11 = costAt10 * 1.34;
   const costAt20 = costAt11 * Math.pow(1.34, 9);
-  const costAt30 = costAt20 * Math.pow(1.30, 10);
-  const costAt40 = costAt30 * Math.pow(1.28, 10);
+  const costAt30 = costAt20 * Math.pow(1.34, 10);
+  const costAt40 = costAt30 * Math.pow(1.35, 10);
 
   if (lv <= 10) {
     baseCost = 300 * Math.pow(1.65, lv - 1);
   } else if (lv <= 20) {
     baseCost = costAt11 * Math.pow(1.34, lv - 11);
   } else if (lv <= 30) {
-    baseCost = costAt20 * Math.pow(1.30, lv - 20);
+    baseCost = costAt20 * Math.pow(1.34, lv - 20);
   } else if (lv <= 40) {
-    baseCost = costAt30 * Math.pow(1.28, lv - 30);
+    baseCost = costAt30 * Math.pow(1.35, lv - 30);
   } else {
-    baseCost = costAt40 * Math.pow(1.27, lv - 40);
+    baseCost = costAt40 * Math.pow(1.36, lv - 40);
   }
 
   // 1.5x Belt Promotion surcharge on levels 4->5, 9->10, ..., 49->50
@@ -1919,6 +1929,29 @@ export function getLevelUpCost(currentLevel) {
 }
 
 export const calcLevelUpCost = getLevelUpCost;
+
+// Interstitial gate (2026-12-13 audit): ONE pure decision function so the
+// trigger can be unit-tested and the reason for not showing is explicit.
+// Design: every N campaign wins (default 5), shown at a natural break
+// (hub return / Next / Again after a win), never on a loss (losses do
+// not increment adFights), 90s min gap, 120s grace after a rewarded ad,
+// no interstitials in the first 180s of play. The win counter is only
+// consumed when an ad actually shows (engine), so a no-fill failure
+// does not eat the trigger.
+export function interstitialEligibility(state, now = Date.now(), adsCfg = CONFIG.ads || {}) {
+  const s = state || {};
+  const threshold = adsCfg.interstitialEveryWins || 5;
+  if (adsCfg.enabled === false) return { ok: false, reason: 'disabled', threshold };
+  if (s.adsRemoved) return { ok: false, reason: 'ads-removed', threshold };
+  if ((s.playTimeSec || 0) < (adsCfg.interstitialMinPlayTimeSec ?? 180)) {
+    return { ok: false, reason: 'early-playtime', threshold };
+  }
+  if ((s.adRewardedGraceUntil || 0) > now) return { ok: false, reason: 'rewarded-grace', threshold };
+  if ((s.adFights || 0) < threshold) return { ok: false, reason: 'wins', threshold };
+  const minGap = (adsCfg.interstitialMinGapSec || 90) * 1000;
+  if (now - (s.adLastShown || 0) < minGap) return { ok: false, reason: 'min-gap', threshold };
+  return { ok: true, reason: 'eligible', threshold };
+}
 
 export function canLevelUp(state) {
   const currentLevel = Math.max(1, state.level || state.playerLevel || 1);
@@ -2070,10 +2103,16 @@ function calcEnemyHpBase(i) {
 // Phase 1 flattened difficulty ramp: campaign stages 11-50 (idx 10-49) scale in four
 // linear bands (HP x1.05->3.10, ATK x1.03->1.90); idx 0-9 stay at base values.
 // Returns [hpMult, atkMult] for a campaign idx.
+// HP bands for idx 20-39 lifted 2026-12-13 (owner cleared Dark Knight
+// then took no deaths to Mummy Guard without ads): TTK was 12-15s vs a
+// 30s timer, so 8-hit normals only landed ~5-6 swings. +~10% HP at
+// stages 21-30, +~6% at 31-40 lengthens exposure; bounty table is
+// independent, so income does not rise with it. Stages 1-20 and 41-50
+// unchanged.
 const RAMP351_BANDS = [
   [10, 1.05, 1.45, 1.03, 1.25],
-  [20, 1.50, 1.95, 1.28, 1.48],
-  [30, 2.00, 2.50, 1.50, 1.70],
+  [20, 1.65, 2.15, 1.28, 1.48],
+  [30, 2.15, 2.65, 1.50, 1.70],
   [40, 2.55, 3.10, 1.72, 1.90],
 ];
 export function difficultyRamp351(i) {
@@ -2143,8 +2182,11 @@ export function calcEnemyDamage(i) {
 // Base atkDmg is untouched, so Worlds / Endless seed / Boss Rush anchor /
 // Blitz keep their existing damage — deliberate: mode balance is tuned
 // around base stats and their own scaling chains.
+// Anchors recalibrated 2026-12-13 to sim + live pacing (sim: LV17 at
+// stage 20, LV21 at 25; owner LV19 at stage 20). Old [20,16]/[25,20]
+// understated frontier HP, so normalized ATK under-threatened 21-25.
 const FRONTIER_LEVEL_ANCHORS = [
-  [1, 1], [5, 2], [10, 6], [15, 9], [20, 16], [25, 20],
+  [1, 1], [5, 2], [10, 6], [15, 9], [20, 17], [25, 21],
   [30, 28], [35, 32], [40, 39], [45, 44], [50, 50],
 ];
 export function expectedFrontierLevel(stage) {
@@ -2172,7 +2214,12 @@ export function targetHitsToKill(stage, enemy = null) {
   const tier = enemyTier(enemy);
   const boss = tier === 'miniboss' || tier === 'boss' || tier === 'worldboss';
   const elite = tier === 'elite';
-  const late = boss ? 6 : elite ? 7 : 8;
+  // Late targets tightened 2026-12-13 (was 6/7/8): with counter-block,
+  // Guard, sustain and Second Wind the old targets produced no deaths
+  // across stages 21-25 for a real build. Boss/mini 5.5, elite 6.5,
+  // normal 7 landed hits from stage 20. Stages 34-50 remain pinned by
+  // the x1.30 floor at 4-7 hits (deliberately hard, unchanged).
+  const late = boss ? 5.5 : elite ? 6.5 : 7;
   const early = boss ? 9 : elite ? 10 : 11;
   if (stage <= 10) return early;
   if (stage >= 20) return late;
