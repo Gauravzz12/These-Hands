@@ -185,62 +185,96 @@ export const WEEKLY_MISSION_DEFS = [
   {
     id: 'defeats',
     label: (t) => `Defeat ${t} enemies this week`,
-    targets: [60, 110, 180, 260],
+    targets: [90, 180, 300, 450],
     coinsMult: 3.5,
     gems: 8,
   },
   {
     id: 'bossKills',
     label: (t) => `Slay ${t} Bosses or Elites this week`,
-    targets: [10, 18, 28, 40],
+    targets: [14, 28, 45, 70],
     coinsMult: 2.5,
     gems: 12,
   },
   {
     id: 'crits',
     label: (t) => `Land ${t} critical slaps this week`,
-    targets: [150, 320, 600, 1000],
+    targets: [250, 600, 1200, 2000],
     coinsMult: 3.0,
     gems: 8,
   },
   {
     id: 'slaps',
     label: (t) => `Land ${t} slaps this week`,
-    targets: [450, 900, 1600, 2500],
+    targets: [800, 1800, 3200, 5000],
     coinsMult: 2.8,
     gems: 8,
   },
   {
     id: 'frenzies',
     label: (t) => `Trigger Frenzy ${t}× this week`,
-    targets: [8, 14, 22, 32],
+    targets: [12, 24, 40, 60],
     coinsMult: 2.4,
     gems: 10,
   },
   {
     id: 'starClears',
     label: (t) => `Earn ≥2★ in ${t} battles this week`,
-    targets: [12, 20, 30, 42],
+    targets: [18, 35, 55, 80],
     coinsMult: 2.6,
     gems: 12,
   },
   {
     id: 'specials',
     label: (t) => `Cast Special Skills ${t}× this week`,
-    targets: [25, 50, 85, 120],
+    targets: [40, 90, 150, 220],
     coinsMult: 2.6,
     gems: 10,
   },
   {
     id: 'watchAds',
     label: (t) => `Watch ${t} rewarded ads this week`,
-    targets: [10, 14, 20, 28],
+    targets: [12, 18, 24, 32],
     coinsMult: 2.6,
     gems: 12,
   },
 ];
 
-export function buildWeeklyMissions(weekStr, { tier = 0, upgradeBasis = 300, coinMult = 1 } = {}) {
+// Weekly target tier from campaign progression at board generation.
+// Bands recalibrated 2026-12-13: a first-week sprint can clear 15+
+// stages in a day, so the old <10/<20/<35 bands (with the old targets)
+// finished in a few days. New boards only — an existing board's
+// targets never move mid-week.
+export function weeklyTierFor(defeatedCount = 0) {
+  const n = Math.max(0, defeatedCount | 0);
+  return n < 15 ? 0 : n < 25 ? 1 : n < 40 ? 2 : 3;
+}
+
+// Round to two significant figures so scaled rewards read clean
+// (182000 -> 180000, 1575 -> 1600) instead of raw products.
+export function roundCleanCoins(n) {
+  const v = Math.max(0, Number(n) || 0);
+  if (v < 100) return Math.round(v);
+  const step = Math.pow(10, Math.floor(Math.log10(v)) - 1);
+  return Math.round(v / step) * step;
+}
+
+// Live weekly coin reward. A board generated at LV5 used to keep its
+// ~5K coin rewards at LV20/stage 20, when one frontier KO pays 52K+
+// bounty and one upgrade costs ~127K. The stored `coins` is now only
+// a FLOOR; the paid/displayed amount scales at claim/display time
+// from the strongest beaten enemy's bounty x the mission's coinsMult
+// (2.4-3.5, i.e. roughly one meaningful upgrade per mission at
+// frontier), partially tracking coinMult like the old formula did.
+export function liveWeeklyCoins(mission, { bounty = 0, coinMult = 1 } = {}) {
+  const floor = Math.max(0, Math.floor(Number(mission && mission.coins) || 0));
+  const def = WEEKLY_MISSION_DEFS.find((d) => mission && d.id === mission.id);
+  if (!def || !(bounty > 0)) return floor;
+  const scaled = roundCleanCoins(bounty * def.coinsMult * Math.sqrt(Math.max(1, coinMult || 1)));
+  return Math.max(floor, scaled);
+}
+
+export function buildWeeklyMissions(weekStr, { tier = 0, upgradeBasis = 300, coinMult = 1, bounty = 0 } = {}) {
   const safeTier = Math.max(0, Math.min(3, tier | 0));
   const rootCoin = Math.max(500, Math.round(upgradeBasis * Math.sqrt(Math.max(1, coinMult))));
   // Board is always 7 missions: 6 seeded gameplay missions + 1 guaranteed
@@ -250,12 +284,20 @@ export function buildWeeklyMissions(weekStr, { tier = 0, upgradeBasis = 300, coi
   const ordered = seededPickList('weekly-' + weekStr, gameplayDefs, 6);
   const adsPos = hashString32('weekly-ads-' + weekStr) % (ordered.length + 1);
   ordered.splice(adsPos, 0, adsDef);
-  return ordered.map((def) => ({
-    id: def.id,
-    target: def.targets[safeTier],
-    coins: Math.max(600, Math.round(rootCoin * def.coinsMult)),
-    gems: def.gems + safeTier * 2,
-  }));
+  return ordered.map((def) => {
+    // Stored coins = floor at generation (bounty-scaled when the
+    // caller knows the frontier, legacy upgrade-basis otherwise);
+    // liveWeeklyCoins re-scales it upward as the player progresses.
+    const floorCoins = bounty > 0
+      ? Math.max(600, roundCleanCoins(bounty * def.coinsMult * Math.sqrt(Math.max(1, coinMult || 1))))
+      : Math.max(600, Math.round(rootCoin * def.coinsMult));
+    return {
+      id: def.id,
+      target: def.targets[safeTier],
+      coins: floorCoins,
+      gems: def.gems + safeTier * 2,
+    };
+  });
 }
 
 // One completed rewarded ad = +1 watchAds on BOTH the daily and weekly
@@ -454,7 +496,7 @@ export function weeklyCompletionState(weekly) {
 // Completed-but-unclaimed weekly missions at rotation. The engine
 // auto-grants these before replacing the board, so a Monday rollover
 // can never silently delete earned coins/gems.
-export function completedUnclaimedWeeklyMissions(weekly) {
+export function completedUnclaimedWeeklyMissions(weekly, liveOpts = {}) {
   const w = weekly || {};
   const counters = w.counters || {};
   const claimed = Array.isArray(w.claimed) ? w.claimed : [];
@@ -467,7 +509,7 @@ export function completedUnclaimedWeeklyMissions(weekly) {
     const reward = {
       index: i,
       id: q.id,
-      coins: Math.max(0, Math.floor(Number(q.coins) || 0)),
+      coins: liveWeeklyCoins(q, liveOpts),
       gems: Math.max(0, Math.floor(Number(q.gems) || 0)),
     };
     rewards.push(reward);

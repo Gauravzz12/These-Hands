@@ -8584,3 +8584,72 @@ html, body { overflow-x: clip; }
 }
 #fightTimer.urgent { background: #ffd23e; }
 #fightTimer.critical { background: #e63b3b; color: #fff8ea; animation: finPulse 0.3s ease-in-out infinite alternate; }
+
+/* ===== UI OVERFLOW + BANNER CLEARANCE (2026-12-13, Gaurav screenshots) =====
+   1. Native banner sits above the bottom nav (margin = nav height) and
+      overlays page content. Scroll areas already reserved --banner-h,
+      but #skillDetail lives OUTSIDE #skillsScroll, so the Cleartrip
+      banner covered its buy row; specials/finishers/perks scrolls and
+      the toast had no reservation at all. Reserve it everywhere. */
+#app.has-banner #pageSkills {
+  padding-bottom: calc(68px + var(--banner-h, 64px) + env(safe-area-inset-bottom, 0px));
+}
+#app.has-banner #specialsScroll,
+#app.has-banner #finishersScroll,
+#app.has-banner #buildPerksScroll {
+  padding-bottom: calc(92px + var(--banner-h, 64px) + env(safe-area-inset-bottom, 0px));
+}
+#app.has-banner #shopToast {
+  bottom: calc(74px + var(--banner-h, 64px) + env(safe-area-inset-bottom, 0px));
+}
+
+/* 2. Grow belt-gate button: nowrap label + delta pill forced the flex
+      item wider than its card (pill clipped at the right edge). Let the
+      button shrink, wrap its label, and keep the pill inside. */
+#attrsLevelUpBtn {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+#attrsLevelUpBtn .lu-lbl { white-space: normal; overflow-wrap: break-word; min-width: 0; }
+#attrsLevelUpBtn .lu-delta { flex: none; }
+.attrs-top, .attrs-lu-row { min-width: 0; max-width: 100%; box-sizing: border-box; }
+
+/* 3. Battle bottom bar: ATTRIBUTES + belt-gate chip + PAUSE must fit
+      360px with PAUSE fully visible. Chip uses the short label
+      (engine), may wrap to two lines, and is the only shrinkable item;
+      PAUSE never shrinks. Player bar tags likewise stay inside. */
+.attr-head { min-width: 0; max-width: 100%; box-sizing: border-box; }
+#attrToggle { flex: 0 1 auto; min-width: 0; }
+#levelUpBtn {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+}
+#levelUpBtn .lu-lbl { white-space: normal; overflow-wrap: break-word; min-width: 0; }
+#levelUpBtn .lu-cost { white-space: nowrap; flex: none; }
+#pauseBtn { flex: none; }
+#playerBar { min-width: 0; max-width: 100%; box-sizing: border-box; }
+#playerTrack { flex: 1 1 auto; min-width: 0; }
+.prec-tag, .sw-tag { flex: none; }
+@media (max-width: 430px) {
+  #app[data-screen="battle"] .attr-head { gap: 5px; }
+  #attrToggle { font-size: 10px; padding: 6px 4px; }
+  #levelUpBtn { font-size: 10px; padding: 5px 6px; }
+  #app[data-screen="battle"] .pause-btn { padding: 7px 7px; font-size: 10px; }
+  #playerBar { gap: 5px; padding-left: 8px; padding-right: 8px; }
+  .prec-tag, .sw-tag { font-size: 9px; padding: 3px 6px; letter-spacing: .02em; }
+  .heart-ico { width: 15px; height: 15px; }
+}
+/* Skill detail is in-flow below the tree now; the old 155/195px scroll
+   padding-bottom only forced a 195px minimum scroll height, pushing
+   the detail card under the banner on short screens. */
+#skillsScroll, #app.has-banner #skillsScroll { padding-bottom: 10px; }

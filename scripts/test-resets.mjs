@@ -31,6 +31,9 @@ import {
   refreshPendingOffline,
   recordRewardedAdWatch,
   minerTapAction,
+  liveWeeklyCoins,
+  weeklyTierFor,
+  roundCleanCoins,
 } from '../src/game/retention.js';
 import { sanitizeEmblem, emblemIcon } from '../src/game/leaderboard.js';
 import { CONFIG, campaignAtkMult, effectiveHitsToKill, targetHitsToKill, hardCampaignTarget, ENEMIES, enemyTier, isBossTierEnemy, berserkAtFor, fightTimeLimitFor, SIG_FX, calcEnemyHp, calcEnemyDamage, calcEnemyInterval, calcEnemyBounty } from '../src/game/config.js';
@@ -153,11 +156,47 @@ test('weekly missions reset cleanly on Monday and scale tiers deterministically'
     assert.equal(board.filter((q) => q.id === 'watchAds').length, 1, `ads mission guaranteed ${wk}`);
     assert.equal(new Set(board.map((q) => q.id)).size, 7, 'missions distinct');
   }
-  assert.equal(mLow.find((q) => q.id === 'watchAds').target, 10);
-  assert.equal(mHigh.find((q) => q.id === 'watchAds').target, 28);
+  assert.equal(mLow.find((q) => q.id === 'watchAds').target, 12);
+  assert.equal(mHigh.find((q) => q.id === 'watchAds').target, 32);
   assert.deepEqual(mLow.map((q) => q.id), mHigh.map((q) => q.id));
   assert.ok(mHigh[0].target >= mLow[0].target);
   assert.ok(mHigh[0].gems > mLow[0].gems);
+});
+
+test('weekly coin rewards scale live from frontier bounty, floor preserved', () => {
+  // Gaurav case: board generated ~LV5 froze at 5K coins; at stage 20
+  // frontier (stage 19 beaten, bounty 52000) the same mission must
+  // display/pay bounty x coinsMult, not the frozen 5K.
+  const frozen = { id: 'defeats', target: 60, coins: 5000, gems: 8 };
+  assert.equal(liveWeeklyCoins(frozen, { bounty: 52000, coinMult: 1 }), 180000);
+  // Floor: early game / no bounty never pays less than stored.
+  assert.equal(liveWeeklyCoins(frozen, { bounty: 450, coinMult: 1 }), 5000);
+  assert.equal(liveWeeklyCoins(frozen, {}), 5000);
+  assert.equal(liveWeeklyCoins({ id: 'nope', coins: 1234 }, { bounty: 52000 }), 1234);
+  // coinMult partially tracked (sqrt), clean rounding.
+  assert.equal(roundCleanCoins(182000), 180000);
+  assert.ok(liveWeeklyCoins(frozen, { bounty: 52000, coinMult: 4 }) > 180000);
+  // New boards store the bounty-scaled floor at generation.
+  const board = buildWeeklyMissions('2026-12-14', { tier: 1, bounty: 52000, coinMult: 1 });
+  for (const q of board) assert.ok(q.coins >= 120000, `${q.id} floor ${q.coins}`);
+  // Auto-grant at rotation pays the scaled amount, claimed excluded.
+  const carry = completedUnclaimedWeeklyMissions({
+    quests: [
+      { id: 'defeats', target: 60, coins: 5000, gems: 8 },
+      { id: 'slaps', target: 450, coins: 4000, gems: 8 },
+    ],
+    counters: { defeats: 90, slaps: 900 },
+    claimed: [1],
+  }, { bounty: 52000, coinMult: 1 });
+  assert.equal(carry.count, 1);
+  assert.equal(carry.coins, 180000);
+  // Tier bands: stage-20 player gets tier-1 targets on a NEW board.
+  assert.equal(weeklyTierFor(5), 0);
+  assert.equal(weeklyTierFor(19), 1);
+  assert.equal(weeklyTierFor(30), 2);
+  assert.equal(weeklyTierFor(45), 3);
+  const t1 = buildWeeklyMissions('2026-12-14', { tier: weeklyTierFor(19), bounty: 52000 });
+  assert.equal(t1.find((q) => q.id === 'watchAds').target, 18);
 });
 
 test('7-day streak freeze handles normal, atRisk, free/ad/gems/decline, and weekly reset', () => {
