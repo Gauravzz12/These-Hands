@@ -1275,7 +1275,7 @@ export const CONFIG = {
       "bannerId": "ca-app-pub-4838625298188198/9493052378"
     },
     "interstitialMinGapSec": 90,
-    "interstitialEveryWins": 5,
+    "interstitialEveryWins": 4,
     "interstitialRewardedGraceSec": 120,
     "interstitialMinPlayTimeSec": 180
   },
@@ -1932,7 +1932,7 @@ export const calcLevelUpCost = getLevelUpCost;
 
 // Interstitial gate (2026-12-13 audit): ONE pure decision function so the
 // trigger can be unit-tested and the reason for not showing is explicit.
-// Design: every N campaign wins (default 5), shown at a natural break
+// Design: every N campaign wins (default 4, Gaurav pick 2026-12-13), shown at a natural break
 // (hub return / Next / Again after a win), never on a loss (losses do
 // not increment adFights), 90s min gap, 120s grace after a rewarded ad,
 // no interstitials in the first 180s of play. The win counter is only
@@ -1940,7 +1940,7 @@ export const calcLevelUpCost = getLevelUpCost;
 // does not eat the trigger.
 export function interstitialEligibility(state, now = Date.now(), adsCfg = CONFIG.ads || {}) {
   const s = state || {};
-  const threshold = adsCfg.interstitialEveryWins || 5;
+  const threshold = adsCfg.interstitialEveryWins || 4;
   if (adsCfg.enabled === false) return { ok: false, reason: 'disabled', threshold };
   if (s.adsRemoved) return { ok: false, reason: 'ads-removed', threshold };
   if ((s.playTimeSec || 0) < (adsCfg.interstitialMinPlayTimeSec ?? 180)) {

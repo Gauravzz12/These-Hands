@@ -848,13 +848,13 @@ test('miner tap never starts an undisclosed ad: offer / capped / confirm / owned
 });
 
 
-test('interstitial gate: 5 wins, gap, grace, playtime, ads-removed (2026-12-13)', () => {
+test('interstitial gate: 4 wins, gap, grace, playtime, ads-removed (2026-12-13)', () => {
   const now = 10_000_000;
-  const base = { adsRemoved: false, playTimeSec: 3600, adFights: 5, adLastShown: 0, adRewardedGraceUntil: 0 };
+  const base = { adsRemoved: false, playTimeSec: 3600, adFights: 4, adLastShown: 0, adRewardedGraceUntil: 0 };
   assert.equal(interstitialEligibility(base, now).ok, true);
-  // 4 straight wins and any number of losses (losses never increment
-  // adFights) correctly do not trigger.
-  assert.deepEqual(interstitialEligibility({ ...base, adFights: 4 }, now).reason, 'wins');
+  // 3 straight wins and any number of losses (losses never increment
+  // adFights) correctly do not trigger; the 4th win does.
+  assert.deepEqual(interstitialEligibility({ ...base, adFights: 3 }, now).reason, 'wins');
   assert.deepEqual(interstitialEligibility({ ...base, adFights: 0 }, now).reason, 'wins');
   assert.equal(interstitialEligibility({ ...base, adLastShown: now - 30_000 }, now).reason, 'min-gap');
   assert.equal(interstitialEligibility({ ...base, adLastShown: now - 91_000 }, now).ok, true);
@@ -862,7 +862,7 @@ test('interstitial gate: 5 wins, gap, grace, playtime, ads-removed (2026-12-13)'
   assert.equal(interstitialEligibility({ ...base, playTimeSec: 60 }, now).reason, 'early-playtime');
   assert.equal(interstitialEligibility({ ...base, adsRemoved: true }, now).reason, 'ads-removed');
   assert.equal(interstitialEligibility(base, now, { ...CONFIG.ads, enabled: false }).reason, 'disabled');
-  assert.equal(CONFIG.ads.interstitialEveryWins, 5);
+  assert.equal(CONFIG.ads.interstitialEveryWins, 4);
 });
 
 test('level-up price: exponential after LV20, Lv1-20 unchanged (2026-12-13)', () => {

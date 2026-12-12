@@ -578,7 +578,7 @@ export const NativeBridge = {
     }
   },
 
-  // Interstitial: Pre-caches next interstitial for instant playback on every 3rd fight
+  // Interstitial: pre-caches next interstitial for instant playback (shown every 4 campaign wins)
   async prepareInterstitialAd() {
     if (!this.isNative || !this.admobInitialized) return;
     const isDev = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
