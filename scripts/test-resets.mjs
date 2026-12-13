@@ -788,10 +788,10 @@ test('S23-B: hard payout premium uses max(hpF, atkF); final boss premium is real
   // Stages 1-49 payouts unchanged from the pre-fix table (spot checks).
   assert.equal(T(0).bounty, 460);
   assert.equal(T(7).bounty, 5950);
-  assert.equal(T(58).bounty, 427243082); // Ancient Dragon bounty raised 2026-12-13 (curve B)
+  assert.equal(T(58).bounty, 460373711); // Ancient Dragon bounty updated with Ch 10-12 curve
   // Stage 60: 4.25 x max(1.25, 1.15) x own bounty.
   assert.equal(T(59).bounty, Math.round(4.25 * 1.25 * ENEMIES[59].bounty));
-  assert.equal(T(59).bounty, 667567316); // 4.25 x 1.25 x 125.66M Dragon bounty (curve B)
+  assert.equal(T(59).bounty, 748107281); // 4.25 x 1.25 x 140.82M Dragon bounty
   for (let i = 0; i < 60; i++) assert.ok(T(i).bounty >= Math.round(CONFIG.hard.bountyFloorMult * ENEMIES[i].bounty));
 });
 

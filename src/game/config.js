@@ -151,26 +151,21 @@ export const CONFIG = {
   // Campaign enemy stats: the tables below are the ONLY source for
   // stages 1-60 (idx 0-59) and now hold FINAL values directly (the old
   // difficultyRamp351 multiplier bands are identity since the steepening
-  // below; difficultyRamp351 kept as a no-op for callers). Deep Sea 46-50
-  // + Mech Factory 51-55 inserted 2026-12-13 before Dragon Lair 56-60.
-  // Curve steepened 2026-12-13 (owner pick "B very strong", increases
-  // must be considerable, not minor): stages 1-20 unchanged; 21-45
-  // geometric-smoothed between preserved chapter-finale anchors (every
-  // HP step >=12%, most 19-54%); 46-60 exactly +12% HP per normal stage
-  // and +30% chapter finale from Stone Golem 1.067B (Crab 1.20B, Whale
-  // 2.18B, Overlord 4.47B, Elder Dragon 5.00B, Dragon Lord 9.14B).
-  // Bounty: smoothed 21-45 between finale anchors, then +10% normal /
-  // +25% finale (Dragon Lord 125.7M). Base ATK: smoothed 21-45, then
-  // +8% normal / +15% finale; final campaign ATK also has a x1.07/x1.15
-  // monotonic envelope (campaignAtkMult), still capped by the 4-hit
-  // floor, which binds at stages 51-60 so final ATK flattens at the cap
-  // (62,281) for 56-60 even though base ATK keeps rising. No dips:
-  // HP/ATK/bounty monotonic 1-60 (asserted in test-g11g12). Provisional.
+  // below; difficultyRamp351 kept as a no-op for callers).
+  // Mech Factory 46-50 (Boss #50 Factory Overlord) -> Deep Sea 51-55
+  // (Elite Mini-Boss #55 Whale) -> Dragon Lair 56-60 (Boss #60).
+  // Curve adjusted for swapped order: stages 1-45 unchanged; 46-55 step
+  // +15% HP per normal stage (+35% Overlord #50, +25% Whale mini-boss #55),
+  // 56-60 step +16% HP (+38% Dragon Lord 13.77B); bounty +11% normals,
+  // +28%/+18%/+30% chapter finales (Dragon Lord 140.8M).
+  // Base ATK: smoothed 21-45, then +8% normal / +15% finale; final campaign
+  // ATK also has a x1.07/x1.15 monotonic envelope (campaignAtkMult), capped by
+  // the 4-hit floor. No dips: HP/ATK/bounty monotonic 1-60.
   // idx>=60 extrapolates from the last table entries (tableExtrapolate).
   // earlyRate/baseRate are the per-stage coinRate returned with bounty.
   "enemyProgression": {
     "hp": {
-      "hpTable": [55,88,128,180,270,820,1400,2300,3900,9800,16275,23531,34736,50883,82261,112592,171167,265417,456806,942500,1235673,1620039,2123967,2784645,3650833,5606281,8609100,13220280,20301287,31175000,34958068,39200210,43957133,49291306,55272778,84090705,127933621,194635204,296113423,450500000,535337424,636151293,755950265,898309585,1067477778,1195575111,1339044125,1499729420,1679696950,2183606035,2445638759,2739115410,3067809260,3435946371,4466730282,5002737916,5603066466,6275434442,7028486575,9137032547]
+      "hpTable": [55,88,128,180,270,820,1400,2300,3900,9800,16275,23531,34736,50883,82261,112592,171167,265417,456806,942500,1235673,1620039,2123967,2784645,3650833,5606281,8609100,13220280,20301287,31175000,34958068,39200210,43957133,49291306,55272778,84090705,127933621,194635204,296113423,450500000,535337424,636151293,755950265,898309585,1067477778,1227599445,1411739361,1623500266,1867025306,2520484163,2898556787,3333340305,3833341351,4408342554,5510428192,6392096703,7414832175,8601205323,9977398175,13768809481]
     },
     "damage": {
       "dmgTable": [6,7,8,9,10,12,15,18,22,26,28,32,36,41,43,53,60,68,80,103,117,134,152,174,198,246,307,382,476,592,793,1064,1426,1911,2561,3215,4037,5069,6364,7990,9455,11189,13240,15667,18540,20023,21625,23355,25223,29007,31328,33834,36540,39464,45383,49014,52935,57170,61743,71005]
@@ -242,7 +237,7 @@ export const CONFIG = {
     "bounty": {
       "earlyRate": 0.5,
       "baseRate": 0.55,
-      "bountyTable": [80,125,190,285,450,650,950,1400,2000,3000,4500,6500,9200,13000,18000,24000,31500,41000,52000,65000,82182,103905,131370,166096,210000,263244,329987,413653,518531,650000,844059,1096055,1423286,1848211,2400000,2955771,3640242,4483218,5521402,6800000,8479259,10573211,13184264,16440116,20500000,22550000,24805000,27285500,30014050,37517563,41269319,45396251,49935876,54929463,68661829,75528012,83080813,91388894,100527784,125659730]
+      "bountyTable": [80,125,190,285,450,650,950,1400,2000,3000,4500,6500,9200,13000,18000,24000,31500,41000,52000,65000,82182,103905,131370,166096,210000,263244,329987,413653,518531,650000,844059,1096055,1423286,1848211,2400000,2955771,3640242,4483218,5521402,6800000,8479259,10573211,13184264,16440116,20500000,22755000,25258050,28036436,31120443,39834168,44215926,49079678,54478443,60471071,71355864,79205009,87917560,97588492,108323226,140820194]
     }
   },
 
@@ -847,13 +842,15 @@ export const CONFIG = {
       "blurb": "1.0× damage. Your slap speed -35% for 5s.",
       "desc": "Ancient cursed sands drag down your arms"
     },
-    "54": {
-      "name": "FURNACE BEAM",
-      "kind": "burn",
-      "dur": 5,
-      "pctPerSec": 0.010,
-      "blurb": "Unblockable burn: 1.0% Max HP/s for 5s.",
-      "desc": "Both arms raised — the chest core fires straight down"
+    "49": {
+      "name": "FURNACE OVERHEAT",
+      "kind": "overheat",
+      "dur": 6,
+      "dmgMult": 1.15,
+      "pctPerSec": 0.008,
+      "ventBonus": 0.35,
+      "blurb": "1.15× hit, halves Defense & burns 0.8% HP/s for 6s. Cast ANY Special to vent (+35% DMG & purge).",
+      "desc": "The chest reactor blasts molten slag — overheating your hands"
     },
     "59": {
       "name": "DRAGON HELLFIRE",
@@ -935,7 +932,7 @@ export const CONFIG = {
       ],
       "blurb": "Heals 15% HP once, at 50% HP."
     },
-    "54": {
+    "49": {
       "name": "FACTORY REPAIR",
       "pct": 0.15,
       "at": [
@@ -1022,15 +1019,15 @@ export const CONFIG = {
       "gems": 3
     },
     "49": {
-      "coins": 342000000,
-      "gems": 3
-    },
-    "54": {
-      "coins": 769000000,
+      "coins": 420000000,
       "gems": 5
     },
+    "54": {
+      "coins": 850000000,
+      "gems": 3
+    },
     "59": {
-      "coins": 2254000000,
+      "coins": 2500000000,
       "gems": 15
     }
   },
@@ -1513,8 +1510,8 @@ export const CONFIG = {
       "kind": "freeze",
       "dur": 3,
       "durMax": 4.5,
-      "unlockHint": "Clear World 1 — defeat Ravana, the Ten-Headed King, to unlock this special.",
-      "bossName": "RAVANA",
+      "unlockHint": "Finish Asura Realm to unlock this special.",
+      "bossName": "ASURA REALM",
       "upgCosts": [250000000, 800000000, 2400000000, 7200000000],
       "desc": "Enemy can't swing for 3s. Boss-special charge frozen."
     }
@@ -1842,12 +1839,12 @@ export const GROUPS = [
     "theme": "Earth, stone, and mountain giants"
   },
   {
-    "name": "Deep Sea Abyss",
-    "theme": "Sunken dark, glowing lures, and things that breach"
-  },
-  {
     "name": "Mech Factory",
     "theme": "Riveted steel, furnace cores, and assembly-line fists"
+  },
+  {
+    "name": "Deep Sea Abyss",
+    "theme": "Sunken dark, glowing lures, and things that breach"
   },
   {
     "name": "Dragon Lair",
@@ -1876,7 +1873,7 @@ export const BELT_RANKS = {
   35: { id: 'red',         name: 'Red Belt — Executioner',       reqStage: 35,  desc: '+35% damage against enemies below 30% HP.' },
   40: { id: 'black',       name: 'Black Belt — Godhand',         reqStage: 40,  desc: 'Every 25th slap unleashes a 3x Thunder Slap + 1s stun.' },
   45: { id: 'master',      name: 'Master Belt — Realm Breaker',  reqStage: 45,  desc: '+30% damage in Worlds + 25% Crit Damage.' },
-  50: { id: 'grandmaster', name: 'Grandmaster — Transcendent',   reqStage: 60,  desc: '1.30x Damage, 1.25x Max HP, permanent Golden Aura.' }, // 60 = Beat Dragon Lord (stage 60)
+  50: { id: 'grandmaster', name: 'Grandmaster — Transcendent',   reqStage: 60,  desc: '1.30x Damage, 1.25x Max HP, permanent Golden Aura.' }, // 60 = Complete Campaign (stage 60)
 };
 
 
@@ -2083,8 +2080,8 @@ export const SIG_FX = {
   sands:      { stacksPerHit: 2, maxStacks: 4, slowPerStack: 0.10, shedEverySec: 3, shedEverySlaps: 10 },
   siphon:     { dur: 6, healFrac: 0.01 },
   glass:      { dur: 8, dmgMult: 1.25 },
-  abyss:      { dur: 6, slowPerStack: 0.08, maxStacks: 3 },
-  overdrive:  { dur: 6, cdSpeedMult: 0.5 },
+  abyss:      { dur: 7, slowPerStack: 0.06, healCutPerStack: 0.25, comboDrainFrac: 0.25, maxStacks: 3 },
+  overdrive:  { dur: 6, enemySpeedMult: 0.80, critBonus: 0.20, critShaveSec: 1.5 },
   dragonfire: { dur: 6, tickFrac: 0.008, tickEvery: 0.5, idleAfter: 1.5, idleMult: 2 },
 };
 
@@ -2247,8 +2244,8 @@ function campaignAtkMultRaw(i, enemy = null) {
   // Tier from the enemy when given, else from the roster pattern
   // (boss every 10th, elite at position 5 and stage 9/19/29/39/49).
   const tier = enemy ? enemyTier(enemy)
-    : (i % 10 === 9 && i !== 49) || i === 54 ? 'boss'
-    : i % 10 === 4 || i === 49 ? 'miniboss'
+    : i % 10 === 9 ? 'boss'
+    : i % 10 === 4 ? 'miniboss'
     : (i % 5 === 4 || i % 10 === 8) ? 'elite' : 'normal';
   const tierEnemy = enemy || { boss: tier === 'boss', miniBoss: tier === 'miniboss', elite: tier === 'elite' || tier === 'miniboss' };
   const baseAtk = enemy && enemy.atkDmg ? enemy.atkDmg : calcEnemyDamage(i);

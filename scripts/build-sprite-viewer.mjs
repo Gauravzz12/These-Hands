@@ -15,12 +15,12 @@ const STAGE_FLOOR = [
   0.80, 0.85, 0.68, 0.83, 0.85, 0.82, 0.90, 0.86, 0.86, 0.89,
   0.82, 0.88, 0.88, 0.80, 0.88, 0.80, 0.88, 0.88, 0.90, 0.82,
 ];
-const BOSS_FLOOR = { 49: 0.84 };
-const FLOOR_OVERRIDE = { 47: 0.96 };
+const BOSS_FLOOR = {};
+const FLOOR_OVERRIDE = { 52: 0.96, 54: 0.84 };
 const STAGE_FALLBACK = [
   '#a8c6d8', '#9fd3ee', '#333a45', '#9aa5ad', '#232742',
-  '#274435', '#20301f', '#e0c184', '#7286a0', '#0d2b45',
-  '#16283e', '#c96f35', '#2a0f0c', '#e8e2d2', '#3c4148',
+  '#274435', '#20301f', '#e0c184', '#7286a0', '#16283e',
+  '#0d2b45', '#c96f35', '#2a0f0c', '#e8e2d2', '#3c4148',
   '#241a3d', '#8a97a8', '#1d1410', '#0d0a1a', '#fdf3cf',
 ];
 
@@ -778,8 +778,8 @@ const HTML = `<!DOCTYPE html>
     }
 
     function viewerSpecKind(enemy) {
-      if (enemy.idx === 54 || enemy.idx === 59) return 'burn';
-      if (enemy.idx === 49) return 'abyss';
+      if (enemy.idx === 49 || enemy.idx === 59 || enemy.bossSpecial?.kind === 'overheat') return 'burn';
+      if (enemy.idx === 54) return 'abyss';
       return enemy.bossSpecial?.kind || 'heavy';
     }
 

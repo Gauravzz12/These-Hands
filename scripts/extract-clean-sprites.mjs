@@ -17,11 +17,20 @@ const SHEET_2 = path.join(UPLOADED_DIR, 'media_1797162748560_5c73377d.webp');
 const SHEET_3 = path.join(UPLOADED_DIR, 'media_1797162748568_661c70ec.webp');
 const WHALE_SP_POSE_RAW = path.join(BRAIN_DIR, 'colossal_blue_whale_abyssal_pressure_charge_v3_1797164134901.jpg');
 const WHALE_SP_FOLLOW_RAW = path.join(BRAIN_DIR, 'colossal_blue_whale_abyssal_pressure_blast_v2_1797164192335.jpg');
+const OVERLORD_SP_POSE_HD = path.join(BRAIN_DIR, 'factory_overlord_sppose_hd_1797182072395.jpg');
 const OVERLORD_SPECIAL_RAW = path.join(BRAIN_DIR, 'factory_overlord_furnace_eruption_blast_1797164079785.jpg');
 
 const HD_2X2_SHEETS = {
   '46-bubble-crab': path.join(BRAIN_DIR, 'bubble_crab_hd_remaster_1797166653305.jpg'),
   '47-sailor-squid': path.join(BRAIN_DIR, 'sailor_squid_hd_remaster_1797166653264.jpg'),
+  '48-hammerhead-brawler': path.join(BRAIN_DIR, 'hammerhead_brawler_hd_sheet_1797181974731.jpg'),
+  '49-angler-horror': path.join(BRAIN_DIR, 'angler_horror_hd_remaster_1797181969916.jpg'),
+  '50-colossal-blue-whale': path.join(BRAIN_DIR, 'colossal_blue_whale_hd_remaster_1797181972406.jpg'),
+  '51-rusty-bot': path.join(BRAIN_DIR, 'rusty_bot_hd_remaster_1797181974626.jpg'),
+  '52-welder-drone': path.join(BRAIN_DIR, 'welder_drone_hd_remaster_1797182063781.jpg'),
+  '53-crusher-mech': path.join(BRAIN_DIR, 'crusher_mech_hd_remaster_1797182047390.jpg'),
+  '54-sawblade-sentinel': path.join(BRAIN_DIR, 'sawblade_sentinel_hd_remaster_1797182035833.jpg'),
+  '55-factory-overlord': path.join(BRAIN_DIR, 'factory_overlord_hd_sheet_1797182033871.jpg'),
 };
 
 function lumaAt(buf, i) {
@@ -497,62 +506,75 @@ async function main() {
   }
 
   // Row 2: 53-crusher-mech
-  const crusherSpec = [
-    { pose: 'idle', x0: 0, x1: 225, y0: 406, y1: 625 },
-    { pose: 'dizzy', x0: 226, x1: 415, y0: 406, y1: 625 },
-    { pose: 'attack1', x0: 416, x1: 622, y0: 406, y1: 625 },
-    { pose: 'attack', x0: 624, x1: 868, y0: 406, y1: 625 },
-  ];
-  const crusherEntry = { id: '53-crusher-mech', poses: {} };
-  for (const sp of crusherSpec) {
-    const cleaned = await extractRect(s3.data, s3.info.width, sp.x0, sp.y0, sp.x1, sp.y1, {
-      scaleFactor: 2.5,
-      sharpen: true,
-    });
-    crusherEntry.poses[sp.pose] = await writePoseWebp('53-crusher-mech', sp.pose, cleaned);
-    if (sp.pose === 'idle') crusherEntry.thumb = await writeThumbWebp('53-crusher-mech', cleaned);
+  if (HD_2X2_SHEETS['53-crusher-mech']) {
+    results.push(await extractHd2x2Sheet(HD_2X2_SHEETS['53-crusher-mech'], '53-crusher-mech'));
+  } else {
+    const crusherSpec = [
+      { pose: 'idle', x0: 0, x1: 225, y0: 406, y1: 625 },
+      { pose: 'dizzy', x0: 226, x1: 415, y0: 406, y1: 625 },
+      { pose: 'attack1', x0: 416, x1: 622, y0: 406, y1: 625 },
+      { pose: 'attack', x0: 624, x1: 868, y0: 406, y1: 625 },
+    ];
+    const crusherEntry = { id: '53-crusher-mech', poses: {} };
+    for (const sp of crusherSpec) {
+      const cleaned = await extractRect(s3.data, s3.info.width, sp.x0, sp.y0, sp.x1, sp.y1, {
+        scaleFactor: 2.5,
+        sharpen: true,
+      });
+      crusherEntry.poses[sp.pose] = await writePoseWebp('53-crusher-mech', sp.pose, cleaned);
+      if (sp.pose === 'idle') crusherEntry.thumb = await writeThumbWebp('53-crusher-mech', cleaned);
+    }
+    results.push(crusherEntry);
   }
-  results.push(crusherEntry);
 
   // Row 3: 54-sawblade-sentinel (col 1 dizzy starts at y=612 to keep dizzy stars)
-  const sawSpec = [
-    { pose: 'idle', x0: 0, x1: 225, y0: 626, y1: 814 },
-    { pose: 'dizzy', x0: 226, x1: 400, y0: 612, y1: 814 },
-    { pose: 'attack1', x0: 401, x1: 625, y0: 626, y1: 814 },
-    { pose: 'attack', x0: 626, x1: 902, y0: 626, y1: 814, stripEdgeBleed: 'top', maxBleedArea: 500 },
-  ];
-  const sawEntry = { id: '54-sawblade-sentinel', poses: {} };
-  for (const sp of sawSpec) {
-    const cleaned = await extractRect(s3.data, s3.info.width, sp.x0, sp.y0, sp.x1, sp.y1, {
-      stripEdgeBleed: sp.stripEdgeBleed,
-      maxBleedArea: sp.maxBleedArea,
-      scaleFactor: 2.5,
-      sharpen: true,
-    });
-    sawEntry.poses[sp.pose] = await writePoseWebp('54-sawblade-sentinel', sp.pose, cleaned);
-    if (sp.pose === 'idle') sawEntry.thumb = await writeThumbWebp('54-sawblade-sentinel', cleaned);
+  if (HD_2X2_SHEETS['54-sawblade-sentinel']) {
+    results.push(await extractHd2x2Sheet(HD_2X2_SHEETS['54-sawblade-sentinel'], '54-sawblade-sentinel'));
+  } else {
+    const sawSpec = [
+      { pose: 'idle', x0: 0, x1: 225, y0: 626, y1: 814 },
+      { pose: 'dizzy', x0: 226, x1: 400, y0: 612, y1: 814 },
+      { pose: 'attack1', x0: 401, x1: 625, y0: 626, y1: 814 },
+      { pose: 'attack', x0: 626, x1: 902, y0: 626, y1: 814, stripEdgeBleed: 'top', maxBleedArea: 500 },
+    ];
+    const sawEntry = { id: '54-sawblade-sentinel', poses: {} };
+    for (const sp of sawSpec) {
+      const cleaned = await extractRect(s3.data, s3.info.width, sp.x0, sp.y0, sp.x1, sp.y1, {
+        stripEdgeBleed: sp.stripEdgeBleed,
+        maxBleedArea: sp.maxBleedArea,
+        scaleFactor: 2.5,
+        sharpen: true,
+      });
+      sawEntry.poses[sp.pose] = await writePoseWebp('54-sawblade-sentinel', sp.pose, cleaned);
+      if (sp.pose === 'idle') sawEntry.thumb = await writeThumbWebp('54-sawblade-sentinel', cleaned);
+    }
+    results.push(sawEntry);
   }
-  results.push(sawEntry);
 
-  // 3. Sheet 2: 55-factory-overlord (cols 0..4; col 5 laser discarded)
-  const s2 = await sharp(SHEET_2).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  const overlordSpec = [
-    { pose: 'idle', x0: 0, x1: 171 },
-    { pose: 'dizzy', x0: 171, x1: 338 },
-    { pose: 'attack1', x0: 338, x1: 513 },
-    { pose: 'attack', x0: 513, x1: 685 },
-    { pose: 'spPose', x0: 685, x1: 847, stripEdgeBleed: 'right', maxBleedArea: 1500 },
-  ];
-  const overlordEntry = { id: '55-factory-overlord', poses: {} };
-  for (const sp of overlordSpec) {
-    const cleaned = await extractRect(s2.data, s2.info.width, sp.x0, 0, sp.x1, s2.info.height - 1, {
-      stripEdgeBleed: sp.stripEdgeBleed,
-      maxBleedArea: sp.maxBleedArea,
-      scaleFactor: 2.5,
-      sharpen: true,
-    });
-    overlordEntry.poses[sp.pose] = await writePoseWebp('55-factory-overlord', sp.pose, cleaned);
-    if (sp.pose === 'idle') overlordEntry.thumb = await writeThumbWebp('55-factory-overlord', cleaned);
+  // 3. Sheet 2: 55-factory-overlord base + HD spPose
+  let overlordEntry;
+  if (HD_2X2_SHEETS['55-factory-overlord']) {
+    overlordEntry = await extractHd2x2Sheet(HD_2X2_SHEETS['55-factory-overlord'], '55-factory-overlord');
+  } else {
+    const s2 = await sharp(SHEET_2).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const overlordSpec = [
+      { pose: 'idle', x0: 0, x1: 171 },
+      { pose: 'dizzy', x0: 171, x1: 338 },
+      { pose: 'attack1', x0: 338, x1: 513 },
+      { pose: 'attack', x0: 513, x1: 685 },
+      { pose: 'spPose', x0: 685, x1: 847, stripEdgeBleed: 'right', maxBleedArea: 1500 },
+    ];
+    overlordEntry = { id: '55-factory-overlord', poses: {} };
+    for (const sp of overlordSpec) {
+      const cleaned = await extractRect(s2.data, s2.info.width, sp.x0, 0, sp.x1, s2.info.height - 1, {
+        stripEdgeBleed: sp.stripEdgeBleed,
+        maxBleedArea: sp.maxBleedArea,
+        scaleFactor: 2.5,
+        sharpen: true,
+      });
+      overlordEntry.poses[sp.pose] = await writePoseWebp('55-factory-overlord', sp.pose, cleaned);
+      if (sp.pose === 'idle') overlordEntry.thumb = await writeThumbWebp('55-factory-overlord', cleaned);
+    }
   }
 
   // 4. Generated Specials: Whale spPose & spFollow sized proportionally to idle.h
@@ -569,8 +591,11 @@ async function main() {
   const oldWhaleFollow = path.join(POSES_DIR, '50-colossal-blue-whale-atkFollow.webp');
   if (fs.existsSync(oldWhaleFollow)) fs.unlinkSync(oldWhaleFollow);
 
-  // 5. Generated Special: Overlord spFollow sized proportionally to idle.h
+  // 5. Generated Specials: Overlord spPose (HD solo) & spFollow sized proportionally to idle.h
   const overlordRawH = overlordEntry.poses.idle.h;
+  const overlordPoseRaw = await sharp(OVERLORD_SP_POSE_HD).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const overlordPoseClean = await cleanCellBuffer(overlordPoseRaw.data, overlordPoseRaw.info.width, overlordPoseRaw.info.height, { targetHeight: Math.round(overlordRawH * 1.12) });
+  overlordEntry.poses.spPose = await writePoseWebp('55-factory-overlord', 'spPose', overlordPoseClean);
   const overlordRaw = await sharp(OVERLORD_SPECIAL_RAW).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const overlordClean = await cleanCellBuffer(overlordRaw.data, overlordRaw.info.width, overlordRaw.info.height, { targetHeight: Math.round(overlordRawH * 1.24) });
   overlordEntry.poses.spFollow = await writePoseWebp('55-factory-overlord', 'spFollow', overlordClean);

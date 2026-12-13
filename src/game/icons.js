@@ -41,8 +41,12 @@ const ABILITY_MAP = {
 const SIG_IDS = new Set([
   'mite', 'mud', 'recoil', 'thorns', 'wither',
   'siphon', 'glass', 'emp', 'sands', 'dragonfire',
-  'knockback', 'guard', 'sucker', 'veil', 'magma',
 ]);
+
+const SIG_ALIAS = {
+  overdrive: 'emp',
+  abyss: 'glass',
+};
 
 const SKILL_IDS = new Set([
   'basic', 'staminaTraining', 'strongerHands', 'secondHand',
@@ -71,7 +75,8 @@ export function getIconDataUrl(kind, id) {
       uri = '/icons/' + target + '.webp';
     }
   } else if (kind === 'sig') {
-    const target = SIG_IDS.has(id) ? id : 'knockback';
+    const mapped = SIG_ALIAS[id] || id;
+    const target = SIG_IDS.has(mapped) ? mapped : 'mite';
     uri = '/icons/sig-' + target + '.webp';
   } else {
     uri = '/icons/basic.webp';

@@ -1,15 +1,14 @@
-// These Hands — WORLDS (post-game realms beyond the Dragon Lord)
+// These Hands — WORLDS (post-game realms unlocked after completing the campaign)
 // Two original realms, 6 enemies each: slot 3 (index 2) is the mini-boss,
 // slot 6 (index 5) is the world final boss. Virtual idx 200-205 / 210-215
 // keep world enemies clear of the main roster (0-59) and the reserved
 // 60-99 expansion. Base stats below are pre-scaling; worldEnemyDef applies
-// the world scale (HP x4.5, ATK x3.75 since 2026-12-13 curve B, bounty x3)
-// on top, so effective stats sit above the Dragon Lord (9.14B HP / 71K base
-// ATK / 125.7M bounty after curve B): W0 Asura Realm spans 29.25B - 247.5B HP,
-// 73.1K - 135K ATK (180M - 645M bounty) and W1 Shadow Verse spans
-// 292.5B - 1.89T HP, 151.9K - 255K ATK (900M - 4.14B bounty). World HP steps
-// were already +45-65% per stage (considerable), so HP/bounty unchanged. Guardian
-// names/sprites stay with the shipped art (Ravana, Dark Slapper et al.).
+// the world scale (HP x4.5, ATK x3.75, bounty x3) on top, so effective
+// stats step smoothly above Campaign Stage #60 (13.77B HP / 71K base ATK /
+// 140.8M bounty): Asura Realm spans 15.75B - 29.25B HP, 71.3K - 75.4K ATK
+// (165M - 555M bounty) and Shadow Verse spans 31.95B - 67.50B HP,
+// 76.1K - 84.4K ATK (720M - 2.70B bounty). Guardian names/sprites stay
+// with the shipped art (Ravana, Dark Slapper et al.).
 import { getV2Sprite } from './enemySpritesV2.js';
 
 export const WORLD_IDX_BASE = [200, 210];
@@ -30,14 +29,14 @@ export const WORLDS = [
     sub: 'Lanka burns gold under a blood-orange sky. The demon court that even dragons bow to awaits.',
     bg: '/world-art/asura-bg.webp',
     accent: '#e8862e',
-    lockText: 'DEFEAT THE DRAGON LORD TO OPEN THE PORTAL',
+    lockText: 'COMPLETE THE CAMPAIGN TO OPEN THE PORTAL',
     enemies: [
-      { name: 'Asura Footman',     slug: 'w1-01-asura-footman',     hp: 6500000000,  atkDmg: 19500,  atkInterval: 1.38, bounty: 60000000,  evasion: 0.15, embersFirst: 3, embersRepeat: 1, scale: 1.0 },
-      { name: 'Rakshasa Huntress', slug: 'w1-02-rakshasa-huntress', hp: 10500000000,  atkDmg: 22500,  atkInterval: 1.36, bounty: 80000000,  evasion: 0.15, embersFirst: 4, embersRepeat: 1, scale: 1.0 },
-      { name: 'Kumbhakaran',       slug: 'w1-03-kumbhakaran',       hp: 17500000000,  atkDmg: 25500,  atkInterval: 1.35, bounty: 105000000, evasion: 0.15, embersFirst: 5, embersRepeat: 2, scale: 1.3,  role: 'MINI BOSS', title: 'The Sleeping Giant' },
-      { name: 'Mahishasura',       slug: 'w1-04-mahishasura',       hp: 26000000000,  atkDmg: 29000,  atkInterval: 1.34, bounty: 135000000, evasion: 0.16, embersFirst: 5, embersRepeat: 2, scale: 1.3 },
-      { name: 'Vetala Warlock',    slug: 'w1-05-vetala-warlock',    hp: 38000000000, atkDmg: 32500, atkInterval: 1.32, bounty: 170000000, evasion: 0.16, embersFirst: 6, embersRepeat: 2, scale: 1.1 },
-      { name: 'Ravana',            slug: 'w1-06-ravana',            hp: 55000000000, atkDmg: 36000, atkInterval: 1.30, bounty: 215000000, evasion: 0.16, embersFirst: 10, embersRepeat: 3, scale: 1.45, role: 'WORLD BOSS', title: 'The Ten-Headed King' },
+      { name: 'Asura Footman',     slug: 'w1-01-asura-footman',     hp: 3500000000,  atkDmg: 19000, atkInterval: 1.38, bounty: 55000000,  evasion: 0.14, embersFirst: 3, embersRepeat: 1, scale: 1.0 },
+      { name: 'Rakshasa Huntress', slug: 'w1-02-rakshasa-huntress', hp: 4000000000,  atkDmg: 19200, atkInterval: 1.36, bounty: 70000000,  evasion: 0.14, embersFirst: 4, embersRepeat: 1, scale: 1.0 },
+      { name: 'Kumbhakaran',       slug: 'w1-03-kumbhakaran',       hp: 4600000000,  atkDmg: 19400, atkInterval: 1.35, bounty: 90000000,  evasion: 0.15, embersFirst: 5, embersRepeat: 2, scale: 1.3,  role: 'MINI BOSS', title: 'The Sleeping Giant' },
+      { name: 'Mahishasura',       slug: 'w1-04-mahishasura',       hp: 5100000000,  atkDmg: 19600, atkInterval: 1.34, bounty: 115000000, evasion: 0.15, embersFirst: 5, embersRepeat: 2, scale: 1.3 },
+      { name: 'Vetala Warlock',    slug: 'w1-05-vetala-warlock',    hp: 5700000000,  atkDmg: 19800, atkInterval: 1.32, bounty: 145000000, evasion: 0.16, embersFirst: 6, embersRepeat: 2, scale: 1.1 },
+      { name: 'Ravana',            slug: 'w1-06-ravana',            hp: 6500000000,  atkDmg: 20100, atkInterval: 1.30, bounty: 185000000, evasion: 0.16, embersFirst: 10, embersRepeat: 3, scale: 1.45, role: 'WORLD BOSS', title: 'The Ten-Headed King' },
     ],
   },
   {
@@ -47,14 +46,14 @@ export const WORLDS = [
     sub: 'An eclipsed mirror-world of everything you have slapped. The last shadow wears your hands.',
     bg: '/world-art/shadow-bg.webp',
     accent: '#9a6ae0',
-    lockText: 'DEFEAT RAVANA TO CROSS INTO THE SHADOW VERSE',
+    lockText: 'FINISH ASURA REALM TO CROSS INTO THE SHADOW VERSE',
     enemies: [
-      { name: 'Shade of the Dummy',  slug: 'w2-01-shade-dummy',      hp: 65000000000,  atkDmg: 40500, atkInterval: 1.30, bounty: 300000000,  evasion: 0.16, embersFirst: 6,  embersRepeat: 2, scale: 1.0 },
-      { name: 'Umbral Mime',         slug: 'w2-02-umbral-mime',      hp: 100000000000,  atkDmg: 45500, atkInterval: 1.28, bounty: 420000000,  evasion: 0.16, embersFirst: 7,  embersRepeat: 3, scale: 1.0 },
-      { name: 'Umbral Puppeteer',    slug: 'w2-03-umbral-puppeteer', hp: 155000000000,  atkDmg: 51000, atkInterval: 1.26, bounty: 575000000,  evasion: 0.17, embersFirst: 8,  embersRepeat: 3, scale: 1.25, role: 'MINI BOSS', title: 'Master of Strings' },
-      { name: 'Gloom Serpent',       slug: 'w2-04-gloom-serpent',    hp: 225000000000, atkDmg: 56500, atkInterval: 1.25, bounty: 780000000,  evasion: 0.17, embersFirst: 9,  embersRepeat: 4, scale: 1.2 },
-      { name: 'The Hollow Monk',     slug: 'w2-05-hollow-monk',      hp: 310000000000, atkDmg: 62000, atkInterval: 1.24, bounty: 1050000000, evasion: 0.18, embersFirst: 10, embersRepeat: 5, scale: 1.1 },
-      { name: 'The Dark Slapper',    slug: 'w2-06-dark-slapper',     hp: 420000000000, atkDmg: 68000, atkInterval: 1.22, bounty: 1380000000, evasion: 0.18, embersFirst: 15, embersRepeat: 6, scale: 1.5,  role: 'WORLD BOSS', title: 'Your Shadow, Perfected' },
+      { name: 'Shade of the Dummy',  slug: 'w2-01-shade-dummy',      hp: 7100000000,  atkDmg: 20300, atkInterval: 1.30, bounty: 240000000,  evasion: 0.16, embersFirst: 6,  embersRepeat: 2, scale: 1.0 },
+      { name: 'Umbral Mime',         slug: 'w2-02-umbral-mime',      hp: 7700000000,  atkDmg: 20500, atkInterval: 1.28, bounty: 310000000,  evasion: 0.16, embersFirst: 7,  embersRepeat: 3, scale: 1.0 },
+      { name: 'Umbral Puppeteer',    slug: 'w2-03-umbral-puppeteer', hp: 8400000000,  atkDmg: 20800, atkInterval: 1.26, bounty: 400000000,  evasion: 0.17, embersFirst: 8,  embersRepeat: 3, scale: 1.25, role: 'MINI BOSS', title: 'Master of Strings' },
+      { name: 'Gloom Serpent',       slug: 'w2-04-gloom-serpent',    hp: 8900000000,  atkDmg: 21000, atkInterval: 1.25, bounty: 520000000,  evasion: 0.17, embersFirst: 9,  embersRepeat: 4, scale: 1.2 },
+      { name: 'The Hollow Monk',     slug: 'w2-05-hollow-monk',      hp: 9400000000,  atkDmg: 21200, atkInterval: 1.24, bounty: 680000000,  evasion: 0.18, embersFirst: 10, embersRepeat: 5, scale: 1.1 },
+      { name: 'The Dark Slapper',    slug: 'w2-06-dark-slapper',     hp: 15000000000, atkDmg: 22500, atkInterval: 1.22, bounty: 900000000,  evasion: 0.18, embersFirst: 15, embersRepeat: 6, scale: 1.5,  role: 'WORLD BOSS', title: 'Your Shadow, Perfected' },
     ],
   },
 ];
@@ -83,7 +82,7 @@ export function worldEnemyDef(w, s) {
     embersFirst: e.embersFirst,
     embersRepeat: e.embersRepeat,
     atkInterval: e.atkInterval,
-    atkDmg: Math.round(e.atkDmg * 3.75), // v3.5.1 x2.5, x1.5 more 2026-12-13 curve B so Asura opener ATK stays above Dragon Lord base ATK
+    atkDmg: Math.round(e.atkDmg * 3.75), // v3.5.1 x2.5, x1.5 more so Asura opener ATK stays above Campaign Stage #60 base ATK
     evasion: e.evasion || 0,
     bossAnim: null,
     scale: e.scale,

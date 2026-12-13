@@ -639,15 +639,15 @@ export function runSim(opts = {}) {
         for (let k = 0; k < 5; k++) sum += enemies[gg * 5 + k].bounty || 0;
         S.coins += sum;
       }
-      greedyUpgrade(S, enemies[Math.min(49, i + 1)], opts);
+      greedyUpgrade(S, enemies[Math.min(59, i + 1)], opts);
     } else {
       break;
     }
   }
 
-  // Worlds (Asura + Shadow) after Dragon Lord
+  // Worlds (Asura + Shadow) after completing campaign
   const worldRows = [];
-  if (S.defeated.has(49)) {
+  if (S.defeated.has(59)) {
     let worldBlocked = false;
     for (let w = 0; w < 2 && !worldBlocked; w++) {
       for (let s = 0; s < 6; s++) {

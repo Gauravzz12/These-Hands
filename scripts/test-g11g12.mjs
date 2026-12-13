@@ -1,34 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { CONFIG, GROUPS, migrateCampaignInsertSave, mergeKeptProgress, getStageVictoryBaseGems, CAMPAIGN_GROUP_STAR_REQS, campaignAtkMult } from '../src/game/config.js';
+import { CONFIG, GROUPS, migrateCampaignInsertSave, mergeKeptProgress, getStageVictoryBaseGems, CAMPAIGN_GROUP_STAR_REQS, campaignAtkMult, SIG_FX } from '../src/game/config.js';
 import { WORLDS, worldEnemyDef } from '../src/game/worlds.js';
 import { ALL_ENEMIES } from '../src/game/enemies.js';
 import { isV2Enemy, V2_CONFIGS } from '../src/game/enemySpritesV2.js';
+import { getIconDataUrl } from '../src/game/icons.js';
 
-test('campaign is 60 stages, Deep Sea 46-50, Mech 51-55, Dragon 56-60', () => {
+test('campaign is 60 stages, Mech 46-50, Deep Sea 51-55, Dragon 56-60', () => {
   assert.equal(ALL_ENEMIES.length, 60);
   assert.deepEqual(ALL_ENEMIES.slice(45, 60).map(e => e.name),
-    ['Bubble Crab','Sailor Squid','Hammerhead Brawler','Angler Horror','Colossal Blue Whale',
-     'Rusty Bot','Welder Drone','Crusher Mech','Sawblade Sentinel','Factory Overlord',
+    ['Rusty Bot','Welder Drone','Crusher Mech','Sawblade Sentinel','Factory Overlord',
+     'Bubble Crab','Sailor Squid','Hammerhead Brawler','Angler Horror','Colossal Blue Whale',
      'Elder Dragon','Dragon Champion','Crystal Dragon','Ancient Dragon','Dragon Lord']);
   assert.equal(GROUPS.length, 12);
-  assert.equal(GROUPS[9].name, 'Deep Sea Abyss');
-  assert.equal(GROUPS[10].name, 'Mech Factory');
+  assert.equal(GROUPS[9].name, 'Mech Factory');
+  assert.equal(GROUPS[10].name, 'Deep Sea Abyss');
   assert.equal(GROUPS[11].name, 'Dragon Lair');
   assert.equal(CAMPAIGN_GROUP_STAR_REQS.length, 12);
 });
 
-test('tiers: Whale elite mini-boss, Overlord boss, Dragon Lord boss', () => {
-  const whale = ALL_ENEMIES[49], overlord = ALL_ENEMIES[54], dragon = ALL_ENEMIES[59];
-  assert.ok(whale.miniBoss && whale.elite && !whale.boss);
+test('tiers: Overlord boss (#50), Whale elite mini-boss (#55), Dragon Lord boss (#60) + unique effects', () => {
+  const overlord = ALL_ENEMIES[49], whale = ALL_ENEMIES[54], dragon = ALL_ENEMIES[59];
   assert.ok(overlord.boss);
+  assert.ok(whale.miniBoss && whale.elite && !whale.boss);
   assert.ok(dragon.boss);
-  assert.ok(CONFIG.bossSpecials[54] && CONFIG.bossSpecials[59] && !CONFIG.bossSpecials[49]);
-  assert.ok(CONFIG.healBosses[54] && CONFIG.healBosses[59]);
+  assert.ok(CONFIG.bossSpecials[49] && CONFIG.bossSpecials[59] && !CONFIG.bossSpecials[54]);
+  assert.equal(CONFIG.bossSpecials[49].kind, 'overheat');
+  assert.ok(CONFIG.healBosses[49] && CONFIG.healBosses[59] && !CONFIG.healBosses[54]);
   assert.ok(CONFIG.firstClearChests[49] && CONFIG.firstClearChests[54] && CONFIG.firstClearChests[59]);
   assert.equal(getStageVictoryBaseGems(dragon), CONFIG.gems.finalDragon);
   assert.equal(getStageVictoryBaseGems(overlord), CONFIG.gems.pairBoss);
+  assert.ok(SIG_FX.abyss.healCutPerStack > 0 && SIG_FX.abyss.comboDrainFrac > 0);
+  assert.ok(SIG_FX.overdrive.enemySpeedMult < 1 && SIG_FX.overdrive.critBonus > 0);
 });
 
 test('no chapter-entry dips: HP/base ATK/final ATK/bounty monotonic across all 60 stages', () => {
@@ -40,7 +44,7 @@ test('no chapter-entry dips: HP/base ATK/final ATK/bounty monotonic across all 6
     assert.ok(finalAtk(c) >= finalAtk(p), `final atk stage ${i + 1} ${finalAtk(c)} < ${finalAtk(p)}`);
     assert.ok(c.bounty >= p.bounty, `bounty stage ${i + 1} ${c.bounty} < ${p.bounty}`);
   }
-  assert.ok(Math.abs(ALL_ENEMIES[59].hp - 9.137e9) < 0.01e9, 'Dragon Lord at package-B anchor ~9.13B');
+  assert.ok(Math.abs(ALL_ENEMIES[59].hp - 13.77e9) < 0.05e9, 'Dragon Lord adjusted ~13.77B');
 });
 
 test('worlds monotonic within each realm and vs preceding finale (base stats)', () => {
@@ -96,12 +100,12 @@ test('curve steepening B: considerable steps, no minor increases late', () => {
     if (i >= 20) assert.ok(c.atkDmg >= p.atkDmg * 1.07, `base atk step stage ${i + 1} ${(c.atkDmg / p.atkDmg).toFixed(3)} < 1.07`);
     assert.ok(finalAtk(c) >= finalAtk(p), `final atk dip stage ${i + 1}`);
   }
-  // Package B anchors (stage 45 = 1.067B, +12% normal / +30% finale)
+  // Adjusted curve anchors for swapped chapters (stage 45 = 1.067B)
   const near = (v, target) => Math.abs(v / target - 1) < 0.02;
-  assert.ok(near(ALL_ENEMIES[45].hp, 1.20e9), 'Crab ~1.20B');
-  assert.ok(near(ALL_ENEMIES[49].hp, 2.18e9), 'Whale ~2.18B');
-  assert.ok(near(ALL_ENEMIES[54].hp, 4.47e9), 'Overlord ~4.47B');
-  assert.ok(near(ALL_ENEMIES[55].hp, 5.00e9), 'Elder Dragon ~5.00B');
+  assert.ok(near(ALL_ENEMIES[45].hp, 1.23e9), 'Rusty Bot ~1.23B');
+  assert.ok(near(ALL_ENEMIES[49].hp, 2.52e9), 'Overlord ~2.52B');
+  assert.ok(near(ALL_ENEMIES[54].hp, 5.51e9), 'Whale ~5.51B');
+  assert.ok(near(ALL_ENEMIES[55].hp, 6.39e9), 'Elder Dragon ~6.39B');
 });
 
 test('stage select renders all 12 chapters (no 10-chapter cap)', () => {
@@ -125,7 +129,7 @@ test('engine regression guards: 60-stage doNext, readiness, abyss/overdrive debu
   assert.ok(src.includes('hard&&e.idx<59?campaignAtkMult(e.idx+1'), 'stageReadinessFor uses <59');
   assert.ok(src.includes('overdriveT:0') && src.includes('abyssStacks:0,abyssT:0'), 'dedicated PFX slots for abyss & overdrive');
   assert.ok(src.includes('case "abyss":') && src.includes('case "overdrive":'), 'sigLiveState handles abyss & overdrive');
-  assert.ok(src.includes('const stageMap = { 9: "stage_17", 10: "stage_14", 11: "stage_9" }'), 'Music.sync maps chapters 10-12 properly');
+  assert.ok(src.includes('const stageMap = { 9: "stage_14", 10: "stage_17", 11: "stage_9" }'), 'Music.sync maps chapters 10-12 properly');
   assert.ok(src.includes('id:"centurySlayer",name:"Grand Champion",desc:"Defeat all 60 enemies.",target:60'), 'centurySlayer updated to 60');
   assert.ok(src.includes('id:"hard100",name:"Hard Mastery",desc:"Clear all 60 Hard Mode fights.",target:60'), 'hard100 updated to 60');
 });
@@ -151,16 +155,16 @@ test('Monkey (#10) normal attack uses claw only; banana throw is special only; s
 });
 
 test('Deep Sea & Mech Factory (#46-#55) sprites exist on disk with 2-frame Whale & Overlord specials', () => {
-  const whale = V2_CONFIGS.find((c) => c.idx === 49);
-  assert.ok(whale, 'Colossal Blue Whale sprite config exists');
+  const overlord = V2_CONFIGS.find((c) => c.idx === 49);
+  assert.ok(overlord, 'Factory Overlord sprite config exists at idx 49');
+  assert.equal(overlord.poses.spPose?.src, '/enemy-sprites-v2/poses/55-factory-overlord-spPose.webp');
+  assert.equal(overlord.poses.spFollow?.src, '/enemy-sprites-v2/poses/55-factory-overlord-spFollow.webp');
+
+  const whale = V2_CONFIGS.find((c) => c.idx === 54);
+  assert.ok(whale, 'Colossal Blue Whale sprite config exists at idx 54');
   assert.equal(whale.poses.spPose?.src, '/enemy-sprites-v2/poses/50-colossal-blue-whale-spPose.webp');
   assert.equal(whale.poses.spFollow?.src, '/enemy-sprites-v2/poses/50-colossal-blue-whale-spFollow.webp');
   assert.equal(whale.poses.atkFollow, undefined, 'Whale should not define stale atkFollow');
-
-  const overlord = V2_CONFIGS.find((c) => c.idx === 54);
-  assert.ok(overlord, 'Factory Overlord sprite config exists');
-  assert.equal(overlord.poses.spPose?.src, '/enemy-sprites-v2/poses/55-factory-overlord-spPose.webp');
-  assert.equal(overlord.poses.spFollow?.src, '/enemy-sprites-v2/poses/55-factory-overlord-spFollow.webp');
 
   const publicRoot = new URL('../public/', import.meta.url);
   for (let idx = 45; idx <= 54; idx++) {
@@ -177,4 +181,66 @@ test('Deep Sea & Mech Factory (#46-#55) sprites exist on disk with 2-frame Whale
   assert.ok(engineSrc.includes('isBossTierEnemy(e)&&e.bsState==="anim"'), 'boss-tier special animation runs for bosses and mini-bosses');
   assert.ok(engineSrc.includes('let sigFx=null;') && engineSrc.includes('sigFx={kind:sig.id'), 'signature special VFX state tracked');
   assert.ok(engineSrc.includes('poseKey=(spr.poses.spFollow&&e.lungeT<=maxL*0.62)?"spFollow":"spPose"'), 'non-boss 2-frame spPose->spFollow special choreography wired');
+  assert.ok(engineSrc.includes('else if(bs.kind==="overheat")') && engineSrc.includes('const _vented=PFX.overheatT>0'), 'Overlord Furnace Overheat + Thermal Vent counterplay wired');
+  assert.ok(engineSrc.includes('SIG_FX.overdrive.enemySpeedMult') && engineSrc.includes('PFX.overdriveT>0'), 'Magnetic Overdrive speed + crit short-circuit wired');
+  assert.ok(engineSrc.includes('SIG_FX.abyss.healCutPerStack') && engineSrc.includes('SIG_FX.abyss.comboDrainFrac'), 'Abyssal Undertow heal cut + combo drain wired');
+});
+
+test('no player-facing Defeat/Beat Dragon Lord or Ravana unlock copy remains', () => {
+  const banned = /defeat\s+(the\s+)?dragon\s+lord|beat\s+(the\s+)?dragon\s+lord|dragon\s+lord\s+(slain|defeated)|defeat\s+ravana|beat\s+ravana/i;
+  for (const rel of ['../src/App.jsx', '../src/game/worlds.js', '../src/game/config.js', '../src/game/gameEngine.js']) {
+    const txt = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+    // Ignore source comments; check runtime strings/JSX only
+    const codeOnly = txt.replace(/\/\/.*$/gm, '');
+    const m = banned.exec(codeOnly);
+    assert.equal(m, null, `Unexpected player-facing text "${m?.[0]}" in ${rel}`);
+  }
+});
+
+test('asset hygiene: zero unused v2 sprites/thumbs, removed dead assets stay deleted, and active sig icons resolve', () => {
+  const publicRoot = new URL('../public/', import.meta.url);
+  const posesDir = new URL('enemy-sprites-v2/poses/', publicRoot);
+  const thumbsDir = new URL('enemy-sprites-v2/thumbs/', publicRoot);
+
+  const referencedPoses = new Set();
+  const referencedThumbs = new Set();
+  for (const cfg of V2_CONFIGS) {
+    assert.ok(cfg.thumb, `Missing thumb path on ${cfg.id}`);
+    referencedThumbs.add(cfg.thumb);
+    assert.ok(fs.existsSync(new URL(cfg.thumb.replace(/^\//, ''), publicRoot)), `Missing thumb file: ${cfg.thumb}`);
+    for (const [poseName, pose] of Object.entries(cfg.poses)) {
+      referencedPoses.add(pose.src);
+      assert.ok(fs.existsSync(new URL(pose.src.replace(/^\//, ''), publicRoot)), `Missing pose file ${cfg.id}.${poseName}: ${pose.src}`);
+    }
+  }
+
+  const diskPoses = fs.readdirSync(posesDir).map((f) => `/enemy-sprites-v2/poses/${f}`);
+  const diskThumbs = fs.readdirSync(thumbsDir).map((f) => `/enemy-sprites-v2/thumbs/${f}`);
+  const unusedPoses = diskPoses.filter((p) => !referencedPoses.has(p));
+  const unusedThumbs = diskThumbs.filter((t) => !referencedThumbs.has(t));
+  assert.deepEqual(unusedPoses, [], `Unreferenced pose files: ${unusedPoses.join(', ')}`);
+  assert.deepEqual(unusedThumbs, [], `Unreferenced thumb files: ${unusedThumbs.join(', ')}`);
+
+  const golem = V2_CONFIGS.find((c) => c.idx === 44);
+  assert.ok(golem, 'Stone Golem config (idx 44) exists');
+  assert.deepEqual(Object.keys(golem.poses).sort(), ['attack', 'dizzy', 'idle']);
+
+  for (const deletedRel of [
+    'fx/shockwave.webp',
+    'icons/sig-guard.webp',
+    'icons/sig-knockback.webp',
+    'icons/sig-magma.webp',
+    'icons/sig-sucker.webp',
+    'icons/sig-veil.webp',
+  ]) {
+    assert.equal(fs.existsSync(new URL(deletedRel, publicRoot)), false, `Dead asset should stay deleted: ${deletedRel}`);
+  }
+
+  const activeSigIds = Object.keys(SIG_FX);
+  assert.equal(activeSigIds.length, 12);
+  for (const id of activeSigIds) {
+    const iconPath = getIconDataUrl('sig', id);
+    assert.ok(iconPath.startsWith('/icons/'), `Icon path for ${id} should resolve to /icons/: ${iconPath}`);
+    assert.ok(fs.existsSync(new URL(iconPath.replace(/^\//, ''), publicRoot)), `Icon file exists for ${id}: ${iconPath}`);
+  }
 });

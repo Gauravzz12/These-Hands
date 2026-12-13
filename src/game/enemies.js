@@ -12,7 +12,7 @@ function buildAllEnemies() {
   const roster60 = ROSTER.slice(0, 60);
   _allEnemies = roster60.map((r, i) => {
     const pos = i % 5;
-    const boss = (i % 10 === 9 && i !== 49) || i === 54; // Whale (49) elite mini-boss, Overlord (54) boss
+    const boss = i % 10 === 9; // Overlord (49) boss #50, Whale (54) elite mini-boss #55, Dragon Lord (59) boss #60
     const miniBoss = pos === 4 && !boss;
     const elite = pos === 4 || i % 10 === 8;
 
@@ -35,7 +35,7 @@ function buildAllEnemies() {
       atkInterval: interval,
       atkDmg,
       boss,
-      bossAnim: i === 9 ? "vine" : i === 19 ? "rubble" : i === 29 ? "drop" : i === 39 ? "burrow" : i === 59 ? "fly" : i === 54 ? "rubble" : i === 49 ? "drop" : null,
+      bossAnim: i === 9 ? "vine" : i === 19 ? "rubble" : i === 29 ? "drop" : i === 39 ? "burrow" : i === 59 ? "fly" : i === 49 ? "rubble" : i === 54 ? "drop" : null,
       scale: r[0] === "Dragon Lord" ? 1.65 : r[0] === "The Almighty Hand" ? 1.7 : (/giant|titan|dragon|golem|king|colossus|almighty|whale/i.test(r[0]) ? (GIANT_SCALE[r[0]] || 1.45) : (boss ? 1.15 : (elite ? 1.08 : 1.0)))
     };
     Object.defineProperty(built, "spr", {

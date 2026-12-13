@@ -225,31 +225,6 @@ export const ROSTER = [
     "stone"
   ],
   [
-    "Bubble Crab",
-    "crab",
-    "bubble"
-  ],
-  [
-    "Sailor Squid",
-    "squid",
-    "sailor"
-  ],
-  [
-    "Hammerhead Brawler",
-    "shark",
-    "hammerhead"
-  ],
-  [
-    "Angler Horror",
-    "fish",
-    "angler"
-  ],
-  [
-    "Colossal Blue Whale",
-    "whale",
-    "colossal"
-  ],
-  [
     "Rusty Bot",
     "bot",
     "rusty"
@@ -273,6 +248,31 @@ export const ROSTER = [
     "Factory Overlord",
     "mech",
     "overlord"
+  ],
+  [
+    "Bubble Crab",
+    "crab",
+    "bubble"
+  ],
+  [
+    "Sailor Squid",
+    "squid",
+    "sailor"
+  ],
+  [
+    "Hammerhead Brawler",
+    "shark",
+    "hammerhead"
+  ],
+  [
+    "Angler Horror",
+    "fish",
+    "angler"
+  ],
+  [
+    "Colossal Blue Whale",
+    "whale",
+    "colossal"
   ],
   [
     "Elder Dragon",
