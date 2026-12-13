@@ -149,7 +149,7 @@ export const CONFIG = {
     "adOverdriveMult": 2.0
   },
   // Campaign enemy stats: the four tables below are the ONLY source for
-  // stages 1-50 (idx 0-49). The old growth/tail/bossMult/eliteMult/early
+  // stages 1-60 (idx 0-59); Deep Sea 46-50 + Mech Factory 51-55 inserted 2026-12-13 before Dragon Lair 56-60, Dragon base stats scaled (HP x1.16/ATK x1.25/bounty x1.35) + ramp band extended, provisional. The old growth/tail/bossMult/eliteMult/early
   // curve fields were dead (shadowed by the tables, and disagreeing with
   // them) and were deleted 2026-12-11 (audit S23 Enemies #1) so editing
   // config can no longer silently do nothing. idx>=50 (hypothetical
@@ -158,10 +158,10 @@ export const CONFIG = {
   // live: they are the per-stage coinRate returned with the bounty.
   "enemyProgression": {
     "hp": {
-      "hpTable": [55,88,128,180,270,820,1400,2300,3900,9800,15500,21500,30500,43000,67000,88500,130000,195000,325000,650000,600000,620000,820000,1150000,1950000,2050000,2650000,3450000,5650000,14500000,14500000,14500000,14500000,15000000,22000000,23000000,30000000,39500000,65000000,185000000,185000000,188000000,192000000,215000000,375000000,375000000,535000000,760000000,1500000000,3750000000]
+      "hpTable": [55,88,128,180,270,820,1400,2300,3900,9800,15500,21500,30500,43000,67000,88500,130000,195000,325000,650000,600000,620000,820000,1150000,1950000,2050000,2650000,3450000,5650000,14500000,14500000,14500000,14500000,15000000,22000000,23000000,30000000,39500000,65000000,185000000,185000000,188000000,192000000,215000000,375000000,378000000,388000000,400000000,415000000,468000000,452000000,474000000,497000000,521000000,576000000,435000000,620600000,881600000,1740000000,4350000000]
     },
     "damage": {
-      "dmgTable": [6,7,8,9,10,12,15,18,22,32,27,30,33,37,43,46,51,57,65,108,82,99,120,145,182,209,251,300,366,575,540,703,915,1191,1612,1905,2342,2879,3610,5200,4800,5795,6997,8448,10608,10332,11375,12523,14388,18975]
+      "dmgTable": [6,7,8,9,10,12,15,18,22,32,27,30,33,37,43,46,51,57,65,108,82,99,120,145,182,209,251,300,366,575,540,703,915,1191,1612,1905,2342,2879,3610,5200,4800,5795,6997,8448,10608,10400,10700,11000,11400,12200,11800,12200,12600,13000,14200,12915,14219,15654,17985,23719]
     },
     "interval": {
       "table": [
@@ -173,7 +173,7 @@ export const CONFIG = {
         2.15,
         2.1,
         2.05,
-        2.0,
+        2,
         1.95,
         2.08,
         2.05,
@@ -211,10 +211,20 @@ export const CONFIG = {
         1.42,
         1.4,
         1.4,
+        1.4,
         1.39,
         1.39,
         1.38,
-        1.38
+        1.39,
+        1.38,
+        1.38,
+        1.37,
+        1.36,
+        1.39,
+        1.38,
+        1.38,
+        1.37,
+        1.37
       ]
     },
     "bounty": {
@@ -266,11 +276,21 @@ export const CONFIG = {
         13200000,
         16400000,
         20500000,
-        24500000,
-        28800000,
-        33200000,
-        37500000,
-        42000000
+        22000000,
+        23500000,
+        25000000,
+        27000000,
+        31000000,
+        29000000,
+        31000000,
+        33000000,
+        35500000,
+        42000000,
+        33075000,
+        38880000,
+        44820000,
+        50625000,
+        56700000
       ]
     }
   },
@@ -580,7 +600,7 @@ export const CONFIG = {
       "tier": 5,
       "cost": 1200000000,
       "prereq": "ironStance2",
-      "reqBoss": 49,
+      "reqBoss": 59,
       "fx": "Counter-Block chance rises to 25%."
     }
   ],
@@ -876,7 +896,15 @@ export const CONFIG = {
       "blurb": "1.0× damage. Your slap speed -35% for 5s.",
       "desc": "Ancient cursed sands drag down your arms"
     },
-    "49": {
+    "54": {
+      "name": "FURNACE BEAM",
+      "kind": "burn",
+      "dur": 5,
+      "pctPerSec": 0.010,
+      "blurb": "Unblockable burn: 1.0% Max HP/s for 5s.",
+      "desc": "Both arms raised — the chest core fires straight down"
+    },
+    "59": {
       "name": "DRAGON HELLFIRE",
       "kind": "burn",
       "exposed": true,
@@ -956,7 +984,15 @@ export const CONFIG = {
       ],
       "blurb": "Heals 15% HP once, at 50% HP."
     },
-    "49": {
+    "54": {
+      "name": "FACTORY REPAIR",
+      "pct": 0.15,
+      "at": [
+        0.5
+      ],
+      "blurb": "Heals 15% HP once, at 50% HP."
+    },
+    "59": {
       "name": "DRAGON RENEWAL",
       "pct": 0.15,
       "at": [
@@ -1035,7 +1071,15 @@ export const CONFIG = {
       "gems": 3
     },
     "49": {
-      "coins": 900000000,
+      "coins": 260000000,
+      "gems": 3
+    },
+    "54": {
+      "coins": 420000000,
+      "gems": 5
+    },
+    "59": {
+      "coins": 1200000000,
       "gems": 15
     }
   },
@@ -1501,7 +1545,7 @@ export const CONFIG = {
     {
       "id": "goldHand",
       "name": "Coin Shower",
-      "boss": 49,
+      "boss": 59,
       "cd": 40,
       "cdMax": 30,
       "kind": "coinbuff",
@@ -1847,6 +1891,14 @@ export const GROUPS = [
     "theme": "Earth, stone, and mountain giants"
   },
   {
+    "name": "Deep Sea Abyss",
+    "theme": "Sunken dark, glowing lures, and things that breach"
+  },
+  {
+    "name": "Mech Factory",
+    "theme": "Riveted steel, furnace cores, and assembly-line fists"
+  },
+  {
     "name": "Dragon Lair",
     "theme": "The supreme dragon broods atop the caldera"
   }
@@ -1873,7 +1925,7 @@ export const BELT_RANKS = {
   35: { id: 'red',         name: 'Red Belt — Executioner',       reqStage: 35,  desc: '+35% damage against enemies below 30% HP.' },
   40: { id: 'black',       name: 'Black Belt — Godhand',         reqStage: 40,  desc: 'Every 25th slap unleashes a 3x Thunder Slap + 1s stun.' },
   45: { id: 'master',      name: 'Master Belt — Realm Breaker',  reqStage: 45,  desc: '+30% damage in Worlds + 25% Crit Damage.' },
-  50: { id: 'grandmaster', name: 'Grandmaster — Transcendent',   reqStage: 50,  desc: '1.30x Damage, 1.25x Max HP, permanent Golden Aura.' }, // 50 = Beat Dragon Lord
+  50: { id: 'grandmaster', name: 'Grandmaster — Transcendent',   reqStage: 60,  desc: '1.30x Damage, 1.25x Max HP, permanent Golden Aura.' }, // 60 = Beat Dragon Lord (stage 60)
 };
 
 
@@ -2080,12 +2132,14 @@ export const SIG_FX = {
   sands:      { stacksPerHit: 2, maxStacks: 4, slowPerStack: 0.10, shedEverySec: 3, shedEverySlaps: 10 },
   siphon:     { dur: 6, healFrac: 0.01 },
   glass:      { dur: 8, dmgMult: 1.25 },
+  abyss:      { dur: 6, slowPerStack: 0.08, maxStacks: 3 },
+  overdrive:  { dur: 6, cdSpeedMult: 0.5 },
   dragonfire: { dur: 6, tickFrac: 0.008, tickEvery: 0.5, idleAfter: 1.5, idleMult: 2 },
 };
 
-// idx>=50 fallback (audit S23 Enemies #1): extrapolate a stat table past
+// idx>=60 fallback (audit S23 Enemies #1): extrapolate a stat table past
 // its last entry at the geometric-mean growth of its last 5 steps. Only a
-// hypothetical stage-51+ extension reads this; stages 1-50 are table-exact
+// hypothetical stage-61+ extension reads this; stages 1-60 are table-exact
 // and unchanged. Tier premiums are already baked into the table pattern,
 // so no boss/elite multiplier is applied on top.
 function tableExtrapolate(table, i) {
@@ -2114,9 +2168,10 @@ const RAMP351_BANDS = [
   [20, 1.65, 2.15, 1.28, 1.48],
   [30, 2.15, 2.65, 1.50, 1.70],
   [40, 2.55, 3.10, 1.72, 1.90],
+  [50, 3.10, 3.55, 1.90, 2.05],
 ];
 export function difficultyRamp351(i) {
-  if (i < 10 || i > 49) return [1, 1];
+  if (i < 10 || i > 59) return [1, 1];
   for (const [start, hpFrom, hpTo, atkFrom, atkTo] of RAMP351_BANDS) {
     if (i >= start && i < start + 10) {
       const t = (i - start) / 9;
@@ -2187,10 +2242,10 @@ export function calcEnemyDamage(i) {
 // understated frontier HP, so normalized ATK under-threatened 21-25.
 const FRONTIER_LEVEL_ANCHORS = [
   [1, 1], [5, 2], [10, 6], [15, 9], [20, 17], [25, 21],
-  [30, 28], [35, 32], [40, 39], [45, 44], [50, 50],
+  [30, 28], [35, 32], [40, 39], [45, 44], [50, 48], [55, 50], [60, 50],
 ];
 export function expectedFrontierLevel(stage) {
-  const s = Math.min(50, Math.max(1, stage || 1));
+  const s = Math.min(60, Math.max(1, stage || 1));
   for (let k = 1; k < FRONTIER_LEVEL_ANCHORS.length; k++) {
     const [s1, l1] = FRONTIER_LEVEL_ANCHORS[k];
     if (s <= s1) {
@@ -2244,12 +2299,12 @@ export function effectiveHitsToKill(i, atk) {
 }
 
 export function campaignAtkMult(i, enemy = null) {
-  if (typeof i !== 'number' || i < 0 || i > 49) return 1;
+  if (typeof i !== 'number' || i < 0 || i > 59) return 1;
   // Tier from the enemy when given, else from the roster pattern
   // (boss every 10th, elite at position 5 and stage 9/19/29/39/49).
   const tier = enemy ? enemyTier(enemy)
-    : i % 10 === 9 ? 'boss'
-    : i % 10 === 4 ? 'miniboss'
+    : (i % 10 === 9 && i !== 49) || i === 54 ? 'boss'
+    : i % 10 === 4 || i === 49 ? 'miniboss'
     : (i % 5 === 4 || i % 10 === 8) ? 'elite' : 'normal';
   const tierEnemy = enemy || { boss: tier === 'boss', miniBoss: tier === 'miniboss', elite: tier === 'elite' || tier === 'miniboss' };
   const baseAtk = enemy && enemy.atkDmg ? enemy.atkDmg : calcEnemyDamage(i);
@@ -2269,7 +2324,7 @@ export function campaignAtkMult(i, enemy = null) {
 //   - N+1 is an elite         -> Hard N is tougher: elite x1.15.
 //   - N+1 is a regular        -> elite-equivalent of N+1 (HP x1.6,
 //     ATK x1.25, the elite premium), then x1.15 tougher still.
-//   - Stage 50 (no N+1)       -> Dragon Lord x1.25 HP / x1.15 ATK.
+//   - Stage 60 (no N+1)       -> Dragon Lord x1.25 HP / x1.15 ATK.
 // Swing interval: faster of reference x0.95 and own x easing (see below).
 // Payout keeps the old Hard floor (bountyFloorMult x own bounty) or pays
 // payoutPremium x the reference bounty, whichever is higher, so tougher
@@ -2291,7 +2346,7 @@ export function hardCampaignTarget(idx, self, ref) {
     Math.min(self.atkInterval, refInterval) * 0.95,
     self.atkInterval * easeMult,
   ) * 100) / 100;
-  if (idx >= 49 || !ref) {
+  if (idx >= 59 || !ref) {
     const hpF = H.finalHpFactor || 1.25;
     const atkF = H.finalAtkFactor || 1.15;
     return {
@@ -2358,7 +2413,7 @@ export const STAR_COIN_MULTS = {
   3: 1.30,
 };
 
-export const CAMPAIGN_GROUP_STAR_REQS = [10, 11, 11, 11, 11, 12, 12, 12, 12, 12];
+export const CAMPAIGN_GROUP_STAR_REQS = [10, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12];
 export const WORLD_STAR_REQS = [13, 14];
 
 export const WORLD_CLEAR_REWARDS = [
@@ -2423,7 +2478,19 @@ export const CAMPAIGN_STAR_SCENARIOS = [
   [{ type: 'parriesMin', val: 2 }, { type: 'dmgTakenMax', val: 160 }],
   [{ type: 'missesMax', val: 1 },     { type: 'weakHitsMin', val: 2 }],
   [{ type: 'powerHitsMin', val: 5 },  { type: 'timeMax', val: 25 }],
-  // Group 10: Dragon Lair (45..49)
+  // Group 10: Deep Sea Abyss (45..49)
+  [{ type: 'hpMin', val: 40 }, { type: 'comboMin', val: 20 }],
+  [{ type: 'specialsMin', val: 2 }, { type: 'timeMax', val: 40 }],
+  [{ type: 'critsMin', val: 10 }, { type: 'hpMin', val: 35 }],
+  [{ type: 'dmgTakenMax', val: 30 },  { type: 'noSpecials' }],
+  [{ type: 'hpMin', val: 44 }, { type: 'timeMax', val: 30 }],
+  // Group 11: Mech Factory (50..54)
+  [{ type: 'hpMin', val: 40 }, { type: 'comboMin', val: 20 }],
+  [{ type: 'specialsMin', val: 2 }, { type: 'timeMax', val: 40 }],
+  [{ type: 'critsMin', val: 10 }, { type: 'hpMin', val: 35 }],
+  [{ type: 'dmgTakenMax', val: 30 },  { type: 'noSpecials' }],
+  [{ type: 'hpMin', val: 44 }, { type: 'timeMax', val: 30 }],
+  // Group 12: Dragon Lair (55..59)
   [{ type: 'hpMin', val: 40 }, { type: 'comboMin', val: 20 }],
   [{ type: 'specialsMin', val: 2 }, { type: 'timeMax', val: 44 }],
   [{ type: 'dmgTakenMax', val: 30 },  { type: 'noSpecials' }],
@@ -2543,7 +2610,7 @@ export function getRequiredStarsForStageGems(enemy) {
     return (enemy.wslot === 2 || enemy.wslot === 5) ? 2 : 0;
   }
   const hasChestGems = (CONFIG.firstClearChests?.[enemy.idx]?.gems || 0) > 0;
-  const hasVictoryGems = enemy.idx === 49 || enemy.idx % 10 === 9 || Boolean(enemy.elite);
+  const hasVictoryGems = enemy.idx === 59 || enemy.boss || Boolean(enemy.elite);
   return (hasChestGems || hasVictoryGems) ? 2 : 0;
 }
 
@@ -2752,8 +2819,8 @@ export function getWorldSlotGemReward(wslot) {
 export function getStageVictoryBaseGems(enemy) {
   if (!enemy) return 0;
   if (enemy.world != null) return getWorldSlotGemReward(enemy.wslot);
-  if (enemy.idx === 49) return CONFIG.gems?.finalDragon || 100;
-  if (enemy.idx % 10 === 9) return CONFIG.gems?.pairBoss || 3;
+  if (enemy.idx === 59) return CONFIG.gems?.finalDragon || 100;
+  if (enemy.boss) return CONFIG.gems?.pairBoss || 3;
   if (enemy.elite) return CONFIG.gems?.elite || 1;
   return 0;
 }
@@ -2873,7 +2940,7 @@ export function backfillHardCleared(save) {
   if (!Array.isArray(save.hardCleared)) { save.hardCleared = []; changed = true; }
   const have = new Set(save.hardCleared);
   for (const g of (Array.isArray(save.hardMastered) ? save.hardMastered : [])) {
-    if (typeof g !== 'number' || g < 0 || g >= 10) continue;
+    if (typeof g !== 'number' || g < 0 || g >= 12) continue;
     for (let k = 0; k < 5; k++) {
       const idx = g * 5 + k;
       if (!have.has(idx)) { have.add(idx); save.hardCleared.push(idx); changed = true; }
@@ -2884,6 +2951,8 @@ export function backfillHardCleared(save) {
 export function mergeKeptProgress(winner, loser) {
   if (!winner || !loser || typeof winner !== 'object' || typeof loser !== 'object') return false;
   let changed = false;
+  if (migrateCampaignInsertSave(winner)) changed = true;
+  if (migrateCampaignInsertSave(loser)) changed = true;
   const union = (key, valid) => {
     if (!Array.isArray(loser[key])) return;
     if (!Array.isArray(winner[key])) { winner[key] = []; changed = true; }
@@ -2913,4 +2982,40 @@ export function mergeKeptProgress(winner, loser) {
   if (_gf !== (winner.beltGrandfatherLv || 0)) { winner.beltGrandfatherLv = _gf; changed = true; }
   if (backfillHardCleared(winner)) changed = true;
   return changed;
+}
+
+/* ---------- Campaign insert migration (2026-12-13) ----------
+   Deep Sea (46-50) + Mech Factory (51-55) inserted before Dragon Lair;
+   old Dragon Lair indices 45-49 are now 55-59. One-time, version-guarded
+   shift of every index-keyed campaign progress field. Idempotent: saves
+   stamped campaignInsertV>=1 (all saves written by this build) skip. */
+export function migrateCampaignInsertSave(save) {
+  if (!save || typeof save !== 'object') return false;
+  if ((save.campaignInsertV || 0) >= 1) return false;
+  const shiftIdx = (n) => (typeof n === 'number' && n >= 45 && n < 50 ? n + 10 : n);
+  const shiftArr = (arr) => Array.isArray(arr) ? [...new Set(arr.map(shiftIdx))] : arr;
+  save.defeated = shiftArr(save.defeated);
+  save.hardCleared = shiftArr(save.hardCleared);
+  save.chestGemsClaimed = shiftArr(save.chestGemsClaimed);
+  save.chestCoinsClaimed = shiftArr(save.chestCoinsClaimed);
+  if (save.stageStars && typeof save.stageStars === 'object') {
+    const out = {};
+    for (const k of Object.keys(save.stageStars)) out[shiftIdx(parseInt(k, 10))] = save.stageStars[k];
+    save.stageStars = out;
+  }
+  if (save.records && typeof save.records === 'object' && !Array.isArray(save.records)) {
+    const out = {};
+    for (const k of Object.keys(save.records)) {
+      const n = parseInt(k, 10);
+      out[Number.isInteger(n) ? shiftIdx(n) : k] = save.records[k];
+    }
+    save.records = out;
+  }
+  const shiftGroup = (g) => (g === 9 ? 11 : g);
+  if (Array.isArray(save.groupRewards)) save.groupRewards = [...new Set(save.groupRewards.map(shiftGroup))];
+  if (Array.isArray(save.hardMastered)) save.hardMastered = [...new Set(save.hardMastered.map(shiftGroup))];
+  if (typeof save.unlocked === 'number' && save.unlocked > 45) save.unlocked += 10;
+  if (typeof save.current === 'number') save.current = shiftIdx(save.current);
+  save.campaignInsertV = 1;
+  return true;
 }

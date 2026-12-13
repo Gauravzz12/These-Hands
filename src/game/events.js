@@ -29,7 +29,7 @@ export function claimableStarMilestones(totalStars, claimedList = []) {
   return STAR_MILESTONES.filter((m) => totalStars >= m.stars && !claimed.has(m.stars));
 }
 
-export function codexCompletionStats(defeatedCount, totalCampaign = 50, worldsDefeated = [[], []]) {
+export function codexCompletionStats(defeatedCount, totalCampaign = 60, worldsDefeated = [[], []]) {
   const safeDefeated = Math.max(0, Math.min(totalCampaign, defeatedCount | 0));
   const pct = Math.round((safeDefeated / Math.max(1, totalCampaign)) * 100);
   const w0 = Array.isArray(worldsDefeated && worldsDefeated[0]) ? worldsDefeated[0].length : 0;

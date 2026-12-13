@@ -440,7 +440,7 @@ export default function App() {
           </div>
         </div>
         <div className="subtab-bar" role="tablist" aria-label="Stage mode">
-          <button type="button" className="subtab-btn active" data-goto="levels">⚔ CAMPAIGN (50)</button>
+          <button type="button" className="subtab-btn active" data-goto="levels">⚔ CAMPAIGN (60)</button>
           <button type="button" className="subtab-btn" data-goto="worlds" id="levelsWorldsTab">🌀 WORLDS (12)</button>
         </div>
         <div className="chap-bar" id="levelsChapterBar" aria-label="Jump to chapter"></div>
@@ -456,7 +456,7 @@ export default function App() {
           </div>
         </div>
         <div className="subtab-bar" role="tablist" aria-label="Stage mode">
-          <button type="button" className="subtab-btn" data-goto="levels">⚔ CAMPAIGN (50)</button>
+          <button type="button" className="subtab-btn" data-goto="levels">⚔ CAMPAIGN (60)</button>
           <button type="button" className="subtab-btn active" data-goto="worlds">🌀 WORLDS (12)</button>
         </div>
         <div id="worldsList"></div>
@@ -607,7 +607,7 @@ export default function App() {
           <div className="help-card">
             <div className="help-h"><span>🗺️</span> 3 · STAGES, STARS &amp; HARD MODE</div>
             <ul className="help-bullets">
-              <li><b>50 Campaign Foes:</b> Bosses appear every 10th stage and enrage below 40% HP.</li>
+              <li><b>60 Campaign Foes:</b> Bosses guard each chapter pair and enrage below 40% HP.</li>
               <li><b>Clearance Stars:</b> Earn 1★–3★ per stage for up to <b>1.3× Coin Multipliers</b> and Stage 💎 rewards.</li>
               <li><b>🔥 Hard Mode:</b> Complete a stage group to unlock tougher rematches for all its foes, paying bonus coins and Gems.</li>
             </ul>
@@ -615,7 +615,7 @@ export default function App() {
           <div className="help-card">
             <div className="help-h"><span>⚡</span> 4 · SPECIALS &amp; HAND SKINS</div>
             <ul className="help-bullets">
-              <li><b>Boss Specials:</b> Monkey (#10) drops Double Slap, Dark Knight (#20) drops Guard, Pharaoh (#40) drops Uppercut, Dragon Lord (#50) drops Coin Shower. Clearing World 1 (Ravana) drops the Referee's Whistle.</li>
+              <li><b>Boss Specials:</b> Monkey (#10) drops Double Slap, Dark Knight (#20) drops Guard, Pharaoh (#40) drops Uppercut, Dragon Lord (#60) drops Coin Shower. Clearing World 1 (Ravana) drops the Referee's Whistle.</li>
               <li><b>Skins:</b> Visit <b>The Bazaar</b> to unlock hand skins with passive stats and a charged-slap special proc.</li>
             </ul>
           </div>
@@ -624,7 +624,7 @@ export default function App() {
             <ul className="help-bullets">
               <li><b>Daily Rewards:</b> Clear #5 for the 7-Day Chest Calendar and #10 for Daily Quests &amp; Golden Blitz.</li>
               <li><b>Boss Rush &amp; Endless:</b> Climb waves or chain bosses with Hades-style Cornerman Draft buffs.</li>
-              <li><b>Worlds &amp; Ember Shop:</b> Defeat Dragon Lord (#50) to enter Asura &amp; Shadow Realms for Soul Embers &amp; Relics.</li>
+              <li><b>Worlds &amp; Ember Shop:</b> Defeat Dragon Lord (#60) to enter Asura &amp; Shadow Realms for Soul Embers &amp; Relics.</li>
             </ul>
           </div>
         </div>
@@ -816,7 +816,7 @@ export default function App() {
         <div className="menu-actions">
           <div className="menu-resume-pill" id="menuResumePill" style={{ display: 'none' }}></div>
           <div className="menu-feats" id="menuFeats">
-            <span className="mf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="currentColor"/></svg>50 FOES</span>
+            <span className="mf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="currentColor"/></svg>60 FOES</span>
             <span className="mf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.1 6.9L21 4l-2.9 6.9L24 12l-5.9 1.1L21 20l-6.9-2.9L12 24l-2.1-6.9L3 20l2.9-6.9L0 12l5.9-1.1L3 4l6.9 2.9z" fill="currentColor"/></svg>29 SKILLS</span>
             <span className="mf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2z" fill="currentColor"/></svg>DAILY LOOT</span>
           </div>
@@ -961,7 +961,7 @@ export default function App() {
               <span className="rt-mult">×2.00 · +5 💎</span>
             </button>
             <button className="rt-tier-btn asura" id="rtAsura" type="button">
-              <div className="rt-left"><span className="rt-t">🔥 ASURA RUSH</span><span className="rt-s">Stage 20–50 Bosses + Asura Guardian · 0% heal</span></div>
+              <div className="rt-left"><span className="rt-t">🔥 ASURA RUSH</span><span className="rt-s">Stage 20–60 Bosses + Asura Guardian · 0% heal</span></div>
               <span className="rt-mult">×2.50 · +10 💎 · +10 🔥</span>
             </button>
             <button className="rt-tier-btn shadow" id="rtShadow" type="button">
@@ -1058,7 +1058,7 @@ export default function App() {
         <div className="mr-card p4-modal-card">
           <div className="mr-badge">🐉 PRESTIGE-LITE · ASCENSION</div>
           <div className="mr-head" id="ascHead">DRAGON ASCENSION</div>
-          <div className="mr-sub" id="ascSub">Reset the 50-stage campaign at higher scaling for permanent cumulative power!</div>
+          <div className="mr-sub" id="ascSub">Reset the 60-stage campaign at higher scaling for permanent cumulative power!</div>
           <div className="p4-asc-box" id="ascPreviewBox"></div>
           <button className="ctl-btn mr-ad" id="ascConfirmBtn" type="button">🐉 ASCEND NOW (+10 💎)</button>
           <button className="ctl-btn mr-home" id="ascCloseBtn" type="button">NOT YET</button>

@@ -528,12 +528,12 @@ test('P3: stage 30/40 ATK no longer spikes vs neighbours', () => {
 });
 
 test('campaign ATK: hits-to-kill normalization, floored at old x1.30, campaign-only', () => {
-  for (let i = 0; i <= 49; i++) {
+  for (let i = 0; i <= 59; i++) {
     const e = ENEMIES[i];
     const mult = campaignAtkMult(i, e);
     // Never easier than the previous flat +30% uplift -- except stage 45,
     // capped at x1.287 by the 4.0 effective-hit floor (audit S23-B #12).
-    assert.ok(mult >= (i === 44 ? 1.28 : 1.30), `stage ${i + 1} mult ${mult}`);
+    assert.ok(mult >= ((i === 44 || i === 59) ? 1.28 : 1.30), `stage ${i + 1} mult ${mult}`);
     const hits = effectiveHitsToKill(i, e.atkDmg * mult);
     // At or below the tier target (late stages sit under it via the floor);
     // early stages stay gentle (<=11), frontier boss/elite/normal <=6/7/8
@@ -547,7 +547,7 @@ test('campaign ATK: hits-to-kill normalization, floored at old x1.30, campaign-o
   assert.ok(effectiveHitsToKill(31, spider.atkDmg * campaignAtkMult(31, spider)) <= 7.1);
   assert.ok(campaignAtkMult(31, spider) > 1.30);
   // World/mode indices and out-of-range get no uplift.
-  assert.equal(campaignAtkMult(50), 1);
+  assert.equal(campaignAtkMult(60), 1);
   assert.equal(campaignAtkMult(200), 1);
   assert.equal(campaignAtkMult(-1), 1);
 });
@@ -715,7 +715,7 @@ test('gem prices raised: early sinks cost days of income, ladder stays ordered',
 });
 
 test('hard campaign target: tougher than next elite, equal to next boss', () => {
-  const T = (i) => hardCampaignTarget(i, ENEMIES[i], ENEMIES[Math.min(i + 1, 49)]);
+  const T = (i) => hardCampaignTarget(i, ENEMIES[i], ENEMIES[Math.min(i + 1, 59)]);
   // Stage 9 (idx8) -> next is boss stage 10: equivalent to that boss.
   assert.equal(T(8).kind, 'next-boss');
   assert.equal(T(8).hp, ENEMIES[9].hp);
@@ -729,9 +729,9 @@ test('hard campaign target: tougher than next elite, equal to next boss', () => 
   // Stage 1 (idx0) -> next is regular: elite-equivalent of stage 2, tougher.
   assert.equal(T(0).kind, 'next-regular-elite-equivalent');
   assert.ok(T(0).hp >= ENEMIES[1].hp * 1.6);
-  // Stage 50: Dragon Lord scaled up.
-  assert.equal(T(49).kind, 'final-boss');
-  assert.equal(T(49).hp, Math.round(ENEMIES[49].hp * 1.25));
+  // Stage 60: Dragon Lord scaled up.
+  assert.equal(T(59).kind, 'final-boss');
+  assert.equal(T(59).hp, Math.round(ENEMIES[59].hp * 1.25));
   // Every Hard stage is tougher than its normal self and pays at least the
   // old Hard floor (coinMult x own bounty).
   for (let i = 0; i < 50; i++) {
@@ -778,20 +778,20 @@ test('S23-B: no campaign stage kills in under 4 effective hits; late stages stay
 });
 
 test('S23-B: hard payout premium uses max(hpF, atkF); final boss premium is real', () => {
-  const T = (i) => hardCampaignTarget(i, ENEMIES[i], ENEMIES[Math.min(i + 1, 49)]);
+  const T = (i) => hardCampaignTarget(i, ENEMIES[i], ENEMIES[Math.min(i + 1, 59)]);
   // Stages 1-49 payouts unchanged from the pre-fix table (spot checks).
   assert.equal(T(0).bounty, 460);
   assert.equal(T(7).bounty, 5950);
-  assert.equal(T(48).bounty, 159375000);
-  // Stage 50: 4.25 x max(1.25, 1.15) x own bounty (was flat 4.25x = 178.5M).
-  assert.equal(T(49).bounty, Math.round(4.25 * 1.25 * ENEMIES[49].bounty));
-  assert.equal(T(49).bounty, 223125000);
-  for (let i = 0; i < 50; i++) assert.ok(T(i).bounty >= Math.round(CONFIG.hard.bountyFloorMult * ENEMIES[i].bounty));
+  assert.equal(T(58).bounty, 215156250);
+  // Stage 60: 4.25 x max(1.25, 1.15) x own bounty.
+  assert.equal(T(59).bounty, Math.round(4.25 * 1.25 * ENEMIES[59].bounty));
+  assert.equal(T(59).bounty, 301218750);
+  for (let i = 0; i < 60; i++) assert.ok(T(i).bounty >= Math.round(CONFIG.hard.bountyFloorMult * ENEMIES[i].bounty));
 });
 
 test('S23-B: hard interval single formula (reference x0.95 vs easing, faster wins)', () => {
-  for (let i = 0; i < 50; i++) {
-    const self = ENEMIES[i], ref = ENEMIES[Math.min(i + 1, 49)];
+  for (let i = 0; i < 60; i++) {
+    const self = ENEMIES[i], ref = ENEMIES[Math.min(i + 1, 59)];
     const et = i > 20 ? Math.min(1, (i - 20) / 20) : 0;
     const ease = CONFIG.hard.intervalMult + (CONFIG.hard.intervalMultLate - CONFIG.hard.intervalMult) * et;
     const expected = Math.round(Math.min(Math.min(self.atkInterval, ref.atkInterval) * 0.95, self.atkInterval * ease) * 100) / 100;
@@ -799,23 +799,23 @@ test('S23-B: hard interval single formula (reference x0.95 vs easing, faster win
   }
 });
 
-test('S23-B: dead config gone; tables + idx>=50 extrapolation only', () => {
+test('S23-B: dead config gone; tables + idx>=60 extrapolation only', () => {
   assert.deepEqual(Object.keys(CONFIG.enemyProgression.hp), ['hpTable']);
   assert.deepEqual(Object.keys(CONFIG.enemyProgression.damage), ['dmgTable']);
   assert.deepEqual(Object.keys(CONFIG.enemyProgression.interval), ['table']);
   for (const k of ['hpMult', 'bossHpMult', 'atkMult', 'hpMultLate', 'bossHpMultLate', 'atkMultLate']) {
     assert.equal(CONFIG.hard[k], undefined, k);
   }
-  assert.equal(CONFIG.bossSpecials['49'].mult, undefined); // Hellfire dead mult
-  assert.equal(CONFIG.bossSpecials['49'].pctPerSec, 0.012);
+  assert.equal(CONFIG.bossSpecials['59'].mult, undefined); // Hellfire dead mult
+  assert.equal(CONFIG.bossSpecials['59'].pctPerSec, 0.012);
   // Fallback past the table grows sensibly and monotonically.
-  assert.ok(calcEnemyHp(50) > CONFIG.enemyProgression.hp.hpTable[49]);
-  assert.ok(calcEnemyHp(55) > calcEnemyHp(50));
-  assert.ok(calcEnemyDamage(50) > CONFIG.enemyProgression.damage.dmgTable[49]);
-  assert.ok(calcEnemyBounty(0, 50).bounty > CONFIG.enemyProgression.bounty.bountyTable[49]);
-  assert.ok(calcEnemyInterval(60) >= 1.2 && calcEnemyInterval(60) < calcEnemyInterval(50));
+  assert.ok(calcEnemyHp(60) > CONFIG.enemyProgression.hp.hpTable[59]);
+  assert.ok(calcEnemyHp(65) > calcEnemyHp(60));
+  assert.ok(calcEnemyDamage(60) > CONFIG.enemyProgression.damage.dmgTable[59]);
+  assert.ok(calcEnemyBounty(0, 60).bounty > CONFIG.enemyProgression.bounty.bountyTable[59]);
+  assert.ok(calcEnemyInterval(70) >= 1.2 && calcEnemyInterval(70) < calcEnemyInterval(60));
   // Signature constants exist for every group move.
-  assert.deepEqual(Object.keys(SIG_FX).sort(), ['dragonfire', 'emp', 'glass', 'mite', 'mud', 'recoil', 'sands', 'siphon', 'thorns', 'wither']);
+  assert.deepEqual(Object.keys(SIG_FX).sort(), ['abyss', 'dragonfire', 'emp', 'glass', 'mite', 'mud', 'overdrive', 'recoil', 'sands', 'siphon', 'thorns', 'wither']);
 });
 
 

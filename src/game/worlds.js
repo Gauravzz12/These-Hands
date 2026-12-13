@@ -1,8 +1,8 @@
 // These Hands — WORLDS (post-game realms beyond the Dragon Lord)
 // Two original realms, 6 enemies each: slot 3 (index 2) is the mini-boss,
 // slot 6 (index 5) is the world final boss. Virtual idx 200-205 / 210-215
-// keep world enemies clear of the main roster (0-49) and the reserved
-// 50-99 expansion. Base stats below are pre-scaling; worldEnemyDef applies
+// keep world enemies clear of the main roster (0-59) and the reserved
+// 60-99 expansion. Base stats below are pre-scaling; worldEnemyDef applies
 // the v3.5.1 world scale (HP x4.5, ATK x2.5) on top, so effective stats sit
 // above the scaled Dragon Lord: W0 Asura Realm spans
 // 29.25B - 247.5B HP (180M - 645M bounty, ×3 parity) and W1 Shadow Verse spans

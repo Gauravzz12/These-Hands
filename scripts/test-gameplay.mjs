@@ -24,7 +24,7 @@ test('fight time limits: normal 30 / elite 40 / boss+mini 50', () => {
   assert.equal(fightTimeLimitFor({ worldBoss: true }, null), 50);
   // every campaign stage gets a limit
   for (const e of ENEMIES) assert.ok(fightTimeLimitFor(e, null) > 0, e.name);
-  assert.equal(fightTimeLimitFor(ENEMIES[49], null), 50); // Dragon Lord
+  assert.equal(fightTimeLimitFor(ENEMIES[59], null), 50); // Dragon Lord
   assert.equal(fightTimeLimitFor(ENEMIES[0], null), 30); // Training Dummy stage
 });
 
