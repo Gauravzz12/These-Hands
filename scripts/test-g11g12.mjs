@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { CONFIG, GROUPS, migrateCampaignInsertSave, mergeKeptProgress, getStageVictoryBaseGems, CAMPAIGN_GROUP_STAR_REQS } from '../src/game/config.js';
+import { CONFIG, GROUPS, migrateCampaignInsertSave, mergeKeptProgress, getStageVictoryBaseGems, CAMPAIGN_GROUP_STAR_REQS, campaignAtkMult } from '../src/game/config.js';
+import { WORLDS, worldEnemyDef } from '../src/game/worlds.js';
 import { ALL_ENEMIES } from '../src/game/enemies.js';
 import { isV2Enemy } from '../src/game/enemySpritesV2.js';
 
@@ -30,12 +31,30 @@ test('tiers: Whale elite mini-boss, Overlord boss, Dragon Lord boss', () => {
   assert.equal(getStageVictoryBaseGems(overlord), CONFIG.gems.pairBoss);
 });
 
-test('curve rises through insert (chapter-entry dips only at 51/56)', () => {
-  for (let i = 45; i < 60; i++) {
-    if (i === 50 || i === 55) continue; // Rusty Bot / Elder Dragon entry dip
-    assert.ok(ALL_ENEMIES[i].hp > ALL_ENEMIES[i - 1].hp, `hp stage ${i + 1}`);
+test('no chapter-entry dips: HP/base ATK/final ATK/bounty monotonic across all 60 stages', () => {
+  const finalAtk = (e) => Math.round(e.atkDmg * campaignAtkMult(e.idx, e));
+  for (let i = 1; i < 60; i++) {
+    const p = ALL_ENEMIES[i - 1], c = ALL_ENEMIES[i];
+    assert.ok(c.hp >= p.hp, `hp stage ${i + 1} ${c.hp} < ${p.hp}`);
+    assert.ok(c.atkDmg >= p.atkDmg, `base atk stage ${i + 1} ${c.atkDmg} < ${p.atkDmg}`);
+    assert.ok(finalAtk(c) >= finalAtk(p), `final atk stage ${i + 1} ${finalAtk(c)} < ${finalAtk(p)}`);
+    assert.ok(c.bounty >= p.bounty, `bounty stage ${i + 1} ${c.bounty} < ${p.bounty}`);
   }
   assert.ok(ALL_ENEMIES[59].hp > 11.625e9, 'Dragon Lord tougher than pre-insert');
+});
+
+test('worlds monotonic within each realm and vs preceding finale (base stats)', () => {
+  const dragon = ALL_ENEMIES[59];
+  let prev = { hp: dragon.hp, atkDmg: dragon.atkDmg, bounty: dragon.bounty, name: dragon.name };
+  for (let w = 0; w < WORLDS.length; w++) {
+    for (let sIdx = 0; sIdx < WORLDS[w].enemies.length; sIdx++) {
+      const d = worldEnemyDef(w, sIdx);
+      assert.ok(d.hp >= prev.hp, `${d.name} hp ${d.hp} < ${prev.name} ${prev.hp}`);
+      assert.ok(d.atkDmg >= prev.atkDmg, `${d.name} atk ${d.atkDmg} < ${prev.name} ${prev.atkDmg}`);
+      assert.ok(d.bounty >= prev.bounty, `${d.name} bounty ${d.bounty} < ${prev.name} ${prev.bounty}`);
+      prev = d;
+    }
+  }
 });
 
 test('sprites + backgrounds exist for new stages', () => {

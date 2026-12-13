@@ -56,7 +56,8 @@ function buildAllEnemies() {
         if (!p.boss && !p.elite) {
           if (c.hp < p.hp) c.hp = p.hp;
           if (c.bounty < p.bounty) c.bounty = p.bounty;
-          /* v2.7.6: no atkDmg clamp — chapter-entry enemies intentionally dip (easing) */
+          /* chapter-entry dips removed 2026-12-13: tables are monotonic in
+             hp/atkDmg/bounty across all 60 (asserted in test-g11g12) */
           break;
         }
       }

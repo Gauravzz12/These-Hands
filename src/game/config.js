@@ -149,7 +149,7 @@ export const CONFIG = {
     "adOverdriveMult": 2.0
   },
   // Campaign enemy stats: the four tables below are the ONLY source for
-  // stages 1-60 (idx 0-59); Deep Sea 46-50 + Mech Factory 51-55 inserted 2026-12-13 before Dragon Lair 56-60, Dragon base stats scaled (HP x1.16/ATK x1.25/bounty x1.35) + ramp band extended, provisional. The old growth/tail/bossMult/eliteMult/early
+  // stages 1-60 (idx 0-59); Deep Sea 46-50 + Mech Factory 51-55 inserted 2026-12-13 before Dragon Lair 56-60, Dragon base stats scaled (HP x1.16/ATK x1.25/bounty x1.35) + ramp band extended, provisional. Chapter-entry dips removed across the whole campaign 2026-12-13 (owner order): HP/ATK/bounty monotonic 1-60 -- finale spikes trimmed where normalization made it gameplay-neutral, openers/chapters raised (Dark Woods, Pharaoh opener, Mountain, Deep Sea, Mech, Dragon 56-58; Ancient/Lord HP unchanged), Whale/Overlord bounty trimmed, Dragon bounty raised. The old growth/tail/bossMult/eliteMult/early
   // curve fields were dead (shadowed by the tables, and disagreeing with
   // them) and were deleted 2026-12-11 (audit S23 Enemies #1) so editing
   // config can no longer silently do nothing. idx>=50 (hypothetical
@@ -158,10 +158,10 @@ export const CONFIG = {
   // live: they are the per-stage coinRate returned with the bounty.
   "enemyProgression": {
     "hp": {
-      "hpTable": [55,88,128,180,270,820,1400,2300,3900,9800,15500,21500,30500,43000,67000,88500,130000,195000,325000,650000,600000,620000,820000,1150000,1950000,2050000,2650000,3450000,5650000,14500000,14500000,14500000,14500000,15000000,22000000,23000000,30000000,39500000,65000000,185000000,185000000,188000000,192000000,215000000,375000000,378000000,388000000,400000000,415000000,468000000,452000000,474000000,497000000,521000000,576000000,435000000,620600000,881600000,1740000000,4350000000]
+      "hpTable": [55,88,128,180,270,820,1400,2300,3900,9800,15500,21500,30500,43000,67000,88500,130000,195000,325000,650000,600000,620000,820000,1150000,1950000,2050000,2650000,3450000,5650000,14500000,15400000,15400000,15400000,15900000,23300000,24000000,31500000,41000000,68000000,170000000,188000000,191000000,196000000,219000000,382000000,389000000,400000000,412000000,428000000,460000000,475000000,498000000,522000000,547000000,600000000,610000000,880000000,1220000000,1740000000,4350000000]
     },
     "damage": {
-      "dmgTable": [6,7,8,9,10,12,15,18,22,32,27,30,33,37,43,46,51,57,65,108,82,99,120,145,182,209,251,300,366,575,540,703,915,1191,1612,1905,2342,2879,3610,5200,4800,5795,6997,8448,10608,10400,10700,11000,11400,12200,11800,12200,12600,13000,14200,12915,14219,15654,17985,23719]
+      "dmgTable": [6,7,8,9,10,12,15,18,22,26,27,30,33,37,38,46,51,57,65,82,82,99,120,145,145,209,251,300,366,400,540,703,915,1191,1612,1905,2342,2879,3610,4700,4800,5795,6997,8448,10300,10400,10700,11000,11400,11800,12100,12500,12900,13300,13300,13200,14500,16000,18000,23719]
     },
     "interval": {
       "table": [
@@ -280,17 +280,17 @@ export const CONFIG = {
         23500000,
         25000000,
         27000000,
-        31000000,
+        28500000,
         29000000,
         31000000,
         33000000,
         35500000,
-        42000000,
-        33075000,
-        38880000,
-        44820000,
-        50625000,
-        56700000
+        37500000,
+        39000000,
+        45900000,
+        52900000,
+        59700000,
+        66900000
       ]
     }
   },
@@ -2298,8 +2298,7 @@ export function effectiveHitsToKill(i, atk) {
   return (expectedPlayerHpAtStage(stage) * poolFactor) / (Math.max(1, atk) * mitigationFrac);
 }
 
-export function campaignAtkMult(i, enemy = null) {
-  if (typeof i !== 'number' || i < 0 || i > 59) return 1;
+function campaignAtkMultRaw(i, enemy = null) {
   // Tier from the enemy when given, else from the roster pattern
   // (boss every 10th, elite at position 5 and stage 9/19/29/39/49).
   const tier = enemy ? enemyTier(enemy)
@@ -2310,9 +2309,35 @@ export function campaignAtkMult(i, enemy = null) {
   const baseAtk = enemy && enemy.atkDmg ? enemy.atkDmg : calcEnemyDamage(i);
   const normalized = campaignTargetAtk(i, tierEnemy) / Math.max(1, baseAtk);
   // 4.0 effective-hit floor (see header): cap the multiplier so no stage
-  // kills in under 4 landed hits. Only stage 45 binds today.
+  // kills in under 4 landed hits. Only stages 45/60 bind today.
   const capFor4Hits = campaignTargetAtk(i, tierEnemy, 4) / Math.max(1, baseAtk);
   return Math.min(Math.max(1.30, normalized), capFor4Hits);
+}
+
+export function campaignAtkMult(i, enemy = null) {
+  if (typeof i !== 'number' || i < 0 || i > 59) return 1;
+  const baseAtk = enemy && enemy.atkDmg ? enemy.atkDmg : calcEnemyDamage(i);
+  let mult = campaignAtkMultRaw(i, enemy);
+  if (i > 0) {
+    // No chapter-entry ATK dip (2026-12-13, owner: remove dips across
+    // the whole game): finale bosses target 5.5 hits vs the next
+    // chapter opener's 7, so normalized final ATK used to DROP at
+    // stages 6/11/21/26/31/56 even though base ATK rose. Floor each
+    // stage's final ATK at previous stage final x1.02 (envelope over
+    // raw finals, tier inferred from roster pattern). This only lifts
+    // openers a few stages past each finale (hits ~6.2-6.5 instead of
+    // 7 there); finales and the 4-hit cap are untouched -- the cap
+    // still wins if it ever binds below the envelope.
+    let prevFinal = 0;
+    for (let k = 0; k < i; k++) {
+      const rawFinal = calcEnemyDamage(k) * campaignAtkMultRaw(k);
+      prevFinal = Math.max(rawFinal, prevFinal * 1.02);
+    }
+    const tierEnemy = enemy || {};
+    const capFor4Hits = campaignTargetAtk(i, tierEnemy, 4) / Math.max(1, baseAtk);
+    mult = Math.min(Math.max(mult, (prevFinal * 1.02) / Math.max(1, baseAtk)), capFor4Hits);
+  }
+  return mult;
 }
 
 // Hard Mode campaign scaling (2026-12-11, owner: "a stage's first enemy
@@ -2358,7 +2383,7 @@ export function hardCampaignTarget(idx, self, ref) {
       // could never beat the 4.25x coinMult floor -- dead branch. The
       // floor now scales with the tougher of the HP/ATK factors, so the
       // final-boss premium is real: 4.25 x 1.25 = 5.3125x own bounty
-      // (+25% vs the old 178.5M, i.e. 223.125M). No Hard payout drops.
+      // (+25% vs the old 178.5M). No Hard payout drops.
       bounty: Math.round(coinMult * Math.max(hpF, atkF) * self.bounty),
     };
   }

@@ -773,8 +773,10 @@ test('S23-B: no campaign stage kills in under 4 effective hits; late stages stay
     assert.ok(hits >= 4 - 1e-9, `stage ${i + 1} hits ${hits}`);
     if (i >= 33) assert.ok(hits <= 7.1, `stage ${i + 1} eased too far: ${hits}`);
   }
-  // Stage 45 was 3.96 hits at the x1.30 floor; lifted to exactly 4.0.
-  assert.ok(Math.abs(effectiveHitsToKill(44, ENEMIES[44].atkDmg * campaignAtkMult(44, ENEMIES[44])) - 4) < 1e-9);
+  // Stage 45 was 3.96 hits at the x1.30 floor, capped to exactly 4.0;
+  // dip-removal trim (2026-12-13) eased it to ~4.08 hits at the floor.
+  const hits45 = effectiveHitsToKill(44, ENEMIES[44].atkDmg * campaignAtkMult(44, ENEMIES[44]));
+  assert.ok(hits45 >= 4 && hits45 < 4.2, `stage45 hits ${hits45}`);
 });
 
 test('S23-B: hard payout premium uses max(hpF, atkF); final boss premium is real', () => {
@@ -782,10 +784,10 @@ test('S23-B: hard payout premium uses max(hpF, atkF); final boss premium is real
   // Stages 1-49 payouts unchanged from the pre-fix table (spot checks).
   assert.equal(T(0).bounty, 460);
   assert.equal(T(7).bounty, 5950);
-  assert.equal(T(58).bounty, 215156250);
+  assert.equal(T(58).bounty, 253725000); // Dragon bounty raised 2026-12-13 (dip removal)
   // Stage 60: 4.25 x max(1.25, 1.15) x own bounty.
   assert.equal(T(59).bounty, Math.round(4.25 * 1.25 * ENEMIES[59].bounty));
-  assert.equal(T(59).bounty, 301218750);
+  assert.equal(T(59).bounty, 355406250); // 4.25 x 1.25 x 66.9M Dragon bounty
   for (let i = 0; i < 60; i++) assert.ok(T(i).bounty >= Math.round(CONFIG.hard.bountyFloorMult * ENEMIES[i].bounty));
 });
 
