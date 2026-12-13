@@ -40,7 +40,7 @@ test('no chapter-entry dips: HP/base ATK/final ATK/bounty monotonic across all 6
     assert.ok(finalAtk(c) >= finalAtk(p), `final atk stage ${i + 1} ${finalAtk(c)} < ${finalAtk(p)}`);
     assert.ok(c.bounty >= p.bounty, `bounty stage ${i + 1} ${c.bounty} < ${p.bounty}`);
   }
-  assert.ok(ALL_ENEMIES[59].hp > 11.625e9, 'Dragon Lord tougher than pre-insert');
+  assert.ok(Math.abs(ALL_ENEMIES[59].hp - 9.137e9) < 0.01e9, 'Dragon Lord at package-B anchor ~9.13B');
 });
 
 test('worlds monotonic within each realm and vs preceding finale (base stats)', () => {
@@ -85,4 +85,28 @@ test('cloud merge of old + new save does not corrupt indices', () => {
   mergeKeptProgress(winner, loser);
   assert.deepEqual(winner.hardCleared, [59]);
   assert.deepEqual(winner.groupRewards, [11]);
+});
+
+test('curve steepening B: considerable steps, no minor increases late', () => {
+  const finalAtk = (e) => Math.round(e.atkDmg * campaignAtkMult(e.idx, e));
+  for (let i = 10; i < 60; i++) {
+    const p = ALL_ENEMIES[i - 1], c = ALL_ENEMIES[i];
+    assert.ok(c.hp >= p.hp * 1.10, `hp step stage ${i + 1} ${(c.hp / p.hp).toFixed(3)} < 1.10`);
+    assert.ok(c.bounty >= p.bounty * 1.09, `bounty step stage ${i + 1} ${(c.bounty / p.bounty).toFixed(3)} < 1.09`);
+    if (i >= 20) assert.ok(c.atkDmg >= p.atkDmg * 1.07, `base atk step stage ${i + 1} ${(c.atkDmg / p.atkDmg).toFixed(3)} < 1.07`);
+    assert.ok(finalAtk(c) >= finalAtk(p), `final atk dip stage ${i + 1}`);
+  }
+  // Package B anchors (stage 45 = 1.067B, +12% normal / +30% finale)
+  const near = (v, target) => Math.abs(v / target - 1) < 0.02;
+  assert.ok(near(ALL_ENEMIES[45].hp, 1.20e9), 'Crab ~1.20B');
+  assert.ok(near(ALL_ENEMIES[49].hp, 2.18e9), 'Whale ~2.18B');
+  assert.ok(near(ALL_ENEMIES[54].hp, 4.47e9), 'Overlord ~4.47B');
+  assert.ok(near(ALL_ENEMIES[55].hp, 5.00e9), 'Elder Dragon ~5.00B');
+});
+
+test('stage select renders all 12 chapters (no 10-chapter cap)', () => {
+  const src = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(!src.includes('Math.min(10,GROUPS.length)'), 'chapter cap removed');
+  assert.ok(src.includes('for(let g=0;g<GROUPS.length;g++)html+=selectGroupHtml(g)'), 'all groups rendered');
+  assert.equal(GROUPS.length, 12);
 });

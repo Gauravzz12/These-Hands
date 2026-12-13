@@ -148,20 +148,32 @@ export const CONFIG = {
     "defenseCap": 0.3,
     "adOverdriveMult": 2.0
   },
-  // Campaign enemy stats: the four tables below are the ONLY source for
-  // stages 1-60 (idx 0-59); Deep Sea 46-50 + Mech Factory 51-55 inserted 2026-12-13 before Dragon Lair 56-60, Dragon base stats scaled (HP x1.16/ATK x1.25/bounty x1.35) + ramp band extended, provisional. Chapter-entry dips removed across the whole campaign 2026-12-13 (owner order): HP/ATK/bounty monotonic 1-60 -- finale spikes trimmed where normalization made it gameplay-neutral, openers/chapters raised (Dark Woods, Pharaoh opener, Mountain, Deep Sea, Mech, Dragon 56-58; Ancient/Lord HP unchanged), Whale/Overlord bounty trimmed, Dragon bounty raised. The old growth/tail/bossMult/eliteMult/early
-  // curve fields were dead (shadowed by the tables, and disagreeing with
-  // them) and were deleted 2026-12-11 (audit S23 Enemies #1) so editing
-  // config can no longer silently do nothing. idx>=50 (hypothetical
-  // extension only; nothing spawns there) extrapolates from the last
-  // table entries -- see tableExtrapolate() below. earlyRate/baseRate are
-  // live: they are the per-stage coinRate returned with the bounty.
+  // Campaign enemy stats: the tables below are the ONLY source for
+  // stages 1-60 (idx 0-59) and now hold FINAL values directly (the old
+  // difficultyRamp351 multiplier bands are identity since the steepening
+  // below; difficultyRamp351 kept as a no-op for callers). Deep Sea 46-50
+  // + Mech Factory 51-55 inserted 2026-12-13 before Dragon Lair 56-60.
+  // Curve steepened 2026-12-13 (owner pick "B very strong", increases
+  // must be considerable, not minor): stages 1-20 unchanged; 21-45
+  // geometric-smoothed between preserved chapter-finale anchors (every
+  // HP step >=12%, most 19-54%); 46-60 exactly +12% HP per normal stage
+  // and +30% chapter finale from Stone Golem 1.067B (Crab 1.20B, Whale
+  // 2.18B, Overlord 4.47B, Elder Dragon 5.00B, Dragon Lord 9.14B).
+  // Bounty: smoothed 21-45 between finale anchors, then +10% normal /
+  // +25% finale (Dragon Lord 125.7M). Base ATK: smoothed 21-45, then
+  // +8% normal / +15% finale; final campaign ATK also has a x1.07/x1.15
+  // monotonic envelope (campaignAtkMult), still capped by the 4-hit
+  // floor, which binds at stages 51-60 so final ATK flattens at the cap
+  // (62,281) for 56-60 even though base ATK keeps rising. No dips:
+  // HP/ATK/bounty monotonic 1-60 (asserted in test-g11g12). Provisional.
+  // idx>=60 extrapolates from the last table entries (tableExtrapolate).
+  // earlyRate/baseRate are the per-stage coinRate returned with bounty.
   "enemyProgression": {
     "hp": {
-      "hpTable": [55,88,128,180,270,820,1400,2300,3900,9800,15500,21500,30500,43000,67000,88500,130000,195000,325000,650000,600000,620000,820000,1150000,1950000,2050000,2650000,3450000,5650000,14500000,15400000,15400000,15400000,15900000,23300000,24000000,31500000,41000000,68000000,170000000,188000000,191000000,196000000,219000000,382000000,389000000,400000000,412000000,428000000,460000000,475000000,498000000,522000000,547000000,600000000,610000000,880000000,1220000000,1740000000,4350000000]
+      "hpTable": [55,88,128,180,270,820,1400,2300,3900,9800,16275,23531,34736,50883,82261,112592,171167,265417,456806,942500,1235673,1620039,2123967,2784645,3650833,5606281,8609100,13220280,20301287,31175000,34958068,39200210,43957133,49291306,55272778,84090705,127933621,194635204,296113423,450500000,535337424,636151293,755950265,898309585,1067477778,1195575111,1339044125,1499729420,1679696950,2183606035,2445638759,2739115410,3067809260,3435946371,4466730282,5002737916,5603066466,6275434442,7028486575,9137032547]
     },
     "damage": {
-      "dmgTable": [6,7,8,9,10,12,15,18,22,26,27,30,33,37,38,46,51,57,65,82,82,99,120,145,145,209,251,300,366,400,540,703,915,1191,1612,1905,2342,2879,3610,4700,4800,5795,6997,8448,10300,10400,10700,11000,11400,11800,12100,12500,12900,13300,13300,13200,14500,16000,18000,23719]
+      "dmgTable": [6,7,8,9,10,12,15,18,22,26,28,32,36,41,43,53,60,68,80,103,117,134,152,174,198,246,307,382,476,592,793,1064,1426,1911,2561,3215,4037,5069,6364,7990,9455,11189,13240,15667,18540,20023,21625,23355,25223,29007,31328,33834,36540,39464,45383,49014,52935,57170,61743,71005]
     },
     "interval": {
       "table": [
@@ -230,68 +242,7 @@ export const CONFIG = {
     "bounty": {
       "earlyRate": 0.5,
       "baseRate": 0.55,
-      "bountyTable": [
-        80,
-        125,
-        190,
-        285,
-        450,
-        650,
-        950,
-        1400,
-        2000,
-        3000,
-        4500,
-        6500,
-        9200,
-        13000,
-        18000,
-        24000,
-        31500,
-        41000,
-        52000,
-        65000,
-        78000,
-        98000,
-        125000,
-        160000,
-        210000,
-        270000,
-        345000,
-        435000,
-        535000,
-        650000,
-        850000,
-        1100000,
-        1420000,
-        1850000,
-        2400000,
-        3050000,
-        3800000,
-        4700000,
-        5700000,
-        6800000,
-        8500000,
-        10600000,
-        13200000,
-        16400000,
-        20500000,
-        22000000,
-        23500000,
-        25000000,
-        27000000,
-        28500000,
-        29000000,
-        31000000,
-        33000000,
-        35500000,
-        37500000,
-        39000000,
-        45900000,
-        52900000,
-        59700000,
-        66900000
-      ]
+      "bountyTable": [80,125,190,285,450,650,950,1400,2000,3000,4500,6500,9200,13000,18000,24000,31500,41000,52000,65000,82182,103905,131370,166096,210000,263244,329987,413653,518531,650000,844059,1096055,1423286,1848211,2400000,2955771,3640242,4483218,5521402,6800000,8479259,10573211,13184264,16440116,20500000,22550000,24805000,27285500,30014050,37517563,41269319,45396251,49935876,54929463,68661829,75528012,83080813,91388894,100527784,125659730]
     }
   },
 
@@ -1071,15 +1022,15 @@ export const CONFIG = {
       "gems": 3
     },
     "49": {
-      "coins": 260000000,
+      "coins": 342000000,
       "gems": 3
     },
     "54": {
-      "coins": 420000000,
+      "coins": 769000000,
       "gems": 5
     },
     "59": {
-      "coins": 1200000000,
+      "coins": 2254000000,
       "gems": 15
     }
   },
@@ -2154,21 +2105,15 @@ function calcEnemyHpBase(i) {
   return Math.round(tableExtrapolate(CONFIG.enemyProgression.hp.hpTable, i));
 }
 
-// Phase 1 flattened difficulty ramp: campaign stages 11-50 (idx 10-49) scale in four
-// linear bands (HP x1.05->3.10, ATK x1.03->1.90); idx 0-9 stay at base values.
-// Returns [hpMult, atkMult] for a campaign idx.
-// HP bands for idx 20-39 lifted 2026-12-13 (owner cleared Dark Knight
-// then took no deaths to Mummy Guard without ads): TTK was 12-15s vs a
-// 30s timer, so 8-hit normals only landed ~5-6 swings. +~10% HP at
-// stages 21-30, +~6% at 31-40 lengthens exposure; bounty table is
-// independent, so income does not rise with it. Stages 1-20 and 41-50
-// unchanged.
+// Former Phase 1 difficulty ramp: identity since the 2026-12-13 curve
+// steepening baked final values into the tables above. Kept as a no-op
+// so calcEnemyHp/calcEnemyDamage callers and tests stay stable.
 const RAMP351_BANDS = [
-  [10, 1.05, 1.45, 1.03, 1.25],
-  [20, 1.65, 2.15, 1.28, 1.48],
-  [30, 2.15, 2.65, 1.50, 1.70],
-  [40, 2.55, 3.10, 1.72, 1.90],
-  [50, 3.10, 3.55, 1.90, 2.05],
+  [10, 1, 1, 1, 1],
+  [20, 1, 1, 1, 1],
+  [30, 1, 1, 1, 1],
+  [40, 1, 1, 1, 1],
+  [50, 1, 1, 1, 1],
 ];
 export function difficultyRamp351(i) {
   if (i < 10 || i > 59) return [1, 1];
@@ -2323,19 +2268,21 @@ export function campaignAtkMult(i, enemy = null) {
     // the whole game): finale bosses target 5.5 hits vs the next
     // chapter opener's 7, so normalized final ATK used to DROP at
     // stages 6/11/21/26/31/56 even though base ATK rose. Floor each
-    // stage's final ATK at previous stage final x1.02 (envelope over
+    // stage's final ATK at previous stage final x1.07 (x1.15 into a chapter
+    // finale; envelope over
     // raw finals, tier inferred from roster pattern). This only lifts
     // openers a few stages past each finale (hits ~6.2-6.5 instead of
-    // 7 there); finales and the 4-hit cap are untouched -- the cap
+    // 7 there; steepened from x1.02 in the 2026-12-13 curve pass);
+    // finales and the 4-hit cap are untouched -- the cap
     // still wins if it ever binds below the envelope.
     let prevFinal = 0;
     for (let k = 0; k < i; k++) {
       const rawFinal = calcEnemyDamage(k) * campaignAtkMultRaw(k);
-      prevFinal = Math.max(rawFinal, prevFinal * 1.02);
+      prevFinal = Math.max(rawFinal, prevFinal * (k % 5 === 4 ? 1.15 : 1.07));
     }
     const tierEnemy = enemy || {};
     const capFor4Hits = campaignTargetAtk(i, tierEnemy, 4) / Math.max(1, baseAtk);
-    mult = Math.min(Math.max(mult, (prevFinal * 1.02) / Math.max(1, baseAtk)), capFor4Hits);
+    mult = Math.min(Math.max(mult, (prevFinal * (i % 5 === 4 ? 1.15 : 1.07)) / Math.max(1, baseAtk)), capFor4Hits);
   }
   return mult;
 }

@@ -492,7 +492,7 @@ test('P2: offline leaderboard submissions queue, dedupe to best, and clear on fl
 
 test('P2: sim assessment fails on any unbeaten/missing stage, distinctly', () => {
   const win = (stage) => ({ stage, name: 'X', win: true, farms: 0 });
-  const allWin = { rows: Array.from({ length: 50 }, (_, i) => win(i + 1)), worldRows: Array.from({ length: 12 }, (_, i) => win('W' + i)) };
+  const allWin = { rows: Array.from({ length: 60 }, (_, i) => win(i + 1)), worldRows: Array.from({ length: 12 }, (_, i) => win('W' + i)) };
   assert.equal(assessSim(allWin).ok, true);
   assert.equal(assessSim(allWin).exitCode, 0);
   const worldWall = { rows: allWin.rows, worldRows: [...allWin.worldRows.slice(0, 3), { stage: 'W1-4', name: 'Mahishasura', win: false, farms: 120 }] };
@@ -533,7 +533,10 @@ test('campaign ATK: hits-to-kill normalization, floored at old x1.30, campaign-o
     const mult = campaignAtkMult(i, e);
     // Never easier than the previous flat +30% uplift -- except stage 45,
     // capped at x1.287 by the 4.0 effective-hit floor (audit S23-B #12).
-    assert.ok(mult >= ((i === 44 || i === 59) ? 1.28 : 1.30), `stage ${i + 1} mult ${mult}`);
+    // Curve B steepened base ATK, so from stage 51 the 4-hit cap binds
+    // and the multiplier legitimately falls below the old x1.30 floor
+    // (final ATK still monotonic and hits stay >= 4.0).
+    assert.ok(mult >= (i >= 50 ? 0.85 : (i === 44 || i === 59) ? 1.28 : 1.30), `stage ${i + 1} mult ${mult}`);
     const hits = effectiveHitsToKill(i, e.atkDmg * mult);
     // At or below the tier target (late stages sit under it via the floor);
     // early stages stay gentle (<=11), frontier boss/elite/normal <=6/7/8
@@ -784,10 +787,10 @@ test('S23-B: hard payout premium uses max(hpF, atkF); final boss premium is real
   // Stages 1-49 payouts unchanged from the pre-fix table (spot checks).
   assert.equal(T(0).bounty, 460);
   assert.equal(T(7).bounty, 5950);
-  assert.equal(T(58).bounty, 253725000); // Dragon bounty raised 2026-12-13 (dip removal)
+  assert.equal(T(58).bounty, 427243082); // Ancient Dragon bounty raised 2026-12-13 (curve B)
   // Stage 60: 4.25 x max(1.25, 1.15) x own bounty.
   assert.equal(T(59).bounty, Math.round(4.25 * 1.25 * ENEMIES[59].bounty));
-  assert.equal(T(59).bounty, 355406250); // 4.25 x 1.25 x 66.9M Dragon bounty
+  assert.equal(T(59).bounty, 667567316); // 4.25 x 1.25 x 125.66M Dragon bounty (curve B)
   for (let i = 0; i < 60; i++) assert.ok(T(i).bounty >= Math.round(CONFIG.hard.bountyFloorMult * ENEMIES[i].bounty));
 });
 

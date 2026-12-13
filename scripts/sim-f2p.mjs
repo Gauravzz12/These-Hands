@@ -268,7 +268,7 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
   const maxHpE = hm ? Math.round(baseDef.hp * hm.hp) : baseDef.hp;
   const atkIvBase = hm ? Math.round(baseDef.atkInterval * hm.interval * 100) / 100 : baseDef.atkInterval;
   let atkDmgBase = hm ? Math.max(1, Math.round(baseDef.atkDmg * hm.atk)) : baseDef.atkDmg;
-  if (baseDef.world == null) atkDmgBase = Math.max(1, Math.round(atkDmgBase * (hard && baseDef.idx < 49 ? campaignAtkMult(baseDef.idx + 1, ENEMIES[baseDef.idx + 1]) : campaignAtkMult(baseDef.idx, baseDef)) * overLevelDmgMult(S, baseDef.idx)));
+  if (baseDef.world == null) atkDmgBase = Math.max(1, Math.round(atkDmgBase * (hard && baseDef.idx < 59 ? campaignAtkMult(baseDef.idx + 1, ENEMIES[baseDef.idx + 1]) : campaignAtkMult(baseDef.idx, baseDef)) * overLevelDmgMult(S, baseDef.idx)));
   const hardDmgMult = hm ? hm.dmg : 1;
 
   const st = statsFor(S, baseDef);
@@ -558,7 +558,7 @@ function greedyUpgrade(S, targetEnemy, opts = {}) {
 function bestFarmStage(S, enemies, worldDefFn) {
   let best = null;
   for (const idx of S.defeated) {
-    if (idx < 0 || idx >= 50) continue;
+    if (idx < 0 || idx >= 60) continue;
     const e = enemies[idx];
     const rN = simulateFight(S, e, { hard: false, isFrontier: false });
     if (rN.win && (!best || rN.coinsPerSec > best.coinsPerSec)) {
@@ -588,9 +588,9 @@ export function runSim(opts = {}) {
   const worldDefFn = opts.worldDefFn || worldEnemyDef;
   const S = makeState();
   const rows = [];
-  const bandFarms = { '1-5': 0, '6-10': 0, '11-20': 0, '21-30': 0, '31-40': 0, '41-50': 0 };
+  const bandFarms = { '1-5': 0, '6-10': 0, '11-20': 0, '21-30': 0, '31-40': 0, '41-50': 0, '51-60': 0 };
 
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 60; i++) {
     const e = enemies[i];
     let farms = 0;
     let res = simulateFight(S, e, { hard: false, isFrontier: true });
@@ -608,7 +608,7 @@ export function runSim(opts = {}) {
     }
 
     const bKey =
-      i < 5 ? '1-5' : i < 10 ? '6-10' : i < 20 ? '11-20' : i < 30 ? '21-30' : i < 40 ? '31-40' : '41-50';
+      i < 5 ? '1-5' : i < 10 ? '6-10' : i < 20 ? '11-20' : i < 30 ? '21-30' : i < 40 ? '31-40' : i < 50 ? '41-50' : '51-60';
     bandFarms[bKey] += farms;
 
     rows.push({
@@ -629,7 +629,7 @@ export function runSim(opts = {}) {
       S.defeated.add(i);
       S.coins += res.coins;
       if (i === 4) S.skills.add('secondHand');
-      if (i === 49) S.dragonMastery = 1;
+      if (i === 59) S.dragonMastery = 1;
       const ch = CONFIG.firstClearChests?.[i];
       if (ch && ch.coins) S.coins += ch.coins;
       const gg = Math.floor(i / 5);
@@ -703,7 +703,7 @@ export function assessSim(out) {
   const rows = (out && out.rows) || [];
   const worldRows = (out && out.worldRows) || [];
   const campaignFailures = rows.filter((r) => !r.win);
-  const campaignMissing = Math.max(0, 50 - rows.length);
+  const campaignMissing = Math.max(0, 60 - rows.length);
   const worldFailures = worldRows.filter((r) => !r.win);
   const worldMissing = Math.max(0, 12 - worldRows.length);
   const ok = campaignFailures.length === 0 && campaignMissing === 0
@@ -736,7 +736,7 @@ if (isDirectRun) {
   }
   console.log('\nBand Farm Fights:', out.bandFarms);
   console.log('5-Stage Band Summary:');
-  const bands5 = [[1,5],[6,10],[11,15],[16,20],[21,25],[26,30],[31,35],[36,40],[41,45],[46,50]];
+  const bands5 = [[1,5],[6,10],[11,15],[16,20],[21,25],[26,30],[31,35],[36,40],[41,45],[46,50],[51,55],[56,60]];
   for (const [a, b] of bands5) {
     const slice = out.rows.filter((r) => r.stage >= a && r.stage <= b);
     if (!slice.length) continue;
@@ -767,6 +767,6 @@ if (isDirectRun) {
   if (!verdict.campaignFailures.length && !verdict.campaignMissing && verdict.worldMissing) {
     console.log(`  WORLD WALL / SIM GAP: ${verdict.worldMissing} world stage(s) never reached.`);
   }
-  if (verdict.ok) console.log('  All 50 campaign + 12 world stages cleared inside the farm caps.');
+  if (verdict.ok) console.log('  All 60 campaign + 12 world stages cleared inside the farm caps.');
   process.exitCode = verdict.exitCode;
 }

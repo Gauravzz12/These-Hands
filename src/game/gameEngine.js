@@ -1453,7 +1453,7 @@ function renderSelect(){
   const curG=Math.floor(Math.min(G.current||0,59)/5);
   if(chapBar){
     let chHtml="";
-    for(let g=0;g<Math.min(10,GROUPS.length);g++){
+    for(let g=0;g<GROUPS.length;g++){
       let c=0;for(let k=0;k<5;k++)if(G.defeated.has(g*5+k))c++;
       const locked=g*5>=G.unlocked&&!G.testMode;
       chHtml+='<button type="button" class="chap-pill'+(g===curG?" cur":"")+(c===5?" done":"")+(locked?" locked":"")+'" data-jump-group="'+g+'">CH.'+(g+1)+(c===5?" ✓":"")+'</button>';
@@ -1472,7 +1472,7 @@ function renderSelect(){
   const prevScroll=selListEl?selListEl.scrollTop:0;
   let html='<div class="star-guide-banner"><span class="sgb-title">★ CLEARANCE STARS &amp; REWARDS</span><span class="sgb-line"><b>1★</b> Win ('+STAR_COIN_MULTS[1].toFixed(1)+'×) · <b>2★</b> +Goal ('+STAR_COIN_MULTS[2].toFixed(1)+'× + 💎) · <b>3★</b> Perfect ('+STAR_COIN_MULTS[3].toFixed(1)+'×)</span></div>';
   if((G.lossStreak||0)>=2 && G.hardCleared.size < G.defeated.size){html+='<div class="sel-hard-tip">💡 <b>Need coins?</b> Clear earlier foes on <b>🔥 HARD</b> for bonus payouts!</div>';}
-  for(let g=0;g<Math.min(10,GROUPS.length);g++)html+=selectGroupHtml(g);
+  for(let g=0;g<GROUPS.length;g++)html+=selectGroupHtml(g);
   if(!worldsUnlocked()){
     html+='<div class="world-locked-footer">🌀 Defeat the <b>Dragon Lord (#60)</b> to unlock <b>Worlds &amp; Ember Sanctuary</b>.</div>';
   }

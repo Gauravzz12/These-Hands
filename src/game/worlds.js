@@ -3,10 +3,12 @@
 // slot 6 (index 5) is the world final boss. Virtual idx 200-205 / 210-215
 // keep world enemies clear of the main roster (0-59) and the reserved
 // 60-99 expansion. Base stats below are pre-scaling; worldEnemyDef applies
-// the v3.5.1 world scale (HP x4.5, ATK x2.5) on top, so effective stats sit
-// above the scaled Dragon Lord: W0 Asura Realm spans
-// 29.25B - 247.5B HP (180M - 645M bounty, ×3 parity) and W1 Shadow Verse spans
-// 292.5B - 1.89T HP (900M - 4.14B bounty, ×3 parity). Guardian
+// the world scale (HP x4.5, ATK x3.75 since 2026-12-13 curve B, bounty x3)
+// on top, so effective stats sit above the Dragon Lord (9.14B HP / 71K base
+// ATK / 125.7M bounty after curve B): W0 Asura Realm spans 29.25B - 247.5B HP,
+// 73.1K - 135K ATK (180M - 645M bounty) and W1 Shadow Verse spans
+// 292.5B - 1.89T HP, 151.9K - 255K ATK (900M - 4.14B bounty). World HP steps
+// were already +45-65% per stage (considerable), so HP/bounty unchanged. Guardian
 // names/sprites stay with the shipped art (Ravana, Dark Slapper et al.).
 import { getV2Sprite } from './enemySpritesV2.js';
 
@@ -81,7 +83,7 @@ export function worldEnemyDef(w, s) {
     embersFirst: e.embersFirst,
     embersRepeat: e.embersRepeat,
     atkInterval: e.atkInterval,
-    atkDmg: Math.round(e.atkDmg * 2.5), // v3.5.1: world ATK x2.5
+    atkDmg: Math.round(e.atkDmg * 3.75), // v3.5.1 x2.5, x1.5 more 2026-12-13 curve B so Asura opener ATK stays above Dragon Lord base ATK
     evasion: e.evasion || 0,
     bossAnim: null,
     scale: e.scale,
