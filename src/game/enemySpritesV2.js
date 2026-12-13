@@ -332,21 +332,7 @@ export const V2_CONFIGS = [
       "gCx": 0.499,
       "gFull": 1
     },
-    "attack1": {
-      "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp",
-      "w": 861,
-      "h": 908,
-      "gCx": 0.498,
-      "gFull": 1
-    },
     "attack": {
-      "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp",
-      "w": 877,
-      "h": 925,
-      "gCx": 0.498,
-      "gFull": 1
-    },
-    "attack2": {
       "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack2.webp",
       "w": 877,
       "h": 925,
@@ -371,20 +357,6 @@ export const V2_CONFIGS = [
       "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp",
       "w": 861,
       "h": 908,
-      "gCx": 0.498,
-      "gFull": 1
-    },
-    "atkWindup": {
-      "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp",
-      "w": 861,
-      "h": 908,
-      "gCx": 0.498,
-      "gFull": 1
-    },
-    "atkFollow": {
-      "src": "/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp",
-      "w": 877,
-      "h": 925,
       "gCx": 0.498,
       "gFull": 1
     }
@@ -1209,15 +1181,15 @@ export const V2_CONFIGS = [
     "idx": 45,
     "id": "46-bubble-crab",
     "name": "Bubble Crab",
-    "refH": 340,
+    "refH": 375,
     "cheekX": 0.4,
     "cheekY": 0.3,
     "colors": ["#e86a3a"],
     "poses": {
-      "idle": { "src": "/enemy-sprites-v2/poses/46-bubble-crab-idle.webp", "w": 398, "h": 340 },
-      "dizzy": { "src": "/enemy-sprites-v2/poses/46-bubble-crab-dizzy.webp", "w": 393, "h": 391 },
-      "attack1": { "src": "/enemy-sprites-v2/poses/46-bubble-crab-attack1.webp", "w": 443, "h": 353 },
-      "attack": { "src": "/enemy-sprites-v2/poses/46-bubble-crab-attack.webp", "w": 422, "h": 373 }
+      "idle": { "src": "/enemy-sprites-v2/poses/46-bubble-crab-idle.webp", "w": 440, "h": 375 },
+      "dizzy": { "src": "/enemy-sprites-v2/poses/46-bubble-crab-dizzy.webp", "w": 438, "h": 435 },
+      "attack1": { "src": "/enemy-sprites-v2/poses/46-bubble-crab-attack1.webp", "w": 439, "h": 349 },
+      "attack": { "src": "/enemy-sprites-v2/poses/46-bubble-crab-attack.webp", "w": 438, "h": 387 }
     },
     "thumb": "/enemy-sprites-v2/thumbs/46-bubble-crab-thumb.webp"
   },
@@ -1225,15 +1197,15 @@ export const V2_CONFIGS = [
     "idx": 46,
     "id": "47-sailor-squid",
     "name": "Sailor Squid",
-    "refH": 413,
+    "refH": 439,
     "cheekX": 0.42,
     "cheekY": 0.28,
     "colors": ["#2e8b9a"],
     "poses": {
-      "idle": { "src": "/enemy-sprites-v2/poses/47-sailor-squid-idle.webp", "w": 366, "h": 413 },
-      "dizzy": { "src": "/enemy-sprites-v2/poses/47-sailor-squid-dizzy.webp", "w": 407, "h": 417 },
-      "attack1": { "src": "/enemy-sprites-v2/poses/47-sailor-squid-attack1.webp", "w": 385, "h": 403 },
-      "attack": { "src": "/enemy-sprites-v2/poses/47-sailor-squid-attack.webp", "w": 426, "h": 442 }
+      "idle": { "src": "/enemy-sprites-v2/poses/47-sailor-squid-idle.webp", "w": 389, "h": 439 },
+      "dizzy": { "src": "/enemy-sprites-v2/poses/47-sailor-squid-dizzy.webp", "w": 427, "h": 438 },
+      "attack1": { "src": "/enemy-sprites-v2/poses/47-sailor-squid-attack1.webp", "w": 419, "h": 436 },
+      "attack": { "src": "/enemy-sprites-v2/poses/47-sailor-squid-attack.webp", "w": 422, "h": 438 }
     },
     "thumb": "/enemy-sprites-v2/thumbs/47-sailor-squid-thumb.webp"
   },
@@ -1241,15 +1213,15 @@ export const V2_CONFIGS = [
     "idx": 47,
     "id": "48-hammerhead-brawler",
     "name": "Hammerhead Brawler",
-    "refH": 402,
+    "refH": 449,
     "cheekX": 0.5,
     "cheekY": 0.24,
     "colors": ["#7a8a9a"],
     "poses": {
-      "idle": { "src": "/enemy-sprites-v2/poses/48-hammerhead-brawler-idle.webp", "w": 374, "h": 402 },
-      "dizzy": { "src": "/enemy-sprites-v2/poses/48-hammerhead-brawler-dizzy.webp", "w": 353, "h": 421 },
-      "attack1": { "src": "/enemy-sprites-v2/poses/48-hammerhead-brawler-attack1.webp", "w": 386, "h": 417 },
-      "attack": { "src": "/enemy-sprites-v2/poses/48-hammerhead-brawler-attack.webp", "w": 447, "h": 421 }
+      "idle": { "src": "/enemy-sprites-v2/poses/48-hammerhead-brawler-idle.webp", "w": 419, "h": 449 },
+      "dizzy": { "src": "/enemy-sprites-v2/poses/48-hammerhead-brawler-dizzy.webp", "w": 392, "h": 472 },
+      "attack1": { "src": "/enemy-sprites-v2/poses/48-hammerhead-brawler-attack1.webp", "w": 432, "h": 467 },
+      "attack": { "src": "/enemy-sprites-v2/poses/48-hammerhead-brawler-attack.webp", "w": 487, "h": 469 }
     },
     "thumb": "/enemy-sprites-v2/thumbs/48-hammerhead-brawler-thumb.webp"
   },
@@ -1257,15 +1229,15 @@ export const V2_CONFIGS = [
     "idx": 48,
     "id": "49-angler-horror",
     "name": "Angler Horror",
-    "refH": 409,
+    "refH": 454,
     "cheekX": 0.62,
     "cheekY": 0.34,
     "colors": ["#2c3e5a"],
     "poses": {
-      "idle": { "src": "/enemy-sprites-v2/poses/49-angler-horror-idle.webp", "w": 385, "h": 409 },
-      "dizzy": { "src": "/enemy-sprites-v2/poses/49-angler-horror-dizzy.webp", "w": 389, "h": 413 },
-      "attack1": { "src": "/enemy-sprites-v2/poses/49-angler-horror-attack1.webp", "w": 417, "h": 413 },
-      "attack": { "src": "/enemy-sprites-v2/poses/49-angler-horror-attack.webp", "w": 418, "h": 354 }
+      "idle": { "src": "/enemy-sprites-v2/poses/49-angler-horror-idle.webp", "w": 452, "h": 454 },
+      "dizzy": { "src": "/enemy-sprites-v2/poses/49-angler-horror-dizzy.webp", "w": 452, "h": 462 },
+      "attack1": { "src": "/enemy-sprites-v2/poses/49-angler-horror-attack1.webp", "w": 467, "h": 462 },
+      "attack": { "src": "/enemy-sprites-v2/poses/49-angler-horror-attack.webp", "w": 474, "h": 392 }
     },
     "thumb": "/enemy-sprites-v2/thumbs/49-angler-horror-thumb.webp"
   },
@@ -1273,16 +1245,17 @@ export const V2_CONFIGS = [
     "idx": 49,
     "id": "50-colossal-blue-whale",
     "name": "Colossal Blue Whale",
-    "refH": 467,
+    "refH": 424,
     "cheekX": 0.8,
     "cheekY": 0.34,
     "colors": ["#2b5ea7"],
     "poses": {
-      "idle": { "src": "/enemy-sprites-v2/poses/50-colossal-blue-whale-idle.webp", "w": 512, "h": 467 },
-      "dizzy": { "src": "/enemy-sprites-v2/poses/50-colossal-blue-whale-dizzy.webp", "w": 512, "h": 437 },
-      "attack1": { "src": "/enemy-sprites-v2/poses/50-colossal-blue-whale-attack1.webp", "w": 347, "h": 512 },
-      "atkFollow": { "src": "/enemy-sprites-v2/poses/50-colossal-blue-whale-atkFollow.webp", "w": 512, "h": 368 },
-      "attack": { "src": "/enemy-sprites-v2/poses/50-colossal-blue-whale-attack.webp", "w": 512, "h": 418 }
+      "idle": { "src": "/enemy-sprites-v2/poses/50-colossal-blue-whale-idle.webp", "w": 427, "h": 424 },
+      "dizzy": { "src": "/enemy-sprites-v2/poses/50-colossal-blue-whale-dizzy.webp", "w": 394, "h": 472 },
+      "attack1": { "src": "/enemy-sprites-v2/poses/50-colossal-blue-whale-attack1.webp", "w": 444, "h": 432 },
+      "attack": { "src": "/enemy-sprites-v2/poses/50-colossal-blue-whale-attack.webp", "w": 447, "h": 442 },
+      "spPose": { "src": "/enemy-sprites-v2/poses/50-colossal-blue-whale-spPose.webp", "w": 485, "h": 479 },
+      "spFollow": { "src": "/enemy-sprites-v2/poses/50-colossal-blue-whale-spFollow.webp", "w": 536, "h": 538 }
     },
     "thumb": "/enemy-sprites-v2/thumbs/50-colossal-blue-whale-thumb.webp"
   },
@@ -1290,15 +1263,15 @@ export const V2_CONFIGS = [
     "idx": 50,
     "id": "51-rusty-bot",
     "name": "Rusty Bot",
-    "refH": 368,
+    "refH": 452,
     "cheekX": 0.5,
     "cheekY": 0.3,
     "colors": ["#c97a3a"],
     "poses": {
-      "idle": { "src": "/enemy-sprites-v2/poses/51-rusty-bot-idle.webp", "w": 321, "h": 368 },
-      "dizzy": { "src": "/enemy-sprites-v2/poses/51-rusty-bot-dizzy.webp", "w": 321, "h": 378 },
-      "attack1": { "src": "/enemy-sprites-v2/poses/51-rusty-bot-attack1.webp", "w": 341, "h": 361 },
-      "attack": { "src": "/enemy-sprites-v2/poses/51-rusty-bot-attack.webp", "w": 316, "h": 364 }
+      "idle": { "src": "/enemy-sprites-v2/poses/51-rusty-bot-idle.webp", "w": 392, "h": 452 },
+      "dizzy": { "src": "/enemy-sprites-v2/poses/51-rusty-bot-dizzy.webp", "w": 392, "h": 462 },
+      "attack1": { "src": "/enemy-sprites-v2/poses/51-rusty-bot-attack1.webp", "w": 417, "h": 444 },
+      "attack": { "src": "/enemy-sprites-v2/poses/51-rusty-bot-attack.webp", "w": 424, "h": 444 }
     },
     "thumb": "/enemy-sprites-v2/thumbs/51-rusty-bot-thumb.webp"
   },
@@ -1306,15 +1279,15 @@ export const V2_CONFIGS = [
     "idx": 51,
     "id": "52-welder-drone",
     "name": "Welder Drone",
-    "refH": 322,
+    "refH": 392,
     "cheekX": 0.62,
     "cheekY": 0.42,
     "colors": ["#2e8b8b"],
     "poses": {
-      "idle": { "src": "/enemy-sprites-v2/poses/52-welder-drone-idle.webp", "w": 322, "h": 322 },
-      "dizzy": { "src": "/enemy-sprites-v2/poses/52-welder-drone-dizzy.webp", "w": 298, "h": 345 },
-      "attack1": { "src": "/enemy-sprites-v2/poses/52-welder-drone-attack1.webp", "w": 374, "h": 361 },
-      "attack": { "src": "/enemy-sprites-v2/poses/52-welder-drone-attack.webp", "w": 346, "h": 341 }
+      "idle": { "src": "/enemy-sprites-v2/poses/52-welder-drone-idle.webp", "w": 394, "h": 392 },
+      "dizzy": { "src": "/enemy-sprites-v2/poses/52-welder-drone-dizzy.webp", "w": 362, "h": 452 },
+      "attack1": { "src": "/enemy-sprites-v2/poses/52-welder-drone-attack1.webp", "w": 459, "h": 442 },
+      "attack": { "src": "/enemy-sprites-v2/poses/52-welder-drone-attack.webp", "w": 424, "h": 417 }
     },
     "thumb": "/enemy-sprites-v2/thumbs/52-welder-drone-thumb.webp"
   },
@@ -1322,15 +1295,15 @@ export const V2_CONFIGS = [
     "idx": 52,
     "id": "53-crusher-mech",
     "name": "Crusher Mech",
-    "refH": 380,
+    "refH": 464,
     "cheekX": 0.5,
     "cheekY": 0.3,
     "colors": ["#d9a521"],
     "poses": {
-      "idle": { "src": "/enemy-sprites-v2/poses/53-crusher-mech-idle.webp", "w": 386, "h": 380 },
-      "dizzy": { "src": "/enemy-sprites-v2/poses/53-crusher-mech-dizzy.webp", "w": 320, "h": 387 },
-      "attack1": { "src": "/enemy-sprites-v2/poses/53-crusher-mech-attack1.webp", "w": 365, "h": 417 },
-      "attack": { "src": "/enemy-sprites-v2/poses/53-crusher-mech-attack.webp", "w": 429, "h": 422 }
+      "idle": { "src": "/enemy-sprites-v2/poses/53-crusher-mech-idle.webp", "w": 482, "h": 464 },
+      "dizzy": { "src": "/enemy-sprites-v2/poses/53-crusher-mech-dizzy.webp", "w": 389, "h": 474 },
+      "attack1": { "src": "/enemy-sprites-v2/poses/53-crusher-mech-attack1.webp", "w": 467, "h": 514 },
+      "attack": { "src": "/enemy-sprites-v2/poses/53-crusher-mech-attack.webp", "w": 574, "h": 554 }
     },
     "thumb": "/enemy-sprites-v2/thumbs/53-crusher-mech-thumb.webp"
   },
@@ -1338,15 +1311,15 @@ export const V2_CONFIGS = [
     "idx": 53,
     "id": "54-sawblade-sentinel",
     "name": "Sawblade Sentinel",
-    "refH": 386,
+    "refH": 474,
     "cheekX": 0.5,
     "cheekY": 0.22,
     "colors": ["#8a94a6"],
     "poses": {
-      "idle": { "src": "/enemy-sprites-v2/poses/54-sawblade-sentinel-idle.webp", "w": 341, "h": 386 },
-      "dizzy": { "src": "/enemy-sprites-v2/poses/54-sawblade-sentinel-dizzy.webp", "w": 272, "h": 376 },
-      "attack1": { "src": "/enemy-sprites-v2/poses/54-sawblade-sentinel-attack1.webp", "w": 410, "h": 367 },
-      "attack": { "src": "/enemy-sprites-v2/poses/54-sawblade-sentinel-attack.webp", "w": 367, "h": 362 }
+      "idle": { "src": "/enemy-sprites-v2/poses/54-sawblade-sentinel-idle.webp", "w": 417, "h": 474 },
+      "dizzy": { "src": "/enemy-sprites-v2/poses/54-sawblade-sentinel-dizzy.webp", "w": 329, "h": 462 },
+      "attack1": { "src": "/enemy-sprites-v2/poses/54-sawblade-sentinel-attack1.webp", "w": 527, "h": 447 },
+      "attack": { "src": "/enemy-sprites-v2/poses/54-sawblade-sentinel-attack.webp", "w": 632, "h": 444 }
     },
     "thumb": "/enemy-sprites-v2/thumbs/54-sawblade-sentinel-thumb.webp"
   },
@@ -1354,17 +1327,17 @@ export const V2_CONFIGS = [
     "idx": 54,
     "id": "55-factory-overlord",
     "name": "Factory Overlord",
-    "refH": 512,
+    "refH": 452,
     "cheekX": 0.5,
     "cheekY": 0.3,
     "colors": ["#5a4a42"],
     "poses": {
-      "idle": { "src": "/enemy-sprites-v2/poses/55-factory-overlord-idle.webp", "w": 480, "h": 512 },
-      "dizzy": { "src": "/enemy-sprites-v2/poses/55-factory-overlord-dizzy.webp", "w": 471, "h": 512 },
-      "attack1": { "src": "/enemy-sprites-v2/poses/55-factory-overlord-attack1.webp", "w": 512, "h": 512 },
-      "attack": { "src": "/enemy-sprites-v2/poses/55-factory-overlord-attack.webp", "w": 486, "h": 512 },
-      "spPose": { "src": "/enemy-sprites-v2/poses/55-factory-overlord-spPose.webp", "w": 449, "h": 512 },
-      "spFollow": { "src": "/enemy-sprites-v2/poses/55-factory-overlord-spFollow.webp", "w": 338, "h": 512 }
+      "idle": { "src": "/enemy-sprites-v2/poses/55-factory-overlord-idle.webp", "w": 409, "h": 452 },
+      "dizzy": { "src": "/enemy-sprites-v2/poses/55-factory-overlord-dizzy.webp", "w": 404, "h": 439 },
+      "attack1": { "src": "/enemy-sprites-v2/poses/55-factory-overlord-attack1.webp", "w": 427, "h": 444 },
+      "attack": { "src": "/enemy-sprites-v2/poses/55-factory-overlord-attack.webp", "w": 434, "h": 462 },
+      "spPose": { "src": "/enemy-sprites-v2/poses/55-factory-overlord-spPose.webp", "w": 412, "h": 507 },
+      "spFollow": { "src": "/enemy-sprites-v2/poses/55-factory-overlord-spFollow.webp", "w": 552, "h": 564 }
     },
     "thumb": "/enemy-sprites-v2/thumbs/55-factory-overlord-thumb.webp"
   },

@@ -26,7 +26,7 @@ When you purchase optional in-game items (such as gems, bundles, or VIP passes),
 - Transaction tokens, order IDs, and entitlement states are processed to deliver your purchased virtual items.
 
 #### C. Local & Cloud Game Save Data (Firebase)
-Your game progression, unlocked hands, coin/gem balances, attribute levels, and achievements are stored locally on your device using Android app storage. When cloud save is active, the Game also uses **Firebase Authentication** (an anonymous session by default, or optional Google Sign-In if you link your Google account) and **Cloud Firestore** to back up and restore your save file.
+Your game progression, unlocked hands, coin/gem balances, attribute levels, and achievements are stored locally on your device using Android app storage. When cloud save is active, the Game also uses **Firebase Authentication** (an anonymous session by default, or optional Google Sign-In if you link your Google account) and **Cloud Firestore** to back up and restore your save file. If you play Endless or Golden Blitz, your weekly high score, selected seasonal emblem, Ascension rank, and a preset in-game Slap Title (chosen from curated word combinations, with no free-text personal information) may also be stored in Cloud Firestore for the Weekly Leaderboards.
 
 ---
 

@@ -2964,7 +2964,26 @@ export function mergeKeptProgress(winner, loser) {
 export function migrateCampaignInsertSave(save) {
   if (!save || typeof save !== 'object') return false;
   if ((save.campaignInsertV || 0) >= 1) return false;
-  const shiftIdx = (n) => (typeof n === 'number' && n >= 45 && n < 50 ? n + 10 : n);
+  const isOldDragonNum = (n) => typeof n === 'number' && n >= 45 && n < 50;
+  const hasOldDragonKey = (obj) => {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return false;
+    return Object.keys(obj).some((k) => {
+      const n = parseInt(k, 10);
+      return Number.isInteger(n) && n >= 45 && n < 50;
+    });
+  };
+  const hasOldDragonProgress = (
+    (Array.isArray(save.defeated) && save.defeated.some(isOldDragonNum))
+    || (Array.isArray(save.hardCleared) && save.hardCleared.some(isOldDragonNum))
+    || (Array.isArray(save.chestGemsClaimed) && save.chestGemsClaimed.some(isOldDragonNum))
+    || (Array.isArray(save.chestCoinsClaimed) && save.chestCoinsClaimed.some(isOldDragonNum))
+    || hasOldDragonKey(save.stageStars)
+    || hasOldDragonKey(save.records)
+    || (Array.isArray(save.groupRewards) && save.groupRewards.includes(9))
+    || (Array.isArray(save.hardMastered) && save.hardMastered.includes(9))
+    || (typeof save.unlocked === 'number' && save.unlocked > 46)
+  );
+  const shiftIdx = (n) => (isOldDragonNum(n) ? n + 10 : n);
   const shiftArr = (arr) => Array.isArray(arr) ? [...new Set(arr.map(shiftIdx))] : arr;
   save.defeated = shiftArr(save.defeated);
   save.hardCleared = shiftArr(save.hardCleared);
@@ -2986,8 +3005,8 @@ export function migrateCampaignInsertSave(save) {
   const shiftGroup = (g) => (g === 9 ? 11 : g);
   if (Array.isArray(save.groupRewards)) save.groupRewards = [...new Set(save.groupRewards.map(shiftGroup))];
   if (Array.isArray(save.hardMastered)) save.hardMastered = [...new Set(save.hardMastered.map(shiftGroup))];
-  if (typeof save.unlocked === 'number' && save.unlocked > 45) save.unlocked += 10;
-  if (typeof save.current === 'number') save.current = shiftIdx(save.current);
+  if (hasOldDragonProgress && typeof save.unlocked === 'number' && save.unlocked > 45) save.unlocked += 10;
+  if (hasOldDragonProgress && typeof save.current === 'number') save.current = shiftIdx(save.current);
   save.campaignInsertV = 1;
   return true;
 }

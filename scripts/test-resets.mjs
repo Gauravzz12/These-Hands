@@ -35,7 +35,8 @@ import {
   weeklyTierFor,
   roundCleanCoins,
 } from '../src/game/retention.js';
-import { sanitizeEmblem, emblemIcon } from '../src/game/leaderboard.js';
+import fs from 'node:fs';
+import { sanitizeEmblem, emblemIcon, HANDLE_ADJS, HANDLE_NOUNS, DEFAULT_HANDLE, formatSlapHandle, isCuratedHandle, parseSlapHandle, randomSlapHandle, sanitizeName } from '../src/game/leaderboard.js';
 import { CONFIG, campaignAtkMult, effectiveHitsToKill, targetHitsToKill, hardCampaignTarget, ENEMIES, enemyTier, isBossTierEnemy, berserkAtFor, fightTimeLimitFor, SIG_FX, calcEnemyHp, calcEnemyDamage, calcEnemyInterval, calcEnemyBounty, interstitialEligibility, getLevelUpCost } from '../src/game/config.js';
 import {
   computeStageReadiness,
@@ -898,4 +899,36 @@ test('difficulty 21-35: tighter hits targets, HP exposure up (2026-12-13)', () =
   }
   // Stage 21 no longer dips under the stage-20 boss HP.
   assert.ok(ENEMIES[20].hp > 900_000, `stage21 hp ${ENEMIES[20].hp}`);
+});
+
+test('curated Slap-Title handles reject free-text/HTML and match firestore.rules', () => {
+  assert.equal(HANDLE_ADJS.length, 32);
+  assert.equal(HANDLE_NOUNS.length, 32);
+  for (const a of HANDLE_ADJS) {
+    for (const n of HANDLE_NOUNS) {
+      const h = `${a} ${n}`;
+      assert.ok(h.length >= 3 && h.length <= 18, `length ${h}`);
+      assert.ok(!h.includes('  '), h);
+    }
+  }
+  assert.equal(isCuratedHandle('Golden Slapper'), true);
+  assert.equal(isCuratedHandle('Custom Profanity'), false);
+  assert.equal(isCuratedHandle('<script>alert(1)</script>'), false);
+  assert.equal(sanitizeName(''), DEFAULT_HANDLE);
+  assert.equal(sanitizeName('Slapper'), DEFAULT_HANDLE);
+  assert.equal(sanitizeName('Cosmic Dragon'), 'Cosmic Dragon');
+  const mappedA = sanitizeName('<img src=x onerror=alert(1)>');
+  const mappedB = sanitizeName('<img src=x onerror=alert(1)>');
+  assert.equal(isCuratedHandle(mappedA), true);
+  assert.equal(mappedA, mappedB, 'deterministic legacy mapping');
+  const rand = randomSlapHandle('Golden Slapper');
+  assert.equal(isCuratedHandle(rand.name), true);
+  assert.notEqual(rand.name, 'Golden Slapper');
+  const wrapped = formatSlapHandle(-1, 33);
+  assert.equal(isCuratedHandle(wrapped), true);
+  assert.equal(parseSlapHandle('Turbo Kraken').adjIdx, HANDLE_ADJS.indexOf('Turbo'));
+
+  const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  for (const a of HANDLE_ADJS) assert.ok(rules.includes(`'${a}'`), `rules missing adj ${a}`);
+  for (const n of HANDLE_NOUNS) assert.ok(rules.includes(`'${n}'`), `rules missing noun ${n}`);
 });

@@ -743,6 +743,67 @@ export default function App() {
           </div>
         </div>
       </section>
+
+      <section id="pageRanks" className="page" aria-label="Weekly Leaderboards">
+        <div className="sel-head">
+          <button className="home-btn" data-goto="home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7L12 3z" fill="currentColor"/></svg></button>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="sel-title">WEEKLY RANKS</div>
+            <div className="sel-sub" id="ranksHeaderSub">WEEKLY STANDINGS · RESETS MON 00:00</div>
+          </div>
+          <span className="ranks-sync-pill local" id="ranksSyncPill">📱 LOCAL</span>
+        </div>
+        <div className="subtab-bar" id="lbBoardTabs" role="tablist" aria-label="Leaderboard mode">
+          <button type="button" className="subtab-btn active" data-lbtab="endless">🌊 ENDLESS</button>
+          <button type="button" className="subtab-btn" data-lbtab="blitz">⚡ GOLDEN BLITZ</button>
+        </div>
+        <div id="ranksScroll">
+          <div id="lbPrevRewardBanner" className="lb-prev-reward" style={{ display: 'none' }}></div>
+          <div className="ranks-me-card" id="ranksMeCard">
+            <div className="ranks-me-top">
+              <div className="ranks-me-ident">
+                <span className="ranks-me-rank" id="ranksMeRank">#—</span>
+                <div className="ranks-me-text">
+                  <div className="ranks-me-name" id="ranksMeName">Golden Slapper</div>
+                  <div className="ranks-me-sub" id="ranksMeSub">No run posted this week</div>
+                </div>
+              </div>
+              <div className="ranks-me-score" id="ranksMeScore">—</div>
+            </div>
+            <div className="ranks-qual-wrap">
+              <div className="ranks-qual-head">
+                <span id="ranksQualLabel">WEEKLY QUALIFY · WAVE 0 / 5</span>
+                <span className="ranks-qual-reward" id="ranksQualReward">+10 💎 NEXT WEEK</span>
+              </div>
+              <div className="ranks-qual-bar"><i id="ranksQualFill" style={{ width: '0%' }}></i></div>
+            </div>
+            <div className="ranks-me-actions">
+              <button type="button" className="ranks-act-btn secondary" id="ranksEditToggle" aria-expanded="false">✏️ TITLE</button>
+              <button type="button" className="ranks-act-btn primary" id="ranksPlayBtn">▶ PLAY ENDLESS</button>
+            </div>
+          </div>
+
+          <div className="ranks-title-drawer" id="ranksTitleDrawer" style={{ display: 'none' }}>
+            <div className="ranks-drawer-head">
+              <span>CHOOSE YOUR SLAP TITLE</span>
+              <span className="ranks-title-preview" id="lbTitlePreview">Golden Slapper</span>
+            </div>
+            <div className="ranks-select-row">
+              <select id="lbAdjSelect" aria-label="Title adjective"></select>
+              <select id="lbNounSelect" aria-label="Title noun"></select>
+            </div>
+            <div id="lbEmblemRow" className="ranks-emblem-row" style={{ display: 'none' }}></div>
+            <div className="ranks-drawer-actions">
+              <button type="button" className="ranks-act-btn secondary" id="lbRerollBtn">🎲 REROLL</button>
+              <button type="button" className="ranks-act-btn primary" id="lbSaveTitleBtn">SAVE TITLE</button>
+            </div>
+          </div>
+
+          <div className="ranks-podium" id="lbPodium" style={{ display: 'none' }}></div>
+          <div className="lb-rows" id="lbRows"></div>
+          <div className="lb-meta" id="ranksFootNote">Flat weekly qualify reward (not rank-based): reach Endless Wave 5 or Blitz Tier 3 to claim +10 💎 next week. Resets Monday 00:00 local.</div>
+        </div>
+      </section>
       </main>
 
       <div id="endOverlay" role="dialog" aria-label="Fight result">
@@ -1062,26 +1123,6 @@ export default function App() {
           <div className="p4-asc-box" id="ascPreviewBox"></div>
           <button className="ctl-btn mr-ad" id="ascConfirmBtn" type="button">🐉 ASCEND NOW (+10 💎)</button>
           <button className="ctl-btn mr-home" id="ascCloseBtn" type="button">NOT YET</button>
-        </div>
-      </div>
-      <div id="leaderboardOverlay" className="sheet-overlay" role="dialog" aria-label="Weekly Leaderboards" style={{ display: 'none' }}>
-        <div className="mr-card p4-modal-card p4-lb-card">
-          <div className="chest-modal-head">
-            <span className="cm-title">🏅 WEEKLY RANKS</span>
-            <button type="button" className="cm-close" id="lbCloseBtn" aria-label="Close">✕</button>
-          </div>
-          <div className="subtab-bar" id="lbBoardTabs" role="tablist">
-            <button type="button" className="subtab-btn active" data-lbtab="endless">🌊 ENDLESS</button>
-            <button type="button" className="subtab-btn" data-lbtab="blitz">⚡ GOLDEN BLITZ</button>
-          </div>
-          <div className="lb-name-row">
-            <input type="text" id="lbNameInput" maxLength={18} placeholder="Your Slapper Name" aria-label="Leaderboard nickname" />
-            <button type="button" className="lb-save-btn" id="lbSaveNameBtn">SET</button>
-          </div>
-          <div id="lbPrevRewardBanner" className="lb-prev-reward" style={{ display: 'none' }}></div>
-          <div className="lb-meta">Weekly qualify reward (not rank-based): hit the Endless Wave or Blitz Tier target shown on the hub card and next week you can claim flat gems + a badge. Ranking higher pays no extra gems.</div>
-          <div className="lb-meta" id="lbMeta">RESETS MONDAY 00:00 LOCAL</div>
-          <div className="lb-rows" id="lbRows"></div>
         </div>
       </div>
       <div id="eventOverlay" className="sheet-overlay" role="dialog" aria-label="Seasonal Event Week" style={{ display: 'none' }}>

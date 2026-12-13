@@ -20,8 +20,8 @@ Use the text and assets below when filling out your Google Play Console store pr
 ```markdown
 This is an idle slap game built around one simple joy: slapping ridiculous bosses until they fall over — and getting paid for every slap. No skill required. Timing helps. A grudge against a mime helps more.
 
-🥊 50 STAGES OF BOSS FIGHTS
-Work through 50 stages in 10 groups, from a humble Training Dummy all the way up to the Dragon Lord. Every fifth fight is a mini-boss, every tenth is a boss with a telegraphed special move — when the warning flashes, get ready. Expect banana barrages, iron bulwark shields, and bosses who really should have seen the slap coming. Fill the Frenzy gauge as you slap, then let loose a supersonic barrage when it pops.
+🥊 60 STAGES OF BOSS FIGHTS
+Work through 60 stages in 12 groups, from a humble Training Dummy all the way up to the Dragon Lord. Every fifth fight is a mini-boss, and bosses guard each chapter pair with a telegraphed special move — when the warning flashes, get ready. Expect banana barrages, iron bulwark shields, furnace beams, and bosses who really should have seen the slap coming. Fill the Frenzy gauge as you slap, then let loose a supersonic barrage when it pops.
 
 🌋 TWO MORE WORLDS
 Finish the campaign and the portals open. The Asura Realm and the Shadow Verse add 12 more enemies, including a ten-headed demon king and the Dark Slapper himself. They hit much harder. By then, so do you. World fights also pay out in embers, the worlds' own currency.

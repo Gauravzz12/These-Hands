@@ -20,9 +20,75 @@ export function emblemIcon(raw) {
   return EMBLEM_ICONS[sanitizeEmblem(raw)] || '';
 }
 
-function sanitizeName(raw) {
-  const cleaned = String(raw || 'Slapper').replace(/[^a-zA-Z0-9 _\-!]/g, '').trim().slice(0, 18);
-  return cleaned || 'Slapper';
+export const HANDLE_ADJS = [
+  'Golden', 'Mighty', 'Turbo', 'Cosmic', 'Sassy', 'Iron', 'Thunder', 'Shadow',
+  'Blazing', 'Hyper', 'Royal', 'Atomic', 'Spicy', 'Sneaky', 'Mega', 'Swift',
+  'Savage', 'Frosty', 'Velvet', 'Neon', 'Crimson', 'Bouncy', 'Furious', 'Lucky',
+  'Mythic', 'Plucky', 'Stormy', 'Colossal', 'Glitter', 'Titan', 'Grand', 'Supreme',
+];
+
+export const HANDLE_NOUNS = [
+  'Slapper', 'Palm', 'Smacker', 'Brawler', 'Dragon', 'Golem', 'Champion', 'Dojo',
+  'Fist', 'Tornado', 'Sensei', 'Rival', 'Hammer', 'Comet', 'Titan', 'Wizard',
+  'Ninja', 'Knight', 'Pharaoh', 'Kraken', 'Overlord', 'Spark', 'Striker', 'Legend',
+  'Goblin', 'Bouncer', 'Crusher', 'Vortex', 'Phantom', 'Glove', 'Mantis', 'Whale',
+];
+
+export const DEFAULT_HANDLE = 'Golden Slapper';
+
+export function formatSlapHandle(adjIdx, nounIdx) {
+  const aLen = HANDLE_ADJS.length;
+  const nLen = HANDLE_NOUNS.length;
+  const a = ((Number(adjIdx) || 0) % aLen + aLen) % aLen;
+  const n = ((Number(nounIdx) || 0) % nLen + nLen) % nLen;
+  return `${HANDLE_ADJS[a]} ${HANDLE_NOUNS[n]}`;
+}
+
+export function isCuratedHandle(raw) {
+  const parts = String(raw || '').trim().split(' ');
+  if (parts.length !== 2) return false;
+  return HANDLE_ADJS.includes(parts[0]) && HANDLE_NOUNS.includes(parts[1]);
+}
+
+export function parseSlapHandle(raw) {
+  const s = String(raw || '').trim();
+  if (!s || s === 'Slapper') {
+    return { adjIdx: 0, nounIdx: 0, name: DEFAULT_HANDLE };
+  }
+  const parts = s.split(' ');
+  if (parts.length === 2) {
+    const a = HANDLE_ADJS.indexOf(parts[0]);
+    const n = HANDLE_NOUNS.indexOf(parts[1]);
+    if (a >= 0 && n >= 0) {
+      return { adjIdx: a, nounIdx: n, name: `${HANDLE_ADJS[a]} ${HANDLE_NOUNS[n]}` };
+    }
+  }
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const u = h >>> 0;
+  const adjIdx = u % HANDLE_ADJS.length;
+  const nounIdx = Math.floor(u / HANDLE_ADJS.length) % HANDLE_NOUNS.length;
+  return { adjIdx, nounIdx, name: formatSlapHandle(adjIdx, nounIdx) };
+}
+
+export function randomSlapHandle(currentName = '') {
+  const cur = parseSlapHandle(currentName).name;
+  for (let i = 0; i < 12; i++) {
+    const adjIdx = Math.floor(Math.random() * HANDLE_ADJS.length);
+    const nounIdx = Math.floor(Math.random() * HANDLE_NOUNS.length);
+    const name = formatSlapHandle(adjIdx, nounIdx);
+    if (name !== cur) return { adjIdx, nounIdx, name };
+  }
+  const parsed = parseSlapHandle(cur);
+  const adjIdx = (parsed.adjIdx + 1) % HANDLE_ADJS.length;
+  return { adjIdx, nounIdx: parsed.nounIdx, name: formatSlapHandle(adjIdx, parsed.nounIdx) };
+}
+
+export function sanitizeName(raw) {
+  return parseSlapHandle(raw).name;
 }
 
 export function boardKeyFor(weekKey, board) {
@@ -31,7 +97,7 @@ export function boardKeyFor(weekKey, board) {
   return `${wk}_${b}`;
 }
 
-export async function submitWeeklyScore({ board, weekKey, score, tier = 0, name = 'Slapper', prestigeCount = 0, emblem = '' }) {
+export async function submitWeeklyScore({ board, weekKey, score, tier = 0, name = DEFAULT_HANDLE, prestigeCount = 0, emblem = '' }) {
   const s = Math.max(0, Math.floor(Number(score) || 0));
   if (s < 1 || !weekKey) return { ok: false, reason: 'invalid_score' };
   const sess = cloudGetSession();
@@ -114,7 +180,7 @@ export async function fetchWeeklyTop({ board, weekKey, max = 20, localEntry = nu
       isSelf: true,
     };
     if (existingIdx >= 0) {
-      if (selfRow.score > rows[existingIdx].score) rows[existingIdx] = selfRow;
+      if (selfRow.score >= rows[existingIdx].score) rows[existingIdx] = selfRow;
     } else {
       rows.push(selfRow);
     }

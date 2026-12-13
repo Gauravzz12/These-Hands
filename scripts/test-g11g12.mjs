@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { CONFIG, GROUPS, migrateCampaignInsertSave, mergeKeptProgress, getStageVictoryBaseGems, CAMPAIGN_GROUP_STAR_REQS, campaignAtkMult } from '../src/game/config.js';
 import { WORLDS, worldEnemyDef } from '../src/game/worlds.js';
 import { ALL_ENEMIES } from '../src/game/enemies.js';
-import { isV2Enemy } from '../src/game/enemySpritesV2.js';
+import { isV2Enemy, V2_CONFIGS } from '../src/game/enemySpritesV2.js';
 
 test('campaign is 60 stages, Deep Sea 46-50, Mech 51-55, Dragon 56-60', () => {
   assert.equal(ALL_ENEMIES.length, 60);
@@ -109,4 +109,72 @@ test('stage select renders all 12 chapters (no 10-chapter cap)', () => {
   assert.ok(!src.includes('Math.min(10,GROUPS.length)'), 'chapter cap removed');
   assert.ok(src.includes('for(let g=0;g<GROUPS.length;g++)html+=selectGroupHtml(g)'), 'all groups rendered');
   assert.equal(GROUPS.length, 12);
+});
+
+test('save migration preserves Deep Sea entry for player parked at stage 45 (unlocked=46)', () => {
+  const parkedAt45 = { unlocked: 46, current: 45, defeated: Array.from({ length: 45 }, (_, i) => i) };
+  assert.equal(migrateCampaignInsertSave(parkedAt45), true);
+  assert.equal(parkedAt45.unlocked, 46, 'Deep Sea #46 unlocked, Mech/Dragon stay locked');
+  assert.equal(parkedAt45.current, 45, 'targets Bubble Crab (#46), not Elder Dragon');
+});
+
+test('engine regression guards: 60-stage doNext, readiness, abyss/overdrive debuffs, music, achievements', () => {
+  const src = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('if(!G.testMode&&G.enemy.idx>=59)'), 'doNext allows stages 50-59');
+  assert.ok(src.includes('const maxPlayable=G.testMode?ENEMIES.length-1:59;'), 'doNext maxPlayable is 59');
+  assert.ok(src.includes('hard&&e.idx<59?campaignAtkMult(e.idx+1'), 'stageReadinessFor uses <59');
+  assert.ok(src.includes('overdriveT:0') && src.includes('abyssStacks:0,abyssT:0'), 'dedicated PFX slots for abyss & overdrive');
+  assert.ok(src.includes('case "abyss":') && src.includes('case "overdrive":'), 'sigLiveState handles abyss & overdrive');
+  assert.ok(src.includes('const stageMap = { 9: "stage_17", 10: "stage_14", 11: "stage_9" }'), 'Music.sync maps chapters 10-12 properly');
+  assert.ok(src.includes('id:"centurySlayer",name:"Grand Champion",desc:"Defeat all 60 enemies.",target:60'), 'centurySlayer updated to 60');
+  assert.ok(src.includes('id:"hard100",name:"Hard Mastery",desc:"Clear all 60 Hard Mode fights.",target:60'), 'hard100 updated to 60');
+});
+
+test('Monkey (#10) normal attack uses claw only; banana throw is special only; sprite-animations.html valid', () => {
+  const monkey = V2_CONFIGS.find((c) => c.idx === 9);
+  assert.ok(monkey, 'Monkey sprite config exists');
+  assert.equal(monkey.poses.attack?.src, '/enemy-sprites-v2/poses/10-mischievous-monkey-attack2.webp');
+  for (const k of ['attack1', 'attack2', 'atkWindup', 'atkFollow']) {
+    assert.equal(monkey.poses[k], undefined, `Monkey should not define ${k}`);
+  }
+  assert.equal(monkey.poses.spPose?.src, '/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp');
+  assert.equal(monkey.poses.bananaSling?.src, '/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp');
+
+  const html = fs.readFileSync(new URL('../tools/sprite-animations.html', import.meta.url), 'utf8');
+  const m = /const SPRITES = (\[.*?\]);/s.exec(html);
+  assert.ok(m, 'SPRITES payload embedded in tools/sprite-animations.html');
+  const parsed = JSON.parse(m[1]);
+  assert.equal(parsed.length, 73, 'all 73 V2 sprites present');
+  const mHtml = parsed.find((s) => s.idx === 9);
+  assert.equal(mHtml.poses.attack.src, '/enemy-sprites-v2/poses/10-mischievous-monkey-attack2.webp');
+  assert.equal(mHtml.poses.spPose.src, '/enemy-sprites-v2/poses/10-mischievous-monkey-attack.webp');
+});
+
+test('Deep Sea & Mech Factory (#46-#55) sprites exist on disk with 2-frame Whale & Overlord specials', () => {
+  const whale = V2_CONFIGS.find((c) => c.idx === 49);
+  assert.ok(whale, 'Colossal Blue Whale sprite config exists');
+  assert.equal(whale.poses.spPose?.src, '/enemy-sprites-v2/poses/50-colossal-blue-whale-spPose.webp');
+  assert.equal(whale.poses.spFollow?.src, '/enemy-sprites-v2/poses/50-colossal-blue-whale-spFollow.webp');
+  assert.equal(whale.poses.atkFollow, undefined, 'Whale should not define stale atkFollow');
+
+  const overlord = V2_CONFIGS.find((c) => c.idx === 54);
+  assert.ok(overlord, 'Factory Overlord sprite config exists');
+  assert.equal(overlord.poses.spPose?.src, '/enemy-sprites-v2/poses/55-factory-overlord-spPose.webp');
+  assert.equal(overlord.poses.spFollow?.src, '/enemy-sprites-v2/poses/55-factory-overlord-spFollow.webp');
+
+  const publicRoot = new URL('../public/', import.meta.url);
+  for (let idx = 45; idx <= 54; idx++) {
+    const cfg = V2_CONFIGS.find((c) => c.idx === idx);
+    assert.ok(cfg, `Sprite config idx ${idx} exists`);
+    assert.ok(cfg.thumb && fs.existsSync(new URL(cfg.thumb.replace(/^\//, ''), publicRoot)), `Thumb exists for ${cfg.id}`);
+    for (const [poseName, pose] of Object.entries(cfg.poses)) {
+      const fileUrl = new URL(pose.src.replace(/^\//, ''), publicRoot);
+      assert.ok(fs.existsSync(fileUrl), `Pose file exists for ${cfg.id}.${poseName}: ${pose.src}`);
+    }
+  }
+
+  const engineSrc = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(engineSrc.includes('isBossTierEnemy(e)&&e.bsState==="anim"'), 'boss-tier special animation runs for bosses and mini-bosses');
+  assert.ok(engineSrc.includes('let sigFx=null;') && engineSrc.includes('sigFx={kind:sig.id'), 'signature special VFX state tracked');
+  assert.ok(engineSrc.includes('poseKey=(spr.poses.spFollow&&e.lungeT<=maxL*0.62)?"spFollow":"spPose"'), 'non-boss 2-frame spPose->spFollow special choreography wired');
 });
