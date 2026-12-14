@@ -308,6 +308,9 @@ export default function App() {
 
       <div id="stageWrap">
         <canvas id="game"></canvas>
+        <div id="manualHint" style={{'display': 'none'}}>👆 TAP A HAND TO SLAP!</div>
+        <button id="handBtnL" className="hand-btn left" type="button" aria-label="Slap with left hand"><span className="hand-ico">🤚</span><span className="hand-cd"><i></i></span></button>
+        <button id="handBtnR" className="hand-btn right" type="button" aria-label="Slap with right hand"><span className="hand-ico">✋</span><span className="hand-cd"><i></i></span></button>
         <div id="fightLoader" className="fight-loader" role="status" aria-label="Loading next fight">
           <div className="fl-card">
             <div className="fl-title">NEXT CHALLENGER</div>
@@ -357,6 +360,7 @@ export default function App() {
                 <button className="fin-chip" id="finChipClap" type="button">👏 THE CLAP</button>
               </div>
             </div>
+            <button className="ctl-btn po-row" id="pauseSlapModeBtn" type="button">✋ SLAP MODE · <span id="pauseSlapModeState">MANUAL</span></button>
             <button className="ctl-btn po-row" id="pauseAutoBtn" type="button" aria-pressed="false">⚡ AUTO BATTLE · <span id="pauseAutoState">OFF</span></button>
             <button className="ctl-btn po-row" id="pauseStagesBtn" type="button">📋 STAGE SELECT</button>
             <button className="ctl-btn po-resume" id="pauseResumeBtn" type="button">▶ RESUME</button>
