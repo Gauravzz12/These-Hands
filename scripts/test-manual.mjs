@@ -47,3 +47,24 @@ test('achievements wired', () => {
   for (const id of ['pacifist', 'oneHandArmy', 'metronome']) assert.match(src, new RegExp('id:"' + id + '"'));
   assert.match(src, /TAP A HAND TO SLAP|manualHint/);
 });
+test('manual UI: invisible tap zones, indication + lunge on sprite, short miner copy', () => {
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /hand-btn|hand-ico|hand-cd/);
+  assert.match(app, /hand-zone left/);
+  assert.match(css, /\.hand-zone\{[^}]*background:transparent/);
+  assert.doesNotMatch(css, /\.hand-btn/);
+  // sprite indication + lunge machinery
+  assert.match(eng, /_manualAnim/);
+  assert.match(eng, /_manualPending/);
+  assert.match(eng, /lockedManual/);
+  assert.match(eng, /saturate\(/);
+  // tutorial/help copy is manual-first
+  assert.doesNotMatch(app, /attack automatically/);
+  assert.match(app, /Tap a hand to slap/);
+  // miner descriptions one simple line
+  assert.match(eng, /Earn coins while away, up to 8h\. Ad can double it\. Lifetime unlock\./);
+  assert.doesNotMatch(eng, /strongest beaten foe's payout per second/);
+  assert.doesNotMatch(eng, /What is the Offline Miner/);
+});

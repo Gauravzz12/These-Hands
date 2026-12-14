@@ -309,8 +309,8 @@ export default function App() {
       <div id="stageWrap">
         <canvas id="game"></canvas>
         <div id="manualHint" style={{'display': 'none'}}>👆 TAP A HAND TO SLAP!</div>
-        <button id="handBtnL" className="hand-btn left" type="button" aria-label="Slap with left hand"><span className="hand-ico">🤚</span><span className="hand-cd"><i></i></span></button>
-        <button id="handBtnR" className="hand-btn right" type="button" aria-label="Slap with right hand"><span className="hand-ico">✋</span><span className="hand-cd"><i></i></span></button>
+        <button id="handBtnL" className="hand-zone left" type="button" aria-label="Slap with left hand"></button>
+        <button id="handBtnR" className="hand-zone right" type="button" aria-label="Slap with right hand"></button>
         <div id="fightLoader" className="fight-loader" role="status" aria-label="Loading next fight">
           <div className="fl-card">
             <div className="fl-title">NEXT CHALLENGER</div>
@@ -607,9 +607,9 @@ export default function App() {
         </div>
         <div id="helpScroll">
           <div className="help-card">
-            <div className="help-h"><span>👊</span> 1 · AUTO SLAPS &amp; FRENZY</div>
+            <div className="help-h"><span>👊</span> 1 · SLAPPING &amp; FRENZY</div>
             <ul className="help-bullets">
-              <li><b>Auto-Slapping:</b> Your hands attack automatically and earn coins on every hit — even losses grow your wallet.</li>
+              <li><b>Manual Slaps:</b> Tap a hand to slap — it glows when ready. Alternate hands for combo; tap right as it lights up for a Perfect crit. Auto-Slap unlocks after Sumo (#15).</li>
               <li><b>Frenzy Mode:</b> Land hits to charge the Frenzy ring (misses caused by enemy effects charge at half rate). Tap to unleash <b>+50% DMG &amp; +30% Speed</b> for 10s.</li>
             </ul>
           </div>
