@@ -2889,3 +2889,23 @@ export function getV2Sprite(index) {
   SPRITE_CACHE[index] = sprObj;
   return sprObj;
 }
+
+// Resolve when an enemy's core poses (idle/attack/dizzy) have decoded, so
+// mode fights can wait for art instead of starting with a spinner/blank.
+// Errors and timeouts resolve too — never block a fight forever.
+export function whenV2SpriteReady(index, timeoutMs = 3500) {
+  const spr = getV2Sprite(index);
+  if (!spr || !spr.poses) return Promise.resolve(false);
+  const core = ['idle', 'attack', 'dizzy'].map((k) => spr.poses[k]).filter(Boolean);
+  const done = () => core.every((pose) => pose.ready || pose.isError);
+  if (done()) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const t0 = Date.now();
+    const tick = () => {
+      if (done()) return resolve(true);
+      if (Date.now() - t0 > timeoutMs) return resolve(false);
+      setTimeout(tick, 40);
+    };
+    tick();
+  });
+}

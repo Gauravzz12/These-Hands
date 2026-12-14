@@ -1,6 +1,6 @@
 import { CONFIG, GROUPS, ENEMIES, calcAttrCost, calcPlayerMaxHp, BELT_RANKS, getLevelUpCost, getLevelMasteryMultiplier, calculateSlapCoins, calcAvgUpgradeCost, STAR_COIN_MULTS, getStageStarScenarios, getRequiredStarsForStageGems, getGroupStarReq, getWorldStarReq, getWorldClearReward, evaluateFightStars, getWorldSlotGemReward, getStageVictoryBaseGems, getStageChestGems, campaignAtkMult, hardCampaignTarget, fightTimeLimitFor, berserkAtFor, enemyTier, isBossTierEnemy, SIG_FX, mergeKeptProgress, migrateCampaignInsertSave, FINISHER_PRICE_FIRST, FINISHER_PRICE_NEXT, finisherBuyState, skinTrialPracticePolicy, interstitialEligibility } from './config.js';
 import { cloudBoot, cloudNotifySaved, cloudFlushPush, cloudSyncNow, cloudGoogle, cloudSignOut, cloudGetStatus, compareSaveObjs, cloudFlushPendingApply } from './cloudSave.js';
-import { getV2Sprite, preloadV2Sprites, healV2Sprites } from './enemySpritesV2.js';
+import { getV2Sprite, preloadV2Sprites, healV2Sprites, whenV2SpriteReady } from './enemySpritesV2.js';
 import { WORLDS, worldEnemyDef } from './worlds.js';
 import { getIconDataUrl, UPGRADED_ATTR_SVGS, UPGRADED_QUEST_SVGS, FIN_FLAVOR_SVGS, generatedIconImg } from './icons.js';
 import { DAILY_CAPS, STREAK_FREEZE_GEM_COST, localDateKey, mondayKey, genDailyQuestSet, defaultWeeklyCounters, defaultWeekly, WEEKLY_MISSION_DEFS, buildWeeklyMissions, dailyCounterLeft, consumeDailyCounter, evaluateChestState, applyStreakFreeze, isForwardKey, grantCappedStageGems, stageGemsLeft, offlineSnoozeUntil, isOfflineSnoozed, claimOfflineTeaserOnce, refreshPendingOffline, completedUnclaimedWeeklyMissions, weeklyCompletionState, ensureWatchAdsMission, WEEKLY_COMPLETION_GEMS, monotonicNowMs, extendBoostUntil, trialSurvivesLoad, recordRewardedAdWatch, minerTapAction, liveWeeklyCoins, weeklyTierFor } from './retention.js';
@@ -498,7 +498,7 @@ function hardMultsFor(idx,isBoss){
 // frontier bounty Blitz pays from (see startBlitz), matching every other
 // mode's payout. Net: prestige makes Blitz pay more at equal relative
 // performance, never harder. Keep both halves as-is.
-function spawnEnemy(initial){G._manualPending=[];G._manualAnim={};G.fightManualSlaps=0;G.fightHandsUsed={};G._manualState=G._manualState||{readyAt:{L:0,R:0},lastHand:null};setRunning(true);G.finState=null;G.finPromptDone=false;G.lastFinisherUsed=null;hideFinPrompt();SKFX.kind=null;SKFX.t=0;SKFX.dur=0;requestDraw();invalidateSafeBounds();try{stageImg(Math.floor(G.current/5));if(G.current<59)stageImg(Math.floor((G.current+1)/5));if(G.current>=44&&G.current<=49)bossBgImg(49);else if(G.current>=50&&G.current<=54)bossBgImg(54);else if(G.current>=55)bossBgImg(59);evictStageBgs(G.current)}catch{}G.adRewardClaimed=false;G.pendingAdDoubleCoins=0;const _ead=$("endAdDoubleBtn");if(_ead){_ead.disabled=false;_ead.classList.remove("claimed");const _edt=$("endAdDoubleText"),_edb=$("endAdDoubleBonus");if(_edt)_edt.textContent="DOUBLE REWARD (2X COINS)";if(_edb)_edb.textContent="+0";}if(!G.modeAdvance)G.fightMode=null;G.modeAdvance=false;if(!G.fightMode&&G.modeReturn!=null&&!G.worldFight)restoreCampaignStage();if(!G.fightMode)G.runBuffs=null;G.anomaly=null;if(!G.fightMode&&!enemyUnlocked(G.current)){let s=G.current;while(s>0&&!enemyUnlocked(s))s--;G.current=s}if(!G.testMode&&G.current>=60)G.current=59;markSkinTrialPracticeFight();const def=G.worldFight?worldEnemyDef(G.worldFight.world,G.worldFight.slot):ENEMIES[G.current];const HM=G.hardMode?CONFIG.hard:null;const _hm=HM?hardMultsFor(def.idx,(def.boss||def.miniBoss)):null;const _pm=((G.prestigeCount||0)>0&&!(G.fightMode&&G.fightMode.type==="blitz"))?prestigeBonusMults(G.prestigeCount):null;const hp0=Math.round((HM?Math.round(def.hp*_hm.hp):def.hp)*(_pm?_pm.enemyHpMult:1));const rate0=def.coinRate;G.enemy={idx:def.idx,name:def.name,group:def.group,elite:def.elite,miniBoss:!!def.miniBoss,boss:!!def.boss,hp:hp0,maxHp:hp0,coinRate:rate0,bounty:Math.round((def.bounty||0)*(HM&&def.world==null?(_hm.bounty||1):1)*(_pm?_pm.enemyBountyMult:1)),atkCount:0,sigGuardT:0,dodgeT:0,spr:def.spr,scale:def.scale,atkInterval:HM?Math.round(def.atkInterval*_hm.interval*100)/100:def.atkInterval,atkDmg:Math.max(1,Math.round((HM?Math.max(1,Math.round(def.atkDmg*_hm.atk)):def.atkDmg)*(_pm?_pm.enemyAtkMult:1))),hard:!!HM,hardDmgMult:HM?_hm.dmg:1,hitT:0,squashT:0,marks:[],dead:false,freezeT:0,fallA:0,lungeDur:0.36,lungeT:0,stunT:0,enraged:false,berserk:false,uid:++enemyUidCounter};if(G.worldFight){G.enemy.world=def.world;G.enemy.wslot=def.wslot;G.enemy.miniBoss=!!def.miniBoss;G.enemy.worldBoss=!!def.worldBoss}try{const _sprIdx=(def&&def.spr&&typeof def.spr.idx==="number")?def.spr.idx:(G.worldFight?(G.worldFight.world===0?200+G.worldFight.slot:210+G.worldFight.slot):(G.fightMode&&G.fightMode.type==="blitz"?300:G.current));const _extraKeep=(G.fightMode&&G.fightMode.type==="bossrush"&&G.fightMode.queue&&typeof G.fightMode.step==="number"&&G.fightMode.queue[G.fightMode.step+1]!=null)?[G.fightMode.queue[G.fightMode.step+1]]:null;preloadV2Sprites(_sprIdx,_extraKeep);}catch{}if(!G.worldFight&&!G.fightMode){G.enemy.atkDmg=Math.max(1,Math.round(G.enemy.atkDmg*(HM&&G.enemy.idx<59?campaignAtkMult(G.enemy.idx+1,ENEMIES[G.enemy.idx+1]):campaignAtkMult(G.enemy.idx,def))));const _olm=overLevelDmgMult(G.enemy.idx);if(_olm>1)G.enemy.atkDmg=Math.max(1,Math.round(G.enemy.atkDmg*_olm))}clearAttackTimeouts();G.barrierActive=false;G.barrierHits=0;G.reviveAttemptUsed=false;if(G.fightMode&&(G.fightMode.type==="challenge"||G.fightMode.type==="prize"||G.fightMode.type==="tournament")){const FM=G.fightMode;let scaled=FM.cachedScale||null;if(!scaled){_suppressMods=true;let bDps=50,bHp=100,bDr=0;try{bDps=DamageCalculator.theoreticalDPS();bHp=fightMaxHp();bDr=stats().damageReduction||0}finally{_suppressMods=false}const isTourneyBoss=FM.type==="tournament"&&!!(FM.roundMeta&&FM.roundMeta.isBoss);const m=activeChallengeMods()||{};const diff=FM.type==="challenge"?(FM.difficulty||"normal"):FM.type==="prize"?(FM.activeContract&&FM.activeContract.difficulty||"normal"):(FM.roundMeta&&FM.roundMeta.difficulty||"normal");const hpM=(FM.type==="prize"?((FM.activeContract&&FM.activeContract.hpMult)||1):FM.type==="tournament"?((FM.roundMeta&&FM.roundMeta.hpMult)||1):1)*(m.enemyHpMult||1);const atkM=(FM.type==="prize"?((FM.activeContract&&FM.activeContract.atkMult)||1):FM.type==="tournament"?((FM.roundMeta&&FM.roundMeta.atkMult)||1):1)*(m.enemyAtkMult||1);const ivM=(FM.type==="prize"?((FM.activeContract&&FM.activeContract.intervalMult)||1):FM.type==="tournament"?((FM.roundMeta&&FM.roundMeta.intervalMult)||1):1);scaled=computeScaledEnemyStats({enemyDef:def,playerDps:bDps,playerMaxHp:bHp,playerDR:bDr,difficulty:diff,hpMult:hpM,atkMult:atkM,intervalMult:ivM,isBoss:isTourneyBoss});FM.cachedScale=scaled}G.enemy.hp=scaled.hp;G.enemy.maxHp=scaled.hp;G.enemy.atkDmg=scaled.atkDmg;G.enemy.atkInterval=scaled.atkInterval;G.enemy.bounty=0;if(scaled.isBoss)G.enemy.boss=true}if(G.enemy){G.enemy.bsState="idle";G.enemy.bsT=0;G.enemy.bs70=false;G.enemy.bsShield=0;G.enemy.bsTt=0;G.enemy.bsAt=0;G.enemy.bsApplied=false;const _shMod=activeChallengeMods()&&activeChallengeMods().enemyStartShield;if(_shMod){G.enemy.bsShield=_shMod.hits||8;G.enemy.bsShieldAmt=_shMod.amt!=null?_shMod.amt:0.5}if(!G.fightMode&&!G.worldFight)initTraitState(G.enemy);else G.enemy.trait=null;if(CONFIG.healBosses&&CONFIG.healBosses[def.idx]){G.enemy.healUsed={};G.enemy.healT=0;G.enemy.healWarnT=0}}G.timeStopT=0;G.timeStopDur=0;G.enrageGraceT=0;G.goldHandT=0;G.goldHandPct=0;resetPlayerDebuffs();G._modStunTimer=0;G._modComboTimer=0;G._modDotTimer=0;G._modRegenTimer=0;G.lastSlapAt=0;G.invulnT=0;bossFx=null;sigFx=null;G.pendingStageBanner=null;G.pendingRewardNotice=null;clearBattleBanners();hideBossWarn();updateGuardHud();updateFxChips();if(!(G.fightMode&&(G.fightMode.type==="prize"||G.fightMode.type==="tournament")))SP.cd={};if(G.fightMode&&(G.fightMode.type==="prize"||G.fightMode.type==="tournament")&&(hasRunBoon("specialSpark")||hasRunBoon("adrenaline")))SP.cd={};SP.dot=null;SP.stunT=0;SP.curseT=0;SP.bothT=0;SP.uppercutT=0;SP.meteorT=0;SP.beamT=0;SP.burn=null;SP.venom=null;G.procCount=0;G.procLockT=0;updateProcChip();renderSpecRail();G.comboStack=0;G.lostLast=false;G.barrage=0;G.barrageT=0;G.ultCharge=0;G.ultReady=false;G.secondWindUsed=false;G.ironWillUsed=false;G.phoenixUsed=false;G.kineticShield=0;G.lastShieldAt=-99;G.lastIronResolveAt=-99;G.lastToughGritAt=-99;G.lastVampSlapAt=-99;G.lastLeechAt=-99;G.slapHand=activeModFlag("forceLeftHand")?"L":"R";G.missStreak=0;updateComboTag();const _startHpFrac=activeModNum("startPlayerHpFrac",1);const _rawHp=G.carryHp!=null?Math.min(G.carryHp,fightMaxHp()):fightMaxHp();G.playerHp=Math.max(1,Math.round(_rawHp*Math.min(1,Math.max(0.1,_startHpFrac))));G.carryHp=null;G.enemyAtkT=G.enemy.atkInterval;G.fightTime=0;G.timedOut=false;G.bestCombo=0;G.fightHitCoins=0;G.lossCapped=false;G.fightBonus=0;G.fightSpecialsUsed=0;G.fightParries=0;G.fightCrits=0;G.fightStuns=0;G.fightWeakHits=0;G.fightFrenzyUsed=false;G.fightMaxCombo=0;G.fightSlaps=0;G.fightMisses=0;G.fightHeavies=0;G.fightEnemyAttacks=0;G.fightRevived=false;G.fightAdBoostUsed=adDmgBoostActive();G.echoCount=0;const _fwEvery=activeModNum("forceWeakSpotEvery",0);G.weak={active:false,t:0,next:_fwEvery>0?0.9:(CONFIG.weakSpot?CONFIG.weakSpot.firstAt:2.5),forced:_fwEvery>0,forceEvery:_fwEvery>0?_fwEvery:null,x:0,y:0,count:0};G.fightDamageTaken=0;G.over=null;hideEndOverlay();if((G.enemy.boss||G.enemy.worldBoss)&&BOSS_BG_SET[G.enemy.idx])bossBgImg(G.enemy.idx);const _FM=G.fightMode;
+function spawnEnemy(initial){G._manualPending=[];G._manualAnim={};G.fightManualSlaps=0;G.fightHandsUsed={};G._manualState=G._manualState||{readyAt:{L:0,R:0},lastHand:null};setRunning(true);G.finState=null;G.finPromptDone=false;G.lastFinisherUsed=null;hideFinPrompt();SKFX.kind=null;SKFX.t=0;SKFX.dur=0;requestDraw();invalidateSafeBounds();try{stageImg(Math.floor(G.current/5));if(G.current<59)stageImg(Math.floor((G.current+1)/5));if(G.current>=44&&G.current<=49)bossBgImg(49);else if(G.current>=50&&G.current<=54)bossBgImg(54);else if(G.current>=55)bossBgImg(59);evictStageBgs(G.current)}catch{}G.adRewardClaimed=false;G.pendingAdDoubleCoins=0;const _ead=$("endAdDoubleBtn");if(_ead){_ead.disabled=false;_ead.classList.remove("claimed");const _edt=$("endAdDoubleText"),_edb=$("endAdDoubleBonus");if(_edt)_edt.textContent="DOUBLE REWARD (2X COINS)";if(_edb)_edb.textContent="+0";}if(!G.modeAdvance)G.fightMode=null;G.modeAdvance=false;if(!G.fightMode&&G.modeReturn!=null&&!G.worldFight)restoreCampaignStage();if(!G.fightMode)G.runBuffs=null;G.anomaly=null;if(!G.fightMode&&!enemyUnlocked(G.current)){let s=G.current;while(s>0&&!enemyUnlocked(s))s--;G.current=s}if(!G.testMode&&G.current>=60)G.current=59;markSkinTrialPracticeFight();const def=G.worldFight?worldEnemyDef(G.worldFight.world,G.worldFight.slot):(G.fightMode&&G.current>=200?modeEnemyDef(G.current):ENEMIES[G.current]);const HM=G.hardMode?CONFIG.hard:null;const _hm=HM?hardMultsFor(def.idx,(def.boss||def.miniBoss)):null;const _pm=((G.prestigeCount||0)>0&&!(G.fightMode&&G.fightMode.type==="blitz"))?prestigeBonusMults(G.prestigeCount):null;const hp0=Math.round((HM?Math.round(def.hp*_hm.hp):def.hp)*(_pm?_pm.enemyHpMult:1));const rate0=def.coinRate;G.enemy={idx:def.idx,name:def.name,group:def.group,elite:def.elite,miniBoss:!!def.miniBoss,boss:!!def.boss,hp:hp0,maxHp:hp0,coinRate:rate0,bounty:Math.round((def.bounty||0)*(HM&&def.world==null?(_hm.bounty||1):1)*(_pm?_pm.enemyBountyMult:1)),atkCount:0,sigGuardT:0,dodgeT:0,spr:def.spr,scale:def.scale,atkInterval:HM?Math.round(def.atkInterval*_hm.interval*100)/100:def.atkInterval,atkDmg:Math.max(1,Math.round((HM?Math.max(1,Math.round(def.atkDmg*_hm.atk)):def.atkDmg)*(_pm?_pm.enemyAtkMult:1))),hard:!!HM,hardDmgMult:HM?_hm.dmg:1,hitT:0,squashT:0,marks:[],dead:false,freezeT:0,fallA:0,lungeDur:0.36,lungeT:0,stunT:0,enraged:false,berserk:false,uid:++enemyUidCounter};if(G.worldFight){G.enemy.world=def.world;G.enemy.wslot=def.wslot;G.enemy.miniBoss=!!def.miniBoss;G.enemy.worldBoss=!!def.worldBoss}try{const _sprIdx=(def&&def.spr&&typeof def.spr.idx==="number")?def.spr.idx:(G.worldFight?(G.worldFight.world===0?200+G.worldFight.slot:210+G.worldFight.slot):(G.fightMode&&G.fightMode.type==="blitz"?300:G.current));const _extraKeep=(G.fightMode&&G.fightMode.type==="bossrush"&&G.fightMode.queue&&typeof G.fightMode.step==="number"&&G.fightMode.queue[G.fightMode.step+1]!=null)?[G.fightMode.queue[G.fightMode.step+1]]:null;preloadV2Sprites(_sprIdx,_extraKeep);}catch{}if(!G.worldFight&&!G.fightMode){G.enemy.atkDmg=Math.max(1,Math.round(G.enemy.atkDmg*(HM&&G.enemy.idx<59?campaignAtkMult(G.enemy.idx+1,ENEMIES[G.enemy.idx+1]):campaignAtkMult(G.enemy.idx,def))));const _olm=overLevelDmgMult(G.enemy.idx);if(_olm>1)G.enemy.atkDmg=Math.max(1,Math.round(G.enemy.atkDmg*_olm))}clearAttackTimeouts();G.barrierActive=false;G.barrierHits=0;G.reviveAttemptUsed=false;if(G.fightMode&&(G.fightMode.type==="challenge"||G.fightMode.type==="prize"||G.fightMode.type==="tournament")){const FM=G.fightMode;let scaled=FM.cachedScale||null;if(!scaled){_suppressMods=true;let bDps=50,bHp=100,bDr=0;try{bDps=DamageCalculator.theoreticalDPS();bHp=fightMaxHp();bDr=stats().damageReduction||0}finally{_suppressMods=false}const isTourneyBoss=FM.type==="tournament"&&!!(FM.roundMeta&&FM.roundMeta.isBoss);const m=activeChallengeMods()||{};const diff=FM.type==="challenge"?(FM.difficulty||"normal"):FM.type==="prize"?(FM.activeContract&&FM.activeContract.difficulty||"normal"):(FM.roundMeta&&FM.roundMeta.difficulty||"normal");const hpM=(FM.type==="prize"?((FM.activeContract&&FM.activeContract.hpMult)||1):FM.type==="tournament"?((FM.roundMeta&&FM.roundMeta.hpMult)||1):1)*(m.enemyHpMult||1);const atkM=(FM.type==="prize"?((FM.activeContract&&FM.activeContract.atkMult)||1):FM.type==="tournament"?((FM.roundMeta&&FM.roundMeta.atkMult)||1):1)*(m.enemyAtkMult||1);const ivM=(FM.type==="prize"?((FM.activeContract&&FM.activeContract.intervalMult)||1):FM.type==="tournament"?((FM.roundMeta&&FM.roundMeta.intervalMult)||1):1);scaled=computeScaledEnemyStats({enemyDef:def,playerDps:bDps,playerMaxHp:bHp,playerDR:bDr,difficulty:diff,hpMult:hpM,atkMult:atkM,intervalMult:ivM,isBoss:isTourneyBoss});FM.cachedScale=scaled}G.enemy.hp=scaled.hp;G.enemy.maxHp=scaled.hp;G.enemy.atkDmg=scaled.atkDmg;G.enemy.atkInterval=scaled.atkInterval;G.enemy.bounty=0;if(scaled.isBoss)G.enemy.boss=true}if(G.enemy){G.enemy.bsState="idle";G.enemy.bsT=0;G.enemy.bs70=false;G.enemy.bsShield=0;G.enemy.bsTt=0;G.enemy.bsAt=0;G.enemy.bsApplied=false;const _shMod=activeChallengeMods()&&activeChallengeMods().enemyStartShield;if(_shMod){G.enemy.bsShield=_shMod.hits||8;G.enemy.bsShieldAmt=_shMod.amt!=null?_shMod.amt:0.5}if(!G.fightMode&&!G.worldFight)initTraitState(G.enemy);else G.enemy.trait=null;if(CONFIG.healBosses&&CONFIG.healBosses[def.idx]){G.enemy.healUsed={};G.enemy.healT=0;G.enemy.healWarnT=0}}G.timeStopT=0;G.timeStopDur=0;G.enrageGraceT=0;G.goldHandT=0;G.goldHandPct=0;resetPlayerDebuffs();G._modStunTimer=0;G._modComboTimer=0;G._modDotTimer=0;G._modRegenTimer=0;G.lastSlapAt=0;G.invulnT=0;bossFx=null;sigFx=null;G.pendingStageBanner=null;G.pendingRewardNotice=null;clearBattleBanners();hideBossWarn();updateGuardHud();updateFxChips();if(!(G.fightMode&&(G.fightMode.type==="prize"||G.fightMode.type==="tournament")))SP.cd={};if(G.fightMode&&(G.fightMode.type==="prize"||G.fightMode.type==="tournament")&&(hasRunBoon("specialSpark")||hasRunBoon("adrenaline")))SP.cd={};SP.dot=null;SP.stunT=0;SP.curseT=0;SP.bothT=0;SP.uppercutT=0;SP.meteorT=0;SP.beamT=0;SP.burn=null;SP.venom=null;G.procCount=0;G.procLockT=0;updateProcChip();renderSpecRail();G.comboStack=0;G.lostLast=false;G.barrage=0;G.barrageT=0;G.ultCharge=0;G.ultReady=false;G.secondWindUsed=false;G.ironWillUsed=false;G.phoenixUsed=false;G.kineticShield=0;G.lastShieldAt=-99;G.lastIronResolveAt=-99;G.lastToughGritAt=-99;G.lastVampSlapAt=-99;G.lastLeechAt=-99;G.slapHand=activeModFlag("forceLeftHand")?"L":"R";G.missStreak=0;updateComboTag();const _startHpFrac=activeModNum("startPlayerHpFrac",1);const _rawHp=G.carryHp!=null?Math.min(G.carryHp,fightMaxHp()):fightMaxHp();G.playerHp=Math.max(1,Math.round(_rawHp*Math.min(1,Math.max(0.1,_startHpFrac))));G.carryHp=null;G.enemyAtkT=G.enemy.atkInterval;G.fightTime=0;G.timedOut=false;G.bestCombo=0;G.fightHitCoins=0;G.lossCapped=false;G.fightBonus=0;G.fightSpecialsUsed=0;G.fightParries=0;G.fightCrits=0;G.fightStuns=0;G.fightWeakHits=0;G.fightFrenzyUsed=false;G.fightMaxCombo=0;G.fightSlaps=0;G.fightMisses=0;G.fightHeavies=0;G.fightEnemyAttacks=0;G.fightRevived=false;G.fightAdBoostUsed=adDmgBoostActive();G.echoCount=0;const _fwEvery=activeModNum("forceWeakSpotEvery",0);G.weak={active:false,t:0,next:_fwEvery>0?0.9:(CONFIG.weakSpot?CONFIG.weakSpot.firstAt:2.5),forced:_fwEvery>0,forceEvery:_fwEvery>0?_fwEvery:null,x:0,y:0,count:0};G.fightDamageTaken=0;G.over=null;hideEndOverlay();if((G.enemy.boss||G.enemy.worldBoss)&&BOSS_BG_SET[G.enemy.idx])bossBgImg(G.enemy.idx);const _FM=G.fightMode;
 if(_FM&&_FM.type==="blitz"){const fb=ENEMIES[Math.min(59,Math.max(0,G.unlocked-1))];const gs=getV2Sprite(300);if(gs)G.enemy.spr=gs;G.enemy.name="Golden Dummy";G.enemy.hp=1000000000000;G.enemy.maxHp=1000000000000;G.enemy.bounty=(fb&&fb.bounty)||30;G.enemy.atkDmg=0;G.enemy.atkInterval=9999;G.enemyAtkT=9999}
 const _evWeek=ensureEventState().state.weekKey||mondayKey();const _evTheme=eventThemeForWeek(_evWeek);const _evTrigChance=(G.enemy.hard||G.defeated.has(G.enemy.idx))?0.40:(G.defeated.size>=3&&!G.enemy.boss?0.20:0);if(!_FM&&!G.worldFight&&G.enemy.world==null&&_evTrigChance>0&&Math.random()<_evTrigChance){const _starScens=getStageStarScenarios(G.enemy);const _needsStun=_starScens.some((sc)=>sc.type==="stunsMin");const _ids=eligibleEventAnomalies(_evTheme.anomalyPool,{needsStun:_needsStun,hasPrecision:hasPrecision()});const _id=_ids[Math.floor(Math.random()*_ids.length)]||"pinata";G.anomaly={id:_id,eventTheme:_evTheme.id};const _an=ANOMALIES[_id];if(_id==="berserk")G.enemy.atkInterval=Math.max(0.5,Math.round(G.enemy.atkInterval*0.7*100)/100);if(_id==="pinata"){G.enemy.maxHp=Math.round(G.enemy.maxHp*0.6);G.enemy.hp=G.enemy.maxHp}if(_id==="storm"){G.weak.forced=true;G.weak.forceEvery=1.5;G.weak.next=0.8}G.pendingStageBanner={title:_an.banner,sub:_an.sub+" · +2 🎟️ EVENT TOKENS",tag:"anomaly"}}
 if(!activeModFlag("disableShields")){if(hasRunBoon("cornerShield"))G.kineticShield=Math.max(G.kineticShield||0,Math.round(fightMaxHp()*0.25));if(hasRunBoon("ironGuard"))G.kineticShield=Math.max(G.kineticShield||0,Math.round(fightMaxHp()*0.30));}
@@ -1680,7 +1680,69 @@ function wireModeUnlock(){const p=$("muPlayBtn");if(p&&!p.__bound){p.__bound=tru
 
 
 
-function currentDailyChallenge(){const dk=todayKey();const dc=ensureDailyChallengeState(G.dailyChallenge,dk);G.dailyChallenge=dc;return Object.assign({},dc,{cond:conditionById(dc.condId)||CHALLENGE_CONDITIONS[0]})}
+/* Mode opponents: ONLY enemies already defeated (campaign + worlds), so
+   Prize/Daily/Tournament never spoil or throw an unseen foe. */
+function defeatedOpponentPool(){
+  const pool=[];
+  if(G.defeated)for(const idx of G.defeated){if(idx>=1&&idx<=59)pool.push(idx)}
+  pool.sort((a,b)=>a-b);
+  const wd=G.worldsDefeated||[];
+  for(let w=0;w<2;w++){const slots=Array.isArray(wd[w])?wd[w]:[];for(const slot of slots){if(slot>=0&&slot<=5)pool.push((w===0?200:210)+slot)}}
+  return pool;
+}
+function modeEnemyDef(idx){
+  if(idx>=200&&idx<=205)return worldEnemyDef(0,idx-200);
+  if(idx>=210&&idx<=215)return worldEnemyDef(1,idx-210);
+  return ENEMIES[idx]||ENEMIES[1];
+}
+/* Preload a mode opponent's sprite poses + stage/boss background before the
+   fight starts. Mode foes are random defeated enemies, so their art is
+   usually cold (evicted from the campaign keep-window) — starting cold is
+   why Prize Fight showed a spinner/no background. Modal-open calls warm
+   the cache in the background; fight-start awaits readiness (capped). */
+function preloadModeAssets(idxs){
+  const list=[...new Set((Array.isArray(idxs)?idxs:[idxs]).filter((i)=>typeof i==="number"))];
+  const waits=[];
+  for(const idx of list){
+    try{preloadV2Sprites(idx,list)}catch{}
+    waits.push(whenV2SpriteReady(idx).catch(()=>false));
+    try{
+      const def=modeEnemyDef(idx);
+      const imgs=[];
+      if(idx>=200){const w=idx>=210?1:0;imgs.push(worldBgImg(w));if(BOSS_BG_SET[idx])imgs.push(bossBgImg(idx))}
+      else{
+        imgs.push(stageImg(Math.floor(idx/5)));
+        if(def&&(def.boss||def.miniBoss)&&BOSS_BG_SET[idx])imgs.push(bossBgImg(idx));
+      }
+      for(const im of imgs){
+        if(im&&!(im.complete&&im.naturalWidth>0)){
+          waits.push(Promise.race([
+            new Promise((res)=>{im.addEventListener("load",res,{once:true});im.addEventListener("error",res,{once:true})}),
+            new Promise((res)=>setTimeout(res,3500)),
+          ]));
+          if(im.decode)waits.push(im.decode().catch(()=>{}));
+        }
+      }
+    }catch{}
+  }
+  return Promise.all(waits).then(()=>true).catch(()=>false);
+}
+let _modeLoading=false;
+async function withModeLoading(idxs,fn){
+  if(_modeLoading)return;
+  _modeLoading=true;
+  const ov=$("modeLoadingOverlay");
+  const t0=(typeof performance!=="undefined"?performance.now():Date.now());
+  try{
+    if(ov)ov.style.display="flex";
+    await preloadModeAssets(idxs);
+    G._lastModeLoadMs=Math.round((typeof performance!=="undefined"?performance.now():Date.now())-t0);
+  }catch{}
+  if(ov)ov.style.display="none";
+  _modeLoading=false;
+  fn();
+}
+function currentDailyChallenge(){const dk=todayKey();const dc=ensureDailyChallengeState(G.dailyChallenge,dk,defeatedOpponentPool());G.dailyChallenge=dc;return Object.assign({},dc,{cond:conditionById(dc.condId)||CHALLENGE_CONDITIONS[0]})}
 function challengeUnlocked(){return G.testMode||G.defeated.has(4)}
 function openDailyChallengeModal(){
   if(!challengeUnlocked()){toast("⚔️ DAILY CHALLENGE unlocks after beating Grumpy Teddy (#5)!");return}
@@ -1739,6 +1801,10 @@ function openDailyChallengeModal(){
   ov.classList.add("open");
 }
 function startDailyChallenge(isRetry){
+  const dc0=currentDailyChallenge();
+  withModeLoading([dc0.challengerIdx],()=>startDailyChallengeNow(isRetry));
+}
+function startDailyChallengeNow(isRetry){
   const ov=$("challengeOverlay");if(ov)ov.classList.remove("open");
   const dc=currentDailyChallenge();
   G.dailyChallenge.attempted=true;
@@ -1763,7 +1829,7 @@ function openPrizeFightModal(existingRun){
   let run=existingRun||G._activePrizeRun;
   if(!run){
     G.runBuffs={};SP.cd={};
-    run={floor:1,floorsCleared:0,pot:{coins:0,gems:0,embers:0},recentIdxs:[],hp:playerMaxHp(),boons:G.runBuffs,contracts:generatePrizeContracts({floor:1,frontierBounty:prizeFrontierBounty(),unlockedWorlds:worldsUnlocked(),recentIdxs:[],ownedOnceBoons:[]}),startedAt:Date.now()};
+    run={floor:1,floorsCleared:0,pot:{coins:0,gems:0,embers:0},recentIdxs:[],hp:playerMaxHp(),boons:G.runBuffs,contracts:generatePrizeContracts({floor:1,frontierBounty:prizeFrontierBounty(),unlockedWorlds:worldsUnlocked(),recentIdxs:[],ownedOnceBoons:[],opponentPool:defeatedOpponentPool()}),startedAt:Date.now()};
     G._activePrizeRun=run;
   }
   renderPrizeModal(run);
@@ -1781,6 +1847,7 @@ function openPrizeFightModal(existingRun){
   ov.classList.add("open");
 }
 function renderPrizeModal(run){
+  preloadModeAssets((run.contracts||[]).map((c)=>c.enemyIdx));
   const maxHp=Math.max(1,playerMaxHp());
   const curHp=Math.max(1,Math.min(maxHp,run.hp||maxHp));
   const curMult=run.floorsCleared>0?prizeStreakMult(run.floorsCleared):1;
@@ -1810,7 +1877,7 @@ function renderPrizeModal(run){
   const wrap=$("pzContracts");
   if(wrap){
     wrap.innerHTML=(run.contracts||[]).map((c,i)=>{
-      const fo=ENEMIES[c.enemyIdx]||ENEMIES[1];
+      const fo=modeEnemyDef(c.enemyIdx);
       const cond=c.condId?conditionById(c.condId):null;
       const boon=c.boonId?prizeBoonById(c.boonId):null;
       const modTxt=cond?(cond.icon+" "+cond.name):("🟢 Clean Duel · +"+Math.round((c.healFrac||0)*100)+"% HP after");
@@ -1833,6 +1900,11 @@ function renderPrizeModal(run){
   }
 }
 function startPrizeContract(idx){
+  const run0=G._activePrizeRun;if(!run0||!run0.contracts)return;
+  const c0=run0.contracts[idx]||run0.contracts[0];if(!c0)return;
+  withModeLoading([c0.enemyIdx],()=>startPrizeContractNow(idx));
+}
+function startPrizeContractNow(idx){
   const run=G._activePrizeRun;if(!run||!run.contracts)return;
   const c=run.contracts[idx]||run.contracts[0];if(!c)return;
   const ov=$("prizeOverlay");if(ov)ov.classList.remove("open");
@@ -1872,7 +1944,7 @@ function onPrizeFloorWin(){
   recordWeeklyBoardScore("prize",FM.floorsCleared,0);
   const nextFloor=(FM.floor||1)+1;
   const ownedOnce=Object.keys(G.runBuffs||{}).filter((k)=>{const b=prizeBoonById(k);return b&&b.once&&G.runBuffs[k]});
-  const nextContracts=generatePrizeContracts({floor:nextFloor,frontierBounty:prizeFrontierBounty(),unlockedWorlds:worldsUnlocked(),recentIdxs:FM.recentIdxs||[],ownedOnceBoons:ownedOnce});
+  const nextContracts=generatePrizeContracts({floor:nextFloor,frontierBounty:prizeFrontierBounty(),unlockedWorlds:worldsUnlocked(),recentIdxs:FM.recentIdxs||[],ownedOnceBoons:ownedOnce,opponentPool:defeatedOpponentPool()});
   G._activePrizeRun={floor:nextFloor,floorsCleared:FM.floorsCleared,pot:FM.pot,recentIdxs:FM.recentIdxs||[],hp:nextHp,boons:G.runBuffs||{},contracts:nextContracts,startedAt:FM.startedAt||Date.now()};
   Save.store();
   openPrizeFightModal(G._activePrizeRun);
@@ -1910,7 +1982,7 @@ function openTournamentModal(existing){
   let tr=existing||G._activeTournament;
   if(!tr){
     G.runBuffs={};SP.cd={};
-    const bracket=generateTournamentBracket({frontierBounty:prizeFrontierBounty(),unlockedWorlds:worldsUnlocked()});
+    const bracket=generateTournamentBracket({frontierBounty:prizeFrontierBounty(),unlockedWorlds:worldsUnlocked(),opponentPool:defeatedOpponentPool()});
     tr={bracket,round:0,earnedCoins:0,hp:playerMaxHp(),boons:G.runBuffs,startedAt:Date.now()};
     G._activeTournament=tr;
   }
@@ -1929,8 +2001,9 @@ function openTournamentModal(existing){
   ov.classList.add("open");
 }
 function renderTournamentModal(tr){
+  preloadModeAssets(tr.bracket?tr.bracket.roundOpponents:[]);
   const b=tr.bracket,rIdx=tr.round||0,rm=TOURNAMENT_ROUNDS[rIdx];
-  const nm=(idx)=>{if(idx==="YOU")return "🖐️ YOU";const fo=ENEMIES[idx];return fo?('<img src="'+escHtml(fo.spr.thumb)+'" alt="">'+escHtml(fo.name.split(" ")[0])):"Foe"};
+  const nm=(idx)=>{if(idx==="YOU")return "🖐️ YOU";const fo=modeEnemyDef(idx);return fo?('<img src="'+escHtml(fo.spr.thumb)+'" alt="">'+escHtml(fo.name.split(" ")[0])):"Foe"};
   const tEl=$("tnTitle");if(tEl)tEl.textContent="🏆 "+rm.name;
   const sEl=$("tnStreakBadge");if(sEl)sEl.textContent="STREAK "+((G.tournament&&G.tournament.streak)||0);
   const br=$("tnBracket");
@@ -1943,7 +2016,7 @@ function renderTournamentModal(tr){
       +'<div class="tn-col"><div class="tn-col-lbl">SEMIFINALS</div>'+sfHtml+'</div>'
       +'<div class="tn-col"><div class="tn-col-lbl">FINAL</div>'+finHtml+'</div>';
   }
-  const opp=ENEMIES[b.roundOpponents[rIdx]]||ENEMIES[1];
+  const opp=modeEnemyDef(b.roundOpponents[rIdx]);
   const stId=b.roundStyles[rIdx];const cond=stId?conditionById(stId):null;
   const info=$("tnNextInfo");
   if(info){
@@ -1953,6 +2026,10 @@ function renderTournamentModal(tr){
   }
 }
 function startTournamentRound(){
+  const tr0=G._activeTournament;if(!tr0)return;
+  withModeLoading([tr0.bracket.roundOpponents[tr0.round||0]],()=>startTournamentRoundNow());
+}
+function startTournamentRoundNow(){
   const tr=G._activeTournament;if(!tr)return;
   const ov=$("tournamentOverlay");if(ov)ov.classList.remove("open");
   const rIdx=tr.round||0,rm=TOURNAMENT_ROUNDS[rIdx],b=tr.bracket;

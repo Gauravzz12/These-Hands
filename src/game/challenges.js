@@ -179,28 +179,48 @@ function prevDateKeyOf(dateKey) {
   );
 }
 
-function rawDailyPick(dateKey) {
+// Mode opponents come ONLY from enemies the player has already defeated
+// (campaign idx 1-59, world idx 200-205/210-215). Callers pass the defeated
+// pool; generators never invent an undefeated/spoiler opponent. The [1]
+// fallback only covers a degenerate empty pool (mode unlock gates already
+// require defeated enemies, so real saves always pass a non-empty pool).
+export function normalizeOpponentPool(pool) {
+  const out = [];
+  const seen = new Set();
+  for (const v of Array.isArray(pool) ? pool : []) {
+    const idx = Math.floor(Number(v));
+    const valid = (idx >= 1 && idx <= 59) || (idx >= 200 && idx <= 205) || (idx >= 210 && idx <= 215);
+    if (valid && !seen.has(idx)) { seen.add(idx); out.push(idx); }
+  }
+  return out.length ? out : [1];
+}
+
+function rawDailyPick(dateKey, pool) {
   const h1 = hashString32('dc-cond-' + String(dateKey || ''));
   const h2 = hashString32('dc-foe-' + String(dateKey || ''));
   return {
     condIdx: h1 % CHALLENGE_CONDITIONS.length,
-    challengerIdx: 1 + (h2 % 59),
+    challengerIdx: pool[h2 % pool.length],
   };
 }
 
-export function dailyChallengeForDate(dateKey) {
+export function dailyChallengeForDate(dateKey, opponentPool) {
   const key = String(dateKey || '2026-01-01');
-  const raw = rawDailyPick(key);
+  const pool = normalizeOpponentPool(opponentPool);
+  const raw = rawDailyPick(key, pool);
   let condIdx = raw.condIdx;
   let challengerIdx = raw.challengerIdx;
   const prevKey = prevDateKeyOf(key);
   if (prevKey) {
-    const prevRaw = rawDailyPick(prevKey);
+    const prevRaw = rawDailyPick(prevKey, pool);
     if (condIdx === prevRaw.condIdx) {
       condIdx = (condIdx + 7) % CHALLENGE_CONDITIONS.length;
     }
-    if (challengerIdx === prevRaw.challengerIdx) {
-      challengerIdx = 1 + ((challengerIdx - 1 + 11) % 59);
+    if (challengerIdx === prevRaw.challengerIdx && pool.length > 1) {
+      challengerIdx = pool[(pool.indexOf(challengerIdx) + 11) % pool.length];
+      if (challengerIdx === prevRaw.challengerIdx) {
+        challengerIdx = pool[(pool.indexOf(challengerIdx) + 1) % pool.length];
+      }
     }
   }
   const cond = CHALLENGE_CONDITIONS[condIdx] || CHALLENGE_CONDITIONS[0];
@@ -228,12 +248,18 @@ export function computeScaledEnemyStats({
   const safeDps = Math.max(25, Number(playerDps) || 25);
   const safeHp = Math.max(100, Number(playerMaxHp) || 100);
   const effDr = Math.max(0, Math.min(0.45, Number(playerDR) || 0));
-  const targetSec = difficulty === 'brutal' ? 15.0 : difficulty === 'hard' ? 13.5 : 12.0;
-  const targetSwings = difficulty === 'brutal' ? 5.2 : difficulty === 'hard' ? 6.0 : 6.8;
+  // Mode foes are deliberately slightly tougher than a frontier campaign
+  // fight (Gaurav 2026-12-14: "make them slightly tougher than us, don't
+  // make these easy"): HP = 16/18/20s of theoretical DPS and ATK kills in
+  // 6.0/5.5/5.0 landed swings. Specials/frenzy/weak-spots raise effective
+  // DPS above theoretical and Guard/stun/heal cut incoming damage, so a
+  // clean run wins with HP to spare while sloppy play loses. Provisional.
+  const targetSec = difficulty === 'brutal' ? 20.0 : difficulty === 'hard' ? 18.0 : 16.0;
+  const targetSwings = difficulty === 'brutal' ? 5.0 : difficulty === 'hard' ? 5.5 : 6.0;
   const hp = Math.max(200, Math.round(safeDps * targetSec * (hpMult || 1)));
   const atkDmg = Math.max(8, Math.round((safeHp / Math.max(0.55, 1 - effDr)) / targetSwings * (atkMult || 1)));
   const baseIv = (enemyDef && enemyDef.atkInterval) || 1.8;
-  const diffIv = difficulty === 'brutal' ? 0.88 : difficulty === 'hard' ? 0.93 : 0.98;
+  const diffIv = difficulty === 'brutal' ? 0.84 : difficulty === 'hard' ? 0.89 : 0.94;
   const atkInterval = Math.max(0.75, Math.min(2.45, Math.round(baseIv * diffIv * (intervalMult || 1) * 100) / 100));
   return { hp, atkDmg, atkInterval, isBoss: !!isBoss };
 }
@@ -251,9 +277,9 @@ export function defaultDailyChallengeState() {
   };
 }
 
-export function ensureDailyChallengeState(saved, dateKey) {
+export function ensureDailyChallengeState(saved, dateKey, opponentPool) {
   const cur = Object.assign(defaultDailyChallengeState(), saved && typeof saved === 'object' ? saved : {});
-  const pick = dailyChallengeForDate(dateKey);
+  const pick = dailyChallengeForDate(dateKey, opponentPool);
   if (!cur.dateKey) {
     return {
       dateKey: pick.dateKey,

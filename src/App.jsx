@@ -1029,6 +1029,13 @@ export default function App() {
         </div>
       </div>
 
+      <div id="modeLoadingOverlay" className="mode-loading" style={{ display: 'none' }} role="status" aria-label="Loading fight">
+        <div className="mode-loading-card">
+          <div className="mode-loading-spin" aria-hidden="true"></div>
+          <div className="mode-loading-txt">LOADING FIGHT…</div>
+        </div>
+      </div>
+
       <div id="challengeOverlay" className="sig-intel" role="dialog" aria-label="Daily Challenge">
         <div className="si-card ch-card">
           <div className="ch-head-row">

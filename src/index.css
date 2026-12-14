@@ -7660,7 +7660,10 @@ margin-top: 7px;
 /* ACTIVE banner (2026-12-07): a READY mode swaps its pill for this full-width
    strip flush with the card's bottom edge, so a playable mode is unmissable
    at a glance. Margins cancel the card's 10px/9px padding to reach the edges. */
-.hub-modes-grid .hub-card { flex-wrap: wrap; }
+.hub-modes-grid .hub-card, .hub-card.challenge-featured { flex-wrap: wrap; }
+.hub-card.challenge-featured { overflow: hidden; }
+.hub-card.challenge-featured .hc-main { flex: 1 1 auto; min-width: 0; }
+.hub-card.challenge-featured .hc-title { white-space: nowrap; }
 .hc-banner {
   flex: 0 0 calc(100% + 18px);
   margin: 7px -9px -10px;
@@ -8845,3 +8848,10 @@ html, body { overflow-x: clip; }
 .hand-zone{position:absolute;bottom:0;width:38%;height:42%;border:none;background:transparent;box-shadow:none;padding:0;margin:0;z-index:6;display:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none}
 .hand-zone.left{left:0}.hand-zone.right{right:0}
 #manualHint{position:absolute;left:50%;transform:translateX(-50%);bottom:33%;z-index:6;background:#221407;color:#fde047;font-family:"Bungee",sans-serif;font-size:15px;padding:8px 14px;border-radius:12px;border:2.5px solid #fde047;white-space:nowrap;pointer-events:none}
+
+/* Mode fight loading gate: shown while opponent sprite + background decode */
+.mode-loading{position:fixed;inset:0;z-index:1200;background:rgba(20,12,6,.55);align-items:center;justify-content:center}
+.mode-loading-card{background:#fff8e7;border:3px solid #221407;border-radius:16px;box-shadow:4px 4px 0 #221407;padding:18px 26px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.mode-loading-spin{width:34px;height:34px;border-radius:50%;border:5px solid #e8d9b8;border-top-color:#2f9e44;animation:modeLoadSpin .7s linear infinite}
+@keyframes modeLoadSpin{to{transform:rotate(360deg)}}
+.mode-loading-txt{font-family:"Bungee",sans-serif;font-size:13px;letter-spacing:.08em;color:#221407}

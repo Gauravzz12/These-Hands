@@ -1,5 +1,5 @@
 // Prize Fight: Push-Your-Luck Escalation Ladder (pure logic, zero DOM).
-import { PRIZE_MODIFIER_IDS, conditionById } from './challenges.js';
+import { PRIZE_MODIFIER_IDS, conditionById, normalizeOpponentPool } from './challenges.js';
 
 export const PRIZE_BOONS = [
   { id: 'ironWraps', icon: '🥊', img: '/icons/buff-loadedWraps.webp', name: 'IRON WRAPS', desc: '+18% slap damage for this run (stacks).', stack: true },
@@ -37,23 +37,25 @@ export function generatePrizeContracts({
   unlockedWorlds = false,
   recentIdxs = [],
   ownedOnceBoons = [],
+  opponentPool = null,
   rng = Math.random,
 } = {}) {
   const safeFloor = Math.max(1, Math.floor(Number(floor) || 1));
+  // Defeated enemies only — never an undefeated/spoiler foe. A tiny pool
+  // (just unlocked) repeats defeated foes rather than reaching ahead.
+  const pool = normalizeOpponentPool(opponentPool);
   const recentSet = new Set((recentIdxs || []).slice(-3));
-  let candidates = [];
-  for (let i = 1; i <= 59; i++) {
-    if (!recentSet.has(i)) candidates.push(i);
-  }
-  if (candidates.length < 3) {
-    candidates = [];
-    for (let i = 1; i <= 59; i++) candidates.push(i);
-  }
+  let candidates = pool.filter((i) => !recentSet.has(i));
+  if (candidates.length < 3) candidates = pool.slice();
   const pickedIdxs = [];
   const poolCopy = candidates.slice();
   while (pickedIdxs.length < 3 && poolCopy.length) {
     const pos = Math.floor(rng() * poolCopy.length);
     pickedIdxs.push(poolCopy.splice(pos, 1)[0]);
+  }
+  while (pickedIdxs.length < 3) {
+    const opts = pool.filter((i) => i !== pickedIdxs[pickedIdxs.length - 1]);
+    pickedIdxs.push(pickRandom(opts.length ? opts : pool, rng));
   }
 
   const condPool = PRIZE_MODIFIER_IDS.map((id) => conditionById(id)).filter(Boolean);
@@ -87,8 +89,8 @@ export function generatePrizeContracts({
       label: 'SAFE',
       badge: '🟢 SAFE',
       enemyIdx: pickedIdxs[0],
-      hpMult: +(0.95 * hpRamp).toFixed(3),
-      atkMult: +(0.95 * atkRamp).toFixed(3),
+      hpMult: +(1.0 * hpRamp).toFixed(3),
+      atkMult: +(1.0 * atkRamp).toFixed(3),
       intervalMult: 1.0,
       difficulty: 'normal',
       condId: null,
@@ -103,8 +105,8 @@ export function generatePrizeContracts({
       label: 'RISKY',
       badge: '🟠 RISKY',
       enemyIdx: pickedIdxs[1],
-      hpMult: +(1.12 * hpRamp).toFixed(3),
-      atkMult: +(1.10 * atkRamp).toFixed(3),
+      hpMult: +(1.18 * hpRamp).toFixed(3),
+      atkMult: +(1.14 * atkRamp).toFixed(3),
       intervalMult: 0.94,
       difficulty: 'hard',
       condId: condRisky ? condRisky.id : null,
@@ -119,8 +121,8 @@ export function generatePrizeContracts({
       label: 'BRUTAL',
       badge: '🔴 BRUTAL',
       enemyIdx: pickedIdxs[2],
-      hpMult: +(1.30 * hpRamp).toFixed(3),
-      atkMult: +(1.22 * atkRamp).toFixed(3),
+      hpMult: +(1.38 * hpRamp).toFixed(3),
+      atkMult: +(1.26 * atkRamp).toFixed(3),
       intervalMult: 0.88,
       difficulty: 'brutal',
       condId: condBrutal ? condBrutal.id : null,

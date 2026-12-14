@@ -1,10 +1,10 @@
 // Slap Tournament: 3-Round Knockout Bracket (QF -> SF -> Championship Final, pure logic, zero DOM).
-import { TOURNAMENT_STYLE_IDS, conditionById } from './challenges.js';
+import { TOURNAMENT_STYLE_IDS, conditionById, normalizeOpponentPool } from './challenges.js';
 
 export const TOURNAMENT_ROUNDS = [
-  { key: 'qf', name: 'QUARTERFINAL', short: 'QF', difficulty: 'normal', hpMult: 0.95, atkMult: 0.95, intervalMult: 1.0, coinMult: 1.0, healAfter: 0.35, isBoss: false },
-  { key: 'sf', name: 'SEMIFINAL', short: 'SF', difficulty: 'hard', hpMult: 1.15, atkMult: 1.10, intervalMult: 0.92, coinMult: 1.75, healAfter: 0.35, isBoss: false },
-  { key: 'final', name: 'CHAMPIONSHIP FINAL', short: 'FINAL', difficulty: 'brutal', hpMult: 1.40, atkMult: 1.22, intervalMult: 0.86, coinMult: 4.5, healAfter: 0, isBoss: true },
+  { key: 'qf', name: 'QUARTERFINAL', short: 'QF', difficulty: 'normal', hpMult: 1.0, atkMult: 1.0, intervalMult: 1.0, coinMult: 1.0, healAfter: 0.35, isBoss: false },
+  { key: 'sf', name: 'SEMIFINAL', short: 'SF', difficulty: 'hard', hpMult: 1.22, atkMult: 1.14, intervalMult: 0.92, coinMult: 1.75, healAfter: 0.35, isBoss: false },
+  { key: 'final', name: 'CHAMPIONSHIP FINAL', short: 'FINAL', difficulty: 'brutal', hpMult: 1.50, atkMult: 1.28, intervalMult: 0.86, coinMult: 4.5, healAfter: 0, isBoss: true },
 ];
 
 export const TOURNAMENT_PERKS = [
@@ -26,13 +26,23 @@ function pickOne(arr, rng) {
   return arr[Math.floor(rng() * arr.length)];
 }
 
-export function generateTournamentBracket({ frontierBounty = 100, unlockedWorlds = false, rng = Math.random } = {}) {
-  const pool = [];
-  for (let i = 1; i <= 59; i++) pool.push(i);
+export function generateTournamentBracket({ frontierBounty = 100, unlockedWorlds = false, opponentPool = null, rng = Math.random } = {}) {
+  // Defeated enemies only. Bracket fillers repeat defeated foes when the
+  // pool is smaller than 7; your three round opponents stay distinct
+  // whenever the pool allows it.
+  const pool = normalizeOpponentPool(opponentPool);
+  const shuffled = pool.slice();
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
   const opps = [];
-  while (opps.length < 7 && pool.length) {
-    const pos = Math.floor(rng() * pool.length);
-    opps.push(pool.splice(pos, 1)[0]);
+  while (opps.length < 7) {
+    if (opps.length < shuffled.length) opps.push(shuffled[opps.length]);
+    else {
+      const opts = pool.filter((i) => i !== opps[opps.length - 1]);
+      opps.push(opts.length ? opts[Math.floor(rng() * opts.length)] : pool[0]);
+    }
   }
 
   const qfPairs = [

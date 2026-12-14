@@ -11,6 +11,7 @@ import {
   computeScaledEnemyStats,
   defaultDailyChallengeState,
   ensureDailyChallengeState,
+  normalizeOpponentPool,
 } from '../src/game/challenges.js';
 import {
   PRIZE_BOONS,
@@ -79,8 +80,9 @@ test('Daily Challenge selector: deterministic, valid enemies 1..59, no adjacent 
       String(dt.getUTCMonth() + 1).padStart(2, '0') +
       '-' +
       String(dt.getUTCDate()).padStart(2, '0');
-    const a = dailyChallengeForDate(key);
-    const b = dailyChallengeForDate(key);
+    const fullPool = Array.from({ length: 59 }, (_, i) => i + 1);
+    const a = dailyChallengeForDate(key, fullPool);
+    const b = dailyChallengeForDate(key, fullPool);
     assert.deepEqual(a, b, `deterministic pick failed for ${key}`);
     assert.ok(a.challengerIdx >= 1 && a.challengerIdx <= 59, `challengerIdx out of range: ${a.challengerIdx}`);
     assert.ok(conditionById(a.condId), `unknown picked condId ${a.condId}`);
@@ -146,6 +148,7 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
   assert.ok(prizeStreakMult(3) > prizeStreakMult(2) && prizeStreakMult(5) > prizeStreakMult(4));
 
   const contracts = generatePrizeContracts({
+    opponentPool: Array.from({ length: 59 }, (_, i) => i + 1),
     floor: 3,
     frontierBounty: 1000,
     unlockedWorlds: true,
@@ -190,7 +193,7 @@ test('Slap Tournament: 7 distinct fighters, 3 rounds QF->SF->FINAL, perks & purs
   assert.equal(TOURNAMENT_PERKS.length, 8);
   for (const p of TOURNAMENT_PERKS) assert.equal(tournamentPerkById(p.id), p);
 
-  const tr = generateTournamentBracket({ frontierBounty: 2000, unlockedWorlds: true, rng: mulberry32(99) });
+  const tr = generateTournamentBracket({ frontierBounty: 2000, unlockedWorlds: true, opponentPool: Array.from({ length: 59 }, (_, i) => i + 1), rng: mulberry32(99) });
   assert.equal(tr.fighters.length, 7);
   assert.equal(new Set(tr.fighters).size, 7, '7 unique competitors in bracket');
   for (const f of tr.fighters) assert.ok(f >= 1 && f <= 59);
@@ -245,4 +248,67 @@ test('pause menu lists enemy status effects with descriptions', () => {
   assert.match(src, /INCOMING","Boss special telegraphing/);
   assert.match(src, /enemystun:"Stunned:/);
   assert.match(src, /No active effects/);
+});
+
+test('Mode opponents: defeated-only pool for Daily/Prize/Tournament, tiny pool repeats', () => {
+  assert.deepEqual(normalizeOpponentPool([3, 3, 0, 60, 200, 215, 216, 'x']), [3, 200, 215]);
+  assert.deepEqual(normalizeOpponentPool([]), [1], 'degenerate fallback only');
+
+  const pool = [1, 2, 3, 4, 6, 200];
+  for (let d = 1; d <= 28; d++) {
+    const key = '2026-12-' + String(d).padStart(2, '0');
+    const pick = dailyChallengeForDate(key, pool);
+    assert.ok(pool.includes(pick.challengerIdx), `daily foe ${pick.challengerIdx} not defeated`);
+    assert.deepEqual(pick, dailyChallengeForDate(key, pool), 'daily pool pick deterministic');
+  }
+  // Saved same-day challenger outside the pool (old build) is replaced.
+  const stale = { ...ensureDailyChallengeState(null, '2026-12-14', pool), challengerIdx: 59, attempted: true };
+  const fixed = ensureDailyChallengeState(stale, '2026-12-14', pool);
+  assert.ok(pool.includes(fixed.challengerIdx), 'stale undefeated daily foe replaced');
+  assert.equal(fixed.attempted, true, 'attempt flag preserved');
+
+  for (let seed = 1; seed <= 20; seed++) {
+    const cs = generatePrizeContracts({ floor: 2, frontierBounty: 500, opponentPool: pool, rng: mulberry32(seed) });
+    for (const c of cs) assert.ok(pool.includes(c.enemyIdx), `prize foe ${c.enemyIdx} not defeated`);
+    const br = generateTournamentBracket({ frontierBounty: 500, opponentPool: pool, rng: mulberry32(seed) });
+    for (const f of br.fighters) assert.ok(pool.includes(f), `tournament fighter ${f} not defeated`);
+    for (const f of br.roundOpponents) assert.ok(pool.includes(f));
+  }
+  // Tiny pool (just unlocked): repeats defeated foes, never reaches ahead.
+  const tiny = generatePrizeContracts({ floor: 1, frontierBounty: 100, opponentPool: [4, 6], rng: mulberry32(7) });
+  assert.equal(tiny.length, 3);
+  for (const c of tiny) assert.ok([4, 6].includes(c.enemyIdx));
+  const tinyBr = generateTournamentBracket({ frontierBounty: 100, opponentPool: [4, 6], rng: mulberry32(7) });
+  assert.equal(tinyBr.fighters.length, 7);
+  for (const f of tinyBr.fighters) assert.ok([4, 6].includes(f));
+  assert.ok([4, 6].includes(dailyChallengeForDate('2026-12-14', [4, 6]).challengerIdx));
+});
+
+test('Mode scaling: tougher than frontier (16/18/20s DPS, kills in 6/5.5/5 swings)', () => {
+  const foe = { atkInterval: 1.8 };
+  const n = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, playerDR: 0, difficulty: 'normal' });
+  const h = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, playerDR: 0, difficulty: 'hard' });
+  const b = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, playerDR: 0, difficulty: 'brutal' });
+  assert.equal(n.hp, 16000); assert.equal(h.hp, 18000); assert.equal(b.hp, 20000);
+  assert.equal(n.atkDmg, 100); assert.equal(h.atkDmg, 109); assert.equal(b.atkDmg, 120);
+  assert.ok(n.atkInterval < 1.8 && b.atkInterval < h.atkInterval, 'mode foes swing faster');
+  // Contract/round multipliers escalate on top of base scaling.
+  const cs = generatePrizeContracts({ floor: 1, frontierBounty: 100, opponentPool: [1, 2, 3], rng: mulberry32(3) });
+  assert.deepEqual(cs.map((c) => c.hpMult), [1, 1.18, 1.38]);
+  assert.deepEqual(cs.map((c) => c.atkMult), [1, 1.14, 1.26]);
+  assert.deepEqual(TOURNAMENT_ROUNDS.map((r) => r.hpMult), [1, 1.22, 1.5]);
+  assert.deepEqual(TOURNAMENT_ROUNDS.map((r) => r.atkMult), [1, 1.14, 1.28]);
+});
+
+test('Wiring guards: defeated pool, asset preload gate, Daily card wrap', () => {
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.ok(eng.includes('function defeatedOpponentPool()'), 'defeated pool helper exists');
+  assert.ok(eng.includes('opponentPool:defeatedOpponentPool()'), 'generators receive defeated pool');
+  assert.ok(eng.includes('ensureDailyChallengeState(G.dailyChallenge,dk,defeatedOpponentPool())'), 'daily uses defeated pool');
+  assert.ok(eng.includes('function preloadModeAssets(') && eng.includes('whenV2SpriteReady'), 'mode assets preloaded');
+  assert.ok(eng.includes('withModeLoading([c0.enemyIdx]'), 'prize start waits for assets');
+  assert.ok(app.includes('id="modeLoadingOverlay"'), 'loading overlay rendered');
+  assert.ok(css.includes('.hub-card.challenge-featured { flex-wrap: wrap; }') || css.includes('.hub-modes-grid .hub-card, .hub-card.challenge-featured { flex-wrap: wrap; }'), 'daily card wraps banner to its own row');
 });
