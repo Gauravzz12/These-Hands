@@ -237,3 +237,12 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.equal(normalizeBoard('blitz'), 'blitz');
   assert.ok(rules.includes("'prize'"), 'firestore.rules permits prize board');
 });
+
+test('pause menu lists enemy status effects with descriptions', () => {
+  const src = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.match(src, /e\.trait\)\{const _td=traitForIdx/);
+  assert.match(src, /"STUNNED","Cannot act/);
+  assert.match(src, /INCOMING","Boss special telegraphing/);
+  assert.match(src, /enemystun:"Stunned:/);
+  assert.match(src, /No active effects/);
+});

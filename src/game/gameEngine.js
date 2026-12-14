@@ -756,6 +756,9 @@ timeout:"Time Out: the enemy is frozen by the Referee's Whistle and can't act un
 enemywebbed:"Webbed: the enemy's swings are slowed until the webs wear off.",
 enemycursed:"Cursed: the enemy swings at half speed until the curse ends.",
 dot:"A damage-over-time effect you applied: it ticks the shown damage every half-second until its ticks run out.",
+enemystun:"Stunned: the enemy cannot swing or fire its special until the stun ends.",
+trait:"Enemy trait: a permanent rule for this foe. The description says what it does and how to counter it.",
+bscharge:"Boss special incoming: the boss is telegraphing its special move. Guard or burst it down before it fires.",
 healboss:"This boss can heal itself mid-fight — the counter shows how many heals it has left."};
 const PFX_ANOMALY_INFO={
 pinata:"Piñata round: slap coins are tripled and enemy hits are halved — but the enemy flees when the timer ends, so burst it down fast.",
@@ -871,6 +874,9 @@ function renderPauseEffects(){
   const _actCond=activeChallengeCond();
   if(_actCond)foe.push(row("debuff",_actCond.icon,_actCond.name,_actCond.desc,"cond:"+_actCond.id));
   if(G.anomaly&&ANOMALIES[G.anomaly.id]){const anIco={pinata:"🪅",sudden:"💀",storm:"🎯",berserk:"😤"}[G.anomaly.id]||"🌀";const anState=G.anomaly.id==="pinata"?("Flees in "+Math.max(0,Math.ceil(15-G.fightTime))+"s · coins ×3"):G.anomaly.id==="sudden"?"Both sides 2.2× DMG":G.anomaly.id==="storm"?"Slaps ½× · weak spots rain":"Enemy attacks 30% faster";foe.push(row("foe",anIco,ANOMALIES[G.anomaly.id].name,anState,"anomaly:"+G.anomaly.id));}
+  if(e&&e.trait){const _td=traitForIdx(e.idx);if(_td){let _ts=_td.intel;if(e.trait==="shielded"||e.trait==="counterStance")_ts+=((e.traitVulnT||0)>0?(" OPEN now · "+sec1(e.traitVulnT)+" left"):" Guard up now");else if(e.trait==="enrage"&&e.traitEnraged)_ts+=" ENRAGED now";else if(e.trait==="hoarder"&&(e.traitStolen||0)>0)_ts+=" Hoard: "+fmtNum(e.traitStolen)+" coins";else if(e.trait==="grappler"&&(e.traitLockT||0)>0)_ts+=" Hand grabbed · "+sec1(e.traitLockT)+" left";foe.push(row("foe",_td.icon,_td.name,_ts,"trait"));}}
+  if(e&&(e.stunT||0)>0)foe.push(row("foe","💫","STUNNED","Cannot act · "+sec1(e.stunT)+" left","enemystun"));
+  if(e&&bs&&(e.bsState==="telegraph"||e.bsState==="anim"))foe.push(row("foe","⚠️",bsName+" INCOMING","Boss special telegraphing now","bscharge"));
   if(e&&e.bsShield>0)foe.push(row("foe","🛡️","BOSS SHIELD",e.bsShield+" slaps left · hits deal "+Math.round((1-(e.bsShieldAmt||0.5))*100)+"%"+((e.bsReflect||0)>0?" · reflects "+Math.round(e.bsReflect*1000)/10+"%":""),"bossshield"));
   if(e&&e.enraged)foe.push(row("foe","🔥","ENRAGED","+"+Math.round((((CONFIG.boss&&CONFIG.boss.enrageDmgMult)||1.1)-1)*100)+"% DMG · faster swings","enraged"));
   if(e&&(e.freezeT||0)>0)foe.push(row("foe","🛑","TIME OUT","Enemy frozen · "+sec1(e.freezeT)+" left","timeout"));
