@@ -181,7 +181,7 @@ export default function App() {
             <span className="hc-main">
               <span className="hub-mode-badge mode-new-badge" id="hubChallengeBadge" style={{'display': 'none'}}>DAILY</span>
               <span className="hc-title">DAILY CHALLENGE</span>
-              <span className="hc-sub" id="hubChallengeSub">DEFEAT GRUMPY TEDDY (#5) TO UNLOCK</span>
+              <span className="hc-sub" id="hubChallengeSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
               <span className="hc-status" id="hubChallengeStatus" style={{ display: 'none' }}></span>
               <span role="button" tabIndex={0} className="hc-refill-btn" id="hubChallengeRefill" style={{ display: 'none' }}>🎬 RETRY · AD</span>
             </span>
@@ -194,7 +194,7 @@ export default function App() {
               <span className="hc-main">
                 <span className="hub-mode-badge mode-new-badge" id="hubPrizeBadge" style={{'display': 'none'}}>NEW</span>
                 <span className="hc-title">PRIZE FIGHT</span>
-                <span className="hc-sub" id="hubPrizeSub">DEFEAT THE MIME (#7) TO UNLOCK</span>
+                <span className="hc-sub" id="hubPrizeSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
                 <span className="hc-status" id="hubPrizeStatus" style={{ display: 'none' }}></span>
                 <span role="button" tabIndex={0} className="hc-refill-btn" id="hubPrizeRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
               </span>

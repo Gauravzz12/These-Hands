@@ -312,3 +312,21 @@ test('Wiring guards: defeated pool, asset preload gate, Daily card wrap', () => 
   assert.ok(app.includes('id="modeLoadingOverlay"'), 'loading overlay rendered');
   assert.ok(css.includes('.hub-card.challenge-featured { flex-wrap: wrap; }') || css.includes('.hub-modes-grid .hub-card, .hub-card.challenge-featured { flex-wrap: wrap; }'), 'daily card wraps banner to its own row');
 });
+
+test('Prize Fight unlocks after Monkey #10, not Mime #7', () => {
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.ok(eng.includes('function prizeUnlocked(){return G.testMode||G.defeated.has(9)}'), 'gate is Monkey idx 9');
+  assert.ok(eng.includes('DEFEAT THE MONKEY (#10) TO UNLOCK'), 'hub locked copy');
+  assert.ok(app.includes('id="hubPrizeSub">DEFEAT THE MONKEY (#10) TO UNLOCK'), 'initial hub copy');
+  assert.ok(!eng.includes('Mime (#7)') && !app.includes('MIME (#7)'), 'no stale Mime unlock copy');
+});
+
+test('Daily Challenge unlocks after Monkey #10, not Teddy #5; Tournament stays Sumo #15', () => {
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.ok(eng.includes('function challengeUnlocked(){return G.testMode||G.defeated.has(9)}'), 'daily gate is Monkey idx 9');
+  assert.ok(app.includes('id="hubChallengeSub">DEFEAT THE MONKEY (#10) TO UNLOCK'), 'daily hub copy');
+  assert.ok(!eng.includes('DAILY CHALLENGE unlocks after beating Grumpy Teddy'), 'no stale daily copy');
+  assert.ok(/function tournamentUnlocked\(\)\{return G\.testMode\|\|G\.defeated\.has\(14\)\}/.test(eng), 'tournament still Sumo idx 14');
+});
