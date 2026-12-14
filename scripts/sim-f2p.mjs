@@ -15,6 +15,7 @@ import {
   ENEMIES,
 } from '../src/game/config.js';
 import { worldEnemyDef } from '../src/game/worlds.js';
+import { initTraitState, traitSlapGate, traitDamageMult, traitReflect, traitStealCoins, traitHoardDrop, traitCheckEnrage, traitAtkMult, traitIntervalMult, traitFlurryExtra, traitOnEnemyAttack, traitTick, traitSlapIntervalMult } from '../src/game/traits.js';
 
 const isDirectRun = process.argv[1] && process.argv[1].endsWith('sim-f2p.mjs');
 const withBeltGates = process.argv.includes('--with-belt-gates');
@@ -299,6 +300,8 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
   let bsT = 0;
   let berserk = false;
 
+  const traitE = { idx: baseDef.idx, world: baseDef.world ?? null, hp: maxHpE, maxHp: maxHpE, atkCount: 0 };
+  if (baseDef.world == null) initTraitState(traitE); else traitE.trait = null;
   const dt = 0.05;
   const maxTime = fightTimeLimitFor(baseDef, null) || 120; // 30/40/50s fight limits; timeout = defeat
   const dpsAvg = theoreticalDPS(S, baseDef, st.comboMax);
@@ -337,7 +340,8 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
     }
 
     // Player slap tick
-    slapT += dt;
+    traitTick(traitE, dt);
+    slapT += dt / traitSlapIntervalMult(traitE);
     while (slapT >= iv && eHp > 0) {
       slapT -= iv;
       slaps++;
@@ -366,8 +370,12 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
         lastIronResolveAt = t;
         shield = Math.min(pMax * (sf.shieldMax || 0.08), shield + pMax * (af.ironResolveShieldPct || 0.06));
       }
+      if (traitE.trait && traitSlapGate(traitE, {}).blocked) { dmg = 0; }
+      dmg *= traitDamageMult(traitE, {});
       const hpBefore = eHp;
       eHp -= dmg;
+      if (dmg > 0) pHp -= Math.min(traitReflect(traitE, dmg, pMax), Math.max(0, pHp - 1));
+      traitE.hp = eHp; traitCheckEnrage(traitE);
       if (!hard && slapCoinsTotal < slapCoinCap) {
         const sc = calculateSlapCoins({
           stageBounty: baseDef.bounty,
@@ -375,7 +383,7 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
           enemyMaxHP: maxHpE,
           coinMult: st.coinMult,
         });
-        slapCoinsTotal = Math.min(slapCoinCap, slapCoinsTotal + sc);
+        slapCoinsTotal = Math.min(slapCoinCap, slapCoinsTotal + traitStealCoins(traitE, sc).kept);
       }
       // Heal boss check
       if (hb && !healUsed && eHp > 0 && eHp / maxHpE <= 0.5) {
@@ -389,10 +397,11 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
 
     // Enemy attack tick
     const enr = baseDef.boss && eHp <= maxHpE * 0.4;
-    const curEIv = atkIvBase * (enr ? 0.8 : 1) * (berserk ? 0.75 : 1);
+    const curEIv = atkIvBase * (enr ? 0.8 : 1) * (berserk ? 0.75 : 1) * traitIntervalMult(traitE);
     eAtkT -= dt;
     if (eAtkT <= 0) {
       eAtkT = curEIv;
+      traitE.atkCount += 1; traitOnEnemyAttack(traitE);
       const cbChance = hasSkill(S, 'deflect')
         ? hasSkill(S, 'ironStance3')
           ? (sf.counterBlockChanceIS3 || 0.25)
@@ -401,7 +410,9 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
             : (sf.counterBlockChance || 0.12)
         : 0;
       // Expected enemy attack mitigated by counter-block
-      let dmg = atkDmgBase * (enr ? 1.1 : 1) * (berserk ? 2 : 1) * hardDmgMult * (1 - cbChance);
+      let dmg = atkDmgBase * (enr ? 1.1 : 1) * (berserk ? 2 : 1) * hardDmgMult * (1 - cbChance) * traitAtkMult(traitE);
+      dmg += traitFlurryExtra(traitE, atkDmgBase);
+      if (traitE.trait === 'counter') dmg += atkDmgBase * 0.6 * Math.min(1, 0.35 / iv); // expected counter
       if (invulnT > 0) dmg = 0;
       else {
         let dr = st.damageReduction;
@@ -456,7 +467,7 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
     slapCoinsTotal = Math.min(slapCoinsTotal, Math.floor((baseDef.bounty || 0) * 0.4 * st.coinMult));
   }
 
-  const totalCoins = slapCoinsTotal + bonus;
+  const totalCoins = slapCoinsTotal + bonus + (win && !hard ? traitHoardDrop(traitE) : 0);
   const fightDur = t + 1.5; // +~1.5s spawn/end overhead
   return {
     win,

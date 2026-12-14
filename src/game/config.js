@@ -127,7 +127,7 @@ export const CONFIG = {
     "bossStunMult": 0.5,
     "worldSlapCapFrac": 1.35,
     "slapEarlyCapFrac": 1.75,
-    "slapEarlyFrontierCapFrac": 2.0,
+    "slapEarlyFrontierCapFrac": 1.2,
     "slapFrontierCapFrac": 1.35,
     "worldSlapFrontierCapFrac": 1.75,
     "slapMidCapFrac": 0.85,
@@ -2217,7 +2217,13 @@ export function targetHitsToKill(stage, enemy = null) {
   // normal 7 landed hits from stage 20. Stages 34-50 remain pinned by
   // the x1.30 floor at 4-7 hits (deliberately hard, unchanged).
   const late = boss ? 5.5 : elite ? 6.5 : 7;
-  const early = boss ? 9 : elite ? 10 : 11;
+  // Early game hardened 2026-12-14 (Gaurav: first 10 should beat the
+  // player quite a few times; growth earned, not handed over). Stages
+  // 1-2 stay gentle for teaching; 3-10 normal 11->8, elite 10->7.5,
+  // boss 9->7. Stages 11-19 interpolate from the new early values.
+  const gentle = boss ? 9 : elite ? 10 : 11;
+  const early = boss ? 7 : elite ? 7.5 : 8;
+  if (stage <= 2) return gentle;
   if (stage <= 10) return early;
   if (stage >= 20) return late;
   return early + ((late - early) * (stage - 10)) / 10;

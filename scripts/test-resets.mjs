@@ -544,7 +544,10 @@ test('campaign ATK: hits-to-kill normalization, floored at old x1.30, campaign-o
     // once past the stage-20 ramp, mini-bosses count as boss tier.
     assert.ok(hits <= targetHitsToKill(i + 1, e) + 0.6, `stage ${i + 1} ${e.name} hits ${hits}`);
     if (i + 1 >= 21) assert.ok(hits <= 7.1, `stage ${i + 1} ${e.name} hits ${hits}`);
-    if (i + 1 <= 10) assert.ok(hits >= 7.5, `stage ${i + 1} ${e.name} too deadly early: ${hits}`);
+    // Early hardened 2026-12-14: stages 1-2 gentle, 3-10 target 8/7.5/7
+    // (effective hits may sit ~0.5 under target via the ATK envelope).
+    if (i + 1 <= 2) assert.ok(hits >= 9.5, `stage ${i + 1} ${e.name} too deadly early: ${hits}`);
+    else if (i + 1 <= 10) assert.ok(hits >= 6.4, `stage ${i + 1} ${e.name} too deadly early: ${hits}`);
   }
   // The LV30 complaint stage: Giant Spider (32) now ~8 effective hits, was ~10.7.
   const spider = ENEMIES[31];

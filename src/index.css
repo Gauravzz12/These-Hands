@@ -8781,3 +8781,5 @@ html, body { overflow-x: clip; }
    padding-bottom only forced a 195px minimum scroll height, pushing
    the detail card under the banner on short screens. */
 #skillsScroll, #app.has-banner #skillsScroll { padding-bottom: 10px; }
+
+.fx-chip.trait{background:#5b21b6;border-color:#c4b5fd;color:#fff}
