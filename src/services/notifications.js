@@ -44,20 +44,20 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
       schedule: { at: new Date(state.blitzChargeAt) },
     });
   }
-  if ((state.rushReadyAt || 0) > nowMs + 60_000) {
+  if ((state.prizeReadyAt || 0) > nowMs + 60_000) {
     list.push({
       id: 104,
-      title: '👑 Boss Rush Ready!',
-      body: 'The Boss Rush gauntlet cooldown finished. Time to brawl!',
-      schedule: { at: new Date(state.rushReadyAt) },
+      title: '🎰 Prize Fight Ready!',
+      body: 'Prize Fight cooldown finished. Pick your contract and win big!',
+      schedule: { at: new Date(state.prizeReadyAt) },
     });
   }
-  if ((state.endlessReadyAt || 0) > nowMs + 60_000) {
+  if ((state.tournamentReadyAt || 0) > nowMs + 60_000) {
     list.push({
       id: 105,
-      title: '🌊 Endless Mode Ready!',
-      body: 'Endless waves are open again — beat your personal best!',
-      schedule: { at: new Date(state.endlessReadyAt) },
+      title: '🏆 Slap Tournament Ready!',
+      body: 'A new 3-round Knockout Bracket is open — claim the Championship!',
+      schedule: { at: new Date(state.tournamentReadyAt) },
     });
   }
 

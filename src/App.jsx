@@ -162,7 +162,7 @@ export default function App() {
               <span className="hp4-ico">🏅</span>
               <span className="hp4-txt">
                 <span className="hp4-title">WEEKLY RANKS</span>
-                <span className="hp4-sub" id="hubLbSub">ENDLESS &amp; BLITZ</span>
+                <span className="hp4-sub" id="hubLbSub">PRIZE FIGHT &amp; BLITZ</span>
               </span>
             </button>
           </div>
@@ -176,17 +176,29 @@ export default function App() {
           </button>
 
           <div className="hub-sec-label">SPECIAL MODES</div>
+          <button className="hub-card challenge-featured" id="hubChallengeCard" type="button">
+            <span className="hc-ico crimson"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 2.5 19 7l-9.8 9.8 2.1 2.1-1.4 1.4-2.8-2.8-3.6 3.6-1.4-1.4 3.6-3.6-2.8-2.8 1.4-1.4 2.1 2.1L14.5 2.5zM9.5 6.8 6 3.3 3.3 6l3.5 3.5 2.7-2.7zm7.7 7.7L20.7 18 18 20.7l-3.5-3.5 2.7-2.7z" fill="currentColor"/></svg></span>
+            <span className="hc-main">
+              <span className="hub-mode-badge mode-new-badge" id="hubChallengeBadge" style={{'display': 'none'}}>DAILY</span>
+              <span className="hc-title">DAILY CHALLENGE</span>
+              <span className="hc-sub" id="hubChallengeSub">DEFEAT GRUMPY TEDDY (#5) TO UNLOCK</span>
+              <span className="hc-status" id="hubChallengeStatus" style={{ display: 'none' }}></span>
+              <span role="button" tabIndex={0} className="hc-refill-btn" id="hubChallengeRefill" style={{ display: 'none' }}>🎬 RETRY · AD</span>
+            </span>
+            <span className="hc-banner" id="hubChallengeBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> TODAY</span>
+          </button>
+
           <div className="hub-grid hub-modes-grid">
-            <button className="hub-card" id="hubRushCard" type="button">
-              <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M1.6 9.2h3M1.6 13.4h3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" fill="none"/><path fillRule="evenodd" d="M5.2 7.6 8.6 11 13 4.8l4.4 6.2 3.4-3.4-1.5 8.6a2 2 0 0 1-2 1.8H8.7a2 2 0 0 1-2-1.8L5.2 7.6zm8.3 2.4-2.4 4h2.1l-1.6 4 3.6-5h-2.2l1.8-2.9h-1.3z" fill="currentColor"/><path d="M8.2 20.6h9.6v1.6H8.2z" fill="currentColor"/></svg></span>
+            <button className="hub-card" id="hubPrizeCard" type="button">
+              <span className="hc-ico blue"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2 4 6.5v5.5c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11V6.5L12 2zm0 4.2 3.2 4.6-3.2 4.7-3.2-4.7L12 6.2z" fill="currentColor"/></svg></span>
               <span className="hc-main">
-                <span className="hub-mode-badge mode-new-badge" id="hubRushBadge" style={{'display': 'none'}}>NEW</span>
-                <span className="hc-title">BOSS RUSH</span>
-                <span className="hc-sub" id="hubRushSub">BEAT THE DARK KNIGHT (#20) TO UNLOCK</span>
-                <span className="hc-status" id="hubRushStatus" style={{ display: 'none' }}></span>
-                <span role="button" tabIndex={0} className="hc-refill-btn" id="hubRushRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
+                <span className="hub-mode-badge mode-new-badge" id="hubPrizeBadge" style={{'display': 'none'}}>NEW</span>
+                <span className="hc-title">PRIZE FIGHT</span>
+                <span className="hc-sub" id="hubPrizeSub">DEFEAT THE MIME (#7) TO UNLOCK</span>
+                <span className="hc-status" id="hubPrizeStatus" style={{ display: 'none' }}></span>
+                <span role="button" tabIndex={0} className="hc-refill-btn" id="hubPrizeRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
               </span>
-              <span className="hc-banner" id="hubRushBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
+              <span className="hc-banner" id="hubPrizeBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
             <button className="hub-card feature gold" id="hubBlitzCard" type="button">
@@ -201,16 +213,16 @@ export default function App() {
               <span className="hc-banner" id="hubBlitzBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
-            <button className="hub-card" id="hubEndlessCard" type="button">
-              <span className="hc-ico blue"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2.5 9.2c2.4 0 2.4 1.9 4.8 1.9s2.4-1.9 4.8-1.9 2.4 1.9 4.8 1.9 2.4-1.9 4.6-1.9M2.5 14.8c2.4 0 2.4 1.9 4.8 1.9s2.4-1.9 4.8-1.9 2.4 1.9 4.8 1.9 2.4-1.9 4.6-1.9" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"/></svg></span>
+            <button className="hub-card" id="hubTournamentCard" type="button">
+              <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2zm-2 5a3 3 0 0 0 3 3V7H4zm16 0h-3v3a3 3 0 0 0 3-3z" fill="currentColor"/></svg></span>
               <span className="hc-main">
-                <span className="hub-mode-badge mode-new-badge" id="hubEndlessBadge" style={{'display': 'none'}}>NEW</span>
-                <span className="hc-title">ENDLESS</span>
-                <span className="hc-sub" id="hubEndlessSub">DEFEAT THE MIME (#7) TO UNLOCK</span>
-                <span className="hc-status" id="hubEndlessStatus" style={{ display: 'none' }}></span>
-                <span role="button" tabIndex={0} className="hc-refill-btn" id="hubEndlessRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
+                <span className="hub-mode-badge mode-new-badge" id="hubTournamentBadge" style={{'display': 'none'}}>NEW</span>
+                <span className="hc-title">SLAP TOURNAMENT</span>
+                <span className="hc-sub" id="hubTournamentSub">DEFEAT THE SUMO (#15) TO UNLOCK</span>
+                <span className="hc-status" id="hubTournamentStatus" style={{ display: 'none' }}></span>
+                <span role="button" tabIndex={0} className="hc-refill-btn" id="hubTournamentRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
               </span>
-              <span className="hc-banner" id="hubEndlessBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
+              <span className="hc-banner" id="hubTournamentBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
             <button className="hub-card worlds-card" id="hubWorldsCard" type="button">
@@ -623,8 +635,8 @@ export default function App() {
           <div className="help-card">
             <div className="help-h"><span>🎁</span> 5 · MODES, QUESTS &amp; WORLDS</div>
             <ul className="help-bullets">
-              <li><b>Daily Rewards:</b> Clear #5 for the 7-Day Chest Calendar and #10 for Daily Quests &amp; Golden Blitz.</li>
-              <li><b>Boss Rush &amp; Endless:</b> Climb waves or chain bosses with Hades-style Cornerman Draft buffs.</li>
+              <li><b>Daily Rewards &amp; Challenge:</b> Clear #5 for the 7-Day Chest Calendar and Daily Challenge (pure Gems, strict duel conditions, ad-only retries); clear #10 for Daily Quests &amp; Golden Blitz.</li>
+              <li><b>Prize Fight &amp; Slap Tournament:</b> Gamble your Prize Pot up a level-scaled ladder or win a 3-round Knockout Bracket with Cornerman perks.</li>
               <li><b>Worlds &amp; Ember Shop:</b> Complete the Campaign (#60) to enter Asura &amp; Shadow Realms for Soul Embers &amp; Relics.</li>
             </ul>
           </div>
@@ -755,7 +767,7 @@ export default function App() {
           <span className="ranks-sync-pill local" id="ranksSyncPill">📱 LOCAL</span>
         </div>
         <div className="subtab-bar" id="lbBoardTabs" role="tablist" aria-label="Leaderboard mode">
-          <button type="button" className="subtab-btn active" data-lbtab="endless">🌊 ENDLESS</button>
+          <button type="button" className="subtab-btn active" data-lbtab="prize">🎰 PRIZE FIGHT</button>
           <button type="button" className="subtab-btn" data-lbtab="blitz">⚡ GOLDEN BLITZ</button>
         </div>
         <div id="ranksScroll">
@@ -773,14 +785,14 @@ export default function App() {
             </div>
             <div className="ranks-qual-wrap">
               <div className="ranks-qual-head">
-                <span id="ranksQualLabel">WEEKLY QUALIFY · WAVE 0 / 5</span>
+                <span id="ranksQualLabel">WEEKLY QUALIFY · FLOOR 0 / 3</span>
                 <span className="ranks-qual-reward" id="ranksQualReward">+10 💎 NEXT WEEK</span>
               </div>
               <div className="ranks-qual-bar"><i id="ranksQualFill" style={{ width: '0%' }}></i></div>
             </div>
             <div className="ranks-me-actions">
               <button type="button" className="ranks-act-btn secondary" id="ranksEditToggle" aria-expanded="false">✏️ TITLE</button>
-              <button type="button" className="ranks-act-btn primary" id="ranksPlayBtn">▶ PLAY ENDLESS</button>
+              <button type="button" className="ranks-act-btn primary" id="ranksPlayBtn">▶ PLAY PRIZE FIGHT</button>
             </div>
           </div>
 
@@ -802,7 +814,7 @@ export default function App() {
 
           <div className="ranks-podium" id="lbPodium" style={{ display: 'none' }}></div>
           <div className="lb-rows" id="lbRows"></div>
-          <div className="lb-meta" id="ranksFootNote">Flat weekly qualify reward (not rank-based): reach Endless Wave 5 or Blitz Tier 3 to claim +10 💎 next week. Resets Monday 00:00 local.</div>
+          <div className="lb-meta" id="ranksFootNote">Flat weekly qualify reward (not rank-based): reach Prize Fight Floor 3 or Blitz Tier 3 to claim +10 💎 next week. Resets Monday 00:00 local.</div>
         </div>
       </section>
       </main>
@@ -1013,25 +1025,62 @@ export default function App() {
         </div>
       </div>
 
-      <div id="rushTierOverlay" className="sig-intel" role="dialog" aria-label="Boss Rush tier">
-        <div className="si-card rt-card">
-          <div className="si-name">👑 BOSS RUSH</div>
-          <div className="si-meta">PICK YOUR TIER · 1H COOLDOWN SHARED ACROSS TIERS</div>
-          <div className="rt-list">
-            <button className="rt-tier-btn camp" id="rtCampaign" type="button">
-              <div className="rt-left"><span className="rt-t">👑 CAMPAIGN RUSH</span><span className="rt-s">Defeated Campaign Bosses · 5% corner heal</span></div>
-              <span className="rt-mult">×2.00 · +5 💎</span>
-            </button>
-            <button className="rt-tier-btn asura" id="rtAsura" type="button">
-              <div className="rt-left"><span className="rt-t">🔥 ASURA RUSH</span><span className="rt-s">Stage 20–60 Bosses + Asura Guardian · 0% heal</span></div>
-              <span className="rt-mult">×2.50 · +10 💎 · +10 🔥</span>
-            </button>
-            <button className="rt-tier-btn shadow" id="rtShadow" type="button">
-              <div className="rt-left"><span className="rt-t">🌑 SHADOW RUSH</span><span className="rt-s">All End-Game Bosses + Shadow Verse Bosses · 0% heal</span></div>
-              <span className="rt-mult">×3.00 · +15 💎 · +20 🔥</span>
-            </button>
+      <div id="challengeOverlay" className="sig-intel" role="dialog" aria-label="Daily Challenge">
+        <div className="si-card ch-card">
+          <div className="ch-head-row">
+            <span className="ch-tier-badge" id="chTierBadge">NORMAL</span>
+            <span className="ch-reward-pill" id="chRewardVal">💎 +20</span>
           </div>
-          <button className="ctl-btn rt-back-btn" id="rtBack" type="button">← BACK</button>
+          <img id="chSpr" alt="" />
+          <div className="si-name" id="chEnemyName">DAILY CHALLENGE</div>
+          <div className="si-meta" id="chEnemyStats">SCALED TO YOUR POWER</div>
+          <div className="ch-cond-box">
+            <div className="ch-cond-head"><span id="chCondIcon">⚔️</span> <span id="chCondName">CONDITION</span></div>
+            <div className="ch-cond-desc" id="chCondDesc"></div>
+          </div>
+          <div className="ch-rules-note" id="chRulesNote">1 free attempt/day · Gems only · No revives or ad damage boosts · Ad required to retry after loss.</div>
+          <div className="ch-status-note" id="chStatusNote" style={{ display: 'none' }}></div>
+          <div className="si-btns">
+            <button id="chBackBtn" className="ctl-btn" type="button">BACK</button>
+            <button id="chStartBtn" className="ctl-btn primary" type="button">⚔️ FIGHT →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="prizeOverlay" className="sig-intel" role="dialog" aria-label="Prize Fight Ladder">
+        <div className="si-card pz-card">
+          <div className="pz-head-row">
+            <div className="si-name" id="pzFloorTitle">🎰 PRIZE FIGHT · FLOOR 1</div>
+            <span className="pz-mult-badge" id="pzPotMult">×1.0</span>
+          </div>
+          <div className="pz-hp-wrap">
+            <div className="pz-hp-lbl"><span>YOUR HP</span><b id="pzHpText">100 / 100</b></div>
+            <div className="pz-hp-track"><i id="pzHpFill" style={{ width: '100%' }}></i></div>
+          </div>
+          <div className="pz-pot-bar">
+            <div className="pz-pot-item"><span>PRIZE POT</span><b id="pzPotCoins">0 🪙</b></div>
+            <div className="pz-pot-item"><span>GEMS</span><b id="pzPotGems">0 💎</b></div>
+          </div>
+          <div className="pz-boons-row" id="pzBoonsRow" style={{ display: 'none' }}></div>
+          <button id="pzCashOutBtn" className="ctl-btn pz-cashout-btn" type="button" style={{ display: 'none' }}>💰 CASH OUT NOW</button>
+          <div className="pz-pick-label">CHOOSE YOUR NEXT CONTRACT</div>
+          <div className="pz-contracts" id="pzContracts"></div>
+          <button className="ctl-btn rt-back-btn" id="pzBackBtn" type="button">← BACK TO HUB</button>
+        </div>
+      </div>
+
+      <div id="tournamentOverlay" className="sig-intel" role="dialog" aria-label="Slap Tournament Bracket">
+        <div className="si-card tn-card">
+          <div className="pz-head-row">
+            <div className="si-name" id="tnTitle">🏆 SLAP TOURNAMENT</div>
+            <span className="pz-mult-badge" id="tnStreakBadge">STREAK 0</span>
+          </div>
+          <div className="tn-bracket" id="tnBracket"></div>
+          <div className="tn-next-info" id="tnNextInfo"></div>
+          <div className="si-btns">
+            <button id="tnBackBtn" className="ctl-btn" type="button">BACK</button>
+            <button id="tnFightBtn" className="ctl-btn primary" type="button">🥊 ENTER RING →</button>
+          </div>
         </div>
       </div>
 

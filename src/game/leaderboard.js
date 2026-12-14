@@ -1,4 +1,4 @@
-// Weekly Endless & Golden Blitz Leaderboards powered by Firebase Auth + Firestore.
+// Weekly Prize Fight & Golden Blitz Leaderboards powered by Firebase Auth + Firestore.
 // Gracefully degrades to local weekly entry display when offline or unauthenticated.
 import { cloudGetSession } from './cloudSave.js';
 
@@ -91,9 +91,15 @@ export function sanitizeName(raw) {
   return parseSlapHandle(raw).name;
 }
 
+export function normalizeBoard(board) {
+  if (board === 'blitz') return 'blitz';
+  if (board === 'endless') return 'endless';
+  return 'prize';
+}
+
 export function boardKeyFor(weekKey, board) {
   const wk = String(weekKey || '0000-00-00').slice(0, 10);
-  const b = board === 'blitz' ? 'blitz' : 'endless';
+  const b = normalizeBoard(board);
   return `${wk}_${b}`;
 }
 
@@ -104,7 +110,7 @@ export async function submitWeeklyScore({ board, weekKey, score, tier = 0, name 
   if (!sess || !sess.user || !sess.db || !sess.fb) {
     return { ok: false, reason: 'offline' };
   }
-  const b = board === 'blitz' ? 'blitz' : 'endless';
+  const b = normalizeBoard(board);
   const bk = boardKeyFor(weekKey, b);
   try {
     const docRef = sess.fb.fsM.doc(sess.db, 'leaderboards', bk, 'entries', sess.user.uid);
@@ -129,7 +135,7 @@ export async function submitWeeklyScore({ board, weekKey, score, tier = 0, name 
 }
 
 export async function fetchWeeklyTop({ board, weekKey, max = 20, localEntry = null }) {
-  const b = board === 'blitz' ? 'blitz' : 'endless';
+  const b = normalizeBoard(board);
   const bk = boardKeyFor(weekKey, b);
   const sess = cloudGetSession();
   const uid = sess && sess.user ? sess.user.uid : null;

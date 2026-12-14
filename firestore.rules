@@ -13,7 +13,7 @@ service cloud.firestore {
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly(['uid', 'board', 'weekKey', 'name', 'score', 'tier', 'prestige', 'emblem', 'updatedAt'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.board in ['endless', 'blitz']
+        && request.resource.data.board in ['prize', 'endless', 'blitz']
         && request.resource.data.weekKey is string
         && request.resource.data.weekKey.size() == 10
         && request.resource.data.weekKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')

@@ -14,7 +14,7 @@ export const GEM_COIN_BOOST_COST = 200;
 // Weekly leaderboard reward is QUALIFY-only (no rank-based payout):
 // hit either target during a week and next week queues a flat gem
 // reward + badge. Hub/modal copy must say exactly this.
-export const WEEKLY_QUALIFY = { endlessWave: 5, blitzTier: 3, gems: 10 };
+export const WEEKLY_QUALIFY = { prizeFloor: 3, endlessWave: 5, blitzTier: 3, gems: 10 };
 export const GEM_COIN_BOOST_DURATION_MS = 24 * 60 * 60 * 1000;
 
 export const PRESTIGE_DMG_PER_RANK = 0.35;
@@ -196,6 +196,7 @@ export function eventShopItems(weekKey) {
 export function defaultWeeklyBoards() {
   return {
     weekKey: '',
+    prizeFloor: 0,
     endlessWave: 0,
     blitzDmg: 0,
     blitzTier: 0,
@@ -219,6 +220,7 @@ function normalizePendingRewards(b) {
       weekKey: String(r.weekKey).slice(0, 10),
       gems: Math.max(0, Math.floor(Number(r.gems) || 0)),
       badgeId: String(r.badgeId || ('wb_' + r.weekKey)),
+      prizeFloor: Math.max(0, Math.floor(Number(r.prizeFloor) || 0)),
       endlessWave: Math.max(0, Math.floor(Number(r.endlessWave) || 0)),
       blitzTier: Math.max(0, Math.floor(Number(r.blitzTier) || 0)),
     });
@@ -232,7 +234,7 @@ export function normalizeWeeklySubmissions(list) {
   const byKey = new Map();
   for (const raw of Array.isArray(list) ? list : []) {
     if (!raw || typeof raw !== 'object') continue;
-    const board = raw.board === 'blitz' ? 'blitz' : 'endless';
+    const board = raw.board === 'blitz' ? 'blitz' : raw.board === 'endless' ? 'endless' : 'prize';
     const weekKey = String(raw.weekKey || '').slice(0, 10);
     const score = Math.max(0, Math.floor(Number(raw.score) || 0));
     if (!weekKey || score < 1) continue;
@@ -261,7 +263,7 @@ export function queueWeeklySubmission(boardsState, entry) {
 
 export function removeWeeklySubmission(boardsState, entry) {
   const b = boardsState || defaultWeeklyBoards();
-  const board = entry && entry.board === 'blitz' ? 'blitz' : 'endless';
+  const board = entry && entry.board === 'blitz' ? 'blitz' : (entry && entry.board === 'endless' ? 'endless' : 'prize');
   const weekKey = String((entry && entry.weekKey) || '').slice(0, 10);
   b.pendingSubmissions = normalizeWeeklySubmissions(b.pendingSubmissions)
     .filter((x) => !(x.board === board && x.weekKey === weekKey));
@@ -279,7 +281,7 @@ export function ensureWeeklyBoards(boardsState, currentWeekStr) {
   // Monotonic: an earlier weekKey (clock toggled back) never rotates, so
   // the +10 gem qualify reward cannot be re-earned for the same week.
   if (b.weekKey && String(currentWeekStr || '') > String(b.weekKey)) {
-    const qualified = (b.endlessWave || 0) >= WEEKLY_QUALIFY.endlessWave || (b.blitzTier || 0) >= WEEKLY_QUALIFY.blitzTier;
+    const qualified = (b.prizeFloor || 0) >= WEEKLY_QUALIFY.prizeFloor || (b.endlessWave || 0) >= WEEKLY_QUALIFY.endlessWave || (b.blitzTier || 0) >= WEEKLY_QUALIFY.blitzTier;
     const alreadyClaimed = b.claimedWeeks.indexOf(b.weekKey) >= 0;
     const alreadyQueued = b.pendingRewards.some((r) => r.weekKey === b.weekKey);
     // Carry every unclaimed reward forward as a queue. Rotating again
@@ -289,12 +291,14 @@ export function ensureWeeklyBoards(boardsState, currentWeekStr) {
         weekKey: b.weekKey,
         gems: WEEKLY_QUALIFY.gems,
         badgeId: 'wb_' + b.weekKey,
+        prizeFloor: b.prizeFloor || 0,
         endlessWave: b.endlessWave || 0,
         blitzTier: b.blitzTier || 0,
       });
     }
     return {
       weekKey: currentWeekStr,
+      prizeFloor: 0,
       endlessWave: 0,
       blitzDmg: 0,
       blitzTier: 0,

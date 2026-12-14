@@ -4,8 +4,9 @@
 
 export const DAILY_CAPS = {
   refillBlitz: 3,
-  refillRush: 3,
-  refillEndless: 3,
+  refillPrize: 3,
+  refillTournament: 3,
+  challengeRetry: 3,
   needCoinsAds: 3,
   needGemsAds: 3,
   chestDoubled: 1,

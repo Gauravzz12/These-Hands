@@ -113,8 +113,9 @@ test('genDailyQuestSet always picks 3 gameplay quests and optional ~40% watchAds
 test('all daily counters enforce exact Phase 2 daily caps', () => {
   const expected = {
     refillBlitz: 3,
-    refillRush: 3,
-    refillEndless: 3,
+    refillPrize: 3,
+    refillTournament: 3,
+    challengeRetry: 3,
     needCoinsAds: 3,
     needGemsAds: 3,
     chestDoubled: 1,
@@ -460,8 +461,22 @@ test('P2: weekly leaderboard rewards queue across rotations instead of overwriti
   assert.deepEqual(wb.pendingRewards.map((r) => r.weekKey), ['2026-12-07', '2026-12-14']);
   assert.equal(wb.pendingRewards.reduce((sum, r) => sum + r.gems, 0), 20);
   // A non-qualifying rotation keeps the queue intact.
-  wb = ensureWeeklyBoards({ ...wb, endlessWave: 1, blitzTier: 0 }, '2026-12-28');
+  wb = ensureWeeklyBoards({ ...wb, endlessWave: 1, blitzTier: 0, prizeFloor: 0 }, '2026-12-28');
   assert.equal(wb.pendingRewards.length, 2);
+});
+
+test('P2: Prize Fight floor 3+ qualifies for weekly rewards & queues on prize board', () => {
+  const wb = ensureWeeklyBoards(
+    { weekKey: '2026-12-07', prizeFloor: 3, blitzTier: 0, claimedWeeks: [], badges: [], pendingRewards: [], pendingReward: null },
+    '2026-12-14'
+  );
+  assert.equal(wb.pendingRewards.length, 1);
+  assert.equal(wb.pendingReward.gems, 10);
+  queueWeeklySubmission(wb, { board: 'prize', weekKey: '2026-12-14', score: 4, tier: 0, name: 'A' });
+  queueWeeklySubmission(wb, { board: 'prize', weekKey: '2026-12-14', score: 2, tier: 0, name: 'A' });
+  assert.equal(wb.pendingSubmissions.find((x) => x.board === 'prize').score, 4);
+  removeWeeklySubmission(wb, { board: 'prize', weekKey: '2026-12-14' });
+  assert.equal(wb.pendingSubmissions.length, 0);
 });
 
 test('P2: completed unclaimed weekly missions are carried for auto-grant', () => {
@@ -560,7 +575,7 @@ test('campaign ATK: hits-to-kill normalization, floored at old x1.30, campaign-o
 });
 
 test('P3: offline-cap push only for Miner owners without a full stash', () => {
-  const base = { enabled: true, chestUnlocked: false, questsUnlocked: false, blitzChargeAt: 0, rushReadyAt: 0, endlessReadyAt: 0, defeatedCount: 30, offlineCapSec: 28800 };
+  const base = { enabled: true, chestUnlocked: false, questsUnlocked: false, blitzChargeAt: 0, prizeReadyAt: 0, tournamentReadyAt: 0, defeatedCount: 30, offlineCapSec: 28800 };
   const now = Date.now();
   const noMiner = buildNotificationPayloads({ ...base, offlineUnlocked: false }, now);
   assert.equal(noMiner.some((n) => /offline/i.test(n.title + n.body)), false);

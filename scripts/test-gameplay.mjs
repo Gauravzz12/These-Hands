@@ -14,6 +14,8 @@ import {
   finisherBuyState,
   skinTrialPracticePolicy,
 } from '../src/game/config.js';
+import { PRIZE_BOONS } from '../src/game/prizeFight.js';
+import { TOURNAMENT_PERKS } from '../src/game/tournament.js';
 
 test('fight time limits: normal 30 / elite 40 / boss+mini 50', () => {
   assert.deepEqual(FIGHT_TIME_LIMITS, { normal: 30, elite: 40, boss: 50 });
@@ -126,12 +128,20 @@ test('sustain caps: cooldown-gated sustain + shields cannot out-heal late-game e
 });
 
 test('every generated buff icon referenced by the engine exists on disk', () => {
-  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
-  const ids = new Set([...eng.matchAll(/\{id:"([A-Za-z]+)",icon:/g)].map((m) => m[1]));
-  assert.ok(ids.size >= 11);
-  for (const id of ids) {
-    const p = new URL(`../public/icons/buff-${id}.webp`, import.meta.url);
-    assert.ok(fs.existsSync(p), `missing public/icons/buff-${id}.webp`);
+  const refs = new Set([
+    ...PRIZE_BOONS.map((b) => b.img),
+    ...TOURNAMENT_PERKS.map((p) => p.img),
+  ].filter(Boolean));
+  assert.ok(refs.size >= 10, `expected >= 10 buff icons referenced, got ${refs.size}`);
+  for (const item of [...PRIZE_BOONS, ...TOURNAMENT_PERKS]) {
+    assert.match(item.img || '', /^\/icons\/buff-[A-Za-z]+\.webp$/, `invalid buff img for ${item.id}`);
+  }
+  for (const rel of refs) {
+    const p = new URL(`../public${rel}`, import.meta.url);
+    assert.ok(fs.existsSync(p), `missing public${rel}`);
+    const buf = fs.readFileSync(p);
+    assert.ok(buf.length > 500 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP',
+      `invalid WebP header for public${rel}`);
   }
 });
 
