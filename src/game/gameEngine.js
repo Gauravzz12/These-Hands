@@ -4326,9 +4326,7 @@ function maybeShowAwayCard(force){
     awayAmtEl.innerHTML=COIN_SVG+" +"+fmtNum(p.coins)+' <span class="away-amt-sub">coins</span>';
     if(awayMinerEl){
       awayMinerEl.style.display="";
-      const capH=Math.round(CONFIG.offline.capSeconds/3600);
-      const gemLeft=needFundsLeft("gems");
-      awayMinerEl.innerHTML="<b>⛏️ Offline Miner · 💎 "+fmtNum(CONFIG.offline.price)+":</b> earn coins while away (up to "+capH+"h), claim 100% — no ad. Without it: 50% via ad."+(G.gems<CONFIG.offline.price&&gemLeft>0?'<div class="away-miner-note">Short on gems? Ad for +'+needFundsGemAmt()+' 💎 ('+gemLeft+'/3 today). You have 💎 '+fmtNum(G.gems)+'. </div>':"");
+      awayMinerEl.innerHTML="<b>⛏️ Offline Miner · 💎 "+fmtNum(CONFIG.offline.price)+"</b> — claim 100%, no ad.<br>Without it: 50% via ad.";
     }
     if(awayDoubleBtn){
       awayDoubleBtn.textContent="🎬 CLAIM +"+fmtNum(halfCoins)+" · WATCH AD";
