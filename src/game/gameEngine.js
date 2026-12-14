@@ -1880,15 +1880,17 @@ function renderPrizeModal(run){
       const fo=modeEnemyDef(c.enemyIdx);
       const cond=c.condId?conditionById(c.condId):null;
       const boon=c.boonId?prizeBoonById(c.boonId):null;
-      const modTxt=cond?(cond.icon+" "+cond.name):("🟢 Clean Duel · +"+Math.round((c.healFrac||0)*100)+"% HP after");
-      const boonHtml=boon?(' · '+(boon.img?'<img class="pz-boon-ico" src="'+escHtml(boon.img)+'" alt="">':escHtml(boon.icon))+' '+escHtml(boon.name)):"";
+      const condTxt=cond?(cond.icon+" "+cond.name):"🟢 Clean Duel";
+      const healTxt=(c.healFrac||0)>0?("+"+Math.round(c.healFrac*100)+"% HP"):"";
+      const boonLine=boon?('<div class="pz-c-line pz-c-boon">'+(boon.img?'<img class="pz-boon-ico" src="'+escHtml(boon.img)+'" alt="">':'<span class="pz-boon-emoji">'+escHtml(boon.icon)+'</span>')+'<b>'+escHtml(boon.name)+'</b><span>'+escHtml(boon.short||boon.desc)+'</span>'+'</div>'):('<div class="pz-c-line pz-c-boon"><span class="pz-boon-emoji">💚</span><b>RECOVER</b><span>'+healTxt+'</span></div>');
       const payTxt="+"+fmtNum(c.coinAdd)+"🪙"+(c.gemAdd?" +"+c.gemAdd+"💎":"")+(c.emberAdd?" +"+c.emberAdd+"🔥":"");
       return '<button type="button" class="pz-contract '+c.tier+'" data-pzidx="'+i+'">'
         +'<img class="pz-c-spr" src="'+escHtml(fo.spr.thumb)+'" alt="">'
         +'<div class="pz-c-main">'
-        +'<div class="pz-c-top"><span class="pz-c-tier">'+c.badge+'</span><span class="pz-c-pay">'+payTxt+'</span></div>'
+        +'<div class="pz-c-top"><span class="pz-c-tier '+c.tier+'">'+escHtml(c.label||c.tier.toUpperCase())+'</span><span class="pz-c-pay">'+payTxt+'</span></div>'
         +'<div class="pz-c-name">'+escHtml(fo.name)+'</div>'
-        +'<div class="pz-c-meta">'+escHtml(modTxt)+boonHtml+'</div>'
+        +'<div class="pz-c-line pz-c-cond"><span>'+escHtml(condTxt)+'</span>'+(boon&&healTxt?'<span class="pz-c-heal">'+healTxt+'</span>':"")+'</div>'
+        +boonLine
         +'</div></button>';
     }).join("");
     wrap.querySelectorAll("[data-pzidx]").forEach((btn)=>{

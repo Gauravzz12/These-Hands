@@ -2,14 +2,14 @@
 import { PRIZE_MODIFIER_IDS, conditionById, normalizeOpponentPool } from './challenges.js';
 
 export const PRIZE_BOONS = [
-  { id: 'ironWraps', icon: '🥊', img: '/icons/buff-loadedWraps.webp', name: 'IRON WRAPS', desc: '+18% slap damage for this run (stacks).', stack: true },
-  { id: 'cornerShield', icon: '🛡️', img: '/icons/buff-towel.webp', name: 'CORNER SHIELD', desc: 'Start every floor with a 25% Max HP shield.', once: true },
-  { id: 'vampTape', icon: '🩸', img: '/icons/buff-tonic.webp', name: 'VAMPIRIC TAPE', desc: 'Heal 2% Max HP every 6th primary slap.', once: true },
-  { id: 'critOil', icon: '⚡', img: '/icons/buff-heavyHands.webp', name: 'CRIT OIL', desc: '+12% Crit Chance & +25% Crit DMG (stacks).', stack: true },
-  { id: 'specialSpark', icon: '✨', img: '/icons/buff-salts.webp', name: 'SPECIAL SPARK', desc: 'Specials reset each floor & deal +20% damage.', once: true },
-  { id: 'bellRinger', icon: '🔔', img: '/icons/buff-bell.webp', name: 'BELL RINGER', desc: 'Opponents start stunned 1.5s & swing 12% slower.', once: true },
-  { id: 'luckyDice', icon: '🎲', img: '/icons/buff-highRoller.webp', name: 'LUCKY DICE', desc: '+25% Prize Pot coins on future floors (stacks).', stack: true },
-  { id: 'secondBreath', icon: '❤️', img: '/icons/buff-secondHeart.webp', name: 'SECOND BREATH', desc: 'Heal 35% Max HP immediately.', repeat: true },
+  { id: 'ironWraps', short: '+18% damage', icon: '🥊', img: '/icons/buff-loadedWraps.webp', name: 'IRON WRAPS', desc: '+18% slap damage for this run (stacks).', stack: true },
+  { id: 'cornerShield', short: '25% shield / floor', icon: '🛡️', img: '/icons/buff-towel.webp', name: 'CORNER SHIELD', desc: 'Start every floor with a 25% Max HP shield.', once: true },
+  { id: 'vampTape', short: 'Heal 2% / 6 slaps', icon: '🩸', img: '/icons/buff-tonic.webp', name: 'VAMPIRIC TAPE', desc: 'Heal 2% Max HP every 6th primary slap.', once: true },
+  { id: 'critOil', short: '+12% crit, +25% crit dmg', icon: '⚡', img: '/icons/buff-heavyHands.webp', name: 'CRIT OIL', desc: '+12% Crit Chance & +25% Crit DMG (stacks).', stack: true },
+  { id: 'specialSpark', short: 'Specials reset, +20% dmg', icon: '✨', img: '/icons/buff-salts.webp', name: 'SPECIAL SPARK', desc: 'Specials reset each floor & deal +20% damage.', once: true },
+  { id: 'bellRinger', short: 'Stun 1.5s, foes slower', icon: '🔔', img: '/icons/buff-bell.webp', name: 'BELL RINGER', desc: 'Opponents start stunned 1.5s & swing 12% slower.', once: true },
+  { id: 'luckyDice', short: '+25% pot coins', icon: '🎲', img: '/icons/buff-highRoller.webp', name: 'LUCKY DICE', desc: '+25% Prize Pot coins on future floors (stacks).', stack: true },
+  { id: 'secondBreath', short: 'Heal 35% now', icon: '❤️', img: '/icons/buff-secondHeart.webp', name: 'SECOND BREATH', desc: 'Heal 35% Max HP immediately.', repeat: true },
 ];
 
 export function prizeBoonById(id) {
