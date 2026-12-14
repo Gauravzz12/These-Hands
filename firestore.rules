@@ -11,7 +11,7 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null
         && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['uid', 'board', 'weekKey', 'name', 'score', 'tier', 'prestige', 'emblem', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'board', 'weekKey', 'name', 'score', 'tier', 'prestige', 'emblem', 'title', 'titleEmblem', 'updatedAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.board in ['prize', 'endless', 'blitz']
         && request.resource.data.weekKey is string
@@ -46,6 +46,10 @@ service cloud.firestore {
         && request.resource.data.prestige >= 0
         && request.resource.data.prestige <= 1000
         && request.resource.data.emblem in ['', 'emblem_pinata_26', 'emblem_storm_26', 'emblem_infernal_26']
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 28
+        && request.resource.data.title.matches('^[A-Za-z ]*$')
+        && request.resource.data.titleEmblem in ['', 'hand', 'banana', 'goose', 'crown', 'trophy', 'dragon']
         && request.resource.data.updatedAt is int
         && request.resource.data.updatedAt > 0
         && request.resource.data.updatedAt < 4102444800000

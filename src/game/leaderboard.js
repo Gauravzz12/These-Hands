@@ -1,6 +1,7 @@
 // Weekly Prize Fight & Golden Blitz Leaderboards powered by Firebase Auth + Firestore.
 // Gracefully degrades to local weekly entry display when offline or unauthenticated.
 import { cloudGetSession } from './cloudSave.js';
+import { sanitizeTitle, sanitizeTitleEmblem } from './titles.js';
 
 // Emblems are a closed set (seasonal event emblems). Anything else —
 // including legacy truncated values or attacker-supplied strings — is
@@ -103,7 +104,7 @@ export function boardKeyFor(weekKey, board) {
   return `${wk}_${b}`;
 }
 
-export async function submitWeeklyScore({ board, weekKey, score, tier = 0, name = DEFAULT_HANDLE, prestigeCount = 0, emblem = '' }) {
+export async function submitWeeklyScore({ board, weekKey, score, tier = 0, name = DEFAULT_HANDLE, prestigeCount = 0, emblem = '', title = '', titleEmblem = '' }) {
   const s = Math.max(0, Math.floor(Number(score) || 0));
   if (s < 1 || !weekKey) return { ok: false, reason: 'invalid_score' };
   const sess = cloudGetSession();
@@ -126,6 +127,8 @@ export async function submitWeeklyScore({ board, weekKey, score, tier = 0, name 
       tier: Math.max(0, Math.min(20, Math.floor(Number(tier) || 0))),
       prestige: Math.max(0, Math.min(1000, Math.floor(Number(prestigeCount) || 0))),
       emblem: sanitizeEmblem(emblem),
+      title: sanitizeTitle(title),
+      titleEmblem: sanitizeTitleEmblem(titleEmblem),
       updatedAt: Date.now(),
     });
     return { ok: true };
@@ -164,6 +167,8 @@ export async function fetchWeeklyTop({ board, weekKey, max = 20, localEntry = nu
             tier: Math.max(0, Math.min(20, d.tier | 0)),
             prestige: Math.max(0, Math.min(1000, d.prestige | 0)),
             emblem: sanitizeEmblem(d.emblem),
+            title: sanitizeTitle(d.title),
+            titleEmblem: sanitizeTitleEmblem(d.titleEmblem),
             isSelf: !!uid && docSnap.id === uid,
           });
         }
@@ -177,12 +182,14 @@ export async function fetchWeeklyTop({ board, weekKey, max = 20, localEntry = nu
   if (localEntry && (localEntry.score || 0) > 0) {
     const existingIdx = rows.findIndex((r) => r.isSelf || (uid && r.uid === uid) || r.uid === '__local__');
     const selfRow = {
-      uid: uid || '__local__',
+      uid: uid || localEntry.uid || '__local__',
       name: sanitizeName(localEntry.name),
       score: Math.floor(localEntry.score),
       tier: Math.max(0, Math.min(20, localEntry.tier | 0)),
       prestige: Math.max(0, Math.min(1000, localEntry.prestige | 0)),
       emblem: sanitizeEmblem(localEntry.emblem),
+      title: sanitizeTitle(localEntry.title),
+      titleEmblem: sanitizeTitleEmblem(localEntry.titleEmblem),
       isSelf: true,
     };
     if (existingIdx >= 0) {

@@ -8871,3 +8871,24 @@ html, body { overflow-x: clip; }
 .mode-loading-spin{width:34px;height:34px;border-radius:50%;border:5px solid #e8d9b8;border-top-color:#2f9e44;animation:modeLoadSpin .7s linear infinite}
 @keyframes modeLoadSpin{to{transform:rotate(360deg)}}
 .mode-loading-txt{font-family:"Bungee",sans-serif;font-size:13px;letter-spacing:.08em;color:#221407}
+
+/* Leaderboard identity: title builder + title line */
+.lb-builder{margin-top:10px;text-align:left}
+.lb-builder-lbl{font-family:"Bungee",sans-serif;font-size:10px;color:var(--ink-soft);margin:8px 0 4px}
+.lb-chip-row{display:flex;flex-wrap:wrap;gap:5px}
+.lb-part-chip{font-family:inherit;font-weight:900;font-size:11px;padding:5px 9px;border-radius:999px;border:2px solid var(--ap-ink);background:#fffdf5;color:#221407;cursor:pointer}
+.lb-part-chip.active{background:#221407;color:#fde047}
+.lb-part-chip.locked{opacity:.45;cursor:not-allowed}
+.lb-part-chip.rarity-rare{border-color:#2563eb}
+.lb-part-chip.rarity-epic{border-color:#9333ea}
+.lb-part-chip.rarity-legendary{border-color:#d97706;background:#fef3c7}
+.lb-part-chip.rarity-legendary.active{background:#92400e;color:#fde047}
+.lb-name{display:flex;flex-direction:column;gap:0}
+.lb-handle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-title{font-size:10.5px;font-weight:800;color:#92400e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp-title{font-size:10px;font-weight:800;color:#92400e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ranks-title-drawer{gap:5px;padding:8px 10px}
+.lb-builder{margin-top:2px}
+.lb-builder-lbl{margin:5px 0 3px}
+.lb-part-chip{padding:3px 8px;font-size:10.5px}
+.ranks-title-preview{font-size:10.5px;text-align:right}

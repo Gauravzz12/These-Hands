@@ -249,6 +249,8 @@ export function normalizeWeeklySubmissions(list) {
         name: String(raw.name || 'Golden Slapper').slice(0, 18),
         prestigeCount: Math.max(0, Math.min(1000, Math.floor(Number(raw.prestigeCount) || 0))),
         emblem: String(raw.emblem || ''),
+        title: String(raw.title || '').slice(0, 28),
+        titleEmblem: String(raw.titleEmblem || ''),
       });
     }
   }
@@ -304,6 +306,7 @@ export function ensureWeeklyBoards(boardsState, currentWeekStr) {
       blitzTier: 0,
       playerName: b.playerName || 'Golden Slapper',
       selectedEmblem: typeof b.selectedEmblem === 'string' ? b.selectedEmblem : '',
+      titleChoice: (b.titleChoice && typeof b.titleChoice === 'object') ? b.titleChoice : null,
       badges: b.badges,
       claimedWeeks: b.claimedWeeks,
       pendingReward: b.pendingRewards[0] || null,

@@ -810,6 +810,14 @@ export default function App() {
               <select id="lbNounSelect" aria-label="Title noun"></select>
             </div>
             <div id="lbEmblemRow" className="ranks-emblem-row" style={{ display: 'none' }}></div>
+            <div className="lb-builder" id="lbBuilder">
+              <div className="lb-builder-lbl">TITLE ADJECTIVE</div>
+              <div className="lb-chip-row" id="lbTitleAdjRow"></div>
+              <div className="lb-builder-lbl">TITLE NOUN</div>
+              <div className="lb-chip-row" id="lbTitleNounRow"></div>
+              <div className="lb-builder-lbl">EMBLEM</div>
+              <div className="lb-chip-row" id="lbTitleEmbRow"></div>
+            </div>
             <div className="ranks-drawer-actions">
               <button type="button" className="ranks-act-btn secondary" id="lbRerollBtn">🎲 REROLL</button>
               <button type="button" className="ranks-act-btn primary" id="lbSaveTitleBtn">SAVE TITLE</button>

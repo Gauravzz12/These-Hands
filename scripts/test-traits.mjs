@@ -20,8 +20,8 @@ test('traits cover stages 3-15 only, one per enemy', () => {
   for (const t of Object.values(TRAITS)) { assert.ok(t.icon && t.name && t.intel.length < 90); }
 });
 
-test('dodge: every 3rd slap blocked, crits/stun land (Chicken + Monkey)', () => {
-  for (const idx of [2, 9]) {
+test('dodge: every 3rd slap blocked, crits/stun land (Chicken only)', () => {
+  for (const idx of [2]) {
     const e = mk(idx);
     assert.equal(traitSlapGate(e, {}).blocked, false);
     assert.equal(traitSlapGate(e, {}).blocked, false);
@@ -112,14 +112,15 @@ test('flurry: extra 0.6x strike on attacks 2,5,8', () => {
   e.atkCount = 5; assert.equal(traitFlurryExtra(e, 100), 60);
 });
 
-test('counter-stance: blocks in stance, crits break, 2s open after attack', () => {
+test('counter-stance: blocks, 2s open after attack, crit breaks for good', () => {
   const e = mk(13);
   assert.equal(traitSlapGate(e, {}).blocked, true);
-  assert.equal(traitSlapGate(e, { crit: true }).blocked, false);
   traitOnEnemyAttack(e);
   assert.equal(traitSlapGate(e, {}).blocked, false);
   traitTick(e, 2.1);
   assert.equal(traitSlapGate(e, {}).blocked, true);
+  assert.equal(traitSlapGate(e, { crit: true }).stanceBroken, true);
+  assert.equal(traitSlapGate(e, {}).blocked, false);
 });
 
 test('immovable: combo gain every 2nd landed slap', () => {
@@ -147,4 +148,44 @@ test('engine wiring present (gate, chip, intel, hoard drop)', () => {
   for (const needle of ['traitSlapGate(e,', 'initTraitState(G.enemy)', 'chip("trait"', 'TRAIT · ', 'traitHoardDrop(e)', 'traitOnEnemyAttack(e)', 'traitCounterDamage(e,']) {
     assert.ok(s.includes(needle), needle);
   }
+});
+
+test('uniqueness: no two traits share a mechanic id', () => {
+  const ids = Object.values(TRAITS).map((t) => t.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(traitForIdx(9).id, 'bananaPeel');
+  assert.equal(traitForIdx(7).id, 'honk');
+});
+
+test('banana peel: arms on timer, slips next slap, guard/crit clears', () => {
+  const e = mk(9);
+  assert.deepEqual(traitTick(e, 4.9), []);
+  assert.deepEqual(traitTick(e, 0.2), ['peel']);
+  assert.equal(e.traitPeelArmed, true);
+  const slip = traitSlapGate(e, {});
+  assert.equal(slip.blocked, true); assert.equal(slip.peelSlip, true);
+  assert.equal(e.traitPeelArmed, false);
+  traitTick(e, 7); assert.equal(e.traitPeelArmed, true);
+  assert.equal(traitSlapGate(e, { guard: true }).peelCleared, true);
+  traitTick(e, 7);
+  assert.equal(traitSlapGate(e, { crit: true }).blocked, false);
+});
+
+test('honk: fires every 6s, enrage phase 2 under 30%', () => {
+  const e = mk(7);
+  assert.deepEqual(traitTick(e, 3.9), []);
+  assert.deepEqual(traitTick(e, 0.2), ['honk']);
+  assert.deepEqual(traitTick(e, 6), ['honk']);
+  e.hp = 29; assert.equal(traitCheckEnrage(e), true);
+  assert.equal(traitAtkMult(e), 1.4);
+});
+
+test('mirror heals, counter-stance breaks on crit', () => {
+  const m = mk(6);
+  traitSlapGate(m, {});
+  assert.equal(traitSlapGate(m, {}).mirrorHealFrac, 0.5);
+  const b = mk(13);
+  assert.equal(traitSlapGate(b, {}).blocked, true);
+  assert.equal(traitSlapGate(b, { crit: true }).stanceBroken, true);
+  assert.equal(traitSlapGate(b, {}).blocked, false);
 });

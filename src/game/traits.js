@@ -10,14 +10,14 @@ export const TRAITS = {
   3:  { id: 'shielded',      icon: '🛡️', name: 'SHIELDED',        intel: 'Shield blocks slaps — vulnerable 2.5s after he attacks. Specials bypass.' },
   4:  { id: 'thorns',        icon: '🌵', name: 'THORNS',          intel: 'Reflects 8% of slap damage back at you.' },
   5:  { id: 'counter',       icon: '↩️', name: 'COUNTER',         intel: 'Slapping his wind-up triggers a counter hit. Guard/stun him.' },
-  6:  { id: 'mirror',        icon: '🪞', name: 'MIRROR',          intel: 'Blocks every 2nd slap — crits, stuns and specials bypass.' },
-  7:  { id: 'enrage',        icon: '💢', name: 'ENRAGER',         intel: 'Under 30% HP: +40% ATK and speed. Save a special to finish.' },
+  6:  { id: 'mirror',        icon: '🪞', name: 'MIRROR',          intel: 'Every 2nd slap mirrors back as healing — crits/specials bypass.' },
+  7:  { id: 'honk',          icon: '📣', name: 'HONK BLAST',      intel: 'Honks every 6s: slaps slow 30% for 2s. Enrages under 30% HP.' },
   8:  { id: 'hoarder',       icon: '🦝', name: 'HOARDER',         intel: 'Steals half your slap coins — drops 2× the loot when beaten.' },
-  9:  { id: 'dodge',         icon: '🌀', name: 'BANANA DODGE',    intel: 'Dodges every 3rd slap — crits always land. Plus Banana Sling.' },
+  9:  { id: 'bananaPeel',    icon: '🍌', name: 'BANANA PEEL',     intel: 'Peel every 7s: next slap slips. Guard/perfect/Special clears.' },
   10: { id: 'armored',       icon: '🦾', name: 'ARMORED',         intel: 'Non-crit slaps deal −35%. Crits and specials hit full.' },
   11: { id: 'grappler',      icon: '🤼', name: 'GRAPPLER',        intel: 'Grabs a hand for 3s — slaps slow down. Stun breaks the grip.' },
   12: { id: 'flurry',        icon: '🥊', name: 'FLURRY',          intel: 'Regularly strikes twice in one swing. Guard the combo.' },
-  13: { id: 'counterStance', icon: '🧱', name: 'COUNTER-STANCE',  intel: 'Blocks slaps in stance — stance drops 2s after he attacks.' },
+  13: { id: 'counterStance', icon: '🧱', name: 'COUNTER-STANCE',  intel: 'Blocks in stance — a crit breaks it for good.' },
   14: { id: 'immovable',     icon: '🗿', name: 'IMMOVABLE',       intel: 'Combo builds half as fast against him.' },
 };
 
@@ -35,27 +35,38 @@ export function initTraitState(e) {
   e.traitLockT = 0;        // grappler hand-lock remaining
   e.traitLockCd = 0;       // grappler re-grab cooldown
   e.traitCounterCycle = -1; // goblin counter: enemy atkCount already countered
+  e.traitPeelArmed = false; // banana peel waiting on the floor
+  e.traitPeelCd = 5;        // first peel after 5s, then every 7s
+  e.traitHonkCd = 4;        // first honk after 4s, then every 6s
+  e.traitStanceBroken = false;
   return e.trait;
 }
 
 // Gate for a primary (auto) slap, consulted after the crit roll.
 // Specials/barrage never call this -- they bypass traits by design.
 // Returns { blocked, label } ; mutates cadence counters.
-export function traitSlapGate(e, { crit = false, stunned = false } = {}) {
+export function traitSlapGate(e, { crit = false, stunned = false, guard = false, perfect = false } = {}) {
   if (!e || !e.trait) return { blocked: false };
+  if (e.trait === 'bananaPeel' && e.traitPeelArmed) {
+    e.traitPeelArmed = false;
+    e.traitPeelCd = 7;
+    if (guard || perfect || crit || stunned) return { blocked: false, peelCleared: true };
+    return { blocked: true, label: 'SLIPPED! 🍌', peelSlip: true };
+  }
   e.traitSlaps = (e.traitSlaps || 0) + 1;
   switch (e.trait) {
     case 'dodge':
       if (e.traitSlaps % 3 === 0 && !crit && !stunned) return { blocked: true, label: 'DODGED!' };
       break;
     case 'mirror':
-      if (e.traitSlaps % 2 === 0 && !crit && !stunned) return { blocked: true, label: 'MIRRORED!' };
+      if (e.traitSlaps % 2 === 0 && !crit && !stunned) return { blocked: true, label: 'MIRRORED!', mirrorHealFrac: 0.5 };
       break;
     case 'shielded':
       if ((e.traitVulnT || 0) <= 0 && !stunned) return { blocked: true, label: 'BLOCKED!' };
       break;
     case 'counterStance':
-      if ((e.traitVulnT || 0) <= 0 && !crit && !stunned) return { blocked: true, label: 'STANCE BLOCK!' };
+      if (crit && !e.traitStanceBroken) { e.traitStanceBroken = true; return { blocked: false, stanceBroken: true }; }
+      if (!e.traitStanceBroken && (e.traitVulnT || 0) <= 0 && !stunned) return { blocked: true, label: 'STANCE BLOCK!' };
       break;
   }
   return { blocked: false };
@@ -99,17 +110,17 @@ export function traitHoardDrop(e) {
 
 // Enrage latch: true only on the crossing slap (banner once).
 export function traitCheckEnrage(e) {
-  if (!e || e.trait !== 'enrage' || e.traitEnraged) return false;
+  if (!e || (e.trait !== 'enrage' && e.trait !== 'honk') || e.traitEnraged) return false;
   if (e.hp > 0 && e.hp <= e.maxHp * 0.30) { e.traitEnraged = true; return true; }
   return false;
 }
 
 export function traitAtkMult(e) {
-  return e && e.trait === 'enrage' && e.traitEnraged ? 1.4 : 1;
+  return e && (e.trait === 'enrage' || e.trait === 'honk') && e.traitEnraged ? 1.4 : 1;
 }
 
 export function traitIntervalMult(e) {
-  return e && e.trait === 'enrage' && e.traitEnraged ? 1 / 1.4 : 1;
+  return e && (e.trait === 'enrage' || e.trait === 'honk') && e.traitEnraged ? 1 / 1.4 : 1;
 }
 
 // Flurry: extra strike on attacks 2, 5, 8... (every 3rd attack is the
@@ -134,11 +145,22 @@ export function traitOnEnemyAttack(e) {
   return null;
 }
 
+// Returns timed trait events for the engine to present: 'peel' | 'honk'.
 export function traitTick(e, dt) {
-  if (!e || !e.trait) return;
+  const events = [];
+  if (!e || !e.trait) return events;
   if (e.traitVulnT > 0) e.traitVulnT = Math.max(0, e.traitVulnT - dt);
   if (e.traitLockT > 0) e.traitLockT = Math.max(0, e.traitLockT - dt);
   if (e.traitLockCd > 0) e.traitLockCd = Math.max(0, e.traitLockCd - dt);
+  if (e.trait === 'bananaPeel' && !e.traitPeelArmed && (e.stunT || 0) <= 0) {
+    e.traitPeelCd -= dt;
+    if (e.traitPeelCd <= 0) { e.traitPeelArmed = true; events.push('peel'); }
+  }
+  if (e.trait === 'honk' && (e.stunT || 0) <= 0) {
+    e.traitHonkCd -= dt;
+    if (e.traitHonkCd <= 0) { e.traitHonkCd = 6; events.push('honk'); }
+  }
+  return events;
 }
 
 // Slap-interval multiplier while grappled (one hand held).
