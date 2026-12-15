@@ -8864,6 +8864,7 @@ html, body { overflow-x: clip; }
 .hand-zone{position:absolute;bottom:0;width:38%;height:42%;border:none;background:transparent;box-shadow:none;padding:0;margin:0;z-index:6;display:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none}
 .hand-zone.left{left:0}.hand-zone.right{right:0}
 #manualHint{position:absolute;left:50%;transform:translateX(-50%);bottom:33%;z-index:6;background:#221407;color:#fde047;font-family:"Bungee",sans-serif;font-size:15px;padding:8px 14px;border-radius:12px;border:2.5px solid #fde047;white-space:nowrap;pointer-events:none}
+#perfectDemo{position:absolute;left:50%;transform:translateX(-50%);bottom:36%;z-index:7;background:#221407;color:#fde047;font-family:"Bungee",sans-serif;font-size:14px;line-height:1.35;padding:10px 12px;border-radius:12px;border:2.5px solid #fde047;max-width:88%;text-align:center}
 
 /* Mode fight loading gate: shown while opponent sprite + background decode */
 .mode-loading{position:fixed;inset:0;z-index:1200;background:rgba(20,12,6,.55);align-items:center;justify-content:center}

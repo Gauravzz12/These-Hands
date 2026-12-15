@@ -85,3 +85,42 @@ test('auto guide + left-hand grant + crit base 0 + boss cap 30% (2026-12-15)', a
   assert.match(eng, /e\.idx===4&&G\.skills\.indexOf\("secondHand"\)<0\)\{G\.skills\.push\("secondHand"\);G\.pendingSkillReward="secondHand";\}/);
   assert.doesNotMatch(eng, /AUTO @ #15|AUTO SLAP unlocks after beating Sumo/);
 });
+
+test('perfect damage 1.5x, crit wins, never stacks', async () => {
+  const { perfectDamageMult, PERFECT_DMG_MULT } = await import('../src/game/manualSlap.js');
+  assert.equal(PERFECT_DMG_MULT, 1.5);
+  assert.equal(perfectDamageMult({ perfect: true }), 1.5);
+  assert.equal(perfectDamageMult({ perfect: true, crit: true }), 1); // crit mult already in roll
+  assert.equal(perfectDamageMult({ crit: true }), 1);
+  assert.equal(perfectDamageMult({}), 1);
+});
+
+test('first-fight perfect demo: mandatory, once-only, no softlock', async () => {
+  const { perfectDemoActive, DEMO_PERFECT_WINDOW_SEC, tryManualSlap: tms } = await import('../src/game/manualSlap.js');
+  assert.equal(perfectDemoActive({ stageIdx: 0 }), true);
+  assert.equal(perfectDemoActive({ stageIdx: 0, done: true }), false);
+  assert.equal(perfectDemoActive({ stageIdx: 0, autoSlap: true }), false);
+  assert.equal(perfectDemoActive({ stageIdx: 1 }), false);
+  assert.equal(perfectDemoActive({ stageIdx: 0, inMode: true }), false);
+  assert.ok(DEMO_PERFECT_WINDOW_SEC > PERFECT_WINDOW_SEC, 'demo window generous');
+  // widened demo window lands perfect where normal window would not
+  const st = { readyAt: { L: 0, R: 0 }, lastHand: null };
+  tms(st, 'R', 0, 1.4, {});
+  assert.equal(tms(st, 'R', 1.4 + 0.5, 1.4, { perfectWindow: DEMO_PERFECT_WINDOW_SEC }).perfect, true);
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.match(app, /perfectDemo/);
+  assert.doesNotMatch(app, /perfectDemoSkip/); // not skippable
+  assert.doesNotMatch(eng, /perfectDemoSkip/);
+  // no softlock: dummy HP floors at 1, enemy attacks + fight timer pause during demo
+  assert.match(eng, /if\(perfectDemoOn\(\)\)damage=Math\.min\(damage,Math\.max\(0,e\.hp-1\)\)/);
+  assert.match(eng, /if\(!perfectDemoOn\(\)\)\{G\.enemyAtkT-=dt/);
+  assert.match(eng, /!perfectDemoOn\(\)\)G\.fightTime\+=dt/);
+  // completion only via perfect tap; persisted once-only
+  assert.match(eng, /if\(demo&&r\.perfect\)\{G\.perfectDemoDone=true/);
+  assert.match(eng, /perfectDemoDone:!!G\.perfectDemoDone/);
+  // auto guide says perfect is manual-only; help/intro show x1.5
+  assert.match(app, /Perfect slaps are manual-timing only — they don't happen in auto/);
+  assert.match(app, /Perfect slap \(×1\.5 damage/);
+  assert.match(eng, /PERFECT SLAP ×1\.5!/);
+});

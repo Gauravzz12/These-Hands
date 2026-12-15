@@ -2,7 +2,22 @@
 // new players; each hand cools down for the current slap interval, so
 // multi-tap does nothing until that hand is ready again.
 export const PERFECT_WINDOW_SEC = 0.12;
+// First-fight demo widens the window once so a new player can actually
+// land the taught perfect; normal play keeps the tight 120ms window.
+export const DEMO_PERFECT_WINDOW_SEC = 0.6;
+// Perfect damage sits between normal (1x) and crit (base 2x): flat 1.5x,
+// provisional. If a crit also rolls, crit wins — they never stack.
+export const PERFECT_DMG_MULT = 1.5;
 export const AUTO_UNLOCK_STAGE_IDX = 9; // clear Monkey (#10)
+
+export function perfectDamageMult({ perfect = false, crit = false } = {}) {
+  return perfect && !crit ? PERFECT_DMG_MULT : 1;
+}
+
+// Guided perfect-timing demo: new manual players, first campaign fight only.
+export function perfectDemoActive({ done = false, autoSlap = false, stageIdx = -1, inMode = false, hard = false } = {}) {
+  return !done && !autoSlap && stageIdx === 0 && !inMode && !hard;
+}
 
 export function autoSlapUnlocked(defeated) {
   if (!defeated) return false;
@@ -24,7 +39,8 @@ export function tryManualSlap(state, hand, now, interval, opts = {}) {
   if (!hands.includes(hand)) return { ok: false, reason: 'hand-locked' };
   const readyAt = (state.readyAt && state.readyAt[hand]) || 0;
   if (now < readyAt) return { ok: false, reason: 'cooldown', wait: readyAt - now };
-  const perfect = readyAt > 0 && now - readyAt <= PERFECT_WINDOW_SEC;
+  const window = typeof opts.perfectWindow === 'number' ? opts.perfectWindow : PERFECT_WINDOW_SEC;
+  const perfect = readyAt > 0 && now - readyAt <= window;
   const alternating = hands.length > 1 && state.lastHand != null && state.lastHand !== hand;
   const comboAdvance = hands.length === 1 || state.lastHand == null || alternating;
   state.readyAt = state.readyAt || { L: 0, R: 0 };

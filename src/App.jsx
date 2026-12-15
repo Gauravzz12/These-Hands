@@ -309,6 +309,7 @@ export default function App() {
       <div id="stageWrap">
         <canvas id="game"></canvas>
         <div id="manualHint" style={{'display': 'none'}}>👆 TAP A HAND TO SLAP!</div>
+        <div id="perfectDemo" style={{'display': 'none'}}><span id="perfectDemoText"></span></div>
         <button id="handBtnL" className="hand-zone left" type="button" aria-label="Slap with left hand"></button>
         <button id="handBtnR" className="hand-zone right" type="button" aria-label="Slap with right hand"></button>
         <div id="fightLoader" className="fight-loader" role="status" aria-label="Loading next fight">
@@ -609,7 +610,7 @@ export default function App() {
           <div className="help-card">
             <div className="help-h"><span>👊</span> 1 · SLAPPING &amp; FRENZY</div>
             <ul className="help-bullets">
-              <li><b>Manual Slaps:</b> Tap a hand to slap — it glows when ready. Alternate hands for combo; tap right as it lights up for a Perfect slap (+1 combo). Crits come from Crit Chance. Auto-Slap unlocks after Monkey (#10) — a guide pops up before your next fight.</li>
+              <li><b>Manual Slaps:</b> Tap a hand to slap — it glows when ready. Alternate hands for combo; tap right as it flashes white for a Perfect slap (×1.5 damage, +1 combo; manual timing only — never in auto). Crits come from Crit Chance. Auto-Slap unlocks after Monkey (#10) — a guide pops up before your next fight.</li>
               <li><b>Frenzy Mode:</b> Land hits to charge the Frenzy ring (misses caused by enemy effects charge at half rate). Tap to unleash <b>+50% DMG &amp; +30% Speed</b> for 10s.</li>
             </ul>
           </div>
@@ -1144,7 +1145,7 @@ export default function App() {
             <div>
               <div className="sr-new">MONKEY (#10) DEFEATED</div>
               <div className="sr-name">Auto Slap</div>
-              <div className="sr-fx">Your hands slap on their own. Manual tapping still builds combo faster — auto combo cap is halved. Toggle anytime: pause button in a fight, then SLAP MODE.</div>
+              <div className="sr-fx">Your hands slap on their own. Manual tapping still builds combo faster — auto combo cap is halved. Perfect slaps are manual-timing only — they don't happen in auto. Toggle anytime: pause button in a fight, then SLAP MODE.</div>
             </div>
           </div>
           <button className="ctl-btn sr-claim" id="autoGuideEnableBtn" type="button">⚡ ENABLE AUTO SLAP</button>
