@@ -6,18 +6,18 @@
 // e.world == null && !G.fightMode before consulting this module.
 
 export const TRAITS = {
-  2:  { id: 'dodge',         icon: '🌀', name: 'SQUEAKY DODGE',   intel: 'Dodges every 3rd slap — crits always land.' },
+  2:  { id: 'dodge',         icon: '🌀', name: 'SQUEAKY DODGE',   intel: 'Dodges every 3rd slap — perfect/crit always lands.' },
   3:  { id: 'shielded',      icon: '🛡️', name: 'SHIELDED',        intel: 'Shield blocks slaps — vulnerable 2.5s after he attacks. Specials bypass.' },
   4:  { id: 'thorns',        icon: '🌵', name: 'THORNS',          intel: 'Reflects 8% of slap damage back at you.' },
   5:  { id: 'counter',       icon: '↩️', name: 'COUNTER',         intel: 'Slapping his wind-up triggers a counter hit. Guard/stun him.' },
-  6:  { id: 'mirror',        icon: '🪞', name: 'MIRROR',          intel: 'Every 2nd slap mirrors back as healing — crits/specials bypass.' },
+  6:  { id: 'mirror',        icon: '🪞', name: 'MIRROR',          intel: 'Every 5th slap mirrors back as healing — perfect/crit/specials bypass.' },
   7:  { id: 'honk',          icon: '📣', name: 'HONK BLAST',      intel: 'Honks every 6s: slaps slow 30% for 2s. Enrages under 30% HP.' },
   8:  { id: 'hoarder',       icon: '🦝', name: 'HOARDER',         intel: 'Steals half your slap coins — drops 2× the loot when beaten.' },
   9:  { id: 'bananaPeel',    icon: '🍌', name: 'BANANA PEEL',     intel: 'Peel every 7s: next slap slips. Guard/perfect/Special clears.' },
-  10: { id: 'armored',       icon: '🦾', name: 'ARMORED',         intel: 'Non-crit slaps deal −35%. Crits and specials hit full.' },
+  10: { id: 'armored',       icon: '🦾', name: 'ARMORED',         intel: 'Slaps deal −35%. Perfect/crit/specials hit full.' },
   11: { id: 'grappler',      icon: '🤼', name: 'GRAPPLER',        intel: 'Grabs a hand for 3s — slaps slow down. Stun breaks the grip.' },
   12: { id: 'flurry',        icon: '🥊', name: 'FLURRY',          intel: 'Regularly strikes twice in one swing. Guard the combo.' },
-  13: { id: 'counterStance', icon: '🧱', name: 'COUNTER-STANCE',  intel: 'Blocks in stance — a crit breaks it for good.' },
+  13: { id: 'counterStance', icon: '🧱', name: 'COUNTER-STANCE',  intel: 'Blocks in stance — perfect/crit breaks it for good.' },
   14: { id: 'immovable',     icon: '🗿', name: 'IMMOVABLE',       intel: 'Combo builds half as fast against him.' },
 };
 
@@ -42,7 +42,9 @@ export function initTraitState(e) {
   return e.trait;
 }
 
-// Gate for a primary (auto) slap, consulted after the crit roll.
+// Gate for a primary slap, consulted after the crit roll. A perfect
+// manual slap counts like a crit for these gates only -- no crit damage,
+// no crit stats/effects (crit chance base is 0; timing is the counterplay).
 // Specials/barrage never call this -- they bypass traits by design.
 // Returns { blocked, label } ; mutates cadence counters.
 export function traitSlapGate(e, { crit = false, stunned = false, guard = false, perfect = false } = {}) {
@@ -56,16 +58,16 @@ export function traitSlapGate(e, { crit = false, stunned = false, guard = false,
   e.traitSlaps = (e.traitSlaps || 0) + 1;
   switch (e.trait) {
     case 'dodge':
-      if (e.traitSlaps % 3 === 0 && !crit && !stunned) return { blocked: true, label: 'DODGED!' };
+      if (e.traitSlaps % 3 === 0 && !crit && !perfect && !stunned) return { blocked: true, label: 'DODGED!' };
       break;
     case 'mirror':
-      if (e.traitSlaps % 2 === 0 && !crit && !stunned) return { blocked: true, label: 'MIRRORED!', mirrorHealFrac: 0.5 };
+      if (e.traitSlaps % 5 === 0 && !crit && !perfect && !stunned) return { blocked: true, label: 'MIRRORED!', mirrorHealFrac: 0.5 };
       break;
     case 'shielded':
       if ((e.traitVulnT || 0) <= 0 && !stunned) return { blocked: true, label: 'BLOCKED!' };
       break;
     case 'counterStance':
-      if (crit && !e.traitStanceBroken) { e.traitStanceBroken = true; return { blocked: false, stanceBroken: true }; }
+      if ((crit || perfect) && !e.traitStanceBroken) { e.traitStanceBroken = true; return { blocked: false, stanceBroken: true }; }
       if (!e.traitStanceBroken && (e.traitVulnT || 0) <= 0 && !stunned) return { blocked: true, label: 'STANCE BLOCK!' };
       break;
   }
@@ -73,8 +75,8 @@ export function traitSlapGate(e, { crit = false, stunned = false, guard = false,
 }
 
 // Damage multiplier for a landed primary slap.
-export function traitDamageMult(e, { crit = false } = {}) {
-  if (e && e.trait === 'armored' && !crit) return 0.65;
+export function traitDamageMult(e, { crit = false, perfect = false } = {}) {
+  if (e && e.trait === 'armored' && !crit && !perfect) return 0.65;
   return 1;
 }
 

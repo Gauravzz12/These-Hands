@@ -61,12 +61,12 @@ test('counter: wind-up slap counters once per cycle at 0.6x ATK', () => {
   assert.equal(traitCounterDamage(e, 0.3, 100), 60);
 });
 
-test('mirror: every 2nd slap blocked, crit/stun bypass', () => {
+test('mirror: every 5th slap blocked, crit/stun/perfect bypass', () => {
   const e = mk(6);
-  assert.equal(traitSlapGate(e, {}).blocked, false);
+  for (let i = 0; i < 4; i++) assert.equal(traitSlapGate(e, {}).blocked, false);
   assert.equal(traitSlapGate(e, {}).blocked, true);
   const e2 = mk(6);
-  traitSlapGate(e2, {});
+  for (let i = 0; i < 4; i++) traitSlapGate(e2, {});
   assert.equal(traitSlapGate(e2, { crit: true }).blocked, false);
 });
 
@@ -182,10 +182,43 @@ test('honk: fires every 6s, enrage phase 2 under 30%', () => {
 
 test('mirror heals, counter-stance breaks on crit', () => {
   const m = mk(6);
-  traitSlapGate(m, {});
+  for (let i = 0; i < 4; i++) traitSlapGate(m, {});
   assert.equal(traitSlapGate(m, {}).mirrorHealFrac, 0.5);
   const b = mk(13);
   assert.equal(traitSlapGate(b, {}).blocked, true);
   assert.equal(traitSlapGate(b, { crit: true }).stanceBroken, true);
   assert.equal(traitSlapGate(b, {}).blocked, false);
+});
+
+test('perfect counts for trait gates only (no crit needed)', () => {
+  // Chicken dodge: perfect lands on the 3rd slap
+  const ch = mk(2); traitSlapGate(ch, {}); traitSlapGate(ch, {});
+  assert.equal(traitSlapGate(ch, { perfect: true }).blocked, false);
+  // Mime mirror: perfect bypasses, no mirror heal
+  const mi = mk(6); for (let i = 0; i < 4; i++) traitSlapGate(mi, {});
+  const mg = traitSlapGate(mi, { perfect: true });
+  assert.equal(mg.blocked, false); assert.equal(mg.mirrorHealFrac, undefined);
+  // Bodybuilder armored: perfect hits full, plain slap still -35%
+  const bb = mk(10);
+  assert.equal(traitDamageMult(bb, { perfect: true }), 1);
+  assert.equal(traitDamageMult(bb, {}), 0.65);
+  // Boxer counter-stance: perfect breaks it for good
+  const bx = mk(13);
+  assert.equal(traitSlapGate(bx, {}).blocked, true);
+  assert.equal(traitSlapGate(bx, { perfect: true }).stanceBroken, true);
+  assert.equal(traitSlapGate(bx, {}).blocked, false);
+  // Monkey peel: perfect still clears (pre-existing)
+  const mk9 = mk(9); traitTick(mk9, 5.1); assert.equal(mk9.traitPeelArmed, true);
+  assert.equal(traitSlapGate(mk9, { perfect: true }).peelCleared, true);
+  // Intel promises perfect/crit on all four gates
+  for (const idx of [2, 6, 10, 13]) assert.ok(TRAITS[idx].intel.toLowerCase().includes('perfect/crit'), TRAITS[idx].intel);
+});
+
+test('perfect is not a crit in engine wiring', () => {
+  const s = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(s.includes('traitDamageMult(e,{crit:!!r.crit,perfect:_perfect})'));
+  assert.ok(s.includes('const _perfect=isPrimary&&!!G._perfectSlap;if(isPrimary)G._perfectSlap=false;'));
+  assert.ok(!s.includes('PERFECT SLAP!","crit"'));
+  // crit stats/echo still keyed on the real crit roll only
+  assert.ok(s.includes('if(r.crit)G.stats.crits+=1'));
 });
