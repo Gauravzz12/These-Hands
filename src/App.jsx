@@ -609,7 +609,7 @@ export default function App() {
           <div className="help-card">
             <div className="help-h"><span>👊</span> 1 · SLAPPING &amp; FRENZY</div>
             <ul className="help-bullets">
-              <li><b>Manual Slaps:</b> Tap a hand to slap — it glows when ready. Alternate hands for combo; tap right as it lights up for a Perfect crit. Auto-Slap unlocks after Monkey (#10) — a guide pops up before your next fight.</li>
+              <li><b>Manual Slaps:</b> Tap a hand to slap — it glows when ready. Alternate hands for combo; tap right as it lights up for a Perfect slap (+1 combo). Crits come from Crit Chance. Auto-Slap unlocks after Monkey (#10) — a guide pops up before your next fight.</li>
               <li><b>Frenzy Mode:</b> Land hits to charge the Frenzy ring (misses caused by enemy effects charge at half rate). Tap to unleash <b>+50% DMG &amp; +30% Speed</b> for 10s.</li>
             </ul>
           </div>
