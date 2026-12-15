@@ -350,10 +350,20 @@ test('perfect slap bypasses mode crit gates (no crit damage)', () => {
   assert.equal(conditionSlapGate(plating, {}).dmgMult, 0.5);
   assert.equal(conditionSlapGate(plating, { perfect: true }).dmgMult, 1);
   assert.equal(conditionSlapGate(plating, { crit: true }).dmgMult, 1);
-  // CRIT MASTER stays crit-only by identity (grants +20% crit chance itself)
-  assert.equal(conditionSlapGate(conditionById('crit_only').mods, { perfect: true }).dmgMult, 0.25);
+  // CRIT MASTER: perfect floors at 1.0x — rescued from the -75% penalty
+  // (dmgMult 1) but no x1.5 bonus (perfectMult override 1); plain slap
+  // still 0.25x, crit untouched (no override, crit mult in the roll).
+  const critMaster = conditionById('crit_only').mods;
+  assert.equal(conditionSlapGate(critMaster, {}).dmgMult, 0.25);
+  assert.equal(conditionSlapGate(critMaster, { perfect: true }).dmgMult, 1);
+  assert.equal(conditionSlapGate(critMaster, { perfect: true }).perfectMult, 1);
+  assert.equal(conditionSlapGate(critMaster, { crit: true }).dmgMult, 1);
+  assert.equal(conditionSlapGate(critMaster, { crit: true, perfect: true }).perfectMult, null);
+  assert.ok(conditionById('crit_only').desc.includes('Perfect slaps hit normal'), conditionById('crit_only').desc);
+  // Other gates keep the x1.5 perfect bonus (no override)
+  assert.equal(conditionSlapGate(plating, { perfect: true }).perfectMult, null);
   // No condition / empty mods: never gated
-  assert.deepEqual(conditionSlapGate(null, { slapIndex: 2 }), { dodged: false, dmgMult: 1 });
+  assert.deepEqual(conditionSlapGate(null, { slapIndex: 2 }), { dodged: false, dmgMult: 1, perfectMult: null });
   // Intel promises perfect/crit on all three gates
   for (const id of ['phantom_dodge', 'mirror_guard', 'iron_skin']) {
     assert.ok(conditionById(id).desc.toLowerCase().includes('perfect/crit'), conditionById(id).desc);
@@ -361,4 +371,6 @@ test('perfect slap bypasses mode crit gates (no crit damage)', () => {
   // Engine wiring: gate receives perfect, crit roll untouched
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(eng.includes('conditionSlapGate(activeChallengeMods(),{crit:!!r.crit,perfect:_perfect'), 'engine passes perfect to condition gate');
+  assert.ok(eng.includes('_condGate.perfectMult'), 'engine honours perfectMult floor override');
+  assert.ok(eng.includes('perfectDmgMult===1'), 'banner drops x1.5 claim when perfect floors at 1.0x');
 });
