@@ -1100,7 +1100,7 @@ export default function App() {
             <span className="pz-mult-badge" id="pkBestBadge">BEST 0 🪙</span>
           </div>
           <div className="pk-hud">
-            <div className="pk-stat"><span>COINS LEFT</span><b id="pkBallsVal">15</b></div>
+            <div className="pk-stat"><span>NEXT BALL</span><b id="pkBallsVal">15</b></div>
             <div className="pk-stat"><span>WON COINS</span><b id="pkCoinsVal">0 🪙</b></div>
             <div className="pk-stat"><span>GEMS</span><b id="pkGemsVal">0 💎</b></div>
           </div>
@@ -1109,9 +1109,9 @@ export default function App() {
             <div className="pk-fever-track"><i id="pkFeverFill" style={{ width: '0%' }}></i></div>
           </div>
           <div className="pk-board-wrap">
-            <canvas id="plinkoCanvas" width={340} height={440}></canvas>
+            <canvas id="plinkoCanvas" width={380} height={460}></canvas>
           </div>
-          <div className="pk-hint" id="pkHint">DRAG TO AIM · TAP TO DROP · HIT ⚡×2 &amp; ➕+1 BUMPERS!</div>
+          <div className="pk-hint" id="pkHint">BALLS COST COINS · PRICE ×1.55 EACH · OUTER 75× IS RARE!</div>
           <div className="si-btns pk-btns">
             <button id="pkBackBtn" className="ctl-btn" type="button">BACK</button>
             <button id="pkDropBtn" className="ctl-btn primary" type="button">🪙 DROP</button>

@@ -36,6 +36,9 @@ import {
   createPlinkoRun,
   dropPlinkoBall,
   stepPlinkoRun,
+  buyPlinkoBall,
+  plinkoBallPrice,
+  plinkoNextBallPrice,
 } from '../src/game/plinko.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
 
@@ -195,9 +198,9 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
 
 test('Vault Plinko: peg geometry, buckets, scaling & full 15-ball physics simulation', () => {
   const pegs = buildPlinkoPegs();
-  assert.equal(pegs.length, 60);
+  assert.equal(pegs.length, 65); // triangular pyramid rows of 2..11
   for (const p of pegs) {
-    assert.ok(p.x >= 24 && p.x <= PLINKO_W - 24, `peg x out of bounds: ${p.x}`);
+    assert.ok(p.x >= 20 && p.x <= PLINKO_W - 20, `peg x out of bounds: ${p.x}`);
     assert.ok(p.y > 60 && p.y < PLINKO_BUCKET_Y - 20, `peg y out of bounds: ${p.y}`);
   }
   // No overlapping pegs
@@ -207,18 +210,27 @@ test('Vault Plinko: peg geometry, buckets, scaling & full 15-ball physics simula
     }
   }
 
-  // Symmetric 7 buckets with 10x jackpot outer slots
-  assert.equal(PLINKO_BUCKETS.length, 7);
-  assert.equal(PLINKO_BUCKETS[0].mult, 10);
-  assert.equal(PLINKO_BUCKETS[6].mult, 10);
+  // Symmetric 11 buckets, rare 75x outer jackpot, 0.5x centre
+  assert.equal(PLINKO_BUCKETS.length, 11);
+  assert.equal(PLINKO_BUCKETS[0].mult, 75);
+  assert.equal(PLINKO_BUCKETS[10].mult, 75);
   assert.equal(PLINKO_BUCKETS[0].jackpot, true);
-  assert.equal(PLINKO_BUCKETS[3].mult, 0.75);
+  assert.equal(PLINKO_BUCKETS[5].mult, 0.5);
   assert.equal(plinkoBucketIndexForX(10), 0);
-  assert.equal(plinkoBucketIndexForX(PLINKO_W - 10), 6);
-  assert.equal(plinkoBucketIndexForX(PLINKO_W / 2), 3);
+  assert.equal(plinkoBucketIndexForX(PLINKO_W - 10), 10);
+  assert.equal(plinkoBucketIndexForX(PLINKO_W / 2), 5);
+  // Pyramid is wide: bottom peg row spans most of the 380px board
+  const bottom = pegs.filter((p) => p.row === 9);
+  assert.ok(bottom[bottom.length - 1].x - bottom[0].x >= 300, 'bottom peg row spans >=300px');
 
+  // Ball price: exponential x1.55, 10 balls >= 1M at stage 20 (65K bounty)
+  assert.equal(plinkoBallPrice(65000, 0, 1), 7800);
+  assert.ok(plinkoBallPrice(65000, 1, 1) > plinkoBallPrice(65000, 0, 1) * 1.5);
+  const sum10 = Array.from({ length: 10 }, (_, i) => plinkoBallPrice(65000, i, 1)).reduce((a, x) => a + x, 0);
+  assert.ok(sum10 >= 1_000_000, `10 balls at stage 20 must cost >=1M, got ${sum10}`);
+  assert.ok(plinkoBallPrice(6800000, 0, 1) > plinkoBallPrice(65000, 0, 1), 'price scales with frontier');
   // Payout scaling grows strictly with bounty & coinMult
-  assert.equal(plinkoBaseBallValue(30, 1), 25);
+  assert.equal(plinkoBaseBallValue(30, 1), 5);
   assert.ok(plinkoBaseBallValue(1000, 1) > plinkoBaseBallValue(200, 1));
   assert.ok(plinkoBaseBallValue(1000, 3) > plinkoBaseBallValue(1000, 1));
 
@@ -226,15 +238,17 @@ test('Vault Plinko: peg geometry, buckets, scaling & full 15-ball physics simula
   for (let seed = 1; seed <= 4; seed++) {
     const rng = mulberry32(seed * 97);
     const run = createPlinkoRun({ frontierBounty: 1000, coinMult: 2, unlockedWorlds: true });
-    assert.equal(run.ballsLeft, PLINKO_STARTING_BALLS);
-    assert.equal(PLINKO_H, 440);
+    assert.equal(run.ballsLeft, 0); // balls are bought, none free
+    assert.ok(plinkoNextBallPrice(run) > 0);
+    assert.equal(PLINKO_H, 460);
     assert.equal(PLINKO_FEVER_CHARGE_MAX, 40);
 
     let frames = 0;
     let sawExtra = 0;
     while (!run.finished && frames < 5000) {
+      if (run.ballsLeft === 0 && run.ballsBought < PLINKO_STARTING_BALLS) buyPlinkoBall(run);
       if (run.ballsLeft > 0 && run.dropCooldown <= 0) {
-        const dropX = 44 + ((seed * 67 + frames * 23) % (PLINKO_W - 88));
+        const dropX = PLINKO_W / 2 - 16 + ((seed * 67 + frames * 23) % 33);
         dropPlinkoBall(run, dropX, { rng });
       }
       stepPlinkoRun(run, 1 / 60, rng);
@@ -249,7 +263,7 @@ test('Vault Plinko: peg geometry, buckets, scaling & full 15-ball physics simula
     assert.equal(run.finished, true, `seed ${seed} run must finish cleanly without stalled balls`);
     assert.equal(run.ballsLeft, 0);
     assert.equal(run.balls.length, 0);
-    assert.ok(run.coinsWon >= run.baseBallCoins * 10, `expected generous payout, got ${run.coinsWon}`);
+    assert.ok(run.totalCost > 0 && run.coinsWon >= 0, `paid run tracked, cost ${run.totalCost} won ${run.coinsWon}`);
     assert.ok(run.gemsWon >= 0 && run.gemsWon <= PLINKO_MAX_RUN_GEMS);
     assert.ok(run.extraBallsSpawned <= PLINKO_MAX_EXTRA_BALLS);
     assert.ok(run.embersWon >= 1 && run.embersWon <= 3);

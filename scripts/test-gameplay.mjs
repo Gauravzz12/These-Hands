@@ -216,8 +216,8 @@ test('skin trial practice wiring: KO branches before progression and end card hi
   assert.ok(eng.includes('TRIAL KO!'), 'practice end-card headline');
   assert.ok(eng.includes('Stage not cleared; no stars, unlock or clear rewards.'),
     'practice end-card no-progress copy');
-  assert.ok(eng.includes('Ads.onFightEnd(win&&!practiceEnd)'),
-    'practice win does not count toward interstitial win cadence');
+  assert.ok(eng.includes('if(!isChallengeFight()&&!practiceEnd)Ads.onFightEnd(win)'),
+    'practice fight does not count toward interstitial cadence');
   assert.ok(eng.includes('!currentSkinTrialPractice())'),
     'finisher prompt/trial is preserved during skin-trial practice');
 });

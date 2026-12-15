@@ -872,21 +872,33 @@ test('miner tap never starts an undisclosed ad: offer / capped / confirm / owned
 });
 
 
-test('interstitial gate: 4 wins, gap, grace, playtime, ads-removed (2026-12-13)', () => {
+test('interstitial gate: 4 fights win/loss, timers, mode guarantee (2026-12-16)', () => {
   const now = 10_000_000;
   const base = { adsRemoved: false, playTimeSec: 3600, adFights: 4, adLastShown: 0, adRewardedGraceUntil: 0 };
   assert.equal(interstitialEligibility(base, now).ok, true);
-  // 3 straight wins and any number of losses (losses never increment
-  // adFights) correctly do not trigger; the 4th win does.
-  assert.deepEqual(interstitialEligibility({ ...base, adFights: 3 }, now).reason, 'wins');
-  assert.deepEqual(interstitialEligibility({ ...base, adFights: 0 }, now).reason, 'wins');
+  // First matches: no early-playtime block anymore.
+  assert.equal(interstitialEligibility({ ...base, playTimeSec: 30 }, now).ok, true);
+  assert.equal(interstitialEligibility({ ...base, adFights: 3 }, now).reason, 'fights');
+  assert.equal(interstitialEligibility({ ...base, adFights: 0 }, now).reason, 'fights');
+  // Campaign timers still respected.
   assert.equal(interstitialEligibility({ ...base, adLastShown: now - 30_000 }, now).reason, 'min-gap');
   assert.equal(interstitialEligibility({ ...base, adLastShown: now - 91_000 }, now).ok, true);
   assert.equal(interstitialEligibility({ ...base, adRewardedGraceUntil: now + 60_000 }, now).reason, 'rewarded-grace');
-  assert.equal(interstitialEligibility({ ...base, playTimeSec: 60 }, now).reason, 'early-playtime');
-  assert.equal(interstitialEligibility({ ...base, adsRemoved: true }, now).reason, 'ads-removed');
-  assert.equal(interstitialEligibility(base, now, { ...CONFIG.ads, enabled: false }).reason, 'disabled');
+  // Mode-end guarantee beats every timer + fight counter.
+  const modeBase = { ...base, adFights: 0, playTimeSec: 5, adLastShown: now - 1000, adRewardedGraceUntil: now + 999_000 };
+  assert.deepEqual(interstitialEligibility({ ...modeBase, modeEnd: true }, now), { ok: true, reason: 'mode-guaranteed', threshold: 4 });
+  assert.equal(interstitialEligibility({ ...modeBase, pendingModeInterstitial: true }, now).ok, true);
+  // Only ads-removed / disabled stop the guarantee.
+  assert.equal(interstitialEligibility({ ...modeBase, modeEnd: true, adsRemoved: true }, now).reason, 'ads-removed');
+  assert.equal(interstitialEligibility({ ...modeBase, modeEnd: true }, now, { ...CONFIG.ads, enabled: false }).reason, 'disabled');
   assert.equal(CONFIG.ads.interstitialEveryWins, 4);
+  assert.equal(CONFIG.ads.interstitialMinPlayTimeSec, 0);
+  // Engine wiring: losses count, Daily is a mode end, pending persists.
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('if(!G.adsRemoved&&!G.fightMode){'), 'campaign win or loss increments adFights');
+  assert.ok(eng.includes('const _runEnd=_fm&&!(_fm.type==="prize"&&win);'), 'daily/prize-bust mode ends trigger guaranteed ad');
+  assert.ok(eng.includes('G.pendingModeInterstitial=true;'), 'mode end sets pending guarantee');
+  assert.ok(eng.includes('pendingModeInterstitial:!!G.pendingModeInterstitial,'), 'pending guarantee saved');
 });
 
 test('level-up price: steepened farm-harder curve (2026-12-15)', () => {

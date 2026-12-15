@@ -1,41 +1,78 @@
 // Vault Plinko (Coin Drop): pure physics, pegs, moving bumpers, Fever meter & payouts (zero DOM).
 
-export const PLINKO_W = 340;
-export const PLINKO_H = 440;
-export const PLINKO_BUCKET_Y = 392;
+export const PLINKO_W = 380;
+export const PLINKO_H = 460;
+export const PLINKO_BUCKET_Y = 404;
 export const PLINKO_DROP_Y = 44;
 export const PLINKO_BALL_RADIUS = 8;
 export const PLINKO_PEG_RADIUS = 5;
 
-export const PLINKO_STARTING_BALLS = 15;
-export const PLINKO_MAX_EXTRA_BALLS = 8;
+export const PLINKO_STARTING_BALLS = 15; // max balls buyable per run
+export const PLINKO_MAX_BOUGHT_BALLS = 15;
+// Balls are bought one by one at an exponentially rising price
+// (owner 2026-12-16: rigged house-edge gambling, 10 balls >= 1M coins
+// at stage ~20). Price0 = max(1000, 12% of frontier bounty x coinMult),
+// each next ball x1.55. Stage 20 (bounty 65K): 7,800 -> 10 balls =
+// 1.12M. A ball pays mult x 10% of ITS price, so centre 0.5x returns
+// 5% of price, outer 75x returns 7.5x price (boosters up to ~22x);
+// sim EV return ~55-70%
+// of cost (house edge). Provisional.
+export const PLINKO_PRICE_GROWTH = 1.55;
+export const PLINKO_PAYOUT_RATE = 0.10;
+export function plinkoBallPrice(frontierBounty, ballIndex, coinMult = 1) {
+  const p0 = Math.max(1000, (Number(frontierBounty) || 0) * 0.12 * Math.max(1, Number(coinMult) || 1));
+  return Math.round(p0 * Math.pow(PLINKO_PRICE_GROWTH, Math.max(0, ballIndex || 0)));
+}
+export function plinkoNextBallPrice(run) {
+  if (!run || run.ballsBought >= PLINKO_MAX_BOUGHT_BALLS) return null;
+  return plinkoBallPrice(run.frontierBounty, run.ballsBought, run.coinMult);
+}
+export function buyPlinkoBall(run) {
+  const price = plinkoNextBallPrice(run);
+  if (price == null || run.finished) return null;
+  run.ballsBought += 1;
+  run.totalCost += price;
+  run.ballsLeft += 1;
+  run.ballValues.push(Math.max(1, Math.round(price * PLINKO_PAYOUT_RATE)));
+  return price;
+}
+export const PLINKO_MAX_EXTRA_BALLS = 4;
 export const PLINKO_MAX_RUN_GEMS = 6;
 export const PLINKO_FEVER_CHARGE_MAX = 40;
 export const PLINKO_FEVER_DUR = 6.0;
 
+// Wide pyramid, 11 buckets: centre is the common landing, outermost
+// 75x is a rare jackpot (aim is limited to the top-centre chute, so
+// edge-aiming cannot farm it). Multipliers provisional 2026-12-16.
 export const PLINKO_BUCKETS = [
-  { id: 'jackpot_l', label: '10×', mult: 10, jackpot: true, gems: 2, color: '#fbbf24', bg: '#78350f' },
-  { id: 'high_l', label: '3×', mult: 3, jackpot: false, gems: 0, color: '#c084fc', bg: '#4c1d95' },
-  { id: 'mid_l', label: '1.5×', mult: 1.5, jackpot: false, gems: 0, color: '#60a5fa', bg: '#1e3a8a' },
-  { id: 'center', label: '0.75×', mult: 0.75, jackpot: false, gems: 0, color: '#34d399', bg: '#064e3b' },
-  { id: 'mid_r', label: '1.5×', mult: 1.5, jackpot: false, gems: 0, color: '#60a5fa', bg: '#1e3a8a' },
-  { id: 'high_r', label: '3×', mult: 3, jackpot: false, gems: 0, color: '#c084fc', bg: '#4c1d95' },
-  { id: 'jackpot_r', label: '10×', mult: 10, jackpot: true, gems: 2, color: '#fbbf24', bg: '#78350f' },
+  { id: 'jackpot_l', label: '75×', mult: 75, jackpot: true, gems: 3, color: '#fbbf24', bg: '#78350f' },
+  { id: 'high_l', label: '10×', mult: 10, jackpot: false, gems: 0, color: '#c084fc', bg: '#4c1d95' },
+  { id: 'mid2_l', label: '4×', mult: 4, jackpot: false, gems: 0, color: '#f472b6', bg: '#500724' },
+  { id: 'mid_l', label: '2×', mult: 2, jackpot: false, gems: 0, color: '#60a5fa', bg: '#1e3a8a' },
+  { id: 'low_l', label: '1×', mult: 1, jackpot: false, gems: 0, color: '#38bdf8', bg: '#082f49' },
+  { id: 'center', label: '0.5×', mult: 0.5, jackpot: false, gems: 0, color: '#34d399', bg: '#064e3b' },
+  { id: 'low_r', label: '1×', mult: 1, jackpot: false, gems: 0, color: '#38bdf8', bg: '#082f49' },
+  { id: 'mid_r', label: '2×', mult: 2, jackpot: false, gems: 0, color: '#60a5fa', bg: '#1e3a8a' },
+  { id: 'mid2_r', label: '4×', mult: 4, jackpot: false, gems: 0, color: '#f472b6', bg: '#500724' },
+  { id: 'high_r', label: '10×', mult: 10, jackpot: false, gems: 0, color: '#c084fc', bg: '#4c1d95' },
+  { id: 'jackpot_r', label: '75×', mult: 75, jackpot: true, gems: 3, color: '#fbbf24', bg: '#78350f' },
 ];
 
 export function buildPlinkoPegs() {
+  // Triangular pyramid: each row one peg wider than the last, so the
+  // board fans out and outer buckets need a long run of same-side
+  // bounces. Top row span 31px, bottom row span 310px of 380px board.
   const pegs = [];
-  const dx = 38;
-  const dy = 34;
-  const startY = 104;
-  for (let row = 0; row < 8; row++) {
-    const count = row % 2 === 0 ? 7 : 8;
+  const dx = 31;
+  const dy = 30;
+  const startY = 100;
+  for (let row = 0; row < 10; row++) {
+    const count = row + 2;
     const span = (count - 1) * dx;
     const startX = (PLINKO_W - span) / 2;
     const y = startY + row * dy;
     for (let col = 0; col < count; col++) {
-      const x = Math.max(24, Math.min(PLINKO_W - 24, startX + col * dx));
-      pegs.push({ x, y, row, hitT: 0 });
+      pegs.push({ x: startX + col * dx, y, row, hitT: 0 });
     }
   }
   return pegs;
@@ -43,8 +80,8 @@ export function buildPlinkoPegs() {
 
 export function plinkoBaseBallValue(frontierBounty, coinMult = 1) {
   return Math.max(
-    25,
-    Math.round(Math.max(30, Number(frontierBounty) || 30) * 0.22 * Math.max(1, Number(coinMult) || 1)),
+    5,
+    Math.round(Math.max(30, Number(frontierBounty) || 30) * 0.018 * Math.max(1, Number(coinMult) || 1)),
   );
 }
 
@@ -57,15 +94,21 @@ export function createPlinkoRun({ frontierBounty = 100, coinMult = 1, unlockedWo
   return {
     pegs: buildPlinkoPegs(),
     bumpers: [
-      { id: 'mult2', kind: 'mult2', label: '×2', x: 110, y: 156, r: 15, minX: 68, maxX: 272, speed: 68, dir: 1, hitT: 0 },
-      { id: 'extra', kind: 'extra', label: '+1', x: 230, y: 258, r: 15, minX: 76, maxX: 264, speed: 78, dir: -1, hitT: 0 },
+      { id: 'mult2', kind: 'mult2', label: '×2', x: 130, y: 160, r: 14, minX: 96, maxX: 284, speed: 62, dir: 1, hitT: 0 },
+      { id: 'extra', kind: 'extra', label: '+1', x: 250, y: 262, r: 14, minX: 82, maxX: 298, speed: 72, dir: -1, hitT: 0 },
     ],
     buckets: PLINKO_BUCKETS.map((b) => ({ ...b, flashT: 0, bounceY: 0 })),
     balls: [],
     particles: [],
     popups: [],
     nextBallId: 1,
-    ballsLeft: PLINKO_STARTING_BALLS,
+    ballsLeft: 0,
+    ballsBought: 0,
+    totalCost: 0,
+    ballValues: [],
+    frontierBounty: Number(frontierBounty) || 100,
+    coinMult: Math.max(1, Number(coinMult) || 1),
+    ending: false,
     extraBallsSpawned: 0,
     totalBallsDropped: 0,
     baseBallCoins: plinkoBaseBallValue(frontierBounty, coinMult),
@@ -93,8 +136,10 @@ export function dropPlinkoBall(run, dropX, { bonus = false, y = PLINKO_DROP_Y, r
   if (!run || run.finished) return null;
   if (!bonus && (run.ballsLeft <= 0 || run.dropCooldown > 0)) return null;
 
-  const clampedX = Math.max(28, Math.min(PLINKO_W - 28, Number.isFinite(dropX) ? dropX : run.aimX));
-  const x = Math.max(28, Math.min(PLINKO_W - 28, clampedX + (rng() - 0.5) * 4));
+  const aimLo = bonus ? 28 : PLINKO_W / 2 - 16;
+  const aimHi = bonus ? PLINKO_W - 28 : PLINKO_W / 2 + 16;
+  const clampedX = Math.max(aimLo, Math.min(aimHi, Number.isFinite(dropX) ? dropX : run.aimX));
+  const x = Math.max(aimLo, Math.min(aimHi, clampedX + (rng() - 0.5) * 4));
   if (!bonus) {
     run.ballsLeft -= 1;
     run.dropCooldown = 0.14;
@@ -103,6 +148,7 @@ export function dropPlinkoBall(run, dropX, { bonus = false, y = PLINKO_DROP_Y, r
 
   const ball = {
     id: run.nextBallId++,
+    baseCoins: bonus ? (run.lastBallBase || run.baseBallCoins) : (run.ballValues.shift() || run.baseBallCoins),
     x,
     y,
     vx: (rng() - 0.5) * 28,
@@ -112,6 +158,7 @@ export function dropPlinkoBall(run, dropX, { bonus = false, y = PLINKO_DROP_Y, r
     hitBumperIds: {},
     stuckT: 0,
   };
+  if (!bonus) run.lastBallBase = ball.baseCoins;
   run.balls.push(ball);
   return ball;
 }
@@ -215,10 +262,14 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
 
           const vn = b.vx * nx + b.vy * ny;
           if (vn < 0) {
-            const restitution = 0.60;
+            const restitution = 0.35;
             b.vx -= (1 + restitution) * vn * nx;
             b.vy -= (1 + restitution) * vn * ny;
-            b.vx += (rng() - 0.5) * 18;
+            // Centre bias per peg hit: raw reflection slides balls down the
+            // pyramid slope into the outer buckets (sim: ~14% each). The bias
+            // restores a Galton-style bell: outermost ~0.5%/drop (2026-12-16).
+            b.vx = b.vx * 0.45 + (rng() - 0.5) * 80 + (PLINKO_W / 2 - b.x) * 0.36;
+            b.vy *= 0.55;
           }
 
           if (peg.hitT < 0.7) {
@@ -234,7 +285,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
                   x: PLINKO_W / 2,
                   y: 84,
                   vy: -24,
-                  text: '🔥 2× FEVER!',
+                  text: '🔥 1.5× FEVER!',
                   color: '#fde047',
                   life: 1.2,
                   maxLife: 1.2,
@@ -261,15 +312,15 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
           b.y += ny * overlap;
           const vn = b.vx * nx + b.vy * ny;
           if (vn < 0) {
-            b.vx -= 1.85 * vn * nx;
-            b.vy -= 1.85 * vn * ny;
+            b.vx -= 1.25 * vn * nx;
+            b.vy -= 1.25 * vn * ny;
           }
           if (!b.hitBumperIds[bm.id]) {
             b.hitBumperIds[bm.id] = true;
             bm.hitT = 1;
             out.bumperHits += 1;
             if (bm.kind === 'mult2') {
-              b.valMult = Math.min(4, b.valMult * 2);
+              b.valMult = Math.min(2, b.valMult * 2);
               run.popups.push({
                 x: bm.x,
                 y: bm.y - 14,
@@ -293,7 +344,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
                   maxLife: 0.8,
                 });
               } else {
-                b.valMult = Math.min(4, b.valMult * 2);
+                b.valMult = Math.min(2, b.valMult * 2);
               }
             }
           }
@@ -322,8 +373,8 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
       if (b.y >= PLINKO_BUCKET_Y) {
         const bIdx = plinkoBucketIndexForX(b.x);
         const bucket = run.buckets[bIdx];
-        const feverMult = run.feverT > 0 ? 2 : 1;
-        const coins = Math.round(run.baseBallCoins * bucket.mult * b.valMult * feverMult);
+        const feverMult = run.feverT > 0 ? 1.5 : 1;
+        const coins = Math.round((b.baseCoins || run.baseBallCoins) * bucket.mult * b.valMult * feverMult);
         let gems = 0;
         if (bucket.jackpot) {
           run.jackpotsHit += 1;
@@ -373,7 +424,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
     dropPlinkoBall(run, bx, { bonus: true, y: PLINKO_DROP_Y, rng });
   }
 
-  if (run.ballsLeft <= 0 && run.balls.length === 0 && !run.finished) {
+  if (run.ballsLeft <= 0 && run.balls.length === 0 && !run.finished && (run.ending || run.ballsBought >= PLINKO_MAX_BOUGHT_BALLS)) {
     run.finished = true;
     run.embersWon = run.unlockedWorlds ? (run.jackpotsHit > 0 ? 3 : 1) : 0;
     out.justFinished = true;

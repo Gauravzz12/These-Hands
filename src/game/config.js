@@ -1269,7 +1269,7 @@ export const CONFIG = {
     "interstitialMinGapSec": 90,
     "interstitialEveryWins": 4,
     "interstitialRewardedGraceSec": 120,
-    "interstitialMinPlayTimeSec": 180
+    "interstitialMinPlayTimeSec": 0
   },
   "weakSpot": {
     "mult": 2.5,
@@ -1946,24 +1946,24 @@ export function cappedBossDamageMult(rawMult) {
   return Math.min(cap, Math.max(1, raw));
 }
 
-// Interstitial gate (2026-12-13 audit): ONE pure decision function so the
-// trigger can be unit-tested and the reason for not showing is explicit.
-// Design: every N campaign wins (default 4, Gaurav pick 2026-12-13), shown at a natural break
-// (hub return / Next / Again after a win), never on a loss (losses do
-// not increment adFights), 90s min gap, 120s grace after a rewarded ad,
-// no interstitials in the first 180s of play. The win counter is only
-// consumed when an ad actually shows (engine), so a no-fill failure
-// does not eat the trigger.
+// Interstitial gate (2026-12-16, owner rules): campaign cadence is
+// every N campaign fights (win OR loss — losses used to never count,
+// and a 180s early-playtime block ate the first matches, so no ad
+// appeared after 3 wins / 5 losses). Shown at a natural break
+// (Next / Again / hub return), 90s min gap + 120s rewarded grace
+// respected. EXCEPTION: after any game-mode battle/run ends the ad
+// is 100% guaranteed regardless of every timer (modeEnd /
+// pendingModeInterstitial) — only ads-removed / disabled stop it.
+// Counter/pending are consumed only when an ad actually shows, so a
+// no-fill failure retries at the next break instead of eating it.
 export function interstitialEligibility(state, now = Date.now(), adsCfg = CONFIG.ads || {}) {
   const s = state || {};
-  const threshold = adsCfg.interstitialEveryWins || 4;
+  const threshold = adsCfg.interstitialEveryFights || adsCfg.interstitialEveryWins || 4;
   if (adsCfg.enabled === false) return { ok: false, reason: 'disabled', threshold };
   if (s.adsRemoved) return { ok: false, reason: 'ads-removed', threshold };
-  if ((s.playTimeSec || 0) < (adsCfg.interstitialMinPlayTimeSec ?? 180)) {
-    return { ok: false, reason: 'early-playtime', threshold };
-  }
+  if (s.modeEnd || s.pendingModeInterstitial) return { ok: true, reason: 'mode-guaranteed', threshold };
   if ((s.adRewardedGraceUntil || 0) > now) return { ok: false, reason: 'rewarded-grace', threshold };
-  if ((s.adFights || 0) < threshold) return { ok: false, reason: 'wins', threshold };
+  if ((s.adFights || 0) < threshold) return { ok: false, reason: 'fights', threshold };
   const minGap = (adsCfg.interstitialMinGapSec || 90) * 1000;
   if (now - (s.adLastShown || 0) < minGap) return { ok: false, reason: 'min-gap', threshold };
   return { ok: true, reason: 'eligible', threshold };
