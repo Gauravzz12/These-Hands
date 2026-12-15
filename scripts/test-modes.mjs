@@ -7,6 +7,7 @@ import {
   PRIZE_MODIFIER_IDS,
   TOURNAMENT_STYLE_IDS,
   conditionById,
+  conditionSlapGate,
   dailyChallengeForDate,
   computeScaledEnemyStats,
   defaultDailyChallengeState,
@@ -329,4 +330,35 @@ test('Daily Challenge unlocks after Monkey #10, not Teddy #5; Tournament stays S
   assert.ok(app.includes('id="hubChallengeSub">DEFEAT THE MONKEY (#10) TO UNLOCK'), 'daily hub copy');
   assert.ok(!eng.includes('DAILY CHALLENGE unlocks after beating Grumpy Teddy'), 'no stale daily copy');
   assert.ok(/function tournamentUnlocked\(\)\{return G\.testMode\|\|G\.defeated\.has\(14\)\}/.test(eng), 'tournament still Sumo idx 14');
+});
+
+test('perfect slap bypasses mode crit gates (no crit damage)', () => {
+  const shadow = conditionById('phantom_dodge').mods; // every 3rd
+  const illusion = conditionById('mirror_guard').mods; // every 2nd
+  const plating = conditionById('iron_skin').mods;
+  // Shadow Step: 3rd slap (index 2) dodged plain, lands perfect/crit/stunned
+  assert.equal(conditionSlapGate(shadow, { slapIndex: 2 }).dodged, true);
+  assert.equal(conditionSlapGate(shadow, { slapIndex: 2, perfect: true }).dodged, false);
+  assert.equal(conditionSlapGate(shadow, { slapIndex: 2, crit: true }).dodged, false);
+  assert.equal(conditionSlapGate(shadow, { slapIndex: 2, stunned: true }).dodged, false);
+  assert.equal(conditionSlapGate(shadow, { slapIndex: 1 }).dodged, false);
+  // Illusionist: 2nd slap (index 1) blocked plain, lands perfect; cadence unchanged
+  assert.equal(conditionSlapGate(illusion, { slapIndex: 1 }).dodged, true);
+  assert.equal(conditionSlapGate(illusion, { slapIndex: 1, perfect: true }).dodged, false);
+  assert.equal(conditionSlapGate(illusion, { slapIndex: 3 }).dodged, true);
+  // Iron Plating: plain -50%, perfect full, crit full
+  assert.equal(conditionSlapGate(plating, {}).dmgMult, 0.5);
+  assert.equal(conditionSlapGate(plating, { perfect: true }).dmgMult, 1);
+  assert.equal(conditionSlapGate(plating, { crit: true }).dmgMult, 1);
+  // CRIT MASTER stays crit-only by identity (grants +20% crit chance itself)
+  assert.equal(conditionSlapGate(conditionById('crit_only').mods, { perfect: true }).dmgMult, 0.25);
+  // No condition / empty mods: never gated
+  assert.deepEqual(conditionSlapGate(null, { slapIndex: 2 }), { dodged: false, dmgMult: 1 });
+  // Intel promises perfect/crit on all three gates
+  for (const id of ['phantom_dodge', 'mirror_guard', 'iron_skin']) {
+    assert.ok(conditionById(id).desc.toLowerCase().includes('perfect/crit'), conditionById(id).desc);
+  }
+  // Engine wiring: gate receives perfect, crit roll untouched
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('conditionSlapGate(activeChallengeMods(),{crit:!!r.crit,perfect:_perfect'), 'engine passes perfect to condition gate');
 });

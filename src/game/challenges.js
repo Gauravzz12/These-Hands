@@ -41,6 +41,7 @@ export const ALLOWED_MOD_KEYS = [
   'lowHpBonusDmg',
   'noWeakSpots',
   'nonCritDmgMult',
+  'perfectFullDmg',
   'periodicComboReset',
   'periodicPlayerStun',
   'playerDecayCap',
@@ -100,10 +101,10 @@ export const CHALLENGE_CONDITIONS = [
   { id: 'no_second_wind', name: 'NO SAFETY NET', icon: '💀', tier: 'normal', gems: 20, category: 'seal', desc: 'Second Wind & Phoenix disabled; foe +20% ATK.', mods: { disableSecondWind: true, enemyAtkMult: 1.20 } },
   { id: 'fragile_armor', name: 'PAPER GUARD', icon: '🧻', tier: 'hard', gems: 25, category: 'hazard', desc: 'Defense damage reduction set to 0%.', mods: { disableDefense: true } },
   { id: 'thorns_ring', name: 'SPIKED RING', icon: '🌵', tier: 'hard', gems: 25, category: 'enemy', desc: 'Enemy reflects 12% slap damage back (non-lethal).', mods: { reflectFrac: 0.12 } },
-  { id: 'iron_skin', name: 'IRON PLATING', icon: '🦾', tier: 'hard', gems: 25, category: 'enemy', desc: 'Non-crit slaps deal −50%; Crits & Specials hit full.', mods: { nonCritDmgMult: 0.50 } },
+  { id: 'iron_skin', name: 'IRON PLATING', icon: '🦾', tier: 'hard', gems: 25, category: 'enemy', desc: 'Non-crit slaps deal −50%; Perfect/Crits & Specials hit full.', mods: { nonCritDmgMult: 0.50, perfectFullDmg: true } },
   { id: 'crit_only', name: 'CRIT MASTER', icon: '🎯', tier: 'brutal', gems: 35, category: 'chaos', desc: 'Non-crit slaps −75%, Crit Chance +20% & Crit DMG +35%.', mods: { nonCritDmgMult: 0.25, bonusCritChance: 0.20, bonusCritMult: 0.35 } },
-  { id: 'phantom_dodge', name: 'SHADOW STEP', icon: '👻', tier: 'hard', gems: 25, category: 'enemy', desc: 'Enemy dodges every 3rd primary slap (Crits/Stuns hit).', mods: { dodgeEveryN: 3 } },
-  { id: 'mirror_guard', name: 'ILLUSIONIST', icon: '🪞', tier: 'brutal', gems: 35, category: 'enemy', desc: 'Enemy blocks every 2nd primary slap (Crits/Stuns hit).', mods: { dodgeEveryN: 2 } },
+  { id: 'phantom_dodge', name: 'SHADOW STEP', icon: '👻', tier: 'hard', gems: 25, category: 'enemy', desc: 'Enemy dodges every 3rd primary slap (Perfect/Crits/Stuns hit).', mods: { dodgeEveryN: 3 } },
+  { id: 'mirror_guard', name: 'ILLUSIONIST', icon: '🪞', tier: 'brutal', gems: 35, category: 'enemy', desc: 'Enemy blocks every 2nd primary slap (Perfect/Crits/Stuns hit).', mods: { dodgeEveryN: 2 } },
   { id: 'juggernaut', name: 'COLOSSUS', icon: '🏔️', tier: 'hard', gems: 25, category: 'enemy', desc: 'Enemy +45% HP & immune to stuns.', mods: { enemyHpMult: 1.45, enemyStunImmune: true } },
   { id: 'berserker_foe', name: 'BLOODLUST', icon: '💢', tier: 'hard', gems: 25, category: 'enemy', desc: 'Below 50% HP: foe +50% ATK & +40% speed.', mods: { enemyEnrageAt: 0.50, enemyEnrageAtk: 1.50, enemyEnrageSpd: 0.71 } },
   { id: 'opening_shield', name: 'BASTION WARD', icon: '🛡️', tier: 'normal', gems: 20, category: 'enemy', desc: 'Enemy starts with 10-slap −60% damage shield.', mods: { enemyStartShield: { hits: 10, amt: 0.60 } } },
@@ -164,6 +165,20 @@ export const TOURNAMENT_STYLE_IDS = [
 
 export function conditionById(id) {
   return BY_ID.get(id) || null;
+}
+
+// Per-slap outcome for crit-gated mode conditions. A perfect slap counts
+// for the gate only (lands vs dodge/block, full damage vs plating) with
+// no crit damage — crit chance stays whatever the build earned (base 0).
+// CRIT MASTER deliberately has no perfectFullDmg: it grants +20% crit
+// chance itself, so its non-crit penalty stays crit-only by identity.
+export function conditionSlapGate(mods, { crit = false, perfect = false, stunned = false, slapIndex = 0 } = {}) {
+  const m = mods || {};
+  const dodgeN = typeof m.dodgeEveryN === 'number' ? m.dodgeEveryN : 0;
+  const dodged = dodgeN > 0 && (slapIndex % dodgeN === dodgeN - 1) && !crit && !perfect && !stunned;
+  const nonCritMult = typeof m.nonCritDmgMult === 'number' ? m.nonCritDmgMult : 1;
+  const dmgMult = !crit && nonCritMult < 1 && !(perfect && m.perfectFullDmg) ? nonCritMult : 1;
+  return { dodged, dmgMult };
 }
 
 function prevDateKeyOf(dateKey) {
