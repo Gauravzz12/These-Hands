@@ -12,74 +12,74 @@ export const CONFIG = {
   "attrs": {
     "power": {
       "name": "Power",
-      "baseCost": 85,
-      "growth": 1.2693,
+      "baseCost": 170,
+      "growth": 1.2993,
       "maxLevel": 80
     },
     "speed": {
       "name": "Speed",
-      "baseCost": 135,
-      "growth": 1.9837,
+      "baseCost": 270,
+      "growth": 2.0137,
       "maxLevel": 28
     },
     "critChance": {
       "name": "Crit Chance",
-      "baseCost": 150,
-      "growth": 1.5307,
+      "baseCost": 300,
+      "growth": 1.5607,
       "maxLevel": 35
     },
     "critDamage": {
       "name": "Crit Damage",
-      "baseCost": 110,
-      "growth": 1.3385,
+      "baseCost": 220,
+      "growth": 1.3685,
       "maxLevel": 65
     },
     "defense": {
       "name": "Defense",
-      "baseCost": 190,
-      "growth": 1.5522,
+      "baseCost": 380,
+      "growth": 1.5822,
       "maxLevel": 30
     },
     "stun": {
       "name": "Stun",
-      "baseCost": 150,
-      "growth": 1.52,
+      "baseCost": 300,
+      "growth": 1.5500,
       "maxLevel": 25
     },
     "combo": {
       "name": "Combo",
-      "baseCost": 95,
-      "growth": 1.3385,
+      "baseCost": 190,
+      "growth": 1.3685,
       "maxLevel": 65
     },
     "coinMult": {
       "name": "Coin Mult.",
-      "baseCost": 100,
-      "growth": 1.3491,
+      "baseCost": 200,
+      "growth": 1.3791,
       "maxLevel": 65
     },
     "accuracy": {
       "name": "Accuracy",
-      "baseCost": 200,
-      "growth": 3.0032,
+      "baseCost": 400,
+      "growth": 3.0332,
       "maxLevel": 14
     },
     "bossDamage": {
       "name": "Giant Slayer",
-      "baseCost": 200,
-      "growth": 1.5629,
+      "baseCost": 400,
+      "growth": 1.5929,
       "maxLevel": 20
     },
     "vampirism": {
       "name": "Life Leech",
-      "baseCost": 270,
-      "growth": 1.5522,
+      "baseCost": 540,
+      "growth": 1.5822,
       "maxLevel": 40
     },
     "luck": {
       "name": "Fortune Luck",
-      "baseCost": 160,
-      "growth": 1.4451,
+      "baseCost": 320,
+      "growth": 1.4751,
       "maxLevel": 50
     }
   },
@@ -106,9 +106,9 @@ export const CONFIG = {
     "critChancePerLevel": 0.01,
     "critChanceCap": 0.6,
     "critDamagePerLevel": 0.05,
-    "comboPerStackPerLevel": 0.0025,
+    "comboPerStackPerLevel": 0.005,
     "comboBaseStacks": 4,
-    "coinPerLevel": 0.04,
+    "coinPerLevel": 0.06,
     "accuracyBase": 0.85,
     "accuracyPerLevel": 0.02,
     "powerGrowth": 1.086,
@@ -1894,7 +1894,10 @@ export function getLevelUpCost(currentLevel) {
   const lv = Math.max(1, currentLevel != null ? currentLevel : 1);
   if (lv >= 50) return Infinity;
 
-  // Level-up cost curve: x1.65 (1-10) / x1.34 (11-20), then STEEPER
+  // Level-up cost curve (steepened 2026-12-15, owner: farm harder/more per
+  // level and attribute; afford time must climb, was 0.1-0.4min all game):
+  // x1.69 (1-10) / x1.375 (11-30) / x1.385 (31-40) / x1.395 (41-49), base 600.
+  // Old curve: x1.65 (1-10) / x1.34 (11-20), then STEEPER
   // exponential after LV20 (2026-12-13, owner: "price to level up should
   // increase exponentially after level 20" -- the old x1.30/1.28/1.27
   // bands grew slower than bounty income, so players out-levelled the
@@ -1904,22 +1907,22 @@ export function getLevelUpCost(currentLevel) {
   // LV30->31 9.47M (was 7.0M), LV40->41 191M (was 82.6M),
   // LV49->50 4.55B (was 1.07B; post-Dragon, belt-gated anyway).
   let baseCost;
-  const costAt10 = 300 * Math.pow(1.65, 9);
-  const costAt11 = costAt10 * 1.34;
-  const costAt20 = costAt11 * Math.pow(1.34, 9);
-  const costAt30 = costAt20 * Math.pow(1.34, 10);
-  const costAt40 = costAt30 * Math.pow(1.35, 10);
+  const costAt10 = 600 * Math.pow(1.69, 9);
+  const costAt11 = costAt10 * 1.375;
+  const costAt20 = costAt11 * Math.pow(1.375, 9);
+  const costAt30 = costAt20 * Math.pow(1.375, 10);
+  const costAt40 = costAt30 * Math.pow(1.385, 10);
 
   if (lv <= 10) {
-    baseCost = 300 * Math.pow(1.65, lv - 1);
+    baseCost = 600 * Math.pow(1.69, lv - 1);
   } else if (lv <= 20) {
-    baseCost = costAt11 * Math.pow(1.34, lv - 11);
+    baseCost = costAt11 * Math.pow(1.375, lv - 11);
   } else if (lv <= 30) {
-    baseCost = costAt20 * Math.pow(1.34, lv - 20);
+    baseCost = costAt20 * Math.pow(1.375, lv - 20);
   } else if (lv <= 40) {
-    baseCost = costAt30 * Math.pow(1.35, lv - 30);
+    baseCost = costAt30 * Math.pow(1.385, lv - 30);
   } else {
-    baseCost = costAt40 * Math.pow(1.36, lv - 40);
+    baseCost = costAt40 * Math.pow(1.395, lv - 40);
   }
 
   // 1.5x Belt Promotion surcharge on levels 4->5, 9->10, ..., 49->50

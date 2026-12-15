@@ -889,15 +889,15 @@ test('interstitial gate: 4 wins, gap, grace, playtime, ads-removed (2026-12-13)'
   assert.equal(CONFIG.ads.interstitialEveryWins, 4);
 });
 
-test('level-up price: exponential after LV20, Lv1-20 unchanged (2026-12-13)', () => {
-  // Early curve untouched.
-  assert.equal(getLevelUpCost(10), 27194);
-  assert.equal(getLevelUpCost(19), 568213);
-  assert.equal(getLevelUpCost(20), 507604);
+test('level-up price: steepened farm-harder curve (2026-12-15)', () => {
+  // Base 600, x1.69 early / x1.375 mid / x1.385 / x1.395 late.
+  assert.equal(getLevelUpCost(10), 67473);
+  assert.equal(getLevelUpCost(19), 1778063);
+  assert.equal(getLevelUpCost(20), 1629891);
   // Steeper bands after 20: growth ratio per level rises, not falls.
   const ratio = (lv) => getLevelUpCost(lv + 1) / getLevelUpCost(lv);
   // (skip belt-surcharge levels 24/29/34/39/44/49 in ratio checks)
-  assert.ok(ratio(21) > 1.33 && ratio(21) < 1.35, `21 ratio ${ratio(21)}`);
+  assert.ok(ratio(21) > 1.37 && ratio(21) < 1.38, `21 ratio ${ratio(21)}`);
   assert.ok(ratio(31) > ratio(21), '31-40 band steeper than 21-30');
   assert.ok(ratio(41) > ratio(31), '41-49 band steeper than 31-40');
   assert.ok(getLevelUpCost(25) > 2_100_000, `LV25 ${getLevelUpCost(25)}`);
