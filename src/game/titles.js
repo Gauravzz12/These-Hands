@@ -20,7 +20,7 @@ export const EARNED_TITLES = [
   { id: 'monkey',    title: 'Monkey Slayer',       rarity: 'rare',      test: (f) => f.maxStage >= 10 },
   { id: 'sumo',      title: 'Sumo Toppler',        rarity: 'rare',      test: (f) => f.maxStage >= 15 },
   { id: 'prize5',    title: 'Prize King',          rarity: 'epic',      test: (f) => f.prizeBestFloor >= 5 },
-  { id: 'tourney',   title: 'Tournament Champion', rarity: 'epic',      test: (f) => f.tournamentWins >= 1 },
+  { id: 'tourney',   title: 'Jackpot Roller',      rarity: 'epic',      test: (f) => f.plinkoJackpots >= 1 || f.tournamentWins >= 1 },
   { id: 'dragon',    title: 'Dragon Slayer',       rarity: 'legendary', test: (f) => f.maxStage >= 60 || f.dragonKills >= 1 },
   { id: 'ascendant', title: 'Ascendant',           rarity: 'legendary', test: (f) => f.prestige >= 1 },
 ];
@@ -29,7 +29,7 @@ export function normalizeFeats(raw = {}) {
   const n = (v) => Math.max(0, Math.floor(Number(v) || 0));
   return {
     maxStage: n(raw.maxStage), prizeBestFloor: n(raw.prizeBestFloor),
-    tournamentWins: n(raw.tournamentWins), dragonKills: n(raw.dragonKills),
+    plinkoJackpots: n(raw.plinkoJackpots), tournamentWins: n(raw.tournamentWins), dragonKills: n(raw.dragonKills),
     prestige: n(raw.prestige), achievements: n(raw.achievements), level: n(raw.level),
   };
 }
@@ -47,7 +47,7 @@ export const TITLE_ADJS = [
   { id: 'honking',  text: 'Honking',  rarity: 'common',    hint: 'Beat Goose (#8)',     test: (f) => f.maxStage >= 8 },
   { id: 'golden',   text: 'Golden',   rarity: 'common',    hint: 'Always',              test: () => true },
   { id: 'prize',    text: 'Prize',    rarity: 'rare',      hint: 'Prize Floor 3',       test: (f) => f.prizeBestFloor >= 3 },
-  { id: 'champion', text: 'Champion', rarity: 'epic',      hint: 'Win a Tournament',    test: (f) => f.tournamentWins >= 1 },
+  { id: 'champion', text: 'Champion', rarity: 'epic',      hint: 'Plinko 10× Jackpot',  test: (f) => f.plinkoJackpots >= 1 || f.tournamentWins >= 1 },
   { id: 'dragon',   text: 'Dragon',   rarity: 'legendary', hint: 'Beat Dragon Lord',    test: (f) => f.maxStage >= 60 || f.dragonKills >= 1 },
   { id: 'ascended', text: 'Ascended', rarity: 'legendary', hint: 'Prestige once',       test: (f) => f.prestige >= 1 },
 ];
@@ -64,7 +64,7 @@ export const TITLE_EMBLEMS = [
   { id: 'banana', icon: '🍌', rarity: 'rare',      hint: 'Beat Monkey',      test: (f) => f.maxStage >= 10 },
   { id: 'goose',  icon: '🪿', rarity: 'rare',      hint: 'Beat Goose',       test: (f) => f.maxStage >= 8 },
   { id: 'crown',  icon: '👑', rarity: 'epic',      hint: 'Prize Floor 5',    test: (f) => f.prizeBestFloor >= 5 },
-  { id: 'trophy', icon: '🏆', rarity: 'epic',      hint: 'Win Tournament',   test: (f) => f.tournamentWins >= 1 },
+  { id: 'trophy', icon: '🏆', rarity: 'epic',      hint: 'Plinko 10× Jackpot', test: (f) => f.plinkoJackpots >= 1 || f.tournamentWins >= 1 },
   { id: 'dragon', icon: '🐉', rarity: 'legendary', hint: 'Beat Dragon Lord', test: (f) => f.maxStage >= 60 || f.dragonKills >= 1 },
 ];
 

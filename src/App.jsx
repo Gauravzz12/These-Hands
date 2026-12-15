@@ -213,16 +213,16 @@ export default function App() {
               <span className="hc-banner" id="hubBlitzBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
-            <button className="hub-card" id="hubTournamentCard" type="button">
-              <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2zm-2 5a3 3 0 0 0 3 3V7H4zm16 0h-3v3a3 3 0 0 0 3-3z" fill="currentColor"/></svg></span>
+            <button className="hub-card" id="hubPlinkoCard" type="button">
+              <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5.5" r="2.6" fill="currentColor"/><circle cx="7.5" cy="11.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="11.5" r="1.4" fill="currentColor"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/><rect x="4" y="18.5" width="4.5" height="3.5" rx="1" fill="currentColor"/><rect x="9.75" y="18.5" width="4.5" height="3.5" rx="1" fill="currentColor"/><rect x="15.5" y="18.5" width="4.5" height="3.5" rx="1" fill="currentColor"/></svg></span>
               <span className="hc-main">
-                <span className="hub-mode-badge mode-new-badge" id="hubTournamentBadge" style={{'display': 'none'}}>NEW</span>
-                <span className="hc-title">SLAP TOURNAMENT</span>
-                <span className="hc-sub" id="hubTournamentSub">DEFEAT THE SUMO (#15) TO UNLOCK</span>
-                <span className="hc-status" id="hubTournamentStatus" style={{ display: 'none' }}></span>
-                <span role="button" tabIndex={0} className="hc-refill-btn" id="hubTournamentRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
+                <span className="hub-mode-badge mode-new-badge" id="hubPlinkoBadge" style={{'display': 'none'}}>NEW</span>
+                <span className="hc-title">VAULT PLINKO</span>
+                <span className="hc-sub" id="hubPlinkoSub">DEFEAT THE SUMO (#15) TO UNLOCK</span>
+                <span className="hc-status" id="hubPlinkoStatus" style={{ display: 'none' }}></span>
+                <span role="button" tabIndex={0} className="hc-refill-btn" id="hubPlinkoRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
               </span>
-              <span className="hc-banner" id="hubTournamentBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
+              <span className="hc-banner" id="hubPlinkoBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
             <button className="hub-card worlds-card" id="hubWorldsCard" type="button">
@@ -640,8 +640,8 @@ export default function App() {
           <div className="help-card">
             <div className="help-h"><span>🎁</span> 5 · MODES, QUESTS &amp; WORLDS</div>
             <ul className="help-bullets">
-              <li><b>Daily Rewards &amp; Challenge:</b> Clear #5 for the 7-Day Chest Calendar and Daily Challenge (pure Gems, strict duel conditions, ad-only retries); clear #10 for Daily Quests &amp; Golden Blitz.</li>
-              <li><b>Prize Fight &amp; Slap Tournament:</b> Gamble your Prize Pot up a level-scaled ladder or win a 3-round Knockout Bracket with Cornerman perks.</li>
+              <li><b>Daily Rewards &amp; Challenge:</b> Clear #5 for the 7-Day Chest Calendar; clear #10 for Daily Challenge (pure Gems, strict duel conditions, ad-only retries), Daily Quests &amp; Golden Blitz.</li>
+              <li><b>Prize Fight &amp; Vault Plinko:</b> Climb a level-scaled Prize Pot ladder (#10) or drop gold coins through moving 2× / +1 bumpers in Vault Plinko (#15) for massive coin &amp; gem jackpots.</li>
               <li><b>Worlds &amp; Ember Shop:</b> Complete the Campaign (#60) to enter Asura &amp; Shadow Realms for Soul Embers &amp; Relics.</li>
             </ul>
           </div>
@@ -1093,17 +1093,29 @@ export default function App() {
         </div>
       </div>
 
-      <div id="tournamentOverlay" className="sig-intel" role="dialog" aria-label="Slap Tournament Bracket">
-        <div className="si-card tn-card">
+      <div id="plinkoOverlay" className="sig-intel" role="dialog" aria-label="Vault Plinko">
+        <div className="si-card pk-card">
           <div className="pz-head-row">
-            <div className="si-name" id="tnTitle">🏆 SLAP TOURNAMENT</div>
-            <span className="pz-mult-badge" id="tnStreakBadge">STREAK 0</span>
+            <div className="si-name" id="pkTitle">🪙 VAULT PLINKO</div>
+            <span className="pz-mult-badge" id="pkBestBadge">BEST 0 🪙</span>
           </div>
-          <div className="tn-bracket" id="tnBracket"></div>
-          <div className="tn-next-info" id="tnNextInfo"></div>
-          <div className="si-btns">
-            <button id="tnBackBtn" className="ctl-btn" type="button">BACK</button>
-            <button id="tnFightBtn" className="ctl-btn primary" type="button">🥊 ENTER RING →</button>
+          <div className="pk-hud">
+            <div className="pk-stat"><span>COINS LEFT</span><b id="pkBallsVal">15</b></div>
+            <div className="pk-stat"><span>WON COINS</span><b id="pkCoinsVal">0 🪙</b></div>
+            <div className="pk-stat"><span>GEMS</span><b id="pkGemsVal">0 💎</b></div>
+          </div>
+          <div className="pk-fever-wrap">
+            <div className="pk-fever-lbl" id="pkFeverLbl">🔥 FEVER 0 / 40</div>
+            <div className="pk-fever-track"><i id="pkFeverFill" style={{ width: '0%' }}></i></div>
+          </div>
+          <div className="pk-board-wrap">
+            <canvas id="plinkoCanvas" width={340} height={440}></canvas>
+          </div>
+          <div className="pk-hint" id="pkHint">DRAG TO AIM · TAP TO DROP · HIT ⚡×2 &amp; ➕+1 BUMPERS!</div>
+          <div className="si-btns pk-btns">
+            <button id="pkBackBtn" className="ctl-btn" type="button">BACK</button>
+            <button id="pkDropBtn" className="ctl-btn primary" type="button">🪙 DROP</button>
+            <button id="pkAutoBtn" className="ctl-btn" type="button">⚡ RAPID</button>
           </div>
         </div>
       </div>

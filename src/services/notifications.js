@@ -52,12 +52,12 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
       schedule: { at: new Date(state.prizeReadyAt) },
     });
   }
-  if ((state.tournamentReadyAt || 0) > nowMs + 60_000) {
+  if ((state.plinkoReadyAt || 0) > nowMs + 60_000) {
     list.push({
       id: 105,
-      title: '🏆 Slap Tournament Ready!',
-      body: 'A new 3-round Knockout Bracket is open — claim the Championship!',
-      schedule: { at: new Date(state.tournamentReadyAt) },
+      title: '🪙 Vault Plinko Ready!',
+      body: 'Your 15 Plinko coins are recharged — drop for 10× jackpots!',
+      schedule: { at: new Date(state.plinkoReadyAt) },
     });
   }
 

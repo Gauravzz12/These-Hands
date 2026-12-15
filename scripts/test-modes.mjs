@@ -5,7 +5,6 @@ import {
   ALLOWED_MOD_KEYS,
   CHALLENGE_CONDITIONS,
   PRIZE_MODIFIER_IDS,
-  TOURNAMENT_STYLE_IDS,
   conditionById,
   conditionSlapGate,
   dailyChallengeForDate,
@@ -23,11 +22,21 @@ import {
   prizeBustConsolation,
 } from '../src/game/prizeFight.js';
 import {
-  TOURNAMENT_ROUNDS,
-  TOURNAMENT_PERKS,
-  tournamentPerkById,
-  generateTournamentBracket,
-} from '../src/game/tournament.js';
+  PLINKO_W,
+  PLINKO_H,
+  PLINKO_BUCKET_Y,
+  PLINKO_BUCKETS,
+  PLINKO_STARTING_BALLS,
+  PLINKO_MAX_EXTRA_BALLS,
+  PLINKO_MAX_RUN_GEMS,
+  PLINKO_FEVER_CHARGE_MAX,
+  buildPlinkoPegs,
+  plinkoBaseBallValue,
+  plinkoBucketIndexForX,
+  createPlinkoRun,
+  dropPlinkoBall,
+  stepPlinkoRun,
+} from '../src/game/plinko.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
 
 function mulberry32(seed) {
@@ -64,9 +73,6 @@ test('Challenge conditions: 55 unique Shadow Fight 2-style rules with valid keys
 
   for (const id of PRIZE_MODIFIER_IDS) {
     assert.ok(conditionById(id), `PRIZE_MODIFIER_IDS unknown id: ${id}`);
-  }
-  for (const id of TOURNAMENT_STYLE_IDS) {
-    assert.ok(conditionById(id), `TOURNAMENT_STYLE_IDS unknown id: ${id}`);
   }
 });
 
@@ -187,26 +193,67 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
   assert.equal(bust.embers, 0, 'bust forfeits embers');
 });
 
-test('Slap Tournament: 7 distinct fighters, 3 rounds QF->SF->FINAL, perks & purses', () => {
-  assert.equal(TOURNAMENT_ROUNDS.length, 3);
-  assert.deepEqual(TOURNAMENT_ROUNDS.map((r) => r.short), ['QF', 'SF', 'FINAL']);
-  assert.equal(TOURNAMENT_ROUNDS[2].isBoss, true);
-  assert.equal(TOURNAMENT_PERKS.length, 8);
-  for (const p of TOURNAMENT_PERKS) assert.equal(tournamentPerkById(p.id), p);
+test('Vault Plinko: peg geometry, buckets, scaling & full 15-ball physics simulation', () => {
+  const pegs = buildPlinkoPegs();
+  assert.equal(pegs.length, 60);
+  for (const p of pegs) {
+    assert.ok(p.x >= 24 && p.x <= PLINKO_W - 24, `peg x out of bounds: ${p.x}`);
+    assert.ok(p.y > 60 && p.y < PLINKO_BUCKET_Y - 20, `peg y out of bounds: ${p.y}`);
+  }
+  // No overlapping pegs
+  for (let i = 0; i < pegs.length; i++) {
+    for (let j = i + 1; j < pegs.length; j++) {
+      assert.ok(Math.hypot(pegs[i].x - pegs[j].x, pegs[i].y - pegs[j].y) >= 24, 'pegs must not overlap');
+    }
+  }
 
-  const tr = generateTournamentBracket({ frontierBounty: 2000, unlockedWorlds: true, opponentPool: Array.from({ length: 59 }, (_, i) => i + 1), rng: mulberry32(99) });
-  assert.equal(tr.fighters.length, 7);
-  assert.equal(new Set(tr.fighters).size, 7, '7 unique competitors in bracket');
-  for (const f of tr.fighters) assert.ok(f >= 1 && f <= 59);
-  assert.equal(tr.qfPairs.length, 4);
-  assert.equal(tr.qfPairs[0][0], 'YOU');
-  assert.equal(tr.roundOpponents.length, 3);
-  assert.equal(tr.roundStyles.length, 3);
-  assert.equal(new Set(tr.roundStyles).size, 3, '3 distinct style conditions across rounds');
-  for (const s of tr.roundStyles) assert.ok(conditionById(s));
-  assert.equal(tr.champCoins, 9000);
-  assert.equal(tr.champGems, 12);
-  assert.equal(tr.champEmbers, 8);
+  // Symmetric 7 buckets with 10x jackpot outer slots
+  assert.equal(PLINKO_BUCKETS.length, 7);
+  assert.equal(PLINKO_BUCKETS[0].mult, 10);
+  assert.equal(PLINKO_BUCKETS[6].mult, 10);
+  assert.equal(PLINKO_BUCKETS[0].jackpot, true);
+  assert.equal(PLINKO_BUCKETS[3].mult, 0.75);
+  assert.equal(plinkoBucketIndexForX(10), 0);
+  assert.equal(plinkoBucketIndexForX(PLINKO_W - 10), 6);
+  assert.equal(plinkoBucketIndexForX(PLINKO_W / 2), 3);
+
+  // Payout scaling grows strictly with bounty & coinMult
+  assert.equal(plinkoBaseBallValue(30, 1), 25);
+  assert.ok(plinkoBaseBallValue(1000, 1) > plinkoBaseBallValue(200, 1));
+  assert.ok(plinkoBaseBallValue(1000, 3) > plinkoBaseBallValue(1000, 1));
+
+  // Full deterministic 15-ball simulation across multiple seeds & aim positions
+  for (let seed = 1; seed <= 4; seed++) {
+    const rng = mulberry32(seed * 97);
+    const run = createPlinkoRun({ frontierBounty: 1000, coinMult: 2, unlockedWorlds: true });
+    assert.equal(run.ballsLeft, PLINKO_STARTING_BALLS);
+    assert.equal(PLINKO_H, 440);
+    assert.equal(PLINKO_FEVER_CHARGE_MAX, 40);
+
+    let frames = 0;
+    let sawExtra = 0;
+    while (!run.finished && frames < 5000) {
+      if (run.ballsLeft > 0 && run.dropCooldown <= 0) {
+        const dropX = 44 + ((seed * 67 + frames * 23) % (PLINKO_W - 88));
+        dropPlinkoBall(run, dropX, { rng });
+      }
+      stepPlinkoRun(run, 1 / 60, rng);
+      sawExtra = Math.max(sawExtra, run.extraBallsSpawned);
+      for (const b of run.balls) {
+        assert.ok(b.x >= 0 && b.x <= PLINKO_W, `ball escaped horizontal bounds: ${b.x}`);
+        assert.ok(b.y >= 0 && b.y < PLINKO_BUCKET_Y + 25, `ball escaped vertical bounds: ${b.y}`);
+      }
+      frames++;
+    }
+
+    assert.equal(run.finished, true, `seed ${seed} run must finish cleanly without stalled balls`);
+    assert.equal(run.ballsLeft, 0);
+    assert.equal(run.balls.length, 0);
+    assert.ok(run.coinsWon >= run.baseBallCoins * 10, `expected generous payout, got ${run.coinsWon}`);
+    assert.ok(run.gemsWon >= 0 && run.gemsWon <= PLINKO_MAX_RUN_GEMS);
+    assert.ok(run.extraBallsSpawned <= PLINKO_MAX_EXTRA_BALLS);
+    assert.ok(run.embersWon >= 1 && run.embersWon <= 3);
+  }
 });
 
 test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard replacements', () => {
@@ -228,10 +275,13 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   // Un-debuffed scaling guard in spawnEnemy and challenge preview
   assert.ok(eng.includes('_suppressMods=true;'), 'level scaling reads un-debuffed player DPS/HP');
 
-  // Hub UI cards replaced Boss Rush / Endless
+  // Hub UI cards replaced Boss Rush / Endless / Tournament
   assert.ok(app.includes('id="hubChallengeCard"'), 'Hub renders featured Daily Challenge card');
   assert.ok(app.includes('id="hubPrizeCard"'), 'Hub renders Prize Fight card');
-  assert.ok(app.includes('id="hubTournamentCard"'), 'Hub renders Slap Tournament card');
+  assert.ok(app.includes('id="hubPlinkoCard"'), 'Hub renders Vault Plinko card');
+  assert.ok(app.includes('id="plinkoOverlay"') && app.includes('id="plinkoCanvas"'), 'Plinko modal and canvas exist');
+  assert.equal(app.includes('id="hubTournamentCard"'), false, 'old Slap Tournament Hub card removed');
+  assert.equal(app.includes('id="tournamentOverlay"'), false, 'old Tournament overlay removed');
   assert.equal(app.includes('id="hubEndlessCard"'), false, 'old Endless Hub card removed');
   assert.equal(app.includes('id="hubRushCard"'), false, 'old Boss Rush Hub card removed');
 
@@ -251,7 +301,7 @@ test('pause menu lists enemy status effects with descriptions', () => {
   assert.match(src, /No active effects/);
 });
 
-test('Mode opponents: defeated-only pool for Daily/Prize/Tournament, tiny pool repeats', () => {
+test('Mode opponents: defeated-only pool for Daily & Prize Fight, tiny pool repeats', () => {
   assert.deepEqual(normalizeOpponentPool([3, 3, 0, 60, 200, 215, 216, 'x']), [3, 200, 215]);
   assert.deepEqual(normalizeOpponentPool([]), [1], 'degenerate fallback only');
 
@@ -271,17 +321,11 @@ test('Mode opponents: defeated-only pool for Daily/Prize/Tournament, tiny pool r
   for (let seed = 1; seed <= 20; seed++) {
     const cs = generatePrizeContracts({ floor: 2, frontierBounty: 500, opponentPool: pool, rng: mulberry32(seed) });
     for (const c of cs) assert.ok(pool.includes(c.enemyIdx), `prize foe ${c.enemyIdx} not defeated`);
-    const br = generateTournamentBracket({ frontierBounty: 500, opponentPool: pool, rng: mulberry32(seed) });
-    for (const f of br.fighters) assert.ok(pool.includes(f), `tournament fighter ${f} not defeated`);
-    for (const f of br.roundOpponents) assert.ok(pool.includes(f));
   }
   // Tiny pool (just unlocked): repeats defeated foes, never reaches ahead.
   const tiny = generatePrizeContracts({ floor: 1, frontierBounty: 100, opponentPool: [4, 6], rng: mulberry32(7) });
   assert.equal(tiny.length, 3);
   for (const c of tiny) assert.ok([4, 6].includes(c.enemyIdx));
-  const tinyBr = generateTournamentBracket({ frontierBounty: 100, opponentPool: [4, 6], rng: mulberry32(7) });
-  assert.equal(tinyBr.fighters.length, 7);
-  for (const f of tinyBr.fighters) assert.ok([4, 6].includes(f));
   assert.ok([4, 6].includes(dailyChallengeForDate('2026-12-14', [4, 6]).challengerIdx));
 });
 
@@ -293,12 +337,10 @@ test('Mode scaling: tougher than frontier (16/18/20s DPS, kills in 6/5.5/5 swing
   assert.equal(n.hp, 16000); assert.equal(h.hp, 18000); assert.equal(b.hp, 20000);
   assert.equal(n.atkDmg, 100); assert.equal(h.atkDmg, 109); assert.equal(b.atkDmg, 120);
   assert.ok(n.atkInterval < 1.8 && b.atkInterval < h.atkInterval, 'mode foes swing faster');
-  // Contract/round multipliers escalate on top of base scaling.
+  // Contract multipliers escalate on top of base scaling.
   const cs = generatePrizeContracts({ floor: 1, frontierBounty: 100, opponentPool: [1, 2, 3], rng: mulberry32(3) });
   assert.deepEqual(cs.map((c) => c.hpMult), [1, 1.18, 1.38]);
   assert.deepEqual(cs.map((c) => c.atkMult), [1, 1.14, 1.26]);
-  assert.deepEqual(TOURNAMENT_ROUNDS.map((r) => r.hpMult), [1, 1.22, 1.5]);
-  assert.deepEqual(TOURNAMENT_ROUNDS.map((r) => r.atkMult), [1, 1.14, 1.28]);
 });
 
 test('Wiring guards: defeated pool, asset preload gate, Daily card wrap', () => {
@@ -323,13 +365,13 @@ test('Prize Fight unlocks after Monkey #10, not Mime #7', () => {
   assert.ok(!eng.includes('Mime (#7)') && !app.includes('MIME (#7)'), 'no stale Mime unlock copy');
 });
 
-test('Daily Challenge unlocks after Monkey #10, not Teddy #5; Tournament stays Sumo #15', () => {
+test('Daily Challenge unlocks after Monkey #10, not Teddy #5; Plinko stays Sumo #15', () => {
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.ok(eng.includes('function challengeUnlocked(){return G.testMode||G.defeated.has(9)}'), 'daily gate is Monkey idx 9');
   assert.ok(app.includes('id="hubChallengeSub">DEFEAT THE MONKEY (#10) TO UNLOCK'), 'daily hub copy');
   assert.ok(!eng.includes('DAILY CHALLENGE unlocks after beating Grumpy Teddy'), 'no stale daily copy');
-  assert.ok(/function tournamentUnlocked\(\)\{return G\.testMode\|\|G\.defeated\.has\(14\)\}/.test(eng), 'tournament still Sumo idx 14');
+  assert.ok(/function plinkoUnlocked\(\)\{return G\.testMode\|\|G\.defeated\.has\(14\)\}/.test(eng), 'plinko unlocks after Sumo idx 14');
 });
 
 test('perfect slap bypasses mode crit gates (no crit damage)', () => {

@@ -143,27 +143,6 @@ export const PRIZE_MODIFIER_IDS = [
   'sudden_death',
 ];
 
-export const TOURNAMENT_STYLE_IDS = [
-  'one_hand',
-  'heavy_gloves',
-  'slippery_palms',
-  'blitz_duel',
-  'slow_motion',
-  'long_cds',
-  'opening_shield',
-  'reversing_tide',
-  'weakspot_hunt',
-  'combo_king',
-  'feather_palms',
-  'shock_5s',
-  'no_skills',
-  'turbo_foe',
-  'thorns_ring',
-  'iron_skin',
-  'berserker_foe',
-  'sudden_death',
-];
-
 export function conditionById(id) {
   return BY_ID.get(id) || null;
 }

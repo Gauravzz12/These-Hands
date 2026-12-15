@@ -8792,7 +8792,7 @@ html, body { overflow-x: clip; }
 .hub-card.challenge-featured{width:100%;margin-bottom:10px;background:linear-gradient(135deg,#fff5f5 0%,#fef3c7 100%);border:3px solid var(--ap-ink);box-shadow:3px 4px 0 var(--ap-ink)}
 .hc-ico.crimson{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff7ed;border:2px solid var(--ap-ink)}
 
-.ch-card,.pz-card,.tn-card{max-height:88vh;overflow-y:auto}
+.ch-card,.pz-card,.pk-card{max-height:92vh;overflow-y:auto}
 .ch-head-row,.pz-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .ch-tier-badge{font-family:"Bungee",sans-serif;font-size:11px;padding:4px 9px;border-radius:8px;border:2px solid var(--ap-ink);background:#fde047;color:var(--ap-ink)}
 .ch-tier-badge.hard{background:#fb923c;color:#221407}
@@ -8848,16 +8848,22 @@ html, body { overflow-x: clip; }
 .si-card .pz-boon-ico{width:24px;height:24px;object-fit:contain;flex:none}
 .pz-boon-emoji{font-size:16px;line-height:1;width:24px;text-align:center;flex:none}
 
-.tn-bracket{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0;text-align:left}
-.tn-col{display:flex;flex-direction:column;justify-content:space-around;gap:6px}
-.tn-col-lbl{font-family:"Bungee",sans-serif;font-size:9.5px;text-align:center;color:var(--ink-soft);margin-bottom:2px}
-.tn-slot{background:#fffdf5;border:2px solid var(--ap-ink);border-radius:8px;padding:5px 6px;font-size:10px;font-weight:800;line-height:1.25}
-.tn-slot.you{background:#fef3c7;border-color:#d97706}
-.tn-slot.won{background:#dcfce7;border-color:#15803d}
-.tn-slot.active{box-shadow:0 0 0 2px #f59e0b}
-.tn-slot img{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-right:4px}
-.tn-next-info{background:#fffdf6;border:2px solid var(--ap-ink);border-radius:10px;padding:8px 10px;font-size:12px;font-weight:800;color:#4a2f16;margin-bottom:10px;text-align:left;line-height:1.4}
-.tn-perk-ico{width:34px;height:34px;object-fit:contain;display:block}
+.pk-card{padding:12px 14px 10px}
+.pk-hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:6px}
+.pk-stat{background:#fffdf5;border:2px solid var(--ap-ink);border-radius:9px;padding:4px 6px;display:flex;flex-direction:column;align-items:center}
+.pk-stat span{font-size:8.5px;font-weight:900;color:var(--ink-soft)}
+.pk-stat b{font-family:"Bungee",sans-serif;font-size:12px;color:var(--ap-ink)}
+.pk-fever-wrap{margin-bottom:6px}
+.pk-fever-lbl{font-family:"Bungee",sans-serif;font-size:10px;color:#b45309;margin-bottom:2px;display:flex;justify-content:center;gap:6px}
+.pk-fever-track{height:9px;border-radius:999px;background:#e5d9c3;border:2px solid var(--ap-ink);overflow:hidden}
+.pk-fever-track i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#ef4444);transition:width .12s}
+.pk-fever-wrap.active .pk-fever-lbl{color:#dc2626}
+.pk-fever-wrap.active .pk-fever-track i{background:linear-gradient(90deg,#fde047,#f97316)}
+.pk-board-wrap{display:flex;justify-content:center;margin:4px auto}
+#plinkoCanvas{width:100%;max-width:340px;height:auto;aspect-ratio:340 / 440;display:block;border-radius:14px;border:3px solid var(--ap-ink);background:#120d1d;box-shadow:0 4px 0 var(--ap-ink);touch-action:none;cursor:crosshair}
+.pk-hint{font-size:10px;font-weight:800;color:var(--ink-soft);margin:5px 0 8px}
+.pk-btns{display:grid;grid-template-columns:auto 1fr auto;gap:6px}
+.pk-auto-on{background:linear-gradient(180deg,#fb923c,#ea580c)!important;color:#fff!important;border-color:var(--ap-ink)!important}
 
 /* Manual slap: invisible tap zones over the actual hand sprites.
    Cooldown/ready indication is drawn on the sprite itself (canvas). */

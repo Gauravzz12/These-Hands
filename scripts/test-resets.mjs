@@ -114,7 +114,7 @@ test('all daily counters enforce exact Phase 2 daily caps', () => {
   const expected = {
     refillBlitz: 3,
     refillPrize: 3,
-    refillTournament: 3,
+    refillPlinko: 3,
     challengeRetry: 3,
     needCoinsAds: 3,
     needGemsAds: 3,
@@ -575,7 +575,7 @@ test('campaign ATK: hits-to-kill normalization, floored at old x1.30, campaign-o
 });
 
 test('P3: offline-cap push only for Miner owners without a full stash', () => {
-  const base = { enabled: true, chestUnlocked: false, questsUnlocked: false, blitzChargeAt: 0, prizeReadyAt: 0, tournamentReadyAt: 0, defeatedCount: 30, offlineCapSec: 28800 };
+  const base = { enabled: true, chestUnlocked: false, questsUnlocked: false, blitzChargeAt: 0, prizeReadyAt: 0, plinkoReadyAt: 0, defeatedCount: 30, offlineCapSec: 28800 };
   const now = Date.now();
   const noMiner = buildNotificationPayloads({ ...base, offlineUnlocked: false }, now);
   assert.equal(noMiner.some((n) => /offline/i.test(n.title + n.body)), false);
