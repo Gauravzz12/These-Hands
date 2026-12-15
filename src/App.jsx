@@ -309,7 +309,7 @@ export default function App() {
       <div id="stageWrap">
         <canvas id="game"></canvas>
         <div id="manualHint" style={{'display': 'none'}}>👆 TAP A HAND TO SLAP!</div>
-        <div id="perfectDemo" style={{'display': 'none'}}><span id="perfectDemoText"></span></div>
+        <div id="perfectDemo" style={{'display': 'none'}}><span id="perfectDemoText"></span><button id="perfectDemoExit" style={{'display': 'none'}} aria-label="Exit practice">✕ EXIT</button></div>
         <button id="handBtnL" className="hand-zone left" type="button" aria-label="Slap with left hand"></button>
         <button id="handBtnR" className="hand-zone right" type="button" aria-label="Slap with right hand"></button>
         <div id="fightLoader" className="fight-loader" role="status" aria-label="Loading next fight">
@@ -715,6 +715,10 @@ export default function App() {
           <div className="set-row">
             <div className="set-main"><div className="set-name">GUIDED TOUR</div><div className="set-desc">Replay the step-by-step Growth &amp; Skills spotlight.</div></div>
             <button className="set-toggle" id="tutReplayBtn">START</button>
+          </div>
+          <div className="set-row">
+            <div className="set-main"><div className="set-name">🎯 PERFECT SLAP DEMO</div><div className="set-desc">Practice perfect timing — tap as the hand flashes white for ×1.5 damage. No rewards.</div></div>
+            <button className="set-toggle" id="perfectDemoBtn">PRACTICE</button>
           </div>
 
           <div className="set-sec-head">🔔 NOTIFICATIONS</div>

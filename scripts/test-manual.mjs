@@ -102,6 +102,10 @@ test('first-fight perfect demo: mandatory, once-only, no softlock', async () => 
   assert.equal(perfectDemoActive({ stageIdx: 0, autoSlap: true }), false);
   assert.equal(perfectDemoActive({ stageIdx: 1 }), false);
   assert.equal(perfectDemoActive({ stageIdx: 0, inMode: true }), false);
+  // settings practice replay: works after done, still manual stage-1 only
+  assert.equal(perfectDemoActive({ stageIdx: 0, done: true, practice: true }), true);
+  assert.equal(perfectDemoActive({ stageIdx: 0, practice: true, autoSlap: true }), false);
+  assert.equal(perfectDemoActive({ stageIdx: 3, practice: true }), false);
   assert.ok(DEMO_PERFECT_WINDOW_SEC > PERFECT_WINDOW_SEC, 'demo window generous');
   // widened demo window lands perfect where normal window would not
   const st = { readyAt: { L: 0, R: 0 }, lastHand: null };
@@ -123,4 +127,10 @@ test('first-fight perfect demo: mandatory, once-only, no softlock', async () => 
   assert.match(app, /Perfect slaps are manual-timing only — they don't happen in auto/);
   assert.match(app, /Perfect slap \(×1\.5 damage/);
   assert.match(eng, /PERFECT SLAP ×1\.5!/);
+  // settings practice: entry, no coins, restore stage/auto, exit to settings
+  assert.match(app, /id="perfectDemoBtn"/);
+  assert.match(eng, /if\(G\._perfectPractice\)return 0; \/\/ settings practice: no rewards/);
+  assert.match(eng, /function startPerfectPractice\(\)/);
+  assert.match(eng, /function exitPerfectPractice\(\)\{if\(!G\._perfectPractice\)return;restorePerfectPractice\(\);switchTab\("settings"\);\}/);
+  assert.match(eng, /current:G\._perfectPractice\?G\._perfectPractice\.prevCurrent:G\.current/);
 });

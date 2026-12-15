@@ -15,7 +15,9 @@ export function perfectDamageMult({ perfect = false, crit = false } = {}) {
 }
 
 // Guided perfect-timing demo: new manual players, first campaign fight only.
-export function perfectDemoActive({ done = false, autoSlap = false, stageIdx = -1, inMode = false, hard = false } = {}) {
+export function perfectDemoActive({ done = false, autoSlap = false, stageIdx = -1, inMode = false, hard = false, practice = false } = {}) {
+  // Settings replay: voluntary practice on the stage-1 dummy, any progress.
+  if (practice) return !autoSlap && stageIdx === 0 && !inMode && !hard;
   return !done && !autoSlap && stageIdx === 0 && !inMode && !hard;
 }
 
