@@ -1877,13 +1877,25 @@ export const BELT_RANKS = {
 };
 
 
+// Early-game softening (2026-12-15, owner: "soften a bit for early 10
+// stage only" on top of the farm-harder curve): costs are discounted at
+// low levels and the discount tapers linearly to zero, so mid/late grind
+// is exactly the farm-harder curve. Attrs: 45% off at LV0 tapering to
+// full price at LV28; levels: 40% off at LV1 tapering to full at LV17.
+// Sim: stages 1-10 farms 37->16, 11-20 unchanged at 46, late bands
+// within noise (total 964->914).
+export function earlyCostFactor(lvl, startFactor, fullAtLvl) {
+  if (lvl >= fullAtLvl) return 1;
+  return startFactor + (1 - startFactor) * (lvl / fullAtLvl);
+}
+
 export function getAttributeCost(attrKey, currentLevel) {
   const cfg = CONFIG.attrs[attrKey];
   if (!cfg) return 999999;
   const maxLvl = cfg.max || cfg.maxLevel || 999;
   const lvl = currentLevel != null ? currentLevel : 0;
   if (lvl >= maxLvl) return Infinity;
-  return Math.round((cfg.base || cfg.baseCost) * Math.pow(cfg.growth, lvl));
+  return Math.round((cfg.base || cfg.baseCost) * Math.pow(cfg.growth, lvl) * earlyCostFactor(lvl, 0.55, 28));
 }
 
 export function calcAttrCost(key, currentLevel) {
@@ -1928,7 +1940,9 @@ export function getLevelUpCost(currentLevel) {
   // 1.5x Belt Promotion surcharge on levels 4->5, 9->10, ..., 49->50
   const nextLevel = lv + 1;
   const isBeltPromotion = nextLevel % 5 === 0;
-  return Math.round(isBeltPromotion ? baseCost * 1.5 : baseCost);
+  const cost = isBeltPromotion ? baseCost * 1.5 : baseCost;
+  // Early softening, tapers to full price at LV17 (see earlyCostFactor).
+  return Math.round(cost * earlyCostFactor(lv - 1, 0.6, 16));
 }
 
 export const calcLevelUpCost = getLevelUpCost;

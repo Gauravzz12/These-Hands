@@ -891,7 +891,10 @@ test('interstitial gate: 4 wins, gap, grace, playtime, ads-removed (2026-12-13)'
 
 test('level-up price: steepened farm-harder curve (2026-12-15)', () => {
   // Base 600, x1.69 early / x1.375 mid / x1.385 / x1.395 late.
-  assert.equal(getLevelUpCost(10), 67473);
+  // Early softening (2026-12-15): 40% off at LV1 tapering to full at LV17,
+// so LV10 is discounted but LV19+ anchors are the raw farm-harder curve.
+  assert.equal(getLevelUpCost(1), 360);
+  assert.equal(getLevelUpCost(10), 55665);
   assert.equal(getLevelUpCost(19), 1778063);
   assert.equal(getLevelUpCost(20), 1629891);
   // Steeper bands after 20: growth ratio per level rises, not falls.
