@@ -2,7 +2,7 @@
 // new players; each hand cools down for the current slap interval, so
 // multi-tap does nothing until that hand is ready again.
 export const PERFECT_WINDOW_SEC = 0.12;
-export const AUTO_UNLOCK_STAGE_IDX = 14; // clear Sumo (#15)
+export const AUTO_UNLOCK_STAGE_IDX = 9; // clear Monkey (#10)
 
 export function autoSlapUnlocked(defeated) {
   if (!defeated) return false;

@@ -3,7 +3,7 @@ export const CONFIG = {
   "playerBase": {
     "damage": 12,
     "attackInterval": 1.4,
-    "critChance": 0.15,
+    "critChance": 0,
     "critMult": 2.0
   },
   
@@ -1877,25 +1877,16 @@ export const BELT_RANKS = {
 };
 
 
-// Early-game softening (2026-12-15, owner: "soften a bit for early 10
-// stage only" on top of the farm-harder curve): costs are discounted at
-// low levels and the discount tapers linearly to zero, so mid/late grind
-// is exactly the farm-harder curve. Attrs: 45% off at LV0 tapering to
-// full price at LV28; levels: 40% off at LV1 tapering to full at LV17.
-// Sim: stages 1-10 farms 37->16, 11-20 unchanged at 46, late bands
-// within noise (total 964->914).
-export function earlyCostFactor(lvl, startFactor, fullAtLvl) {
-  if (lvl >= fullAtLvl) return 1;
-  return startFactor + (1 - startFactor) * (lvl / fullAtLvl);
-}
-
+// Starting curve stays HIGH (owner 2026-12-15, reversing the same-day
+// early-soft taper): no early discount -- level/attribute costs are the
+// full farm-harder curve from the first purchase.
 export function getAttributeCost(attrKey, currentLevel) {
   const cfg = CONFIG.attrs[attrKey];
   if (!cfg) return 999999;
   const maxLvl = cfg.max || cfg.maxLevel || 999;
   const lvl = currentLevel != null ? currentLevel : 0;
   if (lvl >= maxLvl) return Infinity;
-  return Math.round((cfg.base || cfg.baseCost) * Math.pow(cfg.growth, lvl) * earlyCostFactor(lvl, 0.55, 28));
+  return Math.round((cfg.base || cfg.baseCost) * Math.pow(cfg.growth, lvl));
 }
 
 export function calcAttrCost(key, currentLevel) {
@@ -1941,11 +1932,19 @@ export function getLevelUpCost(currentLevel) {
   const nextLevel = lv + 1;
   const isBeltPromotion = nextLevel % 5 === 0;
   const cost = isBeltPromotion ? baseCost * 1.5 : baseCost;
-  // Early softening, tapers to full price at LV17 (see earlyCostFactor).
-  return Math.round(cost * earlyCostFactor(lv - 1, 0.6, 16));
+  return Math.round(cost);
 }
 
 export const calcLevelUpCost = getLevelUpCost;
+
+// Additional damage vs bosses/elites is hard-capped at +30% total
+// (owner 2026-12-15): Giant Slayer attribute + Boss Bane ability +
+// Boss Hunter art + skin boss bonus all feed this one capped bonus.
+export function cappedBossDamageMult(rawMult) {
+  const cap = 1 + ((CONFIG.fx && CONFIG.fx.bossDmgCap) || 0.3);
+  const raw = Number(rawMult) || 1;
+  return Math.min(cap, Math.max(1, raw));
+}
 
 // Interstitial gate (2026-12-13 audit): ONE pure decision function so the
 // trigger can be unit-tested and the reason for not showing is explicit.

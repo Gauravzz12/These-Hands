@@ -13,6 +13,7 @@ import {
   fightTimeLimitFor,
   berserkAtFor,
   ENEMIES,
+  cappedBossDamageMult,
 } from '../src/game/config.js';
 import { worldEnemyDef } from '../src/game/worlds.js';
 import { initTraitState, traitSlapGate, traitDamageMult, traitReflect, traitStealCoins, traitHoardDrop, traitCheckEnrage, traitAtkMult, traitIntervalMult, traitFlurryExtra, traitOnEnemyAttack, traitTick, traitSlapIntervalMult } from '../src/game/traits.js';
@@ -170,9 +171,10 @@ function statsFor(S, enemy = null) {
     (f.accuracyBase || 0.85) + (f.accuracyPerLevel || 0.01) * (a.accuracy || 0) + (hasAbility(S, 'asuraSlayer') ? af.asuraSlayerAcc || 0.1 : 0)
   );
 
-  const bossDmgMult =
-    (1 + Math.min(f.bossDmgCap || 0.2, (f.bossDmgPerLevel || 0.005) * (a.bossDamage || 0))) *
-    (hasAbility(S, 'bossBane') ? af.bossBane : 1);
+  const bossDmgMult = cappedBossDamageMult(
+    (1 + Math.min(f.bossDmgCap || 0.3, (f.bossDmgPerLevel || 0.005) * (a.bossDamage || 0))) *
+    (hasAbility(S, 'bossBane') ? af.bossBane : 1)
+  );
 
   const luckChance = Math.min(f.luckChanceCap || 0.25, (f.luckPerLevel || 0.005) * (a.luck || 0));
   const stunChance = Math.min(f.stunChanceCap || 0.25, (f.stunChanceBase || 0.05) + (f.stunChancePerLevel || 0.005) * (a.stun || 0));

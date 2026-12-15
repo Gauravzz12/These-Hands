@@ -30,9 +30,9 @@ test('forceOneHand / forceLeftHand conditions lock hands', () => {
   assert.deepEqual(availableHands({}), ['R']);
   assert.deepEqual(availableHands({ secondHand: true }), ['L', 'R']);
 });
-test('auto unlock at stage 15, combo cap halved in auto', () => {
-  assert.equal(autoSlapUnlocked(new Set([14])), true);
-  assert.equal(autoSlapUnlocked(new Set([13])), false);
+test('auto unlock at Monkey stage 10, combo cap halved in auto', () => {
+  assert.equal(autoSlapUnlocked(new Set([9])), true);
+  assert.equal(autoSlapUnlocked(new Set([8])), false);
   assert.equal(effectiveComboCap(40, true), 20);
   assert.equal(effectiveComboCap(40, false), 40);
 });
@@ -67,4 +67,21 @@ test('manual UI: invisible tap zones, indication + lunge on sprite, short miner 
   assert.match(eng, /Earn coins while away, up to 8h\. Ad can double it\. Lifetime unlock\./);
   assert.doesNotMatch(eng, /strongest beaten foe's payout per second/);
   assert.doesNotMatch(eng, /What is the Offline Miner/);
+});
+
+test('auto guide + left-hand grant + crit base 0 + boss cap 30% (2026-12-15)', async () => {
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const { CONFIG, cappedBossDamageMult, calcAttrCost } = await import('../src/game/config.js');
+  assert.equal(CONFIG.playerBase.critChance, 0);
+  assert.equal(cappedBossDamageMult(1.3 * 1.2 * 1.15), 1.3);
+  assert.equal(cappedBossDamageMult(1.1), 1.1);
+  assert.equal(calcAttrCost('power', 0), CONFIG.attrs.power.baseCost); // no early discount
+  assert.match(app, /autoGuideOverlay/);
+  assert.match(app, /ENABLE AUTO SLAP/);
+  assert.match(eng, /pendingAutoGuide/);
+  assert.match(eng, /if\(G\.pendingAutoGuide\)\{showAutoGuide\(\);return;\}/);
+  // second hand granted at kill time, not on claim
+  assert.match(eng, /e\.idx===4&&G\.skills\.indexOf\("secondHand"\)<0\)\{G\.skills\.push\("secondHand"\);G\.pendingSkillReward="secondHand";\}/);
+  assert.doesNotMatch(eng, /AUTO @ #15|AUTO SLAP unlocks after beating Sumo/);
 });

@@ -5754,7 +5754,7 @@ margin-top: 7px;
 #skillDetail { overflow-wrap: break-word; line-height: 1.35; }
 
 /* ===== SKILL REWARD CLAIM (Second Hand for felling Grumpy Teddy) ===== */
-#skillRewardOverlay {
+#skillRewardOverlay, #autoGuideOverlay {
   position: absolute; inset: 0; z-index: 47;
   align-items: center; justify-content: center;
   padding: 20px 16px; background: rgba(24, 12, 4, 0.72);

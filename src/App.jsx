@@ -609,7 +609,7 @@ export default function App() {
           <div className="help-card">
             <div className="help-h"><span>👊</span> 1 · SLAPPING &amp; FRENZY</div>
             <ul className="help-bullets">
-              <li><b>Manual Slaps:</b> Tap a hand to slap — it glows when ready. Alternate hands for combo; tap right as it lights up for a Perfect crit. Auto-Slap unlocks after Sumo (#15).</li>
+              <li><b>Manual Slaps:</b> Tap a hand to slap — it glows when ready. Alternate hands for combo; tap right as it lights up for a Perfect crit. Auto-Slap unlocks after Monkey (#10) — a guide pops up before your next fight.</li>
               <li><b>Frenzy Mode:</b> Land hits to charge the Frenzy ring (misses caused by enemy effects charge at half rate). Tap to unleash <b>+50% DMG &amp; +30% Speed</b> for 10s.</li>
             </ul>
           </div>
@@ -1133,6 +1133,23 @@ export default function App() {
           </div>
           <button className="ctl-btn sr-claim" id="suClaimBtn" type="button">⚡ CLAIM IT</button>
           <div className="sr-hint">Find it in the special rail during fights — cast it when its charge is full.</div>
+        </div>
+      </div>
+      <div id="autoGuideOverlay" role="dialog" aria-label="Auto battler unlocked" style={{'display': 'none'}}>
+        <div className="sr-card">
+          <div className="sr-badge">⚡ AUTO BATTLER UNLOCKED!</div>
+          <div className="sr-title">HANDS-FREE SLAPPING</div>
+          <div className="sr-ability">
+            <div className="sr-icon"><span className="mu-ico">🤖</span></div>
+            <div>
+              <div className="sr-new">MONKEY (#10) DEFEATED</div>
+              <div className="sr-name">Auto Slap</div>
+              <div className="sr-fx">Your hands slap on their own. Manual tapping still builds combo faster — auto combo cap is halved. Toggle anytime: pause button in a fight, then SLAP MODE.</div>
+            </div>
+          </div>
+          <button className="ctl-btn sr-claim" id="autoGuideEnableBtn" type="button">⚡ ENABLE AUTO SLAP</button>
+          <button className="ctl-btn" id="autoGuideManualBtn" type="button" style={{'width':'100%','marginTop':'8px','padding':'11px 10px'}}>✋ KEEP MANUAL</button>
+          <div className="sr-hint">You can switch back and forth whenever you like.</div>
         </div>
       </div>
       <div id="modeUnlockOverlay" role="dialog" aria-label="Mode unlocked" style={{'display': 'none'}}>
