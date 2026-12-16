@@ -8900,3 +8900,39 @@ html, body { overflow-x: clip; }
 .lb-builder-lbl{margin:5px 0 3px}
 .lb-part-chip{padding:3px 8px;font-size:10.5px}
 .ranks-title-preview{font-size:10.5px;text-align:right}
+
+/* === Mode screens: Option A Clean Card (Gaurav pick 2026-12-16) ===
+   Plain-first: cream card, one big reward number, plain stat row,
+   green primary, outlined secondary/ad buttons, no stat boxes. */
+.mr-card{background:#fff7e0;border:3px solid #221407;border-radius:20px;box-shadow:0 6px 0 #221407;max-width:380px;padding:22px 20px 18px}
+.mr-badge{border:none;box-shadow:none;padding:4px 12px;letter-spacing:1px}
+.mr-head{font-family:"Nunito",sans-serif;font-weight:900;font-size:27px;text-shadow:none;margin-top:12px}
+.mr-sub{font-size:13px;margin-top:4px}
+.mr-hero-val{font-size:44px;font-weight:900;color:#221407;margin:18px 0 2px;line-height:1.05}
+.mr-hero-lbl{font-size:11px;font-weight:900;letter-spacing:1.5px;color:#8a6d3b}
+.mr-stats{gap:26px;margin:16px 0 4px}
+.mr-stat{background:transparent;border:none;box-shadow:none;padding:0;min-width:0}
+.mr-stat b{font-family:"Nunito",sans-serif;font-weight:900;font-size:17px}
+.mr-stat span{font-size:10.5px;letter-spacing:.4px}
+.mr-primary{margin-top:16px;padding:15px;border-radius:14px;font-size:16px;justify-content:center;box-shadow:0 4px 0 #065f46}
+.mr-ad,.ctl-btn.mr-ranks,.mr-home{width:100%;margin-top:10px;margin-bottom:0;background:transparent!important;border:2px solid #221407;color:#221407!important;padding:12px;border-radius:14px;font-size:14px;justify-content:center;box-shadow:none}
+.ch-card,.pz-card,.pk-card{background:#fff7e0;border:3px solid #221407;border-radius:20px;box-shadow:0 6px 0 #221407}
+.ch-card .si-name,.pk-card .si-name{font-family:"Nunito",sans-serif;font-weight:900}
+.ch-tier-badge,.pz-mult-badge{border:none;border-radius:999px;padding:4px 12px;letter-spacing:1px}
+.ch-reward-pill{background:#b97e08;color:#fff;border:none;border-radius:999px;padding:4px 12px}
+.ch-cond-box{background:transparent;border:none;border-top:1px solid #e8d9b8;border-radius:0;padding:10px 2px 0}
+.ch-rules-note{background:transparent;border:none;padding:6px 2px 0}
+.ch-status-note{background:transparent;border:none}
+.pz-pot-item,.pk-stat{background:transparent;border:none;padding:2px 4px}
+.pz-pot-item b{font-family:"Nunito",sans-serif;font-weight:900;font-size:16px}
+.pk-stat b{font-family:"Nunito",sans-serif;font-weight:900;font-size:14px}
+.pz-contract{border:2px solid #221407;box-shadow:none;border-radius:14px}
+.pz-cashout-btn{background:#059669!important;box-shadow:0 4px 0 #065f46;border-radius:14px}
+#plinkoCanvas{border:2px solid #221407;box-shadow:none}
+.ch-card .si-btns,.pk-card .si-btns{position:static;margin:14px 0 0;padding:0;background:transparent;border-top:none}
+.ch-card .ctl-btn,.pz-card .ctl-btn,.pk-card .ctl-btn{border:2px solid #221407;background:transparent;color:#221407;border-radius:14px;justify-content:center;box-shadow:none}
+.ch-card .ctl-btn.primary,.pk-card .ctl-btn.primary{background:#059669;color:#fff;border-color:#059669;box-shadow:0 4px 0 #065f46;padding:15px;font-size:16px}
+.pk-card .pk-auto-on{background:#ea580c!important;color:#fff!important}
+.pk-btns{align-items:start}
+.pk-btns .ctl-btn{height:auto;min-height:52px}
+@media (max-height:700px){#plinkoCanvas{max-width:296px}.pk-card{padding:10px 10px 8px}}
