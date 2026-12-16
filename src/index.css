@@ -9104,3 +9104,99 @@ html, body { overflow-x: clip; }
 #modeResultOverlay .mr-hero{margin-top:auto}
 #modeResultOverlay .mr-stats{margin-bottom:auto}
 #modeResultOverlay .mr-primary{margin-top:18px}
+
+/* === Gemini full-screen makeover layer (2026-12-16) ===
+   Plain, not flashy: warm cream, hairlines, flat tints, coral balls
+   vs pale pegs. Tables/economy/ad-on-exit unchanged. */
+#challengeOverlay,#prizeOverlay,#plinkoOverlay,#modeResultOverlay{background:#faf5eb}
+#challengeOverlay .ch-card,#prizeOverlay .pz-card,#plinkoOverlay .pk-card,#modeResultOverlay .mr-card{background:#faf5eb;color:#3d2e1e}
+/* Plinko nav: back circle / centred title+BEST / balance-side badge */
+#plinkoOverlay .pk-head{align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #e5dbc7}
+#plinkoOverlay .pk-exit{order:-1;width:44px;height:44px;border-radius:50%;border:1.5px solid #e5dbc7;background:transparent;color:#3d2e1e;font-size:17px}
+#plinkoOverlay .pk-title-wrap{text-align:center}
+#plinkoOverlay .pk-card .si-name{color:#3d2e1e;letter-spacing:.4px}
+#plinkoOverlay .pk-subtitle{display:none}
+#plinkoOverlay #pkBestBadge{background:#f2ead9;color:#7c6a54;border:1px solid #e5dbc7;font-size:11px;padding:7px 12px;white-space:nowrap}
+/* Summary strip */
+#plinkoOverlay .pk-hud{background:#f2ead9;border:none;border-radius:14px;margin:14px 0 10px;padding:12px 8px}
+#plinkoOverlay .pk-stat span{color:#7c6a54;font-size:10px;letter-spacing:1.2px}
+#plinkoOverlay .pk-stat b{color:#3d2e1e}
+#plinkoOverlay .pk-status{background:transparent;border:none;color:#7c6a54;font-size:12.5px;margin:2px auto 8px;padding:2px 8px}
+/* Board hero */
+#plinkoOverlay #plinkoCanvas{background:#f4ede0;border:1px solid #e5dbc7;border-radius:20px}
+/* Unboxed 2x2 config grid — bet/ball + balls count always visible */
+#plinkoOverlay .pk-config{background:transparent;border:none;border-radius:0;padding:4px 2px 0;gap:16px 18px;margin-top:12px}
+#plinkoOverlay .pk-cfg label{color:#7c6a54;font-size:10.5px;letter-spacing:1.1px}
+#plinkoOverlay .pk-cfg-row b{background:#fff;border:1px solid #e5dbc7;color:#3d2e1e;border-radius:12px}
+#plinkoOverlay .pk-mini{background:#f2ead9;border:1px solid #e5dbc7;color:#3d2e1e;border-radius:12px}
+#plinkoOverlay .pk-seg{background:#f2ead9;border:1px solid #e5dbc7;border-radius:12px;padding:3px;gap:3px}
+#plinkoOverlay .pk-seg button{color:#7c6a54;border-radius:9px;padding:9px 0}
+#plinkoOverlay .pk-seg button.active{background:#d98a2b;color:#fff}
+#plinkoOverlay .pk-cfg-sub{color:#7c6a54}
+#plinkoOverlay .pk-cfg input[type=range]{accent-color:#d98a2b}
+/* Pinned bottom total + PLAY */
+#plinkoOverlay .pk-total-row{margin-top:14px;padding-top:14px;border-top:1px solid #e5dbc7;align-items:center}
+#plinkoOverlay .pk-total span{color:#7c6a54}
+#plinkoOverlay .pk-total b{color:#3d2e1e}
+#plinkoOverlay .pk-card .pk-play{background:#3e8e63;border-color:#3e8e63;box-shadow:none;border-radius:999px;padding:17px;font-size:17px}
+#plinkoOverlay .pk-card .pk-play:disabled{opacity:.75}
+/* Prize: status header, flat contract tints, pinned bottom */
+#prizeOverlay .pz-head-row{align-items:center;padding-bottom:12px;border-bottom:1px solid #e5dbc7}
+#prizeOverlay .pz-card .si-name{color:#3d2e1e}
+#prizeOverlay .pz-mult-badge{background:#f2ead9;color:#7c6a54;border:1px solid #e5dbc7}
+#prizeOverlay .pz-hp-wrap{margin-top:14px}
+#prizeOverlay .pz-hp-lbl{color:#7c6a54}
+#prizeOverlay .pz-hp-track{background:#f2ead9;border:1px solid #e5dbc7}
+#prizeOverlay .pz-pot-bar{background:#f2ead9;border-radius:14px;padding:12px 8px;margin-top:12px;border:none}
+#prizeOverlay .pz-pot-item span{color:#7c6a54}
+#prizeOverlay .pz-pot-item b{color:#3d2e1e}
+#prizeOverlay .pz-pick-label{color:#7c6a54;letter-spacing:1.2px;margin:16px 0 10px}
+#prizeOverlay .pz-contracts{gap:12px}
+#prizeOverlay .pz-contract{border:1px solid #e5dbc7;border-radius:18px;box-shadow:none;min-height:150px}
+#prizeOverlay .pz-contract.safe{background:#eef4ec}
+#prizeOverlay .pz-contract.risky{background:#faf0e2}
+#prizeOverlay .pz-contract.brutal{background:#f9ecea}
+#prizeOverlay .pz-c-name{color:#3d2e1e;white-space:normal;overflow:visible}
+#prizeOverlay .pz-c-line,#prizeOverlay .pz-c-cond,#prizeOverlay .pz-c-boon span{color:#7c6a54;white-space:normal;overflow:visible;text-overflow:clip}
+#prizeOverlay .pz-cashout-btn{background:#3e8e63!important;border-color:#3e8e63;box-shadow:none;border-radius:999px}
+#prizeOverlay .rt-back-btn{background:transparent;border:1.5px solid #e5dbc7;color:#3d2e1e;border-radius:999px;box-shadow:none;margin-top:auto}
+/* Daily: hero boss, mechanics card, rules box, stacked pinned actions */
+#challengeOverlay .ch-head-row{align-items:center}
+#challengeOverlay .ch-tier-badge{background:#f2ead9;color:#7c6a54;border:1px solid #e5dbc7}
+#challengeOverlay .ch-reward-pill{background:#d98a2b;color:#fff}
+#challengeOverlay .ch-card .si-name{color:#3d2e1e;text-align:center}
+#challengeOverlay .si-meta{color:#7c6a54;text-align:center}
+#challengeOverlay .ch-cond-box{background:#f2ead9;border:1px solid #e5dbc7;border-radius:18px;padding:18px;margin-top:20px}
+#challengeOverlay .ch-cond-head{color:#3d2e1e}
+#challengeOverlay .ch-cond-desc{color:#7c6a54}
+#challengeOverlay .ch-rules-note{background:transparent;border:1px solid #e5dbc7;border-radius:14px;padding:12px 14px;color:#7c6a54;margin-top:12px}
+#challengeOverlay .ch-status-note{color:#3e8e63}
+#challengeOverlay .si-btns{flex-direction:column;gap:10px;margin-top:auto;padding-top:18px}
+#challengeOverlay .si-btns .ctl-btn{width:100%;border-radius:999px;box-shadow:none}
+#challengeOverlay .si-btns #chStartBtn{order:-1;background:#3e8e63;border-color:#3e8e63;color:#fff}
+#challengeOverlay .si-btns #chBackBtn{background:transparent;border:1.5px solid #e5dbc7;color:#3d2e1e}
+/* Result plain */
+#modeResultOverlay .mr-head,#modeResultOverlay .mr-hero-val{color:#3d2e1e}
+#modeResultOverlay .mr-sub,#modeResultOverlay .mr-hero-lbl,#modeResultOverlay .mr-stat span{color:#7c6a54}
+#modeResultOverlay .mr-primary{background:#3e8e63!important;border-color:#3e8e63;box-shadow:none;border-radius:999px}
+#modeResultOverlay .mr-ad,#modeResultOverlay .ctl-btn.mr-ranks,#modeResultOverlay .mr-home{border:1.5px solid #e5dbc7;color:#3d2e1e!important;border-radius:999px}
+@media (max-height:700px){
+  #plinkoOverlay .pk-head{padding-bottom:8px}
+  #plinkoOverlay .pk-exit{width:38px;height:38px}
+  #plinkoOverlay .pk-hud{margin:9px 0 6px;padding:8px 6px}
+  #plinkoOverlay .pk-config{gap:10px 14px;margin-top:8px}
+  #plinkoOverlay .pk-total-row{margin-top:9px;padding-top:9px}
+  #plinkoOverlay .pk-card .pk-play{padding:13px}
+  #prizeOverlay .pz-contract{min-height:104px}
+  #challengeOverlay .ch-cond-box{padding:12px;margin-top:12px}
+}
+/* makeover fixes: title fits, canvas never stretches */
+#plinkoOverlay .pk-head{display:grid;grid-template-columns:44px 1fr auto}
+#plinkoOverlay .pk-card .si-name{font-size:21px;white-space:nowrap}
+#plinkoOverlay #pkBestBadge{font-size:10.5px;padding:6px 10px}
+#plinkoOverlay .pk-board-wrap{display:flex;justify-content:center;min-height:0}
+#plinkoOverlay #plinkoCanvas{aspect-ratio:380/432;width:min(100%,calc((100dvh - 430px)*0.879));height:auto;max-height:100%}
+#plinkoOverlay .pk-card.pk-playing #plinkoCanvas{width:min(100%,calc((100dvh - 330px)*0.879))}
+@media (max-height:700px){#plinkoOverlay #plinkoCanvas{width:min(100%,calc((100dvh - 360px)*0.879))}#plinkoOverlay .pk-card.pk-playing #plinkoCanvas{width:min(100%,calc((100dvh - 280px)*0.879))}#plinkoOverlay .pk-card .si-name{font-size:18px}}
+#plinkoOverlay #plinkoCanvas{height:100%;width:auto;max-width:100%;aspect-ratio:380/432}
+@media (max-width:380px){#plinkoOverlay .pk-card .si-name{font-size:16px}#plinkoOverlay #pkBestBadge{font-size:9.5px;padding:5px 8px}#plinkoOverlay .pk-head{grid-template-columns:38px 1fr auto;gap:6px}}

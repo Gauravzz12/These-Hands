@@ -314,7 +314,7 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.ok(app.includes('id="hubPlinkoCard"'), 'Hub renders Vault Plinko card');
   assert.ok(app.includes('id="plinkoOverlay"') && app.includes('id="plinkoCanvas"'), 'Plinko modal and canvas exist');
   // Light board, no dark theme; ad only on Plinko exit, not on result
-  assert.ok(!eng.includes('#171126') && eng.includes('#fffbf0'), 'Plinko board is light cream, not dark');
+  assert.ok(!eng.includes('#171126') && eng.includes('#f4ede0') && eng.includes('#e85d4a') && eng.includes('#d9cebd'), 'Plinko board is light cream, not dark');
   assert.ok(eng.includes('G.plinkoExitAdPending=true'), 'Plinko finish arms exit ad, shows result ad-free');
   assert.ok(eng.includes('onPrimary:()=>exitPlinkoToHub()'), 'Plinko result exit fires the ad');
   assert.ok(eng.includes('function settlePlinkoAndExit()'), 'mid-drop exit settles balls, winnings kept');

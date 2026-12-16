@@ -2048,10 +2048,10 @@ function updatePlinkoHud(run){
   ["pkBetHalf","pkBetDouble","pkBallsRange"].forEach((id)=>{const el=$(id);if(el)el.disabled=locked});
   document.querySelectorAll("#pkRiskSeg button,#pkRowsSeg button").forEach((b)=>{b.disabled=locked});
   const stEl=$("pkStatus");
-  if(stEl)stEl.textContent=run.playing?("🪙 Dropping… "+(run.ballsLeft+run.balls.length)+" balls left · Won "+fmtNum(run.coinsWon)):"👆 Ready to drop!";
+  if(stEl)stEl.textContent=run.playing?("Dropping… "+(run.ballsLeft+run.balls.length)+"/"+run.totalBalls+" balls left · "+fmtNum(run.config.bet)+" 🪙/ball · Won "+fmtNum(run.coinsWon)):"Ready to drop!";
   const db=$("pkDropBtn");
   if(db){
-    if(run.playing){db.disabled=true;const landed=run.totalBalls-run.ballsLeft-run.balls.length;const pct=run.totalBalls?Math.round(landed/run.totalBalls*100):0;db.textContent="● DROPPING… "+pct+"%";db.style.background="linear-gradient(90deg,#059669 "+pct+"%,#a7f3d0 "+pct+"%)"}
+    if(run.playing){db.disabled=true;const landed=run.totalBalls-run.ballsLeft-run.balls.length;const pct=run.totalBalls?Math.round(landed/run.totalBalls*100):0;db.textContent="● DROPPING… "+pct+"%";db.style.background="linear-gradient(90deg,#3e8e63 "+pct+"%,#b9d8c4 "+pct+"%)"}
     else if(G.totalCoins<total){db.disabled=true;db.textContent="NEED "+fmtNum(total)+" 🪙"}
     else{db.disabled=false;db.style.background="";db.textContent="▶ PLAY · "+fmtNum(total)+" 🪙"}
   }
@@ -2086,25 +2086,25 @@ function drawPlinkoBoard(c,run){
   }
   // Light cream board matching Clean Card (owner: no dark theme).
   const bg=c.createLinearGradient(0,0,0,PLINKO_H);
-  bg.addColorStop(0,"#fffbf0");
-  bg.addColorStop(1,"#fff3d6");
+  bg.addColorStop(0,"#f4ede0");
+  bg.addColorStop(1,"#f4ede0");
   c.fillStyle=bg;
   c.fillRect(0,0,PLINKO_W,PLINKO_H);
   // Faint diamond pattern (Gemini remake spec)
-  c.strokeStyle="rgba(217,164,65,0.06)";c.lineWidth=1;
+  c.strokeStyle="rgba(124,106,84,0.05)";c.lineWidth=1;
   for(let dx=-PLINKO_H;dx<PLINKO_W;dx+=34){c.beginPath();c.moveTo(dx,0);c.lineTo(dx+PLINKO_H,PLINKO_H);c.stroke();c.beginPath();c.moveTo(dx+PLINKO_H,0);c.lineTo(dx,PLINKO_H);c.stroke()}
-  c.strokeStyle="rgba(146,64,14,0.16)";
+  c.strokeStyle="#e5dbc7";
   c.lineWidth=2;
   c.strokeRect(12,10,PLINKO_W-24,PLINKO_H-18);
   // Drop chute
-  c.strokeStyle="rgba(146,64,14,0.35)";c.lineWidth=3;c.lineCap="round";
+  c.strokeStyle="rgba(124,106,84,0.35)";c.lineWidth=3;c.lineCap="round";
   c.beginPath();c.moveTo(PLINKO_W/2-22,18);c.lineTo(PLINKO_W/2-22,84);c.moveTo(PLINKO_W/2+22,18);c.lineTo(PLINKO_W/2+22,84);c.stroke();
   if(!run.playing&&!run.finished){
     const g=c.createRadialGradient(PLINKO_W/2-2,PLINKO_DROP_Y-2,1,PLINKO_W/2,PLINKO_DROP_Y,PLINKO_BALL_RADIUS+1);
-    g.addColorStop(0,"#ffb4a2");g.addColorStop(0.5,"#e53935");g.addColorStop(1,"#b71c1c");
+    g.addColorStop(0,"#f08a76");g.addColorStop(0.5,"#e85d4a");g.addColorStop(1,"#d94f3d");
     c.fillStyle=g;
     c.beginPath();c.arc(PLINKO_W/2,PLINKO_DROP_Y,PLINKO_BALL_RADIUS+1,0,Math.PI*2);c.fill();
-    c.strokeStyle="#7f1d1d";c.lineWidth=1.5;c.stroke();
+    c.strokeStyle="rgba(61,46,30,0.35)";c.lineWidth=1.2;c.stroke();
   }
   // Pegs: pale wood, balls are coral — strong contrast (owner)
   const pegR=run.config.rows>=16?4:PLINKO_PEG_RADIUS;
@@ -2114,11 +2114,11 @@ function drawPlinkoBoard(c,run){
       c.fillStyle="rgba(217,164,65,"+(peg.hitT*0.18).toFixed(2)+")";
       c.beginPath();c.arc(peg.x,peg.y,pegR+4*peg.hitT,0,Math.PI*2);c.fill();
     }
-    c.fillStyle=hit?"#d9a441":"#e8c39a";
+    c.fillStyle=hit?"#d98a2b":"#d9cebd";
     c.beginPath();c.arc(peg.x,peg.y,pegR,0,Math.PI*2);c.fill();
     c.fillStyle="rgba(255,250,240,0.85)";
     c.beginPath();c.arc(peg.x-pegR*0.32,peg.y-pegR*0.32,pegR*0.34,0,Math.PI*2);c.fill();
-    c.strokeStyle="rgba(69,26,3,0.55)";c.lineWidth=0.9;c.stroke();
+    c.strokeStyle="rgba(124,106,84,0.35)";c.lineWidth=0.8;c.stroke();
   }
   // Bottom prize buckets
   const bw=PLINKO_W/run.buckets.length;
@@ -2133,7 +2133,7 @@ function drawPlinkoBoard(c,run){
     if(c.roundRect)c.roundRect(bx,by,w,bh,7);
     else c.rect(bx,by,w,bh);
     c.fill();
-    c.strokeStyle=bk.flashT>0?"#b45309":"rgba(69,26,3,0.35)";c.lineWidth=bk.flashT>0?2.6:1.4;c.stroke();
+    c.strokeStyle=bk.flashT>0?"#d98a2b":"rgba(124,106,84,0.30)";c.lineWidth=bk.flashT>0?2.6:1.4;c.stroke();
     c.fillStyle=bk.color;
     const fs=bw<26?8:(bw<34?9.5:(bk.jackpot?11.5:10.5));
     c.font="900 "+fs+"px Bungee, Nunito, sans-serif";
@@ -2151,17 +2151,17 @@ function drawPlinkoBoard(c,run){
       for(let ti=0;ti<b.trail.length;ti++){
         const tp=b.trail[ti];
         const a=((ti+1)/b.trail.length)*0.16;
-        c.fillStyle="rgba(229,57,53,"+a.toFixed(2)+")";
+        c.fillStyle="rgba(232,93,74,"+a.toFixed(2)+")";
         c.beginPath();c.arc(tp.x,tp.y,PLINKO_BALL_RADIUS*(0.45+0.4*(ti/b.trail.length)),0,Math.PI*2);c.fill();
       }
     }
     const g=c.createRadialGradient(b.x-2,b.y-2,1,b.x,b.y,PLINKO_BALL_RADIUS);
-    g.addColorStop(0,"#ffb4a2");
-    g.addColorStop(0.55,"#e53935");
-    g.addColorStop(1,"#b71c1c");
+    g.addColorStop(0,"#f08a76");
+    g.addColorStop(0.55,"#e85d4a");
+    g.addColorStop(1,"#d94f3d");
     c.fillStyle=g;
     c.beginPath();c.arc(b.x,b.y,PLINKO_BALL_RADIUS,0,Math.PI*2);c.fill();
-    c.strokeStyle="#7f1d1d";c.lineWidth=1.5;c.stroke();
+    c.strokeStyle="rgba(61,46,30,0.35)";c.lineWidth=1.2;c.stroke();
   }
   for(const p of run.particles){
     c.save();
