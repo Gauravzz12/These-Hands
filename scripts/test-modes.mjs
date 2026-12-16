@@ -238,7 +238,7 @@ test('Vault Plinko: player config, rigged weights, smooth paths & full run', () 
   assert.equal(plinkoBuckets('high', 8)[4].mult, 0.2);
   assert.equal(plinkoBucketIndexForX(10, 8), 0);
   assert.equal(plinkoBucketIndexForX(PLINKO_W - 10, 8), 8);
-  assert.equal(PLINKO_H, 420);
+  assert.equal(PLINKO_H, 432);
 
   // Smooth path: continuous fall, never stops, ends in sampled bucket
   for (const bucketIdx of [0, 4, 8]) {
@@ -279,7 +279,14 @@ test('Vault Plinko: player config, rigged weights, smooth paths & full run', () 
   assert.ok(maxConcurrent > 5, `balls fall together, saw ${maxConcurrent} concurrent`);
   assert.ok(run.coinsWon >= 0 && run.gemsWon <= PLINKO_MAX_RUN_GEMS);
   assert.ok(run.embersWon >= 1 && run.embersWon <= 3);
-  assert.ok(frames < 60 * 8, `100-ball run settles fast, ${frames} frames`);
+  assert.ok(frames > 60 * 8, `100-ball run is unhurried now, ${frames} frames`);
+  assert.ok(frames < 60 * 14, `100-ball run still reasonable, ${frames} frames`);
+  // Slower fall + wider stagger (owner: too fast/congested)
+  const slow = createPlinkoRun({ bet: 5000, balls: 10, risk: 'high', rows: 8 });
+  assert.ok(slow.spawnInterval >= 0.15, `10-ball stagger wide, ${slow.spawnInterval}`);
+  startPlinkoRun(slow);
+  stepPlinkoRun(slow, 0.016, mulberry32(5));
+  assert.ok(slow.balls[0].dur > 2.4, `ball fall slow/readable, dur ${slow.balls[0].dur}`);
 });
 
 test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard replacements', () => {
@@ -306,6 +313,12 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.ok(app.includes('id="hubPrizeCard"'), 'Hub renders Prize Fight card');
   assert.ok(app.includes('id="hubPlinkoCard"'), 'Hub renders Vault Plinko card');
   assert.ok(app.includes('id="plinkoOverlay"') && app.includes('id="plinkoCanvas"'), 'Plinko modal and canvas exist');
+  // Light board, no dark theme; ad only on Plinko exit, not on result
+  assert.ok(!eng.includes('#171126') && eng.includes('#fffbf0'), 'Plinko board is light cream, not dark');
+  assert.ok(eng.includes('G.plinkoExitAdPending=true'), 'Plinko finish arms exit ad, shows result ad-free');
+  assert.ok(eng.includes('onPrimary:()=>exitPlinkoToHub()'), 'Plinko result exit fires the ad');
+  assert.ok(eng.includes('function settlePlinkoAndExit()'), 'mid-drop exit settles balls, winnings kept');
+  assert.ok(!app.includes('pkHistory'), 'history chips row removed (less congestion)');
   assert.equal(app.includes('id="hubTournamentCard"'), false, 'old Slap Tournament Hub card removed');
   assert.equal(app.includes('id="tournamentOverlay"'), false, 'old Tournament overlay removed');
   assert.equal(app.includes('id="hubEndlessCard"'), false, 'old Endless Hub card removed');

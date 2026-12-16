@@ -8979,3 +8979,62 @@ html, body { overflow-x: clip; }
 .ch-card .si-name{font-size:23px;letter-spacing:.4px}
 .ch-cond-head{font-size:14px}
 .ch-rules-note{font-size:11.5px;line-height:1.45}
+
+/* Plinko light + airy remake (2026-12-16): board is the hero, config
+   collapses while dropping, no dark board, exit in header. */
+.pk-card{max-width:404px;padding:16px 16px 14px;border-radius:24px;background:#fff7e0}
+.pk-head{display:flex;align-items:flex-start;gap:10px;text-align:left}
+.pk-title-wrap{flex:1;min-width:0}
+.pk-card .si-name{font-size:20px;line-height:1.1;white-space:nowrap}
+.pk-subtitle{font-size:11px;font-weight:800;color:#8a6d3b;margin-top:2px;white-space:nowrap}
+.pk-exit{flex:none;width:38px;height:38px;border-radius:12px;border:2px solid #221407;background:#fffdf5;color:#221407;font-family:inherit;font-weight:900;font-size:15px;cursor:pointer}
+.pk-exit:active{transform:scale(.94)}
+.pk-hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0 10px;padding:8px 2px;border-top:1.5px solid #e8d5ae;border-bottom:1.5px solid #e8d5ae}
+.pk-stat{background:transparent;border:none;padding:0}
+.pk-stat span{font-size:9.5px;letter-spacing:1px}
+.pk-stat b{font-size:16px}
+.pk-board-wrap{margin:2px auto 4px}
+#plinkoCanvas{max-width:380px;aspect-ratio:380 / 432;border:2px solid #e0c48f;border-radius:18px;background:#fffaf0;box-shadow:none}
+.pk-card.pk-playing .pk-config{display:none}
+.pk-card.pk-playing #plinkoCanvas{max-width:392px}
+.pk-config{gap:14px 16px;margin-top:14px}
+.pk-cfg label{font-size:10px;letter-spacing:1px;margin-bottom:6px}
+.pk-cfg-row b{font-size:16px;border-radius:12px;padding:9px 12px}
+.pk-mini{width:42px;height:42px;border-radius:12px;background:#fffdf5}
+.pk-seg{border-radius:12px}
+.pk-seg button{padding:11px 0;font-size:12.5px}
+.pk-seg button.active{background:#059669;color:#fff}
+.pk-cfg-sub{margin-top:5px}
+.pk-cfg input[type=range]{height:42px}
+.pk-total-row{margin-top:16px;gap:12px}
+.pk-total b{font-size:21px}
+.pk-card .pk-play{border-radius:16px;padding:16px;font-size:17px}
+@media (max-height:760px){#plinkoCanvas{max-width:316px}.pk-card.pk-playing #plinkoCanvas{max-width:340px}}
+@media (max-height:700px){
+  .pk-card{padding:12px 12px 10px}
+  .pk-card .si-name{font-size:16.5px}
+  .pk-head{gap:7px}
+  .pk-exit{width:34px;height:34px}
+  .pk-subtitle{display:none}
+  .pk-hud{margin:8px 0 6px;padding:6px 2px}
+  #plinkoCanvas{max-width:228px}
+  .pk-card.pk-playing #plinkoCanvas{max-width:272px}
+  .pk-config{gap:9px 12px;margin-top:10px}
+  .pk-cfg-sub{display:none}
+  .pk-cfg input[type=range]{height:32px}
+  .pk-seg button{padding:8px 0}
+  .pk-mini{width:38px;height:38px}
+  .pk-total-row{margin-top:10px}
+  .pk-card .pk-play{padding:13px}
+}
+
+/* Gemini remake alignment: white config card, amber selection, status strip */
+.pk-status{align-self:center;background:#fff;border:1.5px solid #e8d5ae;color:#5d4037;font-size:12px;font-weight:900;border-radius:999px;padding:6px 14px;margin:0 auto 8px;width:fit-content}
+.pk-config{background:#fff;border:1.5px solid #e8d5ae;border-radius:20px;padding:14px}
+.pk-cfg label{color:#5d4037}
+.pk-subtitle{color:#5d4037}
+.pk-seg button.active{background:#f59e0b;color:#451a03}
+.pk-mini{background:#fde68a}
+.pk-cfg input[type=range]{accent-color:#f59e0b}
+.pk-card{background:#fff8e7}
+@media (max-height:700px){.pk-status{padding:4px 12px;margin-bottom:6px;font-size:11px}.pk-config{padding:10px}}

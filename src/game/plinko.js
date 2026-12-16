@@ -16,11 +16,11 @@
 // solved against the multiplier tables to hit those returns.
 
 export const PLINKO_W = 380;
-export const PLINKO_H = 420;
-export const PLINKO_BUCKET_Y = 366;
-export const PLINKO_DROP_Y = 34;
-export const PLINKO_BALL_RADIUS = 7;
-export const PLINKO_PEG_RADIUS = 4;
+export const PLINKO_H = 432;
+export const PLINKO_BUCKET_Y = 374;
+export const PLINKO_DROP_Y = 42;
+export const PLINKO_BALL_RADIUS = 9;
+export const PLINKO_PEG_RADIUS = 5;
 
 export const PLINKO_MIN_BET = 5000;
 export const PLINKO_MAX_BALLS = 100;
@@ -54,16 +54,18 @@ const PLINKO_SIGMA = {
   16: { low: 2.49, medium: 2.53, high: 2.48 },
 };
 
+// Light pastel buckets (owner 2026-12-16: no dark theme) — color is the
+// dark ink drawn on the pastel bg.
 const BUCKET_STYLE = [
-  { color: '#fbbf24', bg: '#78350f' }, // outermost
-  { color: '#c084fc', bg: '#4c1d95' },
-  { color: '#f472b6', bg: '#500724' },
-  { color: '#60a5fa', bg: '#1e3a8a' },
-  { color: '#38bdf8', bg: '#082f49' },
-  { color: '#34d399', bg: '#064e3b' },
-  { color: '#2dd4bf', bg: '#042f2e' },
-  { color: '#a3e635', bg: '#1a2e05' },
-  { color: '#facc15', bg: '#422006' }, // centre
+  { color: '#451a03', bg: '#f6c453' }, // outermost gold
+  { color: '#4c1d95', bg: '#ddd6fe' },
+  { color: '#831843', bg: '#fbcfe8' },
+  { color: '#1e3a8a', bg: '#bfdbfe' },
+  { color: '#0c4a6e', bg: '#bae6fd' },
+  { color: '#064e3b', bg: '#a7f3d0' },
+  { color: '#134e4a', bg: '#99f6e4' },
+  { color: '#365314', bg: '#d9f99d' },
+  { color: '#713f12', bg: '#fef3c7' }, // centre cream
 ];
 
 export function plinkoRows(rows) {
@@ -139,8 +141,8 @@ export function plinkoBucketWidth(rows = 8) {
 }
 export function plinkoPegY(row, rows = 8) {
   const r = plinkoRows(rows);
-  const top = 86;
-  const dy = (PLINKO_BUCKET_Y - 108) / r;
+  const top = 104;
+  const dy = (PLINKO_BUCKET_Y - 130) / r;
   return top + row * dy;
 }
 
@@ -196,7 +198,7 @@ export function buildPlinkoPath(bucketIdx, rows = 8, rng = Math.random) {
     offset += steps[row] * (bw / 2);
     pts.push({
       x: PLINKO_W / 2 + offset + (rng() - 0.5) * 3,
-      y: plinkoPegY(row, r) + (PLINKO_BUCKET_Y - 108) / r / 2,
+      y: plinkoPegY(row, r) + (PLINKO_BUCKET_Y - 130) / r / 2,
     });
   }
   pts.push({ x: (bucketIdx + 0.5) * bw, y: PLINKO_BUCKET_Y + 16 });
@@ -214,7 +216,7 @@ function catmull(p0, p1, p2, p3, t) {
 // stops or hesitates at a peg — one continuous sweep.
 export function plinkoPathPos(path, t) {
   const clamped = Math.max(0, Math.min(1, t));
-  const eased = Math.pow(clamped, 1.22);
+  const eased = Math.pow(clamped, 1.14);
   const u = eased * (path.length - 1);
   const i = Math.min(path.length - 2, Math.floor(u));
   const frac = u - i;
@@ -251,8 +253,9 @@ export function createPlinkoRun(cfg = {}) {
     bestBallCoins: 0,
     playing: false,
     spawnT: 0,
-    // Stagger so even 100 balls all leave within ~3.5s and fall together.
-    spawnInterval: Math.max(0.035, Math.min(0.13, 3.2 / config.balls)),
+    // Wide stagger (owner: too fast/congested) — 10 balls leave over
+    // ~2.6s, 100 over ~8s, so the board never floods.
+    spawnInterval: Math.max(0.08, Math.min(0.18, 6 / config.balls)),
     elapsed: 0,
     shakeT: 0,
     finished: false,
@@ -279,7 +282,7 @@ export function dropPlinkoBall(run, rng = Math.random) {
     bucketIdx,
     path,
     t: 0,
-    dur: 1.02 + run.config.rows * 0.022 + rng() * 0.12,
+    dur: 2.0 + run.config.rows * 0.05 + rng() * 0.3, // slow, readable fall (~2.4-3.1s)
     x: path[0].x,
     y: path[0].y,
     seg: 0,
@@ -345,7 +348,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
       }
     }
     b.trail.push({ x: b.x, y: b.y });
-    if (b.trail.length > 5) b.trail.shift();
+    if (b.trail.length > 3) b.trail.shift();
 
     if (b.t >= 1) {
       const bucket = run.buckets[b.bucketIdx];
@@ -363,7 +366,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
       if (run.history.length > 14) run.history.shift();
       bucket.flashT = 1;
       bucket.bounceY = 5;
-      const pCount = bucket.jackpot ? 16 : 6;
+      const pCount = bucket.jackpot ? 12 : bucket.mult >= 4 ? 5 : 2; // modest confetti, plain-first
       for (let p = 0; p < pCount; p++) {
         const ang = -Math.PI * (0.1 + 0.8 * rng());
         const spd = 70 + rng() * (bucket.jackpot ? 150 : 90);
