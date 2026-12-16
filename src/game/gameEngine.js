@@ -47,7 +47,7 @@ export function initGameEngine() {
   if (window.__gameEngineInitialized) return;
   const IS_DEV_BUILD = !!(typeof import.meta !== "undefined" && import.meta.env && import.meta.env.DEV);
   const allowMockStore = () => IS_DEV_BUILD || (typeof window !== "undefined" && window.__ENABLE_MOCK_STORE__ === true);
-  const allowDebugTools = () => (typeof window === "undefined" || window.__ENABLE_DEBUG_TOOLS__ !== false);
+  const allowDebugTools = () => IS_DEV_BUILD || (typeof window !== "undefined" && (window.__ENABLE_DEBUG_TOOLS__ === true || /[?&]debug=1(?:&|$)/.test(window.location.search || "")));
   window.__gameEngineInitialized = true;
   preloadV2Sprites();
 
