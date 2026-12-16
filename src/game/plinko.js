@@ -487,3 +487,39 @@ export function plinkoSimulateEmpirical(risk = 'medium', rows = 12, drops = 2000
     stalls,
   };
 }
+
+// Summary numbers use consistent 2-decimal rounding so won - bet = net
+// visibly adds up (fmtNum rounds >=100M to whole millions: 210M - 215M
+// looked like -5M next to a -4.61M net).
+export function formatPlinkoSummaryCoins(v) {
+  const n = Math.round(Number(v) || 0);
+  const a = Math.abs(n);
+  if (a >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (a >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
+  if (a >= 1e3) return `${(n / 1e3).toFixed(2)}K`;
+  return `${n}`;
+}
+
+// Plain-language session summary: what you bet, what came back, profit/loss.
+export function plinkoSummary(sess = {}) {
+  const coins = Math.max(0, Math.floor(sess.coinsWon || 0));
+  const cost = Math.max(0, Math.floor(sess.totalCost || 0));
+  const net = coins - cost;
+  const f = formatPlinkoSummaryCoins;
+  const outcome = net > 0 ? `Profit +${f(net)}` : net < 0 ? `Lost ${f(-net)}` : 'Broke even';
+  const jackpot = (sess.jackpotsHit || 0) > 0
+    ? `Outer ${sess.lastOuterLabel || ''} hit ${sess.jackpotsHit}×. `
+    : '';
+  const sub = `${jackpot}Bet ${f(cost)} · Won back ${f(coins)} · ${outcome}`;
+  const stats = [
+    ['COINS WON BACK', `+${f(coins)}`],
+    ['YOU BET', `-${f(cost)}`],
+    [net < 0 ? 'NET — LOST' : 'NET — PROFIT', `${net >= 0 ? '+' : '-'}${f(Math.abs(net))}`],
+    ['BALLS DROPPED', String(sess.balls || 0)],
+  ];
+  if ((sess.runs || 0) > 1) stats.push(['PLAYS', String(sess.runs)]);
+  stats.push(['BEST BALL', `${f(sess.bestBallCoins || 0)} 🪙`]);
+  if (sess.gemsWon) stats.push(['JACKPOT GEMS', `+${sess.gemsWon} 💎`]);
+  if (sess.embersWon) stats.push(['EMBER BONUS', `+${sess.embersWon} 🔥`]);
+  return { coins, cost, net, sub, stats };
+}

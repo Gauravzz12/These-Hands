@@ -14,7 +14,7 @@ import { traitForIdx, initTraitState, traitSlapGate, traitDamageMult, traitRefle
 import { CHALLENGE_CONDITIONS, conditionById, conditionSlapGate, dailyChallengeForDate, computeScaledEnemyStats, defaultDailyChallengeState, ensureDailyChallengeState } from './challenges.js';
 import { PRIZE_BOONS, prizeBoonById, prizeStreakMult, generatePrizeContracts, prizeCashOutPayout, prizeBustConsolation } from './prizeFight.js';
 import { tryManualSlap, availableHands, autoSlapUnlocked, effectiveComboCap, resolveAutoSlapDefault, perfectDamageMult, perfectDemoActive, DEMO_PERFECT_WINDOW_SEC } from './manualSlap.js';
-import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, PLINKO_MIN_BET, plinkoGeometry, plinkoWallHalfAtY, setPlinkoAim, normalizePlinkoConfig, createPlinkoRun, startPlinkoRun, stepPlinkoRun } from './plinko.js';
+import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, PLINKO_MIN_BET, plinkoGeometry, plinkoWallHalfAtY, setPlinkoAim, normalizePlinkoConfig, createPlinkoRun, startPlinkoRun, stepPlinkoRun, plinkoSummary } from './plinko.js';
 import {
   inferResultMood,
   resultEmblemFor,
@@ -2011,7 +2011,7 @@ function plinkoUnlocked(){return G.testMode||G.defeated.has(14)}
 let _plinkoRun=null,_plinkoSession=null,_plinkoLastNet=null,_plinkoRaf=0,_plinkoLastTs=0,_plinkoSettleTimer=null,_plinkoLastPegSfx=0,_plinkoLastCoinSfx=0,_plinkoLastSaveMs=0;
 function ensurePlinkoSession(){
   if(!_plinkoSession){
-    _plinkoSession={runs:0,totalCost:0,coinsWon:0,gemsWon:0,embersWon:0,jackpotsHit:0,bestBallCoins:0,lastOuterLabel:"6×",startedAt:Date.now()};
+    _plinkoSession={runs:0,balls:0,totalCost:0,coinsWon:0,gemsWon:0,embersWon:0,jackpotsHit:0,bestBallCoins:0,lastOuterLabel:"6×",startedAt:Date.now()};
   }
   return _plinkoSession;
 }
@@ -2422,6 +2422,7 @@ function completePlinkoDrop(run,skipReset){
   const sess=ensurePlinkoSession();
   if(sess.runs===0)grantEventTokens(2);
   sess.runs+=1;
+  sess.balls+=(run.totalBallsDropped||run.totalBalls||0);
   sess.totalCost+=(run.totalCost||0);
   sess.coinsWon+=coins;
   sess.gemsWon+=gems;
@@ -2449,12 +2450,7 @@ function completePlinkoDrop(run,skipReset){
 function finishPlinkoRun(run){
   stopPlinkoLoop();
   if(run&&!run._sessionRecorded)completePlinkoDrop(run,true);
-  const sess=_plinkoSession||{runs:run?1:0,totalCost:(run&&run.totalCost)||0,coinsWon:(run&&run.coinsWon)||0,gemsWon:(run&&run.gemsWon)||0,embersWon:(run&&run.embersWon)||0,jackpotsHit:(run&&run.jackpotsHit)||0,bestBallCoins:(run&&run.bestBallCoins)||0,lastOuterLabel:(run&&run.buckets&&run.buckets[0].label)||"6×",startedAt:(run&&run.startedAt)||Date.now()};
-  const coins=sess.coinsWon;
-  const gems=sess.gemsWon;
-  const embers=sess.embersWon;
-  const net=coins-sess.totalCost;
-  const outerLabel=sess.lastOuterLabel||"6×";
+  const sess=_plinkoSession||{runs:run?1:0,balls:run?(run.totalBallsDropped||run.totalBalls||0):0,totalCost:(run&&run.totalCost)||0,coinsWon:(run&&run.coinsWon)||0,gemsWon:(run&&run.gemsWon)||0,embersWon:(run&&run.embersWon)||0,jackpotsHit:(run&&run.jackpotsHit)||0,bestBallCoins:(run&&run.bestBallCoins)||0,lastOuterLabel:(run&&run.buckets&&run.buckets[0].label)||"6×",startedAt:(run&&run.startedAt)||Date.now()};
   if(!G.testMode)G.plinkoReadyAt=Date.now()+3600000;
   G.pendingBlitzDouble=0;G.blitzDoubleClaimed=false;
   const dur=sess.startedAt?(Date.now()-sess.startedAt)/1000:15;
@@ -2462,7 +2458,7 @@ function finishPlinkoRun(run){
   const ov=$("plinkoOverlay");if(ov)ov.classList.remove("open");
   G.plinkoExitAdPending=true;G._plinkoExitAdDur=dur;
   Save.store();updateCoinHud();updateGemHud();updateEmberHud();renderHub();
-  showModeResult({badge:"🪙 VAULT PLINKO",head:sess.jackpotsHit>0?"🎰 VAULT JACKPOT!":"🪙 PLINKO SUMMARY!",sub:sess.jackpotsHit>0?("Hit the outer "+outerLabel+" Jackpot "+sess.jackpotsHit+"×!"):(net>=0?"Finished ahead — nice drops!":"Real-physics Plinko session settled."),stats:[["COINS WON","+"+fmtNum(coins)],["TOTAL BET","-"+fmtNum(sess.totalCost)],["NET",(net>=0?"+":"-")+fmtNum(Math.abs(net))],["DROPS PLAYED",String(sess.runs)],["BEST SINGLE BALL",fmtNum(sess.bestBallCoins)+" 🪙"],...(gems?[["JACKPOT GEMS","+"+gems+" 💎"]]:[]),...(embers?[["EMBERS","+"+embers+" 🔥"]]:[])],primary:"BACK TO HUB",onPrimary:()=>exitPlinkoToHub()});
+  const _sum=plinkoSummary(sess);showModeResult({badge:"🪙 VAULT PLINKO",head:sess.jackpotsHit>0?"🎰 VAULT JACKPOT!":"🪙 PLINKO SUMMARY!",sub:_sum.sub,stats:_sum.stats,primary:"BACK TO HUB",onPrimary:()=>exitPlinkoToHub()});
 }
 function exitPlinkoToHub(){
   hideModeResult();switchTab("home");

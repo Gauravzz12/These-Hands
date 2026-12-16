@@ -42,6 +42,8 @@ import {
   startPlinkoRun,
   stepPlinkoRun,
   plinkoSimulateEmpirical,
+  plinkoSummary,
+  formatPlinkoSummaryCoins,
 } from '../src/game/plinko.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
 
@@ -295,6 +297,27 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
   assert.ok(run.embersWon >= 1 && run.embersWon <= 3);
   assert.ok(frames > 60 * 7, `100-ball run is unhurried, ${frames} frames`);
   assert.ok(frames < 60 * 16, `100-ball run finishes in reasonable time, ${frames} frames`);
+});
+
+test('Vault Plinko summary: math visibly adds up, plain labels', () => {
+  // Gaurav screenshot: +210M won, -215M bet, -4.61M net looked wrong
+  // because fmtNum rounds >=100M to whole millions.
+  const sum = plinkoSummary({ runs: 3, balls: 47, totalCost: 215000000, coinsWon: 210390000, gemsWon: 0, embersWon: 3, jackpotsHit: 0, bestBallCoins: 38400000 });
+  assert.equal(sum.net, -4610000);
+  assert.equal(formatPlinkoSummaryCoins(210390000), '210.39M');
+  assert.equal(sum.sub, 'Bet 215.00M · Won back 210.39M · Lost 4.61M');
+  assert.deepEqual(sum.stats[0], ['COINS WON BACK', '+210.39M']);
+  assert.deepEqual(sum.stats[1], ['YOU BET', '-215.00M']);
+  assert.deepEqual(sum.stats[2], ['NET — LOST', '-4.61M']);
+  assert.deepEqual(sum.stats[3], ['BALLS DROPPED', '47']);
+  assert.deepEqual(sum.stats[4], ['PLAYS', '3']);
+  assert.ok(sum.stats.some(([k]) => k === 'EMBER BONUS'));
+  const win = plinkoSummary({ runs: 1, balls: 10, totalCost: 50000, coinsWon: 81250, jackpotsHit: 1, lastOuterLabel: '6×', bestBallCoins: 30000 });
+  assert.ok(win.sub.includes('Profit +31.25K'), win.sub);
+  assert.ok(!win.stats.some(([k]) => k === 'PLAYS'), 'single play needs no PLAYS row');
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(!eng.includes('Real-physics'), 'physics copy removed from summary');
+  assert.ok(eng.includes('sess.balls+=(run.totalBallsDropped'), 'session tracks balls dropped, not just plays');
 });
 
 test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard replacements', () => {
