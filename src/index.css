@@ -9038,3 +9038,69 @@ html, body { overflow-x: clip; }
 .pk-cfg input[type=range]{accent-color:#f59e0b}
 .pk-card{background:#fff8e7}
 @media (max-height:700px){.pk-status{padding:4px 12px;margin-bottom:6px;font-size:11px}.pk-config{padding:10px}}
+
+/* === Mode screens FULL SCREEN (Gaurav 2026-12-16) ===
+   No modal card compressed over the hub: Plinko / Daily / Prize /
+   mode result own the whole viewport (bottom nav + banner covered
+   deliberately, z above both). Desktop keeps a centred column. */
+#challengeOverlay,#prizeOverlay,#plinkoOverlay{padding:0;background:#fff8e7;align-items:stretch;justify-content:center}
+#challengeOverlay .ch-card,#prizeOverlay .pz-card,#plinkoOverlay .pk-card{
+  width:100%;max-width:560px;height:100dvh;max-height:100dvh;margin:0 auto;
+  border:none;border-radius:0;box-shadow:none;overflow-y:auto;
+  display:flex;flex-direction:column;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(16px + env(safe-area-inset-bottom,0px));
+  box-sizing:border-box}
+#app.has-banner #challengeOverlay .ch-card,#app.has-banner #prizeOverlay .pz-card,#app.has-banner #plinkoOverlay .pk-card{max-height:100dvh}
+/* Plinko: board is the hero and flexes to all leftover height */
+#plinkoOverlay .pk-board-wrap{flex:1 1 auto;min-height:0;width:100%;margin:2px auto 6px;align-items:center}
+#plinkoOverlay #plinkoCanvas{height:100%;width:auto;max-width:100%;max-height:100%}
+#plinkoOverlay .pk-card.pk-playing #plinkoCanvas{max-width:100%}
+#plinkoOverlay .pk-config{flex:none}
+#plinkoOverlay .pk-total-row{flex:none}
+#plinkoOverlay .pk-head,#plinkoOverlay .pk-hud,#plinkoOverlay .pk-status{flex:none}
+#plinkoOverlay .pk-card .si-name{font-size:23px}
+#plinkoOverlay .pk-stat b{font-size:18px}
+/* Daily: big sprite, content breathes, actions pinned to bottom */
+#challengeOverlay #chSpr{width:min(46vw,190px);height:min(46vw,190px);margin:18px auto 8px}
+#challengeOverlay .ch-card .si-name{font-size:30px}
+#challengeOverlay .si-meta{font-size:13px}
+#challengeOverlay .ch-cond-box{margin-top:22px;padding:16px 4px 0}
+#challengeOverlay .ch-cond-head{font-size:17px}
+#challengeOverlay .ch-cond-desc{font-size:15px;line-height:1.5}
+#challengeOverlay .ch-rules-note{font-size:13px;line-height:1.55;margin-top:14px}
+#challengeOverlay .ch-status-note{font-size:13px;margin-top:14px}
+#challengeOverlay .si-btns{margin-top:auto;padding-top:18px}
+#challengeOverlay .si-btns .ctl-btn{padding:17px;font-size:16px}
+/* Prize: contracts stretch to fill, back pinned bottom */
+#prizeOverlay .pz-card .si-name{font-size:20px}
+#prizeOverlay .pz-contracts{flex:1 1 auto;justify-content:stretch}
+#prizeOverlay .pz-contract{flex:1 1 0;min-height:104px;padding:14px}
+#prizeOverlay .si-card .pz-c-spr{width:88px;height:88px}
+#prizeOverlay .pz-c-name{font-size:17px}
+#prizeOverlay .pz-c-line{font-size:13px}
+#prizeOverlay .rt-back-btn{margin-top:12px;padding:16px;font-size:15px;flex:none}
+/* Mode result: full screen too, primary pinned near bottom */
+#modeResultOverlay{padding:0;background:#fff7e0;align-items:stretch;justify-content:center}
+#modeResultOverlay .mr-card{width:100%;max-width:560px;height:100dvh;max-height:100dvh;margin:0 auto;border:none;border-radius:0;box-shadow:none;overflow-y:auto;display:flex;flex-direction:column;box-sizing:border-box;padding:calc(28px + env(safe-area-inset-top,0px)) 22px calc(18px + env(safe-area-inset-bottom,0px))}
+#modeResultOverlay .mr-head{font-size:34px;margin-top:18px}
+#modeResultOverlay .mr-hero-val{font-size:58px;margin-top:34px}
+#modeResultOverlay .mr-stats{margin-top:26px}
+#modeResultOverlay .mr-primary{margin-top:auto}
+@media (max-height:700px){
+  #challengeOverlay #chSpr{width:104px;height:104px;margin:8px auto 4px}
+  #challengeOverlay .ch-card .si-name{font-size:23px}
+  #challengeOverlay .ch-cond-box{margin-top:12px;padding-top:10px}
+  #challengeOverlay .ch-cond-desc{font-size:13.5px}
+  #prizeOverlay .pz-contract{min-height:84px;padding:10px}
+  #prizeOverlay .si-card .pz-c-spr{width:64px;height:64px}
+  #plinkoOverlay .pk-card .si-name{font-size:19px}
+  #plinkoOverlay .pk-hud{margin:7px 0 6px;padding:6px 2px}
+  #plinkoOverlay .pk-config{padding:10px;margin-top:8px;gap:8px 12px}
+  #plinkoOverlay .pk-total-row{margin-top:10px}
+  #modeResultOverlay .mr-hero-val{font-size:44px;margin-top:18px}
+}
+#challengeOverlay #chSpr{margin-top:auto}
+#modeResultOverlay .mr-badge{align-self:center}
+#modeResultOverlay .mr-hero{margin-top:auto}
+#modeResultOverlay .mr-stats{margin-bottom:auto}
+#modeResultOverlay .mr-primary{margin-top:18px}
