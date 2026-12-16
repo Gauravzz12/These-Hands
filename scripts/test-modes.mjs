@@ -29,19 +29,19 @@ import {
   PLINKO_ROW_OPTIONS,
   PLINKO_RISKS,
   PLINKO_MAX_RUN_GEMS,
+  plinkoGeometry,
+  plinkoWallHalfAtY,
   buildPlinkoPegs,
-  buildPlinkoPath,
-  plinkoPathPos,
   plinkoBuckets,
-  plinkoWeights,
-  plinkoExpectedReturn,
-  plinkoOuterChance,
   plinkoBucketIndexForX,
   normalizePlinkoConfig,
   plinkoTotalCost,
+  setPlinkoAim,
+  dropPlinkoBall,
   createPlinkoRun,
   startPlinkoRun,
   stepPlinkoRun,
+  plinkoSimulateEmpirical,
 } from '../src/game/plinko.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
 
@@ -199,63 +199,77 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
   assert.equal(bust.embers, 0, 'bust forfeits embers');
 });
 
-test('Vault Plinko: player config, rigged weights, smooth paths & full run', () => {
+test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full run', () => {
   // Config: player decides bet (min 5K) and balls (1-100), risk, rows
   assert.equal(PLINKO_MIN_BET, 5000);
   assert.deepEqual(normalizePlinkoConfig({ bet: 100, balls: 999, risk: 'x', rows: 9 }),
-    { bet: 5000, balls: 100, risk: 'high', rows: 8 });
+    { bet: 5000, balls: 100, risk: 'medium', rows: 12 });
   assert.equal(plinkoTotalCost({ bet: 5000, balls: 10 }), 50000);
   assert.equal(plinkoTotalCost({ bet: 20000, balls: 100 }), 2000000);
 
-  // Buckets per rows/risk, outermost max 30x, symmetric
+  // 3-peg-top Galton pyramid & bucket tables across 8/12/16 rows
   for (const rows of PLINKO_ROW_OPTIONS) {
+    const geom = plinkoGeometry(rows);
     const pegs = buildPlinkoPegs(rows);
-    assert.equal(pegs.length, (rows * (rows + 1)) / 2);
+    assert.equal(pegs.length, (rows * (rows + 5)) / 2, `${rows} rows has 3-peg-top pyramid count`);
+    assert.ok(geom.ballR > 0 && geom.pegR > 0 && geom.bw > geom.ballR * 2, 'ball fits cleanly between pegs');
     for (const p of pegs) {
       assert.ok(p.x > 0 && p.x < PLINKO_W, `peg x out of bounds: ${p.x}`);
       assert.ok(p.y > 60 && p.y < PLINKO_BUCKET_Y, `peg y out of bounds: ${p.y}`);
     }
+    assert.ok(plinkoWallHalfAtY(geom.botY, rows) > plinkoWallHalfAtY(geom.topY, rows), 'side rails flare outward');
+
     for (const risk of PLINKO_RISKS) {
       const buckets = plinkoBuckets(risk, rows);
       assert.equal(buckets.length, rows + 1);
-      assert.ok(buckets[0].mult <= 30, 'outermost capped at 30x');
-      assert.equal(buckets[0].mult, buckets[rows].mult, 'symmetric');
+      assert.equal(buckets[0].mult, buckets[rows].mult, 'symmetric outer multipliers');
       assert.equal(buckets[0].jackpot, true);
-      // House edge: EV ~85% low / 80% medium / 75% high
-      const ev = plinkoExpectedReturn(risk, rows);
-      const target = { low: 0.85, medium: 0.80, high: 0.75 }[risk];
-      assert.ok(Math.abs(ev - target) < 0.02, `${rows}/${risk} EV ${ev} vs ${target}`);
-      // Rigged: strictly rarer the further out
-      const w = plinkoWeights(risk, rows);
       const centre = rows / 2;
       for (let d = 1; d <= centre; d++) {
-        assert.ok(w[centre - d] < w[centre - d + 1], `${rows}/${risk} weight must fall outward at d=${d}`);
+        assert.ok(buckets[centre - d].mult >= buckets[centre - d + 1].mult, `${rows}/${risk} mults increase outward at d=${d}`);
       }
-      assert.ok(plinkoOuterChance(risk, rows) < 0.003, 'outermost rare (<0.3% per side)');
     }
   }
-  assert.equal(plinkoBuckets('high', 8)[0].mult, 30);
-  assert.equal(plinkoBuckets('high', 8)[4].mult, 0.2);
-  assert.equal(plinkoBucketIndexForX(10, 8), 0);
-  assert.equal(plinkoBucketIndexForX(PLINKO_W - 10, 8), 8);
+  assert.equal(plinkoBuckets('high', 8)[0].mult, 7);
+  assert.equal(plinkoBuckets('high', 12)[0].mult, 30);
+  assert.equal(plinkoBuckets('high', 16)[0].mult, 50);
+  assert.equal(plinkoBucketIndexForX(20, 8), 0);
+  assert.equal(plinkoBucketIndexForX(PLINKO_W - 20, 8), 8);
   assert.equal(PLINKO_H, 432);
 
-  // Smooth path: continuous fall, never stops, ends in sampled bucket
-  for (const bucketIdx of [0, 4, 8]) {
-    const rng = mulberry32(bucketIdx * 31 + 7);
-    const path = buildPlinkoPath(bucketIdx, 8, rng);
-    let prev = plinkoPathPos(path, 0);
-    for (let t = 0.01; t <= 1.001; t += 0.01) {
-      const pos = plinkoPathPos(path, Math.min(1, t));
-      const step = Math.hypot(pos.x - prev.x, pos.y - prev.y);
-      assert.ok(step > 0.5, `ball must never stop (t=${t.toFixed(2)} step=${step})`);
-      assert.ok(pos.y >= prev.y - 0.01, 'ball only falls');
-      prev = pos;
+  // Real Newtonian ball physics: gravity, velocity, no fake precomputed path or preset bucketIdx
+  const aimRun = createPlinkoRun({ bet: 5000, balls: 5, risk: 'medium', rows: 12 });
+  assert.equal(setPlinkoAim(aimRun, 0), -1);
+  assert.equal(setPlinkoAim(aimRun, PLINKO_W), 1);
+  assert.equal(setPlinkoAim(aimRun, PLINKO_W / 2), 0);
+
+  const b0 = dropPlinkoBall(aimRun, mulberry32(42));
+  assert.equal(b0.path, undefined, 'no fake spline path');
+  assert.equal(b0.bucketIdx, undefined, 'no pre-rigged bucket');
+  assert.ok(typeof b0.vx === 'number' && typeof b0.vy === 'number' && b0.r > 0, 'real velocity & radius');
+  const startVy = b0.vy;
+  let totalPegHits = 0;
+  let stepGuard = 0;
+  while (aimRun.balls.length > 0 && stepGuard++ < 400) {
+    const res = stepPlinkoRun(aimRun, 1 / 60, mulberry32(stepGuard + 99));
+    if (stepGuard === 1) assert.ok(b0.vy > startVy, 'gravity accelerates vy downward');
+    totalPegHits += res.pegHits;
+  }
+  assert.equal(aimRun.balls.length, 0, 'single physics ball lands cleanly');
+  assert.ok(totalPegHits >= 6, `ball physically bounces off multiple pegs (hits=${totalPegHits})`);
+
+  // Empirical Monte Carlo verification across all 9 (rows x risk) combinations
+  for (const rows of PLINKO_ROW_OPTIONS) {
+    for (const risk of PLINKO_RISKS) {
+      const stats = plinkoSimulateEmpirical(risk, rows, 1500, mulberry32(rows * 101 + risk.length * 17));
+      assert.equal(stats.stalls, 0, `${rows}/${risk} has zero stalled balls`);
+      const centre = rows / 2;
+      assert.ok(stats.counts[centre] > stats.counts[0], `${rows}/${risk} bell-curve peaks near centre vs outer`);
+      assert.ok(stats.ev >= 0.80 && stats.ev <= 1.05, `${rows}/${risk} empirical EV ${(stats.ev * 100).toFixed(1)}% balanced in [80%, 105%]`);
     }
-    assert.equal(plinkoBucketIndexForX(prev.x, 8), bucketIdx, 'path ends in its bucket');
   }
 
-  // Full run: 100 balls drop concurrently and all land, cost = bet x balls
+  // Full 100-ball concurrent run settles cleanly within bounds
   const rng = mulberry32(1234);
   const run = createPlinkoRun({ bet: 5000, balls: 100, risk: 'high', rows: 12, unlockedWorlds: true });
   assert.equal(run.totalCost, 500000);
@@ -264,7 +278,7 @@ test('Vault Plinko: player config, rigged weights, smooth paths & full run', () 
   startPlinkoRun(run);
   let frames = 0;
   let maxConcurrent = 0;
-  while (!run.finished && frames < 5000) {
+  while (!run.finished && frames < 6000) {
     stepPlinkoRun(run, 1 / 60, rng);
     maxConcurrent = Math.max(maxConcurrent, run.balls.length);
     for (const b of run.balls) {
@@ -273,20 +287,14 @@ test('Vault Plinko: player config, rigged weights, smooth paths & full run', () 
     }
     frames++;
   }
-  assert.equal(run.finished, true, 'run finishes cleanly');
+  assert.equal(run.finished, true, '100-ball physics run finishes cleanly');
   assert.equal(run.totalBallsDropped, 100);
-  assert.equal(run.history.length, 14, 'history capped at 14 chips');
+  assert.equal(run.history.length, 10, 'history capped at 10 chips');
   assert.ok(maxConcurrent > 5, `balls fall together, saw ${maxConcurrent} concurrent`);
   assert.ok(run.coinsWon >= 0 && run.gemsWon <= PLINKO_MAX_RUN_GEMS);
   assert.ok(run.embersWon >= 1 && run.embersWon <= 3);
-  assert.ok(frames > 60 * 8, `100-ball run is unhurried now, ${frames} frames`);
-  assert.ok(frames < 60 * 14, `100-ball run still reasonable, ${frames} frames`);
-  // Slower fall + wider stagger (owner: too fast/congested)
-  const slow = createPlinkoRun({ bet: 5000, balls: 10, risk: 'high', rows: 8 });
-  assert.ok(slow.spawnInterval >= 0.15, `10-ball stagger wide, ${slow.spawnInterval}`);
-  startPlinkoRun(slow);
-  stepPlinkoRun(slow, 0.016, mulberry32(5));
-  assert.ok(slow.balls[0].dur > 2.4, `ball fall slow/readable, dur ${slow.balls[0].dur}`);
+  assert.ok(frames > 60 * 7, `100-ball run is unhurried, ${frames} frames`);
+  assert.ok(frames < 60 * 16, `100-ball run finishes in reasonable time, ${frames} frames`);
 });
 
 test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard replacements', () => {
@@ -313,12 +321,12 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.ok(app.includes('id="hubPrizeCard"'), 'Hub renders Prize Fight card');
   assert.ok(app.includes('id="hubPlinkoCard"'), 'Hub renders Vault Plinko card');
   assert.ok(app.includes('id="plinkoOverlay"') && app.includes('id="plinkoCanvas"'), 'Plinko modal and canvas exist');
-  // Light board, no dark theme; ad only on Plinko exit, not on result
-  assert.ok(!eng.includes('#171126') && eng.includes('#f4ede0') && eng.includes('#e85d4a') && eng.includes('#d9cebd'), 'Plinko board is light cream, not dark');
+  // Light warm sunlit board, no dark theme; ad only on Plinko exit, aim & max controls wired
+  assert.ok(!eng.includes('#171126') && eng.includes('#fdf8ee') && eng.includes('#e85d4a') && eng.includes('#fffdf9'), 'Plinko board is light sunlit cream, not dark');
   assert.ok(eng.includes('G.plinkoExitAdPending=true'), 'Plinko finish arms exit ad, shows result ad-free');
   assert.ok(eng.includes('onPrimary:()=>exitPlinkoToHub()'), 'Plinko result exit fires the ad');
   assert.ok(eng.includes('function settlePlinkoAndExit()'), 'mid-drop exit settles balls, winnings kept');
-  assert.ok(!app.includes('pkHistory'), 'history chips row removed (less congestion)');
+  assert.ok(app.includes('id="pkHistory"') && app.includes('id="pkBetMax"') && eng.includes('setPlinkoAim('), 'Plinko history ribbon, MAX bet, and aim rail wired');
   assert.equal(app.includes('id="hubTournamentCard"'), false, 'old Slap Tournament Hub card removed');
   assert.equal(app.includes('id="tournamentOverlay"'), false, 'old Tournament overlay removed');
   assert.equal(app.includes('id="hubEndlessCard"'), false, 'old Endless Hub card removed');

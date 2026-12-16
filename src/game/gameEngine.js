@@ -14,7 +14,7 @@ import { traitForIdx, initTraitState, traitSlapGate, traitDamageMult, traitRefle
 import { CHALLENGE_CONDITIONS, conditionById, conditionSlapGate, dailyChallengeForDate, computeScaledEnemyStats, defaultDailyChallengeState, ensureDailyChallengeState } from './challenges.js';
 import { PRIZE_BOONS, prizeBoonById, prizeStreakMult, generatePrizeContracts, prizeCashOutPayout, prizeBustConsolation } from './prizeFight.js';
 import { tryManualSlap, availableHands, autoSlapUnlocked, effectiveComboCap, resolveAutoSlapDefault, perfectDamageMult, perfectDemoActive, DEMO_PERFECT_WINDOW_SEC } from './manualSlap.js';
-import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, PLINKO_DROP_Y, PLINKO_BALL_RADIUS, PLINKO_PEG_RADIUS, PLINKO_MIN_BET, normalizePlinkoConfig, createPlinkoRun, startPlinkoRun, stepPlinkoRun } from './plinko.js';
+import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, PLINKO_MIN_BET, plinkoGeometry, plinkoWallHalfAtY, setPlinkoAim, normalizePlinkoConfig, createPlinkoRun, startPlinkoRun, stepPlinkoRun } from './plinko.js';
 import {
   inferResultMood,
   resultEmblemFor,
@@ -2008,7 +2008,16 @@ function cashOutPrizeFight(){
 }
 
 function plinkoUnlocked(){return G.testMode||G.defeated.has(14)}
-let _plinkoRun=null,_plinkoRaf=0,_plinkoLastTs=0,_plinkoSettleTimer=null;
+let _plinkoRun=null,_plinkoRaf=0,_plinkoLastTs=0,_plinkoSettleTimer=null,_plinkoLastPegSfx=0,_plinkoLastCoinSfx=0;
+function prepPlinkoCanvas(cv){
+  if(!cv)return null;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const tw=Math.round(PLINKO_W*dpr),th=Math.round(PLINKO_H*dpr);
+  if(cv.width!==tw||cv.height!==th){cv.width=tw;cv.height=th}
+  const c=cv.getContext("2d");
+  if(c)c.setTransform(dpr,0,0,dpr,0,0);
+  return c;
+}
 function stopPlinkoLoop(){
   if(_plinkoRaf){cancelAnimationFrame(_plinkoRaf);_plinkoRaf=0}
   if(_plinkoSettleTimer){clearTimeout(_plinkoSettleTimer);_plinkoSettleTimer=null}
@@ -2024,21 +2033,24 @@ function closePlinkoModal(forfeitCooldown){
   const ov=$("plinkoOverlay");if(ov)ov.classList.remove("open");
 }
 function plinkoCfg(){
-  if(!G.plinkoCfg)G.plinkoCfg={bet:5000,balls:10,risk:"high",rows:8};
+  if(!G.plinkoCfg)G.plinkoCfg={bet:5000,balls:10,risk:"medium",rows:12};
   G.plinkoCfg=normalizePlinkoConfig(G.plinkoCfg);
   return G.plinkoCfg;
 }
 function refreshPlinkoPreview(){
   const cfg=plinkoCfg();
+  const prevAim=_plinkoRun?_plinkoRun.aimFrac||0:0;
   _plinkoRun=createPlinkoRun({...cfg,unlockedWorlds:worldsUnlocked()});
+  _plinkoRun.aimFrac=prevAim;
   updatePlinkoHud(_plinkoRun);
-  const cv=$("plinkoCanvas");
-  if(cv)drawPlinkoBoard(cv.getContext("2d"),_plinkoRun);
+  const c=prepPlinkoCanvas($("plinkoCanvas"));
+  if(c)drawPlinkoBoard(c,_plinkoRun);
 }
 function updatePlinkoHud(run){
   if(!run)return;
   const cfg=run.config;
   const total=cfg.bet*cfg.balls;
+  const canAfford=G.totalCoins>=total;
   const set=(id,txt)=>{const el=$(id);if(el)el.textContent=txt};
   set("pkBalanceVal",fmtNum(G.totalCoins)+" 🪙");
   set("pkCoinsVal",fmtNum(run.coinsWon)+" 🪙"+(run.gemsWon?(" · "+run.gemsWon+" 💎"):""));
@@ -2046,23 +2058,38 @@ function updatePlinkoHud(run){
   set("pkBetVal",fmtNum(cfg.bet)+" 🪙");
   set("pkBallsCfgVal",String(cfg.balls));
   set("pkTotalVal",fmtNum(total)+" 🪙");
+  const totEl=$("pkTotalVal");
+  if(totEl)totEl.classList.toggle("insufficient",!canAfford&&!run.playing);
   const outer=run.buckets[0];
-  set("pkRiskSub","Outer "+outer.label+" · rare · centre "+run.buckets[Math.floor(run.buckets.length/2)].label);
+  const center=run.buckets[Math.floor(run.buckets.length/2)];
+  set("pkRiskSub","Outer "+outer.label+" · Centre "+center.label);
+  const rowFlavor=cfg.rows<=8?"9 slots · Fast":cfg.rows<=12?"13 slots · Classic":"17 slots · High Stakes";
+  set("pkRowsSub",rowFlavor);
   const range=$("pkBallsRange");
   if(range&&Number(range.value)!==cfg.balls)range.value=cfg.balls;
   document.querySelectorAll("#pkRiskSeg button").forEach((b)=>b.classList.toggle("active",b.dataset.risk===cfg.risk));
   document.querySelectorAll("#pkRowsSeg button").forEach((b)=>b.classList.toggle("active",Number(b.dataset.rows)===cfg.rows));
+  document.querySelectorAll("#pkQuickBalls button").forEach((b)=>b.classList.toggle("active",Number(b.dataset.balls)===cfg.balls));
   const hist=$("pkHistory");
   if(hist){
-    const key=run.history.join(",");
+    const recent=run.history.slice(-8);
+    const key=recent.map((h)=>h.label+":"+h.tier).join(",");
     if(hist.dataset.k!==key){
       hist.dataset.k=key;
       hist.textContent="";
-      for(const label of run.history){
-        const chip=document.createElement("span");
-        chip.className="pk-hist-chip"+(label==="30×"?" jackpot":"");
-        chip.textContent=label;
-        hist.appendChild(chip);
+      if(recent.length===0){
+        const empty=document.createElement("span");
+        empty.className="pk-hist-empty";
+        empty.textContent="Recent drops appear here";
+        hist.appendChild(empty);
+      }else{
+        for(let hi=recent.length-1;hi>=0;hi--){
+          const h=recent[hi];
+          const chip=document.createElement("span");
+          chip.className="pk-hist-chip tier-"+(h.tier||"low")+(h.jackpot?" jackpot":"");
+          chip.textContent=h.label;
+          hist.appendChild(chip);
+        }
       }
     }
   }
@@ -2070,15 +2097,31 @@ function updatePlinkoHud(run){
   const pkCard=$("pkCard");if(pkCard)pkCard.classList.toggle("pk-playing",!!run.playing);
   const cfgBox=$("pkConfig");
   if(cfgBox)cfgBox.classList.toggle("locked",locked);
-  ["pkBetHalf","pkBetDouble","pkBallsRange"].forEach((id)=>{const el=$(id);if(el)el.disabled=locked});
-  document.querySelectorAll("#pkRiskSeg button,#pkRowsSeg button").forEach((b)=>{b.disabled=locked});
+  ["pkBetHalf","pkBetDouble","pkBetMax","pkBallsRange"].forEach((id)=>{const el=$(id);if(el)el.disabled=locked});
+  document.querySelectorAll("#pkRiskSeg button,#pkRowsSeg button,#pkQuickBalls button").forEach((b)=>{b.disabled=locked});
   const stEl=$("pkStatus");
-  if(stEl)stEl.textContent=run.playing?("Dropping… "+(run.ballsLeft+run.balls.length)+"/"+run.totalBalls+" balls left · "+fmtNum(run.config.bet)+" 🪙/ball · Won "+fmtNum(run.coinsWon)):"Ready to drop!";
+  if(stEl){
+    stEl.textContent=run.playing
+      ?("Dropping · "+(run.ballsLeft+run.balls.length)+"/"+run.totalBalls+" left · Won "+fmtNum(run.coinsWon)+" 🪙")
+      :"👆 Drag rail to aim · tap PLAY to drop";
+  }
   const db=$("pkDropBtn");
   if(db){
-    if(run.playing){db.disabled=true;const landed=run.totalBalls-run.ballsLeft-run.balls.length;const pct=run.totalBalls?Math.round(landed/run.totalBalls*100):0;db.textContent="● DROPPING… "+pct+"%";db.style.background="linear-gradient(90deg,#3e8e63 "+pct+"%,#b9d8c4 "+pct+"%)"}
-    else if(G.totalCoins<total){db.disabled=true;db.textContent="NEED "+fmtNum(total)+" 🪙"}
-    else{db.disabled=false;db.style.background="";db.textContent="▶ PLAY · "+fmtNum(total)+" 🪙"}
+    if(run.playing){
+      db.disabled=true;
+      const landed=run.totalBalls-run.ballsLeft-run.balls.length;
+      const pct=run.totalBalls?Math.round(landed/run.totalBalls*100):0;
+      db.textContent="● DROPPING… "+pct+"%";
+      db.style.background="linear-gradient(90deg,#2f855a "+pct+"%,#b7dfc9 "+pct+"%)";
+    }else if(!canAfford){
+      db.disabled=true;
+      db.style.background="";
+      db.textContent="NEED "+fmtNum(total)+" 🪙";
+    }else{
+      db.disabled=false;
+      db.style.background="";
+      db.textContent="▶ PLAY · "+fmtNum(total)+" 🪙";
+    }
   }
   const bk=$("pkBackBtn");
   if(bk){bk.disabled=false;bk.textContent="✕";bk.title=run.playing?"Exit (balls settle, winnings kept)":"Exit Plinko"}
@@ -2102,92 +2145,212 @@ function tryStartPlinko(){
   try{Sound.tap(1.1)}catch{}
   return true;
 }
+function rrect(c,x,y,w,h,r){
+  c.beginPath();
+  if(c.roundRect)c.roundRect(x,y,w,h,r);
+  else c.rect(x,y,w,h);
+}
 function drawPlinkoBoard(c,run){
   if(!c||!run)return;
+  const g=run.geom||plinkoGeometry(run.config.rows);
   c.save();
   if(run.shakeT>0){
-    const mag=run.shakeT*14;
+    const mag=run.shakeT*12;
     c.translate((Math.random()-0.5)*mag,(Math.random()-0.5)*mag);
   }
-  // Light cream board matching Clean Card (owner: no dark theme).
+  // 1. Warm sunlit parchment backdrop + subtle radial spotlight
   const bg=c.createLinearGradient(0,0,0,PLINKO_H);
-  bg.addColorStop(0,"#f4ede0");
-  bg.addColorStop(1,"#f4ede0");
+  bg.addColorStop(0,"#fdf8ee");
+  bg.addColorStop(0.58,"#f5ebd7");
+  bg.addColorStop(1,"#ece0c6");
   c.fillStyle=bg;
   c.fillRect(0,0,PLINKO_W,PLINKO_H);
-  // Faint diamond pattern (Gemini remake spec)
-  c.strokeStyle="rgba(124,106,84,0.05)";c.lineWidth=1;
-  for(let dx=-PLINKO_H;dx<PLINKO_W;dx+=34){c.beginPath();c.moveTo(dx,0);c.lineTo(dx+PLINKO_H,PLINKO_H);c.stroke();c.beginPath();c.moveTo(dx+PLINKO_H,0);c.lineTo(dx,PLINKO_H);c.stroke()}
-  c.strokeStyle="#e5dbc7";
-  c.lineWidth=2;
-  c.strokeRect(12,10,PLINKO_W-24,PLINKO_H-18);
-  // Drop chute
-  c.strokeStyle="rgba(124,106,84,0.35)";c.lineWidth=3;c.lineCap="round";
-  c.beginPath();c.moveTo(PLINKO_W/2-22,18);c.lineTo(PLINKO_W/2-22,84);c.moveTo(PLINKO_W/2+22,18);c.lineTo(PLINKO_W/2+22,84);c.stroke();
-  if(!run.playing&&!run.finished){
-    const g=c.createRadialGradient(PLINKO_W/2-2,PLINKO_DROP_Y-2,1,PLINKO_W/2,PLINKO_DROP_Y,PLINKO_BALL_RADIUS+1);
-    g.addColorStop(0,"#f08a76");g.addColorStop(0.5,"#e85d4a");g.addColorStop(1,"#d94f3d");
-    c.fillStyle=g;
-    c.beginPath();c.arc(PLINKO_W/2,PLINKO_DROP_Y,PLINKO_BALL_RADIUS+1,0,Math.PI*2);c.fill();
-    c.strokeStyle="rgba(61,46,30,0.35)";c.lineWidth=1.2;c.stroke();
+  const spot=c.createRadialGradient(PLINKO_W/2,PLINKO_H*0.42,18,PLINKO_W/2,PLINKO_H*0.45,PLINKO_W*0.62);
+  spot.addColorStop(0,"rgba(255,254,248,0.68)");
+  spot.addColorStop(1,"rgba(255,254,248,0)");
+  c.fillStyle=spot;
+  c.fillRect(0,0,PLINKO_W,PLINKO_H);
+
+  // Subtle brass frame inset
+  c.strokeStyle="rgba(180,145,94,0.35)";
+  c.lineWidth=1.5;
+  rrect(c,6,6,PLINKO_W-12,PLINKO_H-12,16);
+  c.stroke();
+
+  // 2. Pyramid playfield silhouette + sloped brass containment rails
+  const topWh=plinkoWallHalfAtY(g.topY,g.rows);
+  const botWh=plinkoWallHalfAtY(g.botY,g.rows);
+  c.fillStyle="rgba(255,252,245,0.46)";
+  c.beginPath();
+  c.moveTo(PLINKO_W/2-topWh,g.topY-6);
+  c.lineTo(PLINKO_W/2+topWh,g.topY-6);
+  c.lineTo(PLINKO_W/2+botWh,g.botY+14);
+  c.lineTo(PLINKO_W/2-botWh,g.botY+14);
+  c.closePath();
+  c.fill();
+
+  c.strokeStyle="rgba(196,154,88,0.68)";
+  c.lineWidth=2.5;
+  c.lineCap="round";
+  c.beginPath();
+  c.moveTo(PLINKO_W/2-topWh,g.topY-6);
+  c.lineTo(PLINKO_W/2-botWh,g.botY+14);
+  c.moveTo(PLINKO_W/2+topWh,g.topY-6);
+  c.lineTo(PLINKO_W/2+botWh,g.botY+14);
+  c.stroke();
+
+  // Brass anchor pins at ends of side rails
+  for(const [ax,ay] of [[PLINKO_W/2-topWh,g.topY-6],[PLINKO_W/2+topWh,g.topY-6],[PLINKO_W/2-botWh,g.botY+14],[PLINKO_W/2+botWh,g.botY+14]]){
+    c.fillStyle="#c99a4b";
+    c.beginPath();c.arc(ax,ay,2.8,0,Math.PI*2);c.fill();
   }
-  // Pegs: pale wood, balls are coral — strong contrast (owner)
-  const pegR=run.config.rows>=16?4:PLINKO_PEG_RADIUS;
+
+  // 3. Aimable drop track & dispenser nozzle
+  const trackHalf=Math.max(16,g.bw*0.48);
+  const trackY=g.dropY-15;
+  c.strokeStyle="rgba(164,126,74,0.34)";
+  c.lineWidth=3.5;
+  c.lineCap="round";
+  c.beginPath();
+  c.moveTo(PLINKO_W/2-trackHalf,trackY);
+  c.lineTo(PLINKO_W/2+trackHalf,trackY);
+  c.stroke();
+
+  const nozzleX=PLINKO_W/2+(run.aimFrac||0)*g.bw*0.30;
+  c.fillStyle="#d7a85b";
+  c.strokeStyle="#8b6226";
+  c.lineWidth=1.2;
+  rrect(c,nozzleX-13,trackY-6,26,13,6);
+  c.fill();c.stroke();
+  c.fillStyle="#fff8e7";
+  c.beginPath();c.arc(nozzleX,trackY+0.5,2.4,0,Math.PI*2);c.fill();
+
+  if(!run.playing&&!run.finished){
+    // Preview marble under nozzle + gentle aim guide chevron
+    const ballR=g.ballR;
+    c.fillStyle="rgba(92,67,36,0.14)";
+    c.beginPath();c.arc(nozzleX+1.2,g.dropY+2,ballR,0,Math.PI*2);c.fill();
+    const bgBall=c.createRadialGradient(nozzleX-ballR*0.32,g.dropY-ballR*0.32,1,nozzleX,g.dropY,ballR);
+    bgBall.addColorStop(0,"#ffc4b8");
+    bgBall.addColorStop(0.45,"#e85d4a");
+    bgBall.addColorStop(1,"#b53224");
+    c.fillStyle=bgBall;
+    c.beginPath();c.arc(nozzleX,g.dropY,ballR,0,Math.PI*2);c.fill();
+    c.fillStyle="rgba(255,255,255,0.75)";
+    c.beginPath();c.arc(nozzleX-ballR*0.32,g.dropY-ballR*0.34,Math.max(1.2,ballR*0.26),0,Math.PI*2);c.fill();
+    // Subtle chevron drop indicator
+    const bob=Math.sin(run.elapsed*4)*1.8;
+    c.strokeStyle="rgba(164,116,52,0.45)";
+    c.lineWidth=1.8;
+    c.beginPath();
+    c.moveTo(nozzleX-4,g.dropY+ballR+5+bob);
+    c.lineTo(nozzleX,g.dropY+ballR+9+bob);
+    c.lineTo(nozzleX+4,g.dropY+ballR+5+bob);
+    c.stroke();
+  }
+
+  // 4. 3D Pearl-ivory pegs with golden hit ripples
+  const pegR=g.pegR;
   for(const peg of run.pegs){
     const hit=peg.hitT>0;
     if(hit){
-      c.fillStyle="rgba(217,164,65,"+(peg.hitT*0.18).toFixed(2)+")";
-      c.beginPath();c.arc(peg.x,peg.y,pegR+4*peg.hitT,0,Math.PI*2);c.fill();
+      const ringR=pegR+(1-peg.hitT)*8+2;
+      c.strokeStyle="rgba(245,158,11,"+(peg.hitT*0.55).toFixed(2)+")";
+      c.lineWidth=1.6;
+      c.beginPath();c.arc(peg.x,peg.y,ringR,0,Math.PI*2);c.stroke();
+      c.fillStyle="rgba(245,158,11,"+(peg.hitT*0.22).toFixed(2)+")";
+      c.beginPath();c.arc(peg.x,peg.y,pegR+3.5*peg.hitT,0,Math.PI*2);c.fill();
     }
-    c.fillStyle=hit?"#d98a2b":"#d9cebd";
+    // Soft shadow beneath peg
+    c.fillStyle="rgba(92,67,36,0.16)";
+    c.beginPath();c.arc(peg.x+0.8,peg.y+1.4,pegR,0,Math.PI*2);c.fill();
+    // 3D sphere shading
+    const pg=c.createRadialGradient(peg.x-pegR*0.32,peg.y-pegR*0.35,0.5,peg.x,peg.y,pegR);
+    if(hit){
+      pg.addColorStop(0,"#fff6cc");
+      pg.addColorStop(0.55,"#f59e0b");
+      pg.addColorStop(1,"#b45309");
+    }else{
+      pg.addColorStop(0,"#fffdf9");
+      pg.addColorStop(0.6,"#e6d7be");
+      pg.addColorStop(1,"#c4ae8a");
+    }
+    c.fillStyle=pg;
     c.beginPath();c.arc(peg.x,peg.y,pegR,0,Math.PI*2);c.fill();
-    c.fillStyle="rgba(255,250,240,0.85)";
-    c.beginPath();c.arc(peg.x-pegR*0.32,peg.y-pegR*0.32,pegR*0.34,0,Math.PI*2);c.fill();
-    c.strokeStyle="rgba(124,106,84,0.35)";c.lineWidth=0.8;c.stroke();
+    c.strokeStyle=hit?"rgba(180,83,9,0.55)":"rgba(138,109,59,0.36)";
+    c.lineWidth=0.75;
+    c.stroke();
   }
-  // Bottom prize buckets
-  const bw=PLINKO_W/run.buckets.length;
-  const bh=PLINKO_H-PLINKO_BUCKET_Y-10;
+
+  // 5. Tactile 3D-lipped prize buckets
+  const bw=g.bw;
+  const bh=PLINKO_H-PLINKO_BUCKET_Y-11;
+  const gap=bw<22?1.2:2;
+  const rad=bw<22?5:7;
   for(let i=0;i<run.buckets.length;i++){
     const bk=run.buckets[i];
-    const bx=i*bw+2;
+    const bx=g.pad+i*bw+gap;
     const by=PLINKO_BUCKET_Y+Math.round(bk.bounceY||0);
-    const w=bw-4;
-    c.fillStyle=bk.bg;
-    c.beginPath();
-    if(c.roundRect)c.roundRect(bx,by,w,bh,7);
-    else c.rect(bx,by,w,bh);
+    const w=Math.max(8,bw-gap*2);
+    // 3D bottom lip
+    c.fillStyle=bk.lip||"#c2ae8c";
+    rrect(c,bx,by+3,w,bh,rad);
     c.fill();
-    c.strokeStyle=bk.flashT>0?"#d98a2b":"rgba(124,106,84,0.30)";c.lineWidth=bk.flashT>0?2.6:1.4;c.stroke();
+    // Main pill body gradient
+    const bGrad=c.createLinearGradient(0,by,0,by+bh);
+    bGrad.addColorStop(0,bk.bgTop||bk.bg);
+    bGrad.addColorStop(1,bk.bg);
+    c.fillStyle=bGrad;
+    rrect(c,bx,by,w,bh-2,rad);
+    c.fill();
+    c.strokeStyle=bk.flashT>0?"#d97706":"rgba(92,67,36,0.22)";
+    c.lineWidth=bk.flashT>0?2.2:1;
+    c.stroke();
+    // Label
     c.fillStyle=bk.color;
-    const fs=bw<26?8:(bw<34?9.5:(bk.jackpot?11.5:10.5));
-    c.font="900 "+fs+"px Bungee, Nunito, sans-serif";
+    const narrow=bw<23;
+    const lbl=narrow?(bk.shortLabel||bk.label):bk.label;
+    const fs=bw<21?8.5:(bw<28?9.5:(bk.jackpot?11.5:10.5));
+    c.font="900 "+fs+"px Nunito, sans-serif";
     c.textAlign="center";c.textBaseline="middle";
-    c.fillText(bk.label,bx+w/2,by+bh*(bk.jackpot?0.38:0.52));
-    if(bk.jackpot&&bw>=30){
-      c.font="800 9px Nunito, sans-serif";
+    c.fillText(lbl,bx+w/2,by+(bh-2)*(bk.jackpot?0.38:0.52));
+    if(bk.jackpot){
+      c.font="800 "+(narrow?7.5:8.5)+"px Nunito, sans-serif";
       c.fillStyle=bk.color;
-      c.fillText("+"+bk.gems+"💎",bx+w/2,by+bh*0.74);
+      c.fillText(narrow?"💎":"+"+bk.gems+"💎",bx+w/2,by+(bh-2)*0.75);
     }
   }
-  // Falling balls + trails
+
+  // 6. Falling coral-ruby marbles + tapered motion trails
   for(const b of run.balls){
-    if(b.trail&&b.trail.length){
-      for(let ti=0;ti<b.trail.length;ti++){
+    const br=b.r||g.ballR;
+    if(b.trail&&b.trail.length>1){
+      for(let ti=0;ti<b.trail.length-1;ti++){
         const tp=b.trail[ti];
-        const a=((ti+1)/b.trail.length)*0.16;
-        c.fillStyle="rgba(232,93,74,"+a.toFixed(2)+")";
-        c.beginPath();c.arc(tp.x,tp.y,PLINKO_BALL_RADIUS*(0.45+0.4*(ti/b.trail.length)),0,Math.PI*2);c.fill();
+        const frac=(ti+1)/b.trail.length;
+        c.fillStyle="rgba(232,93,74,"+(frac*0.20).toFixed(2)+")";
+        c.beginPath();c.arc(tp.x,tp.y,br*(0.35+0.48*frac),0,Math.PI*2);c.fill();
       }
     }
-    const g=c.createRadialGradient(b.x-2,b.y-2,1,b.x,b.y,PLINKO_BALL_RADIUS);
-    g.addColorStop(0,"#f08a76");
-    g.addColorStop(0.55,"#e85d4a");
-    g.addColorStop(1,"#d94f3d");
-    c.fillStyle=g;
-    c.beginPath();c.arc(b.x,b.y,PLINKO_BALL_RADIUS,0,Math.PI*2);c.fill();
-    c.strokeStyle="rgba(61,46,30,0.35)";c.lineWidth=1.2;c.stroke();
+    // Soft marble shadow
+    c.fillStyle="rgba(92,67,36,0.18)";
+    c.beginPath();c.arc(b.x+1.3,b.y+2.2,br,0,Math.PI*2);c.fill();
+    // Glossy gradient sphere
+    const bgb=c.createRadialGradient(b.x-br*0.32,b.y-br*0.34,0.8,b.x,b.y,br);
+    bgb.addColorStop(0,"#ffc4b8");
+    bgb.addColorStop(0.48,"#e85d4a");
+    bgb.addColorStop(1,"#b32e22");
+    c.fillStyle=bgb;
+    c.beginPath();c.arc(b.x,b.y,br,0,Math.PI*2);c.fill();
+    c.strokeStyle="rgba(85,22,16,0.42)";
+    c.lineWidth=1;
+    c.stroke();
+    // Crisp white specular glint
+    c.fillStyle="rgba(255,255,255,0.78)";
+    c.beginPath();c.arc(b.x-br*0.32,b.y-br*0.34,Math.max(1.1,br*0.24),0,Math.PI*2);c.fill();
   }
+
+  // 7. Confetti & peg sparks
   for(const p of run.particles){
     c.save();
     c.globalAlpha=Math.max(0,Math.min(1,p.life/(p.maxLife||0.8)));
@@ -2195,14 +2358,16 @@ function drawPlinkoBoard(c,run){
     c.beginPath();c.arc(p.x,p.y,p.r||2.5,0,Math.PI*2);c.fill();
     c.restore();
   }
+
+  // 8. Outlined payout popups
   for(const pop of run.popups){
     c.save();
     c.globalAlpha=Math.max(0,Math.min(1,pop.life/(pop.maxLife||0.9)));
     c.font="900 12px Bungee, Nunito, sans-serif";
     c.textAlign="center";c.textBaseline="middle";
-    c.strokeStyle="#fff7e0";c.lineWidth=4;
+    c.strokeStyle="#fffaf0";c.lineWidth=4;
     c.strokeText(pop.text,pop.x,pop.y);
-    c.fillStyle=pop.color||"#fde047";
+    c.fillStyle=pop.color||"#b45309";
     c.fillText(pop.text,pop.x,pop.y);
     c.restore();
   }
@@ -2233,7 +2398,7 @@ function finishPlinkoRun(run){
   // (result BACK TO HUB). Persisted so closing the app can't dodge it.
   G.plinkoExitAdPending=true;G._plinkoExitAdDur=dur;
   checkAchievements();Save.store();updateCoinHud();updateGemHud();updateEmberHud();renderHub();
-  showModeResult({badge:"🪙 VAULT PLINKO",head:run.jackpotsHit>0?"🎰 VAULT JACKPOT!":"🪙 PLINKO PAYOUT!",sub:run.jackpotsHit>0?("Hit the rare "+outerLabel+" Jackpot "+run.jackpotsHit+"×! Gold poured into your coffers."):"Centre pays small — the outer "+outerLabel+" is a rare bounce.",stats:[["COINS WON","+"+fmtNum(coins)],["BALLS COST","-"+fmtNum(run.totalCost||0)],["NET",(coins-(run.totalCost||0)>=0?"+":"")+fmtNum(coins-(run.totalCost||0))],["JACKPOTS ("+outerLabel+")",String(run.jackpotsHit||0)],["BEST SINGLE DROP",fmtNum(run.bestBallCoins||0)+" 🪙"],...(gems?[["JACKPOT GEMS","+"+gems+" 💎"]]:[]),...(embers?[["EMBERS","+"+embers+" 🔥"]]:[])],primary:"BACK TO HUB",onPrimary:()=>exitPlinkoToHub()});
+  showModeResult({badge:"🪙 VAULT PLINKO",head:run.jackpotsHit>0?"🎰 VAULT JACKPOT!":"🪙 PLINKO PAYOUT!",sub:run.jackpotsHit>0?("Hit the outer "+outerLabel+" Jackpot "+run.jackpotsHit+"×! Gold poured into your coffers."):"Real-physics bounce payout — try High risk or 16 rows for up to 50×!",stats:[["COINS WON","+"+fmtNum(coins)],["BALLS COST","-"+fmtNum(run.totalCost||0)],["NET",(coins-(run.totalCost||0)>=0?"+":"")+fmtNum(coins-(run.totalCost||0))],["JACKPOTS ("+outerLabel+")",String(run.jackpotsHit||0)],["BEST SINGLE DROP",fmtNum(run.bestBallCoins||0)+" 🪙"],...(gems?[["JACKPOT GEMS","+"+gems+" 💎"]]:[]),...(embers?[["EMBERS","+"+embers+" 🔥"]]:[])],primary:"BACK TO HUB",onPrimary:()=>exitPlinkoToHub()});
 }
 function exitPlinkoToHub(){
   hideModeResult();switchTab("home");
@@ -2249,7 +2414,7 @@ function settlePlinkoAndExit(){
   if(run&&run.playing){
     stopPlinkoLoop();
     let guard=0;
-    while(!run.finished&&guard++<2000)stepPlinkoRun(run,0.05);
+    while(!run.finished&&guard++<4000)stepPlinkoRun(run,1/30);
     finishPlinkoRun(run);
     return;
   }
@@ -2259,7 +2424,6 @@ function settlePlinkoAndExit(){
 function startPlinkoLoop(){
   stopPlinkoLoop();
   const cv=$("plinkoCanvas");
-  const pctx=cv?cv.getContext("2d"):null;
   const tick=(ts)=>{
     const run=_plinkoRun;
     if(!run){_plinkoRaf=0;return}
@@ -2267,10 +2431,23 @@ function startPlinkoLoop(){
     const dt=Math.min(0.05,Math.max(0.001,(ts-_plinkoLastTs)/1000));
     _plinkoLastTs=ts;
     const res=stepPlinkoRun(run,dt);
-    if(res.pegHits>0&&run.totalBalls<=20){try{Sound.tap(1.0)}catch{}}
-    for(const ld of res.landings){
-      try{if(ld.jackpot)Sound.bossVictory();else if(run.totalBalls<=20)Sound.coin(ld.bucketIdx)}catch{}
+    const now=performance.now();
+    if(res.pegHits>0&&(now-_plinkoLastPegSfx)>45){
+      _plinkoLastPegSfx=now;
+      const row=res.hitRows&&res.hitRows.length?res.hitRows[0]:0;
+      const pitch=0.88+(row/Math.max(1,run.config.rows))*0.45;
+      try{Sound.tap(pitch)}catch{}
     }
+    for(const ld of res.landings){
+      try{
+        if(ld.jackpot){Sound.bossVictory()}
+        else if((ld.mult>=1.2||run.totalBalls<=20)&&(now-_plinkoLastCoinSfx)>55){
+          _plinkoLastCoinSfx=now;
+          Sound.coin(ld.bucketIdx);
+        }
+      }catch{}
+    }
+    const pctx=prepPlinkoCanvas(cv);
     if(pctx)drawPlinkoBoard(pctx,run);
     updatePlinkoHud(run);
     if(res.justFinished){
@@ -2302,9 +2479,41 @@ function openPlinkoModal(){
     });
     $("pkBetHalf")?.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({bet:Math.max(PLINKO_MIN_BET,Math.floor(plinkoCfg().bet/2))})});
     $("pkBetDouble")?.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({bet:plinkoCfg().bet*2})});
+    $("pkBetMax")?.addEventListener("click",()=>{
+      Sound.unlock();
+      const c=plinkoCfg();
+      const rawMax=Math.floor(G.totalCoins/Math.max(1,c.balls));
+      const cleanMax=rawMax>=10000?Math.floor(rawMax/1000)*1000:rawMax;
+      setPlinkoCfg({bet:Math.max(PLINKO_MIN_BET,cleanMax)});
+    });
     $("pkBallsRange")?.addEventListener("input",(ev)=>{setPlinkoCfg({balls:Number(ev.target.value)})});
+    document.querySelectorAll("#pkQuickBalls button").forEach((b)=>b.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({balls:Number(b.dataset.balls)})}));
     document.querySelectorAll("#pkRiskSeg button").forEach((b)=>b.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({risk:b.dataset.risk})}));
     document.querySelectorAll("#pkRowsSeg button").forEach((b)=>b.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({rows:Number(b.dataset.rows)})}));
+    const cv=$("plinkoCanvas");
+    if(cv){
+      let aiming=false;
+      const updateAimFromEvent=(ev)=>{
+        if(!_plinkoRun||_plinkoRun.finished)return;
+        const rect=cv.getBoundingClientRect();
+        if(!rect.width)return;
+        const cx=((ev.clientX-rect.left)/rect.width)*PLINKO_W;
+        setPlinkoAim(_plinkoRun,cx);
+      };
+      cv.addEventListener("pointerdown",(ev)=>{
+        Sound.unlock();
+        aiming=true;
+        if(cv.setPointerCapture)try{cv.setPointerCapture(ev.pointerId)}catch{}
+        updateAimFromEvent(ev);
+      });
+      cv.addEventListener("pointermove",(ev)=>{
+        if(!aiming)return;
+        updateAimFromEvent(ev);
+      });
+      const endAim=()=>{aiming=false};
+      cv.addEventListener("pointerup",endAim);
+      cv.addEventListener("pointercancel",endAim);
+    }
     $("pkBackBtn")?.addEventListener("click",()=>{Sound.unlock();settlePlinkoAndExit()});
     ov.addEventListener("click",(ev)=>{
       if(ev.target===ov)settlePlinkoAndExit();

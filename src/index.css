@@ -9708,3 +9708,351 @@ html, body { overflow-x: clip; }
   border-top: 1px solid #334155;
   text-align: center;
 }
+
+/* === Vault Plinko Aesthetic Sunlit Arcade Overhaul === */
+#plinkoOverlay {
+  background: linear-gradient(180deg, #fdf8ee 0%, #f5ebd7 100%);
+}
+#plinkoOverlay .pk-card {
+  max-width: 500px;
+  background: transparent;
+  color: #3d2e1e;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(14px + env(safe-area-inset-bottom, 0px));
+}
+#plinkoOverlay .pk-head {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid #e6d6b8;
+}
+#plinkoOverlay .pk-exit {
+  order: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid #decbb0;
+  background: #fffdf8;
+  color: #5c472f;
+  font-size: 16px;
+  box-shadow: 0 2px 6px rgba(92, 67, 36, 0.08);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+#plinkoOverlay .pk-exit:hover {
+  background: #f8efe0;
+}
+#plinkoOverlay .pk-exit:active {
+  transform: scale(0.93);
+}
+#plinkoOverlay .pk-title-wrap {
+  text-align: center;
+  min-width: 0;
+}
+#plinkoOverlay .pk-card .si-name {
+  font-size: 20px;
+  color: #3d2e1e;
+  letter-spacing: 0.4px;
+  line-height: 1.1;
+}
+#plinkoOverlay .pk-subtitle {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #8a7052;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#plinkoOverlay #pkBestBadge {
+  background: linear-gradient(180deg, #fffaf0 0%, #f5e6c8 100%);
+  color: #714512;
+  border: 1.5px solid #dfc38d;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 6px 11px;
+  box-shadow: 0 2px 6px rgba(138, 109, 59, 0.1);
+  white-space: nowrap;
+}
+#plinkoOverlay .pk-hud {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 10px 0 6px;
+}
+#plinkoOverlay .pk-stat {
+  background: #fffdf8;
+  border: 1.5px solid #e6d6b8;
+  border-radius: 14px;
+  padding: 7px 8px;
+  box-shadow: 0 2px 8px rgba(92, 67, 36, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#plinkoOverlay .pk-stat span {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #8a7052;
+}
+#plinkoOverlay .pk-stat b {
+  font-size: 15px;
+  font-weight: 900;
+  color: #3d2e1e;
+  margin-top: 1px;
+  white-space: nowrap;
+}
+#plinkoOverlay .pk-history {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  margin: 2px 0 4px;
+}
+#plinkoOverlay .pk-hist-empty {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #9e876b;
+  letter-spacing: 0.2px;
+}
+#plinkoOverlay .pk-hist-chip {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(92, 67, 36, 0.16);
+  box-shadow: 0 1px 3px rgba(92, 67, 36, 0.08);
+}
+#plinkoOverlay .pk-hist-chip.tier-jackpot {
+  background: linear-gradient(180deg, #fde078, #f5b83d);
+  color: #451a03;
+  border-color: #c47910;
+}
+#plinkoOverlay .pk-hist-chip.tier-high {
+  background: #f9a57e;
+  color: #431407;
+  border-color: #d66939;
+}
+#plinkoOverlay .pk-hist-chip.tier-good {
+  background: #fde096;
+  color: #451a03;
+  border-color: #d9a432;
+}
+#plinkoOverlay .pk-hist-chip.tier-even {
+  background: #c8edd8;
+  color: #14442b;
+  border-color: #77b994;
+}
+#plinkoOverlay .pk-hist-chip.tier-low {
+  background: #efe2cb;
+  color: #5c472f;
+  border-color: #d5c1a0;
+}
+#plinkoOverlay .pk-status {
+  background: transparent;
+  border: none;
+  color: #7c664c;
+  font-size: 11.5px;
+  font-weight: 800;
+  margin: 0 auto 6px;
+  padding: 2px 8px;
+}
+#plinkoOverlay .pk-board-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin: 0 auto 8px;
+}
+#plinkoOverlay #plinkoCanvas {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 380 / 432;
+  background: #f5ebd7;
+  border: 1.5px solid #dfc8a0;
+  border-radius: 22px;
+  box-shadow: 0 10px 28px rgba(92, 67, 36, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  cursor: ew-resize;
+  touch-action: none;
+}
+#plinkoOverlay .pk-config {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px 14px;
+  background: #fffdf8;
+  border: 1.5px solid #e6d6b8;
+  border-radius: 20px;
+  padding: 13px 14px;
+  margin-top: 2px;
+  box-shadow: 0 6px 20px rgba(92, 67, 36, 0.06);
+}
+#plinkoOverlay .pk-cfg label {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  color: #7c664c;
+  margin-bottom: 5px;
+}
+#plinkoOverlay .pk-cfg-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#plinkoOverlay .pk-cfg-row b {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #3d2e1e;
+  background: #faf4e6;
+  border: 1.5px solid #e5d4b5;
+  border-radius: 10px;
+  padding: 7px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#plinkoOverlay .pk-mini {
+  flex: none;
+  width: 34px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1.5px solid #dfc8a0;
+  background: #f5ebd7;
+  color: #4a351f;
+  font-size: 11.5px;
+  font-weight: 900;
+}
+#plinkoOverlay .pk-mini.max {
+  width: 40px;
+  font-size: 10px;
+  background: #fde6aa;
+  border-color: #e0b75e;
+  color: #5c3405;
+}
+#plinkoOverlay .pk-cfg input[type="range"] {
+  width: 100%;
+  height: 24px;
+  accent-color: #d98a2b;
+}
+#plinkoOverlay .pk-quick-balls {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+}
+#plinkoOverlay .pk-quick-balls button {
+  flex: 1;
+  padding: 3px 0;
+  border-radius: 7px;
+  border: 1px solid #e5d4b5;
+  background: #faf4e6;
+  color: #7c664c;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+#plinkoOverlay .pk-quick-balls button.active {
+  background: #e59836;
+  border-color: #c87b1a;
+  color: #fff;
+}
+#plinkoOverlay .pk-seg {
+  display: flex;
+  background: #f4ead6;
+  border: 1.5px solid #e5d4b5;
+  border-radius: 11px;
+  padding: 2px;
+  gap: 2px;
+}
+#plinkoOverlay .pk-seg button {
+  padding: 7px 0;
+  font-size: 11.5px;
+  color: #7c664c;
+  border-radius: 8px;
+}
+#plinkoOverlay .pk-seg button.active {
+  background: #e08d27;
+  color: #fff;
+  box-shadow: 0 1px 4px rgba(180, 105, 14, 0.25);
+}
+#plinkoOverlay .pk-cfg-sub {
+  display: block;
+  font-size: 9.8px;
+  font-weight: 800;
+  color: #8a7052;
+  margin-top: 4px;
+}
+#plinkoOverlay .pk-total-row {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1.5px solid #e6d6b8;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#plinkoOverlay .pk-total b {
+  font-size: 19px;
+  color: #3d2e1e;
+}
+#plinkoOverlay .pk-total b.insufficient {
+  color: #c0392b;
+}
+#plinkoOverlay .pk-card .pk-play {
+  flex: 1.3;
+  background: linear-gradient(180deg, #3ba06e 0%, #2d8a5c 100%);
+  border: none;
+  border-radius: 999px;
+  padding: 15px 18px;
+  font-size: 16px;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(45, 138, 92, 0.28);
+}
+#plinkoOverlay .pk-card .pk-play:disabled {
+  opacity: 0.72;
+  box-shadow: none;
+}
+
+@media (max-height: 740px) {
+  #plinkoOverlay .pk-card {
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  #plinkoOverlay .pk-head { padding-bottom: 7px; }
+  #plinkoOverlay .pk-exit { width: 34px; height: 34px; font-size: 14px; }
+  #plinkoOverlay .pk-card .si-name { font-size: 17.5px; }
+  #plinkoOverlay .pk-subtitle { display: none; }
+  #plinkoOverlay .pk-hud { margin: 7px 0 4px; gap: 6px; }
+  #plinkoOverlay .pk-stat { padding: 5px 6px; border-radius: 11px; }
+  #plinkoOverlay .pk-stat b { font-size: 13.5px; }
+  #plinkoOverlay .pk-history { min-height: 20px; margin: 1px 0 2px; }
+  #plinkoOverlay .pk-status { font-size: 10.5px; margin-bottom: 4px; }
+  #plinkoOverlay .pk-config { padding: 9px 10px; gap: 7px 10px; border-radius: 16px; }
+  #plinkoOverlay .pk-cfg-sub { display: none; }
+  #plinkoOverlay .pk-cfg-row b { padding: 5px 7px; font-size: 12.5px; }
+  #plinkoOverlay .pk-mini { width: 30px; height: 31px; font-size: 11px; }
+  #plinkoOverlay .pk-mini.max { width: 36px; font-size: 9.5px; }
+  #plinkoOverlay .pk-seg button { padding: 6px 0; font-size: 11px; }
+  #plinkoOverlay .pk-total-row { margin-top: 7px; padding-top: 7px; }
+  #plinkoOverlay .pk-card .pk-play { padding: 12px 14px; font-size: 14.5px; }
+}
+@media (max-width: 380px) {
+  #plinkoOverlay .pk-head { grid-template-columns: 36px 1fr auto; gap: 6px; }
+  #plinkoOverlay .pk-card .si-name { font-size: 16px; }
+  #plinkoOverlay #pkBestBadge { font-size: 9.5px; padding: 5px 8px; }
+  #plinkoOverlay .pk-cfg-row b { font-size: 12px; padding: 6px; }
+}

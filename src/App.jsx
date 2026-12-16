@@ -1099,19 +1099,20 @@ export default function App() {
       <div id="plinkoOverlay" className="sig-intel" role="dialog" aria-label="Vault Plinko">
         <div className="si-card pk-card" id="pkCard">
           <div className="pk-head">
+            <button id="pkBackBtn" className="pk-exit" type="button" aria-label="Exit Plinko">✕</button>
             <div className="pk-title-wrap">
               <div className="si-name" id="pkTitle">🪙 VAULT PLINKO</div>
-              <div className="pk-subtitle">Centre small · outer 30× rare</div>
+              <div className="pk-subtitle">Real-physics drop · drag board to aim</div>
             </div>
             <span className="pz-mult-badge" id="pkBestBadge">BEST 0 🪙</span>
-            <button id="pkBackBtn" className="pk-exit" type="button" aria-label="Exit Plinko">✕</button>
           </div>
           <div className="pk-hud">
             <div className="pk-stat"><span>BALANCE</span><b id="pkBalanceVal">0 🪙</b></div>
             <div className="pk-stat"><span>WON</span><b id="pkCoinsVal">0 🪙</b></div>
             <div className="pk-stat"><span>BALLS</span><b id="pkBallsVal">10</b></div>
           </div>
-          <div className="pk-status" id="pkStatus">👆 Ready to drop!</div>
+          <div className="pk-history" id="pkHistory" aria-live="polite"></div>
+          <div className="pk-status" id="pkStatus">👆 Drag top rail to aim · tap PLAY</div>
           <div className="pk-board-wrap">
             <canvas id="plinkoCanvas" width={380} height={432}></canvas>
           </div>
@@ -1122,11 +1123,18 @@ export default function App() {
                 <b id="pkBetVal">5,000 🪙</b>
                 <button id="pkBetHalf" className="pk-mini" type="button">½</button>
                 <button id="pkBetDouble" className="pk-mini" type="button">2×</button>
+                <button id="pkBetMax" className="pk-mini max" type="button">MAX</button>
               </div>
             </div>
             <div className="pk-cfg">
               <label htmlFor="pkBallsRange">BALLS · <b id="pkBallsCfgVal">10</b></label>
               <input id="pkBallsRange" type="range" min="1" max="100" step="1" defaultValue="10" />
+              <div className="pk-quick-balls" id="pkQuickBalls">
+                <button type="button" data-balls="1">1</button>
+                <button type="button" data-balls="10">10</button>
+                <button type="button" data-balls="25">25</button>
+                <button type="button" data-balls="50">50</button>
+              </div>
             </div>
             <div className="pk-cfg">
               <label>RISK LEVEL</label>
@@ -1135,7 +1143,7 @@ export default function App() {
                 <button type="button" data-risk="medium">MED</button>
                 <button type="button" data-risk="high">HIGH</button>
               </div>
-              <div className="pk-cfg-sub" id="pkRiskSub">Outer 30× · rare</div>
+              <div className="pk-cfg-sub" id="pkRiskSub">Outer 14× · Centre 0.4×</div>
             </div>
             <div className="pk-cfg">
               <label>ROWS</label>
@@ -1144,10 +1152,11 @@ export default function App() {
                 <button type="button" data-rows="12">12</button>
                 <button type="button" data-rows="16">16</button>
               </div>
+              <div className="pk-cfg-sub" id="pkRowsSub">13 slots · Classic</div>
             </div>
           </div>
           <div className="pk-total-row">
-            <div className="pk-total"><span>TOTAL COST</span><b id="pkTotalVal">50,000 🪙</b></div>
+            <div className="pk-total"><span>TOTAL BET</span><b id="pkTotalVal">50,000 🪙</b></div>
             <button id="pkDropBtn" className="ctl-btn primary pk-play" type="button">▶ PLAY</button>
           </div>
         </div>
