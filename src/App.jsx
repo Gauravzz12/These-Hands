@@ -735,8 +735,11 @@ export default function App() {
             <button className="set-toggle" id="cloudOutBtn" style={{display: 'none'}}>SIGN OUT</button>
           </div>
           <div className="set-row">
-            <div className="set-main"><div className="set-name">🐞 DEBUG MODE</div><div className="set-desc">Playtest tools — unlocks, resource grants &amp; boss jumps.</div></div>
-            <button className="set-toggle" id="dbgToggleBtn" aria-pressed="false">OFF</button>
+            <div className="set-main"><div className="set-name">🐞 DEBUG MODE</div><div className="set-desc">Full testing console — edit resources, build, stages, modes, combat &amp; saves.</div></div>
+            <div className="dbg-row-btns">
+              <button className="set-toggle" id="dbgOpenBtn" type="button">OPEN CONSOLE</button>
+              <button className="set-toggle" id="dbgToggleBtn" aria-pressed="false">OFF</button>
+            </div>
           </div>
           <div id="debugPanel" className="dbg-panel-grid" style={{'display': 'none'}}>
             <div className="dbg-toggles-row">
@@ -1227,15 +1230,19 @@ export default function App() {
 
       <div id="modeResultOverlay" role="dialog" aria-label="Mode result" style={{'display': 'none'}}>
         <div className="mr-card">
+          <div className="mr-top-glow" aria-hidden="true"></div>
+          <div className="mr-emblem-wrap" aria-hidden="true"><span id="mrEmblem">🏆</span></div>
           <div className="mr-badge" id="mrBadge">MODE RESULT</div>
           <div className="mr-head" id="mrHead">RESULT</div>
           <div className="mr-sub" id="mrSub"></div>
           <div className="mr-hero" id="mrHero"></div>
           <div className="mr-stats" id="mrStats"></div>
-          <button className="ctl-btn mr-primary" id="mrPrimaryBtn" type="button">CONTINUE</button>
-          <button className="ctl-btn mr-ad" id="mrAdDoubleBtn" type="button" style={{'display': 'none'}}>🎬 Double coins (ad)</button>
-          <button className="ctl-btn mr-ranks" id="mrRanksBtn" type="button" style={{'display': 'none'}}>🏅 Weekly ranks</button>
-          <button className="ctl-btn mr-home" id="mrHomeBtn" type="button">BACK TO HUB</button>
+          <div className="mr-actions">
+            <button className="ctl-btn mr-primary" id="mrPrimaryBtn" type="button">CONTINUE</button>
+            <button className="ctl-btn mr-ad" id="mrAdDoubleBtn" type="button" style={{'display': 'none'}}>🎬 Double coins (ad)</button>
+            <button className="ctl-btn mr-ranks" id="mrRanksBtn" type="button" style={{'display': 'none'}}>🏅 Weekly ranks</button>
+            <button className="ctl-btn mr-home" id="mrHomeBtn" type="button">BACK TO HUB</button>
+          </div>
         </div>
       </div>
       <div id="phase2OfferOverlay" className="sheet-overlay" role="dialog" aria-label="Special offer" style={{ display: 'none' }}>
@@ -1354,6 +1361,28 @@ export default function App() {
               <span className="mr-arrow">›</span>
             </button>
           </div>
+        </div>
+      </div>
+      <button id="debugFab" className="dbg-fab" type="button" aria-label="Open Debug Console" style={{ display: 'none' }}>🐞</button>
+
+      <div id="debugOverlay" className="sheet-overlay dbg-overlay" role="dialog" aria-label="Debug Console" style={{ display: 'none' }}>
+        <div className="dbg-modal">
+          <div className="dbg-head">
+            <div className="dbg-head-left">
+              <div className="dbg-title">🐞 DEBUG CONSOLE</div>
+              <div className="dbg-live-bar" id="dbgLiveBar">LV 1 · 0 🪙 · 0 💎</div>
+            </div>
+            <button className="dbg-close" id="dbgCloseBtn" type="button" aria-label="Close Debug Console">✕</button>
+          </div>
+          <div className="dbg-tabs" id="dbgTabBar" role="tablist">
+            <button type="button" className="dbg-tab active" data-dbgtab="profile">💰 PROFILE</button>
+            <button type="button" className="dbg-tab" data-dbgtab="build">📈 BUILD</button>
+            <button type="button" className="dbg-tab" data-dbgtab="stages">🗺️ STAGES</button>
+            <button type="button" className="dbg-tab" data-dbgtab="modes">🎮 MODES</button>
+            <button type="button" className="dbg-tab" data-dbgtab="combat">⚔️ COMBAT</button>
+          </div>
+          <div className="dbg-body" id="dbgTabBody"></div>
+          <div className="dbg-note" id="dbgNote">Changes apply live and persist to save.</div>
         </div>
       </div>
     </div>
