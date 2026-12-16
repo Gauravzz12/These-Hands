@@ -5,9 +5,9 @@
 // 60-99 expansion. Base stats below are pre-scaling; worldEnemyDef applies
 // the world scale (HP x4.5, ATK x3.75, bounty x3) on top, so effective
 // stats step smoothly above Campaign Stage #60 (13.77B HP / 71K base ATK /
-// 140.8M bounty): Asura Realm spans 15.75B - 29.25B HP, 71.3K - 75.4K ATK
-// (165M - 555M bounty) and Shadow Verse spans 31.95B - 67.50B HP,
-// 76.1K - 84.4K ATK (720M - 2.70B bounty). Guardian names/sprites stay
+// 140.8M bounty): Asura Realm spans 18.0B - 41.4B HP, 74.5K - 82.5K ATK
+// (175M - 620M bounty) and Shadow Verse spans 43.2B - 78.75B HP,
+// 83.0K - 86.5K ATK (780M - 3.00B bounty). Guardian names/sprites stay
 // with the shipped art (Ravana, Dark Slapper et al.).
 import { getV2Sprite } from './enemySpritesV2.js';
 
@@ -31,12 +31,12 @@ export const WORLDS = [
     accent: '#e8862e',
     lockText: 'COMPLETE THE CAMPAIGN TO OPEN THE PORTAL',
     enemies: [
-      { name: 'Asura Footman',     slug: 'w1-01-asura-footman',     hp: 3500000000,  atkDmg: 19000, atkInterval: 1.38, bounty: 55000000,  evasion: 0.14, embersFirst: 3, embersRepeat: 1, scale: 1.0 },
-      { name: 'Rakshasa Huntress', slug: 'w1-02-rakshasa-huntress', hp: 4000000000,  atkDmg: 19200, atkInterval: 1.36, bounty: 70000000,  evasion: 0.14, embersFirst: 4, embersRepeat: 1, scale: 1.0 },
-      { name: 'Kumbhakaran',       slug: 'w1-03-kumbhakaran',       hp: 4600000000,  atkDmg: 19400, atkInterval: 1.35, bounty: 90000000,  evasion: 0.15, embersFirst: 5, embersRepeat: 2, scale: 1.3,  role: 'MINI BOSS', title: 'The Sleeping Giant' },
-      { name: 'Mahishasura',       slug: 'w1-04-mahishasura',       hp: 5100000000,  atkDmg: 19600, atkInterval: 1.34, bounty: 115000000, evasion: 0.15, embersFirst: 5, embersRepeat: 2, scale: 1.3 },
-      { name: 'Vetala Warlock',    slug: 'w1-05-vetala-warlock',    hp: 5700000000,  atkDmg: 19800, atkInterval: 1.32, bounty: 145000000, evasion: 0.16, embersFirst: 6, embersRepeat: 2, scale: 1.1 },
-      { name: 'Ravana',            slug: 'w1-06-ravana',            hp: 6500000000,  atkDmg: 20100, atkInterval: 1.30, bounty: 185000000, evasion: 0.16, embersFirst: 10, embersRepeat: 3, scale: 1.45, role: 'WORLD BOSS', title: 'The Ten-Headed King' },
+      { name: 'Asura Footman',     slug: 'w1-01-asura-footman',     hp: 4000000000,  atkDmg: 19867, atkInterval: 1.32, bounty: 58333334,  evasion: 0.16, embersFirst: 3, embersRepeat: 1, scale: 1.0 },
+      { name: 'Rakshasa Huntress', slug: 'w1-02-rakshasa-huntress', hp: 4666666667,  atkDmg: 20214, atkInterval: 1.30, bounty: 75000000,  evasion: 0.17, embersFirst: 4, embersRepeat: 1, scale: 1.0 },
+      { name: 'Kumbhakaran',       slug: 'w1-03-kumbhakaran',       hp: 5666666667,  atkDmg: 20587, atkInterval: 1.28, bounty: 96666667,  evasion: 0.18, embersFirst: 5, embersRepeat: 2, scale: 1.3,  role: 'MINI BOSS', title: 'The Sleeping Giant' },
+      { name: 'Mahishasura',       slug: 'w1-04-mahishasura',       hp: 6111111111,  atkDmg: 20934, atkInterval: 1.27, bounty: 123333334, evasion: 0.18, embersFirst: 5, embersRepeat: 2, scale: 1.3 },
+      { name: 'Vetala Warlock',    slug: 'w1-05-vetala-warlock',    hp: 6777777778,  atkDmg: 21280, atkInterval: 1.25, bounty: 156666667, evasion: 0.19, embersFirst: 6, embersRepeat: 2, scale: 1.1 },
+      { name: 'Ravana',            slug: 'w1-06-ravana',            hp: 9200000000,  atkDmg: 22000, atkInterval: 1.20, bounty: 206666667, evasion: 0.20, embersFirst: 10, embersRepeat: 3, scale: 1.45, role: 'WORLD BOSS', title: 'The Ten-Headed King' },
     ],
   },
   {
@@ -48,12 +48,12 @@ export const WORLDS = [
     accent: '#9a6ae0',
     lockText: 'FINISH ASURA REALM TO CROSS INTO THE SHADOW VERSE',
     enemies: [
-      { name: 'Shade of the Dummy',  slug: 'w2-01-shade-dummy',      hp: 7100000000,  atkDmg: 20300, atkInterval: 1.30, bounty: 240000000,  evasion: 0.16, embersFirst: 6,  embersRepeat: 2, scale: 1.0 },
-      { name: 'Umbral Mime',         slug: 'w2-02-umbral-mime',      hp: 7700000000,  atkDmg: 20500, atkInterval: 1.28, bounty: 310000000,  evasion: 0.16, embersFirst: 7,  embersRepeat: 3, scale: 1.0 },
-      { name: 'Umbral Puppeteer',    slug: 'w2-03-umbral-puppeteer', hp: 8400000000,  atkDmg: 20800, atkInterval: 1.26, bounty: 400000000,  evasion: 0.17, embersFirst: 8,  embersRepeat: 3, scale: 1.25, role: 'MINI BOSS', title: 'Master of Strings' },
-      { name: 'Gloom Serpent',       slug: 'w2-04-gloom-serpent',    hp: 8900000000,  atkDmg: 21000, atkInterval: 1.25, bounty: 520000000,  evasion: 0.17, embersFirst: 9,  embersRepeat: 4, scale: 1.2 },
-      { name: 'The Hollow Monk',     slug: 'w2-05-hollow-monk',      hp: 9400000000,  atkDmg: 21200, atkInterval: 1.24, bounty: 680000000,  evasion: 0.18, embersFirst: 10, embersRepeat: 5, scale: 1.1 },
-      { name: 'The Dark Slapper',    slug: 'w2-06-dark-slapper',     hp: 15000000000, atkDmg: 22500, atkInterval: 1.22, bounty: 900000000,  evasion: 0.18, embersFirst: 15, embersRepeat: 6, scale: 1.5,  role: 'WORLD BOSS', title: 'Your Shadow, Perfected' },
+      { name: 'Shade of the Dummy',  slug: 'w2-01-shade-dummy',      hp: 9600000000,  atkDmg: 22134, atkInterval: 1.22, bounty: 260000000,  evasion: 0.20, embersFirst: 6,  embersRepeat: 2, scale: 1.0 },
+      { name: 'Umbral Mime',         slug: 'w2-02-umbral-mime',      hp: 10000000000, atkDmg: 22294, atkInterval: 1.20, bounty: 333333334,  evasion: 0.20, embersFirst: 7,  embersRepeat: 3, scale: 1.0 },
+      { name: 'Umbral Puppeteer',    slug: 'w2-03-umbral-puppeteer', hp: 10800000000, atkDmg: 22507, atkInterval: 1.18, bounty: 433333334,  evasion: 0.21, embersFirst: 8,  embersRepeat: 3, scale: 1.25, role: 'MINI BOSS', title: 'Master of Strings' },
+      { name: 'Gloom Serpent',       slug: 'w2-04-gloom-serpent',    hp: 11000000000, atkDmg: 22667, atkInterval: 1.18, bounty: 550000000,  evasion: 0.21, embersFirst: 9,  embersRepeat: 4, scale: 1.2 },
+      { name: 'The Hollow Monk',     slug: 'w2-05-hollow-monk',      hp: 11400000000, atkDmg: 22880, atkInterval: 1.16, bounty: 716666667,  evasion: 0.22, embersFirst: 10, embersRepeat: 5, scale: 1.1 },
+      { name: 'The Dark Slapper',    slug: 'w2-06-dark-slapper',     hp: 17500000000, atkDmg: 23067, atkInterval: 1.22, bounty: 1000000000, evasion: 0.22, embersFirst: 15, embersRepeat: 6, scale: 1.5,  role: 'WORLD BOSS', title: 'Your Shadow, Perfected' },
     ],
   },
 ];

@@ -854,6 +854,7 @@ export default function App() {
               <div className="end-sub" id="endSub"></div>
             </div>
           </div>
+          <div id="endFinaleBanner" className="end-finale-banner" style={{'display': 'none'}}></div>
           <div id="endFinisher" className="end-finisher" style={{'display': 'none'}}></div>
           <div className="end-stars-box" id="endStars" style={{'display': 'none'}}></div>
           <div className="end-unlock" id="endUnlock"></div>
@@ -888,6 +889,27 @@ export default function App() {
             <button className="ctl-btn end-choose" id="chooseBtn">STAGES</button>
             <button className="ctl-btn end-home" id="endHomeBtn" style={{'display': 'none'}}>HOME</button>
           </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="finaleVictoryOverlay" className="fv-overlay" role="dialog" aria-modal="true" aria-label="Victory milestone" style={{'display': 'none'}}>
+        <div className="fv-card" id="fvCard">
+          <div className="fv-rays" aria-hidden="true"></div>
+          <div className="fv-inner">
+            <div className="fv-crest" id="fvCrest">🏆</div>
+            <div className="fv-badge" id="fvBadge">CAMPAIGN COMPLETE</div>
+            <h2 className="fv-title" id="fvTitle">CAMPAIGN CONQUERED!</h2>
+            <p className="fv-sub" id="fvSub"></p>
+            <div className="fv-next-box" id="fvNextBox">
+              <div className="fv-next-kicker" id="fvNextKicker">WHAT&apos;S NEXT</div>
+              <div className="fv-next-title" id="fvNextTitle"></div>
+              <div className="fv-next-desc" id="fvNextDesc"></div>
+            </div>
+            <div className="fv-actions">
+              <button type="button" className="ctl-btn primary fv-primary" id="fvPrimaryBtn">CONTINUE →</button>
+              <button type="button" className="ctl-btn fv-secondary" id="fvRewardsBtn">📋 VIEW REWARDS</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1102,19 +1124,18 @@ export default function App() {
             <button id="pkBackBtn" className="pk-exit" type="button" aria-label="Exit Plinko">✕</button>
             <div className="pk-title-wrap">
               <div className="si-name" id="pkTitle">🪙 VAULT PLINKO</div>
-              <div className="pk-subtitle">Real-physics drop · drag board to aim</div>
+              <div className="pk-subtitle" id="pkSubtitle">Drag board to aim · tap PLAY</div>
             </div>
             <span className="pz-mult-badge" id="pkBestBadge">BEST 0 🪙</span>
           </div>
           <div className="pk-hud">
             <div className="pk-stat"><span>BALANCE</span><b id="pkBalanceVal">0 🪙</b></div>
-            <div className="pk-stat"><span>WON</span><b id="pkCoinsVal">0 🪙</b></div>
+            <div className="pk-stat"><span>NET</span><b id="pkNetVal">0 🪙</b></div>
             <div className="pk-stat"><span>BALLS</span><b id="pkBallsVal">10</b></div>
           </div>
-          <div className="pk-history" id="pkHistory" aria-live="polite"></div>
-          <div className="pk-status" id="pkStatus">👆 Drag top rail to aim · tap PLAY</div>
+          <div className="pk-history empty" id="pkHistory" aria-live="polite"></div>
           <div className="pk-board-wrap">
-            <canvas id="plinkoCanvas" width={380} height={432}></canvas>
+            <canvas id="plinkoCanvas" width={460} height={440}></canvas>
           </div>
           <div className="pk-config" id="pkConfig">
             <div className="pk-cfg">
@@ -1129,12 +1150,6 @@ export default function App() {
             <div className="pk-cfg">
               <label htmlFor="pkBallsRange">BALLS · <b id="pkBallsCfgVal">10</b></label>
               <input id="pkBallsRange" type="range" min="1" max="100" step="1" defaultValue="10" />
-              <div className="pk-quick-balls" id="pkQuickBalls">
-                <button type="button" data-balls="1">1</button>
-                <button type="button" data-balls="10">10</button>
-                <button type="button" data-balls="25">25</button>
-                <button type="button" data-balls="50">50</button>
-              </div>
             </div>
             <div className="pk-cfg">
               <label>RISK LEVEL</label>
@@ -1143,7 +1158,6 @@ export default function App() {
                 <button type="button" data-risk="medium">MED</button>
                 <button type="button" data-risk="high">HIGH</button>
               </div>
-              <div className="pk-cfg-sub" id="pkRiskSub">Outer 14× · Centre 0.4×</div>
             </div>
             <div className="pk-cfg">
               <label>ROWS</label>
@@ -1152,7 +1166,6 @@ export default function App() {
                 <button type="button" data-rows="12">12</button>
                 <button type="button" data-rows="16">16</button>
               </div>
-              <div className="pk-cfg-sub" id="pkRowsSub">13 slots · Classic</div>
             </div>
           </div>
           <div className="pk-total-row">

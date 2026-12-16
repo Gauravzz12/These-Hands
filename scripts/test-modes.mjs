@@ -215,7 +215,7 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
     assert.ok(geom.ballR > 0 && geom.pegR > 0 && geom.bw > geom.ballR * 2, 'ball fits cleanly between pegs');
     for (const p of pegs) {
       assert.ok(p.x > 0 && p.x < PLINKO_W, `peg x out of bounds: ${p.x}`);
-      assert.ok(p.y > 60 && p.y < PLINKO_BUCKET_Y, `peg y out of bounds: ${p.y}`);
+      assert.ok(p.y >= 48 && p.y < PLINKO_BUCKET_Y, `peg y out of bounds: ${p.y}`);
     }
     assert.ok(plinkoWallHalfAtY(geom.botY, rows) > plinkoWallHalfAtY(geom.topY, rows), 'side rails flare outward');
 
@@ -230,12 +230,12 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
       }
     }
   }
-  assert.equal(plinkoBuckets('high', 8)[0].mult, 7);
-  assert.equal(plinkoBuckets('high', 12)[0].mult, 30);
-  assert.equal(plinkoBuckets('high', 16)[0].mult, 50);
+  assert.equal(plinkoBuckets('high', 8)[0].mult, 6);
+  assert.equal(plinkoBuckets('high', 12)[0].mult, 11);
+  assert.equal(plinkoBuckets('high', 16)[0].mult, 22);
   assert.equal(plinkoBucketIndexForX(20, 8), 0);
   assert.equal(plinkoBucketIndexForX(PLINKO_W - 20, 8), 8);
-  assert.equal(PLINKO_H, 432);
+  assert.equal(PLINKO_H, 440);
 
   // Real Newtonian ball physics: gravity, velocity, no fake precomputed path or preset bucketIdx
   const aimRun = createPlinkoRun({ bet: 5000, balls: 5, risk: 'medium', rows: 12 });
@@ -265,7 +265,7 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
       assert.equal(stats.stalls, 0, `${rows}/${risk} has zero stalled balls`);
       const centre = rows / 2;
       assert.ok(stats.counts[centre] > stats.counts[0], `${rows}/${risk} bell-curve peaks near centre vs outer`);
-      assert.ok(stats.ev >= 0.80 && stats.ev <= 1.05, `${rows}/${risk} empirical EV ${(stats.ev * 100).toFixed(1)}% balanced in [80%, 105%]`);
+      assert.ok(stats.ev >= 0.88 && stats.ev <= 1.06, `${rows}/${risk} empirical EV ${(stats.ev * 100).toFixed(1)}% balanced in [88%, 106%]`);
     }
   }
 
@@ -300,6 +300,7 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
 test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard replacements', () => {
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
   const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
 
   // Daily Challenge forbids revives, close-boss revive, 2x ad dmg boost, and slap coins
@@ -326,7 +327,9 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.ok(eng.includes('G.plinkoExitAdPending=true'), 'Plinko finish arms exit ad, shows result ad-free');
   assert.ok(eng.includes('onPrimary:()=>exitPlinkoToHub()'), 'Plinko result exit fires the ad');
   assert.ok(eng.includes('function settlePlinkoAndExit()'), 'mid-drop exit settles balls, winnings kept');
-  assert.ok(app.includes('id="pkHistory"') && app.includes('id="pkBetMax"') && eng.includes('setPlinkoAim('), 'Plinko history ribbon, MAX bet, and aim rail wired');
+  assert.ok(app.includes('id="pkHistory"') && app.includes('id="pkNetVal"') && app.includes('id="pkBetMax"') && eng.includes('setPlinkoAim('), 'Plinko NET HUD, history ribbon, MAX bet, and aim rail wired');
+  assert.ok(eng.includes('function creditPlinkoRunDelta(') && eng.includes('function completePlinkoDrop('), 'Plinko credits coins/gems in real time & restores config post-drop');
+  assert.ok(css.includes('#plinkoOverlay .pk-card.pk-playing .pk-config'), 'Plinko CSS hides config panel during drops');
   assert.equal(app.includes('id="hubTournamentCard"'), false, 'old Slap Tournament Hub card removed');
   assert.equal(app.includes('id="tournamentOverlay"'), false, 'old Tournament overlay removed');
   assert.equal(app.includes('id="hubEndlessCard"'), false, 'old Endless Hub card removed');

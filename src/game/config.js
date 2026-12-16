@@ -250,11 +250,11 @@ export const CONFIG = {
     "intervalMult": 0.88,
     "dmgMultLate": 1.0,
     "intervalMultLate": 1.0,
-    "worldHpMult": 1.55,
-    "worldBossHpMult": 1.65,
-    "worldAtkMult": 1.15,
+    "worldHpMult": 1.85,
+    "worldBossHpMult": 2.15,
+    "worldAtkMult": 1.28,
     "worldDmgMult": 1.10,
-    "worldIntervalMult": 0.94,
+    "worldIntervalMult": 0.90,
     "bountyFloorMult": 4.25,
     "worldCoinMult": 4.25,
     "nextEliteFactor": 1.15,
@@ -856,9 +856,9 @@ export const CONFIG = {
       "name": "DRAGON HELLFIRE",
       "kind": "burn",
       "exposed": true,
-      "dur": 5,
-      "pctPerSec": 0.012,
-      "blurb": "Unblockable burn: 1.2% Max HP/s for 5s. Next hit +35%.",
+      "dur": 6,
+      "pctPerSec": 0.018,
+      "blurb": "Unblockable burn: 1.8% Max HP/s for 6s. Next hit +35%.",
       "desc": "Fiery dragon breath scorching everything"
     },
     "202": {
@@ -872,11 +872,11 @@ export const CONFIG = {
     "205": {
       "name": "CHANDRAHASA STRIKE",
       "kind": "heavy",
-      "mult": 1.15,
-      "stun": 1.0,
-      "healCut": 0.2,
-      "leechDown": 5,
-      "blurb": "Unblockable: 1.15× damage, 1s stagger, -20% healing 5s.",
+      "mult": 1.4,
+      "stun": 1.25,
+      "healCut": 0.35,
+      "leechDown": 6,
+      "blurb": "Unblockable: 1.40× damage, 1.25s stagger, -35% healing 6s.",
       "desc": "Ten heads howl as the crescent strike falls"
     },
     "212": {
@@ -892,10 +892,10 @@ export const CONFIG = {
     "215": {
       "name": "COUNTER SLAP",
       "kind": "heavy",
-      "mult": 1.4,
-      "stun": 1.2,
+      "mult": 1.65,
+      "stun": 1.45,
       "stripShield": true,
-      "blurb": "Unblockable: 1.40× damage, 1.2s stagger, strips shield.",
+      "blurb": "Unblockable: 1.65× damage, 1.45s stagger, strips shield.",
       "desc": "The shadow slaps back with your own technique"
     }
   },
@@ -942,11 +942,11 @@ export const CONFIG = {
     },
     "59": {
       "name": "DRAGON RENEWAL",
-      "pct": 0.15,
+      "pct": 0.22,
       "at": [
         0.5
       ],
-      "blurb": "Heals 15% HP once, at 50% HP."
+      "blurb": "Heals 22% HP once, at 50% HP."
     },
     "202": {
       "name": "AMRITA OF THE NAVEL",
@@ -958,11 +958,12 @@ export const CONFIG = {
     },
     "205": {
       "name": "AMRITA OF THE NAVEL",
-      "pct": 0.15,
+      "pct": 0.16,
       "at": [
-        0.5
+        0.65,
+        0.3
       ],
-      "blurb": "Heals 15% HP once, at 50% HP."
+      "blurb": "Heals 16% HP twice, at 65% and 30% HP."
     },
     "212": {
       "name": "MARIONETTE MENDING",
@@ -974,11 +975,12 @@ export const CONFIG = {
     },
     "215": {
       "name": "SHADOW RENEWAL",
-      "pct": 0.15,
+      "pct": 0.18,
       "at": [
-        0.5
+        0.65,
+        0.3
       ],
-      "blurb": "Heals 15% HP once, at 50% HP."
+      "blurb": "Heals 18% HP twice, at 65% and 30% HP."
     }
   },
   "firstClearChests": {

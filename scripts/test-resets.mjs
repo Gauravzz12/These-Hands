@@ -831,7 +831,7 @@ test('S23-B: dead config gone; tables + idx>=60 extrapolation only', () => {
     assert.equal(CONFIG.hard[k], undefined, k);
   }
   assert.equal(CONFIG.bossSpecials['59'].mult, undefined); // Hellfire dead mult
-  assert.equal(CONFIG.bossSpecials['59'].pctPerSec, 0.012);
+  assert.equal(CONFIG.bossSpecials['59'].pctPerSec, 0.018);
   // Fallback past the table grows sensibly and monotonically.
   assert.ok(calcEnemyHp(60) > CONFIG.enemyProgression.hp.hpTable[59]);
   assert.ok(calcEnemyHp(65) > calcEnemyHp(60));

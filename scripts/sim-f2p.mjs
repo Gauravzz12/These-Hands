@@ -289,7 +289,7 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
   let slaps = 0;
   let secondWindUsed = false;
   let invulnT = 0;
-  let healUsed = false;
+  const healUsed = {};
   let shield = 0;
   let lastShieldAt = -99;
   let lastIronResolveAt = -99;
@@ -387,11 +387,16 @@ function simulateFight(S, baseDef, { hard = false, isFrontier = false } = {}) {
         });
         slapCoinsTotal = Math.min(slapCoinCap, slapCoinsTotal + traitStealCoins(traitE, sc).kept);
       }
-      // Heal boss check
-      if (hb && !healUsed && eHp > 0 && eHp / maxHpE <= 0.5) {
-        healUsed = true;
+      // Multi-phase heal boss check
+      if (hb && hb.at && eHp > 0) {
+        const frac = eHp / Math.max(1, maxHpE);
         const cut = (S.level >= 25 ? 0.3 : 0) + (hasAbility(S, 'sovereignsGuard') ? 0.2 : 0);
-        eHp = Math.min(maxHpE, eHp + maxHpE * hb.pct * (1 - cut));
+        for (const th of hb.at) {
+          if (frac <= th && !healUsed[th]) {
+            healUsed[th] = 1;
+            eHp = Math.min(maxHpE, eHp + maxHpE * hb.pct * (1 - cut));
+          }
+        }
       }
     }
 

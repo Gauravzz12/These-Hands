@@ -244,3 +244,13 @@ test('asset hygiene: zero unused v2 sprites/thumbs, removed dead assets stay del
     assert.ok(fs.existsSync(new URL(iconPath.replace(/^\//, ''), publicRoot)), `Icon file exists for ${id}: ${iconPath}`);
   }
 });
+
+test('endgame difficulty hardening: tougher World realms, 2-phase boss heals & per-hit caps', () => {
+  const engineSrc = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(worldEnemyDef(0, 5).hp >= 40e9, 'Ravana World Boss HP >= 40B');
+  assert.ok(worldEnemyDef(1, 5).hp >= 75e9, 'Dark Slapper World Boss HP >= 75B');
+  assert.ok(CONFIG.healBosses[205].at.length >= 2, 'Ravana heals across 2 HP thresholds');
+  assert.ok(CONFIG.healBosses[215].at.length >= 2, 'Dark Slapper heals across 2 HP thresholds');
+  assert.ok(engineSrc.includes('e.worldBoss){slapCap=Math.max(1,Math.round(e.maxHp*0.08))'), 'World Boss slap cap tightened to 8%');
+  assert.ok(engineSrc.includes('if(e.worldBoss)dmg=Math.min(dmg,Math.max(1,Math.round(e.maxHp*0.14)))'), 'World Boss Special cap tightened to 14%');
+});

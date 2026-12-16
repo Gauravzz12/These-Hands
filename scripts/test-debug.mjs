@@ -210,3 +210,22 @@ test('Wiring guards: upgraded post-event UI + 5-tab debug console + campaign end
   assert.ok(eng.includes('function openDebugModal(') && eng.includes('function renderDebugConsole('));
   assert.ok(eng.includes('exportSave') && eng.includes('importSave') && eng.includes('G._debugForceAnomaly'));
 });
+
+test('Wiring guards: finale victory banners ("What\'s Next") & battle circle-rail overflow fix', () => {
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+
+  // Grand finale modal & endOverlay progression banner
+  assert.ok(app.includes('id="finaleVictoryOverlay"') && app.includes('id="endFinaleBanner"'));
+  assert.ok(eng.includes('function finaleVictorySpec(') && eng.includes('function showFinaleVictory('));
+  assert.ok(eng.includes('ASURA WORLD IS NOW OPEN!'), 'campaign finale guides to Asura World');
+  assert.ok(eng.includes('DARK WORLD IS NOW OPEN!'), 'Asura finale guides to Dark World');
+  assert.ok(eng.includes('NEWER CAMPAIGNS & WORLDS COMING SOON!'), 'Dark World finale notes coming campaigns/worlds');
+
+  // Battle circle rail wraps cleanly into 2 columns & compacts when 5+ circles active
+  assert.ok(eng.includes('cr.classList.toggle("dense",nowDense)'));
+  assert.ok(css.includes('#railSpecs {\n  display: contents;\n}') || css.includes('#railSpecs{display:contents}') || /#railSpecs\s*\{\s*display:\s*contents;/.test(css));
+  assert.ok(/#circleRail\s*\{[\s\S]*flex-wrap:\s*wrap-reverse;/.test(css));
+  assert.ok(css.includes('#circleRail.dense .rail-circle'));
+});
