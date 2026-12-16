@@ -2191,12 +2191,12 @@ function finishPlinkoRun(run){
   if(coins>(G.plinko.bestCoins||0))G.plinko.bestCoins=coins;
   G.plinko.jackpots=(G.plinko.jackpots||0)+(run.jackpotsHit||0);
   if(!G.testMode)G.plinkoReadyAt=Date.now()+3600000;
-  G.pendingBlitzDouble=coins;G.blitzDoubleClaimed=false;
+  G.pendingBlitzDouble=0;G.blitzDoubleClaimed=false; // no Double-coins ad on Plinko: paid balls, house edge must hold
   const dur=run.startedAt?(Date.now()-run.startedAt)/1000:15;
   _plinkoRun=null;
   const ov=$("plinkoOverlay");if(ov)ov.classList.remove("open");
   checkAchievements();Save.store();updateCoinHud();updateGemHud();updateEmberHud();renderHub();
-  Ads.onModeRunEnd(dur,()=>showModeResult({badge:"🪙 VAULT PLINKO",head:run.jackpotsHit>0?"🎰 VAULT JACKPOT!":"🪙 PLINKO PAYOUT!",sub:run.jackpotsHit>0?("Hit the rare 75× Jackpot "+run.jackpotsHit+"×! Gold poured into your coffers."):"Centre pays small — the outer 75× jackpot is a rare bounce.",stats:[["COINS WON","+"+fmtNum(coins)],["BALLS COST","-"+fmtNum(run.totalCost||0)],["NET",(coins-(run.totalCost||0)>=0?"+":"")+fmtNum(coins-(run.totalCost||0))],["JACKPOTS (75×)",String(run.jackpotsHit||0)],["BEST SINGLE DROP",fmtNum(run.bestBallCoins||0)+" 🪙"],...(gems?[["JACKPOT GEMS","+"+gems+" 💎"]]:[]),...(embers?[["EMBERS","+"+embers+" 🔥"]]:[])],adDouble:coins>0,primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}}));
+  Ads.onModeRunEnd(dur,()=>showModeResult({badge:"🪙 VAULT PLINKO",head:run.jackpotsHit>0?"🎰 VAULT JACKPOT!":"🪙 PLINKO PAYOUT!",sub:run.jackpotsHit>0?("Hit the rare 75× Jackpot "+run.jackpotsHit+"×! Gold poured into your coffers."):"Centre pays small — the outer 75× jackpot is a rare bounce.",stats:[["COINS WON","+"+fmtNum(coins)],["BALLS COST","-"+fmtNum(run.totalCost||0)],["NET",(coins-(run.totalCost||0)>=0?"+":"")+fmtNum(coins-(run.totalCost||0))],["JACKPOTS (75×)",String(run.jackpotsHit||0)],["BEST SINGLE DROP",fmtNum(run.bestBallCoins||0)+" 🪙"],...(gems?[["JACKPOT GEMS","+"+gems+" 💎"]]:[]),...(embers?[["EMBERS","+"+embers+" 🔥"]]:[])],primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}}));
 }
 function startPlinkoLoop(){
   stopPlinkoLoop();
