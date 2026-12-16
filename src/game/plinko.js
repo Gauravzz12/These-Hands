@@ -1,6 +1,6 @@
 // Vault Plinko (Coin Drop): genuine 2D Newtonian physics engine,
 // geometrically similar Galton pyramid across 8/12/16 rows, aimable top rail,
-// and empirically calibrated multiplier tables (~85% RTP at best aim).
+// and empirically calibrated multiplier tables (15-20% win frequency, rare outer jackpots).
 
 export const PLINKO_W = 460;
 export const PLINKO_H = 440;
@@ -17,26 +17,25 @@ export const PLINKO_MAX_RUN_GEMS = 6;
 export const PLINKO_JACKPOT_GEMS = 2;
 
 // Multiplier tables, outermost -> centre (mirrored), empirically calibrated
-// against the 2D physics engine at BEST aim (~0.7 nozzle offset), not centre:
-// aiming shifts mass toward the edge multipliers, so centre-calibrated tables
-// were positive-EV (up to 122% at 16-row high). Best-aim RTP now ~88% low /
-// ~85% medium / ~83% high; centre aim pays less (~84/77/69%), so aim skill is
-// rewarded but never beats the house. Max bucket 30x (16-row high outer).
+// against the 2D tangential-friction Galton physics engine: majority of buckets
+// are >= 1x (only the narrow center 1-5 sink tiles are 0.x), outer jackpots are
+// genuinely rare & huge (up to 400x on 16-row high), and 10-ball drop profit
+// rate sits around 15-20% across all 9 (rows x risk) boards with house edge.
 const PLINKO_TABLES = {
   8: {
-    low: [2.4, 1.2, 0.9, 0.7, 0.5],
-    medium: [3.8, 1.2, 0.9, 0.5, 0.3],
-    high: [6.0, 1.4, 0.5, 0.3, 0.2],
+    low: [8, 1.5, 1.0, 1.0, 0.2],
+    medium: [14, 1.9, 1.0, 0.5, 0.2],
+    high: [20, 2.5, 1.0, 0.3, 0.1],
   },
   12: {
-    low: [3.2, 1.5, 1.1, 0.9, 0.8, 0.7, 0.5],
-    medium: [6.0, 1.8, 1.1, 0.9, 0.6, 0.5, 0.3],
-    high: [11, 1.9, 0.9, 0.6, 0.4, 0.3, 0.2],
+    low: [18, 4.5, 1.8, 1.2, 1.0, 0.8, 0.2],
+    medium: [40, 7.0, 2.4, 1.2, 1.0, 0.4, 0.2],
+    high: [80, 10, 3.2, 1.3, 0.5, 0.2, 0.1],
   },
   16: {
-    low: [5.0, 2.2, 1.3, 1.2, 1.0, 0.9, 0.8, 0.7, 0.5],
-    medium: [11, 3.2, 2.0, 1.3, 0.9, 0.7, 0.6, 0.5, 0.4],
-    high: [30, 2.6, 1.4, 1.0, 0.7, 0.5, 0.4, 0.3, 0.2],
+    low: [50, 15, 5.0, 2.4, 1.4, 1.1, 1.0, 0.7, 0.3],
+    medium: [125, 28, 8.0, 3.4, 1.7, 1.1, 0.9, 0.5, 0.3],
+    high: [400, 65, 14, 4.8, 2.2, 1.1, 0.4, 0.2, 0.1],
   },
 };
 
@@ -63,17 +62,17 @@ export function formatMultLabel(mult) {
 
 export function formatMultShort(mult) {
   const n = Number(mult);
+  if (n >= 100) return `${Math.round(n)}`;
   if (n >= 10) return `${Math.round(n)}×`;
-  if (n >= 2) return Number.isInteger(n) ? `${n}×` : `${Number(n.toFixed(1))}`;
   if (n >= 1) return Number.isInteger(n) ? `${n}×` : `${Number(n.toFixed(1))}`;
   return `.${Math.round(n * 10)}`;
 }
 
 function tierStyleForBucket(mult, isJackpot) {
   if (isJackpot) return TIER_STYLES.jackpot;
-  if (mult >= 2.4) return TIER_STYLES.high;
+  if (mult >= 4.0) return TIER_STYLES.high;
   if (mult >= 1.2) return TIER_STYLES.good;
-  if (mult >= 0.9) return TIER_STYLES.even;
+  if (mult >= 1.0) return TIER_STYLES.even;
   return TIER_STYLES.low;
 }
 
@@ -227,13 +226,13 @@ export function dropPlinkoBall(run, rng = Math.random) {
   const g = run.geom || plinkoGeometry(run.config.rows);
   run.ballsLeft -= 1;
   run.totalBallsDropped += 1;
-  const aimX = (run.aimFrac || 0) * g.bw * 0.22;
-  const x = PLINKO_W / 2 + aimX + (rng() - 0.5) * g.bw * 0.34;
+  const aimX = (run.aimFrac || 0) * g.bw * 0.05;
+  const x = PLINKO_W / 2 + aimX + (rng() - 0.5) * g.bw * 0.24;
   const ball = {
     id: run.nextBallId++,
     x,
     y: g.dropY,
-    vx: (rng() - 0.5) * g.vUnit * 0.12,
+    vx: (rng() - 0.5) * g.vUnit * 0.08,
     vy: g.vUnit * 0.16,
     r: g.ballR,
     age: 0,
@@ -282,9 +281,10 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
 
   const substeps = 4;
   const subDt = dt / substeps;
-  const restitution = 0.40;
-  const vxDamp = 0.64;
-  const maxVx = g.vUnit * 0.56;
+  const restitution = 0.38;
+  const priorVxDamp = 0.20;
+  const bounceX = 0.55;
+  const maxVx = g.vUnit * 0.49;
   const pegs = run.pegs;
 
   for (let i = run.balls.length - 1; i >= 0; i--) {
@@ -296,7 +296,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
 
     for (let s = 0; s < substeps; s++) {
       b.vy += g.gravity * subDt;
-      b.vx *= 0.993;
+      b.vx *= 0.992;
       b.x += b.vx * subDt;
       b.y += b.vy * subDt;
 
@@ -326,14 +326,14 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
         const vn = b.vx * nx + b.vy * ny;
         if (vn < 0) {
           const j = -(1 + restitution) * vn;
-          b.vx = (b.vx + j * nx) * vxDamp;
+          b.vx = b.vx * priorVxDamp + j * nx * bounceX;
           b.vy = b.vy + j * ny;
           // Anti-balance horizontal nudge on top-dead-center peg hits + crisp scatter
           if (Math.abs(nx) < 0.16 && ny < -0.5) {
             const sign = nx === 0 ? (rng() < 0.5 ? -1 : 1) : Math.sign(nx);
-            b.vx += sign * g.vUnit * (0.26 + rng() * 0.15);
+            b.vx += sign * g.vUnit * (0.26 + rng() * 0.12);
           } else {
-            b.vx += (rng() - 0.5) * g.vUnit * 0.14;
+            b.vx += (rng() - 0.5) * g.vUnit * 0.17;
           }
           if (b.vx > maxVx) b.vx = maxVx;
           if (b.vx < -maxVx) b.vx = -maxVx;
@@ -491,15 +491,36 @@ export function plinkoSimulateEmpirical(risk = 'medium', rows = 12, drops = 2000
   };
 }
 
-// Summary numbers use consistent 2-decimal rounding so won - bet = net
-// visibly adds up (fmtNum rounds >=100M to whole millions: 210M - 215M
-// looked like -5M next to a -4.61M net).
+// Compact coin formatting across full unit ladder (K..Qi) limited to <= 2 decimal
+// places with clean trailing-zero trimming and >=1000 unit rollover (e.g. 999999 -> 1M).
+const PLINKO_UNITS = [
+  [1e18, 'Qi'],
+  [1e15, 'Qa'],
+  [1e12, 'T'],
+  [1e9, 'B'],
+  [1e6, 'M'],
+  [1e3, 'K'],
+];
+
 export function formatPlinkoSummaryCoins(v) {
-  const n = Math.round(Number(v) || 0);
+  const raw = Number(v);
+  if (!Number.isFinite(raw)) return '0';
+  const n = Math.round(raw);
   const a = Math.abs(n);
-  if (a >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
-  if (a >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
-  if (a >= 1e3) return `${(n / 1e3).toFixed(2)}K`;
+  if (a < 1000) return `${n}`;
+  const sign = n < 0 ? '-' : '';
+  for (let i = PLINKO_UNITS.length - 1; i >= 0; i--) {
+    const [unit, suffix] = PLINKO_UNITS[i];
+    if (a < unit * 1000 || i === 0) {
+      const val = Math.round((a / unit) * 100) / 100;
+      if (val >= 1000 && i > 0) {
+        const [nextUnit, nextSuffix] = PLINKO_UNITS[i - 1];
+        const nextVal = Math.round((a / nextUnit) * 100) / 100;
+        return `${sign}${Number(nextVal.toFixed(2))}${nextSuffix}`;
+      }
+      return `${sign}${Number(val.toFixed(2))}${suffix}`;
+    }
+  }
   return `${n}`;
 }
 

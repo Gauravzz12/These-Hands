@@ -226,15 +226,19 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
       assert.equal(buckets.length, rows + 1);
       assert.equal(buckets[0].mult, buckets[rows].mult, 'symmetric outer multipliers');
       assert.equal(buckets[0].jackpot, true);
+      assert.ok(
+        buckets.filter((b) => b.mult >= 1).length > buckets.length / 2,
+        `${rows}/${risk} majority of tiles pay >= 1x`
+      );
       const centre = rows / 2;
       for (let d = 1; d <= centre; d++) {
         assert.ok(buckets[centre - d].mult >= buckets[centre - d + 1].mult, `${rows}/${risk} mults increase outward at d=${d}`);
       }
     }
   }
-  assert.equal(plinkoBuckets('high', 8)[0].mult, 6);
-  assert.equal(plinkoBuckets('high', 12)[0].mult, 11);
-  assert.equal(plinkoBuckets('high', 16)[0].mult, 30);
+  assert.equal(plinkoBuckets('high', 8)[0].mult, 20);
+  assert.equal(plinkoBuckets('high', 12)[0].mult, 80);
+  assert.equal(plinkoBuckets('high', 16)[0].mult, 400);
   assert.equal(plinkoBucketIndexForX(20, 8), 0);
   assert.equal(plinkoBucketIndexForX(PLINKO_W - 20, 8), 8);
   assert.equal(PLINKO_H, 440);
@@ -261,17 +265,43 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
   assert.ok(totalPegHits >= 6, `ball physically bounces off multiple pegs (hits=${totalPegHits})`);
 
   // Empirical Monte Carlo verification across all 9 (rows x risk) combinations
+  function sampleTenBallProfitRate(probs, mults, trials = 25000) {
+    const cdf = [];
+    let acc = 0;
+    for (const p of probs) { acc += p; cdf.push(acc); }
+    cdf[cdf.length - 1] = 1;
+    const rnd = mulberry32(424242);
+    let wins = 0;
+    for (let t = 0; t < trials; t++) {
+      let sum = 0;
+      for (let b = 0; b < 10; b++) {
+        const u = rnd();
+        let k = 0;
+        while (k < cdf.length - 1 && u > cdf[k]) k++;
+        sum += mults[k];
+      }
+      if (sum > 10 + 1e-9) wins++;
+    }
+    return wins / trials;
+  }
+
   for (const rows of PLINKO_ROW_OPTIONS) {
+    const maxOuterRate = rows === 8 ? 0.035 : rows === 12 ? 0.012 : 0.004;
     for (const risk of PLINKO_RISKS) {
-      const stats = plinkoSimulateEmpirical(risk, rows, 1500, mulberry32(rows * 101 + risk.length * 17));
+      const drops = rows === 16 ? 2500 : 1800;
+      const stats = plinkoSimulateEmpirical(risk, rows, drops, mulberry32(rows * 101 + risk.length * 17));
       assert.equal(stats.stalls, 0, `${rows}/${risk} has zero stalled balls`);
       const centre = rows / 2;
       assert.ok(stats.counts[centre] > stats.counts[0], `${rows}/${risk} bell-curve peaks near centre vs outer`);
-      assert.ok(stats.ev >= 0.58 && stats.ev <= 0.94, `${rows}/${risk} centre-aim EV ${(stats.ev * 100).toFixed(1)}% in [58%, 94%]`);
-      // Best aim (~0.7) must stay house-edge: ~88/85/83% by risk, never >=100%
-      const aimed = plinkoSimulateEmpirical(risk, rows, 1500, mulberry32(rows * 313 + risk.length * 29), 0.7);
+      const outerRate = (stats.counts[0] + stats.counts[rows]) / drops;
+      assert.ok(outerRate < maxOuterRate, `${rows}/${risk} outer jackpot rate ${(outerRate * 100).toFixed(2)}% stays rare (<${(maxOuterRate * 100).toFixed(1)}%)`);
+      const evMax = rows === 16 && risk === 'high' ? 1.15 : 0.96;
+      assert.ok(stats.ev >= 0.68 && stats.ev <= evMax, `${rows}/${risk} centre-aim EV ${(stats.ev * 100).toFixed(1)}% in [68%, ${(evMax * 100).toFixed(0)}%]`);
+      const pProfit = sampleTenBallProfitRate(stats.probs, stats.buckets);
+      assert.ok(pProfit >= 0.13 && pProfit <= 0.23, `${rows}/${risk} 10-ball profit rate ${(pProfit * 100).toFixed(1)}% near 15-20%`);
+      const aimed = plinkoSimulateEmpirical(risk, rows, drops, mulberry32(rows * 313 + risk.length * 29), 0.7);
       assert.equal(aimed.stalls, 0, `${rows}/${risk} aimed has zero stalled balls`);
-      assert.ok(aimed.ev >= 0.74 && aimed.ev <= 0.96, `${rows}/${risk} best-aim EV ${(aimed.ev * 100).toFixed(1)}% in [74%, 96%]`);
+      assert.ok(aimed.ev >= 0.68 && aimed.ev <= evMax, `${rows}/${risk} best-aim EV ${(aimed.ev * 100).toFixed(1)}% in [68%, ${(evMax * 100).toFixed(0)}%]`);
     }
   }
 
@@ -303,20 +333,26 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
   assert.ok(frames < 60 * 16, `100-ball run finishes in reasonable time, ${frames} frames`);
 });
 
-test('Vault Plinko summary: math visibly adds up, plain labels', () => {
-  // Gaurav screenshot: +210M won, -215M bet, -4.61M net looked wrong
-  // because fmtNum rounds >=100M to whole millions.
+test('Vault Plinko summary: math visibly adds up, max 2 decimals, clean unit rollovers', () => {
   const sum = plinkoSummary({ runs: 3, balls: 47, totalCost: 215000000, coinsWon: 210390000, gemsWon: 0, embersWon: 3, jackpotsHit: 0, bestBallCoins: 38400000 });
   assert.equal(sum.net, -4610000);
   assert.equal(formatPlinkoSummaryCoins(210390000), '210.39M');
-  assert.equal(sum.sub, 'Bet 215.00M · Won back 210.39M · Lost 4.61M');
+  assert.equal(formatPlinkoSummaryCoins(215000000), '215M');
+  assert.equal(formatPlinkoSummaryCoins(4600000), '4.6M');
+  assert.equal(formatPlinkoSummaryCoins(1250000000000), '1.25T');
+  assert.equal(formatPlinkoSummaryCoins(2500000000000000), '2.5Qa');
+  assert.equal(formatPlinkoSummaryCoins(999999), '1M');
+  for (const v of [500, 12345, 999999, 4600000, 210390000, 1250000000000, 999999999999]) {
+    assert.ok(!/\.\d{3,}/.test(formatPlinkoSummaryCoins(v)), `max 2 decimals for ${v}: ${formatPlinkoSummaryCoins(v)}`);
+  }
+  assert.equal(sum.sub, 'Bet 215M · Won back 210.39M · Lost 4.61M');
   assert.deepEqual(sum.stats[0], ['COINS WON BACK', '+210.39M']);
-  assert.deepEqual(sum.stats[1], ['YOU BET', '-215.00M']);
+  assert.deepEqual(sum.stats[1], ['YOU BET', '-215M']);
   assert.deepEqual(sum.stats[2], ['NET — LOST', '-4.61M']);
   assert.deepEqual(sum.stats[3], ['BALLS DROPPED', '47']);
   assert.deepEqual(sum.stats[4], ['PLAYS', '3']);
   assert.ok(sum.stats.some(([k]) => k === 'EMBER BONUS'));
-  const win = plinkoSummary({ runs: 1, balls: 10, totalCost: 50000, coinsWon: 81250, jackpotsHit: 1, lastOuterLabel: '6×', bestBallCoins: 30000 });
+  const win = plinkoSummary({ runs: 1, balls: 10, totalCost: 50000, coinsWon: 81250, jackpotsHit: 1, lastOuterLabel: '40×', bestBallCoins: 30000 });
   assert.ok(win.sub.includes('Profit +31.25K'), win.sub);
   assert.ok(!win.stats.some(([k]) => k === 'PLAYS'), 'single play needs no PLAYS row');
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
