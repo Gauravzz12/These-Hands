@@ -234,7 +234,7 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
   }
   assert.equal(plinkoBuckets('high', 8)[0].mult, 6);
   assert.equal(plinkoBuckets('high', 12)[0].mult, 11);
-  assert.equal(plinkoBuckets('high', 16)[0].mult, 22);
+  assert.equal(plinkoBuckets('high', 16)[0].mult, 30);
   assert.equal(plinkoBucketIndexForX(20, 8), 0);
   assert.equal(plinkoBucketIndexForX(PLINKO_W - 20, 8), 8);
   assert.equal(PLINKO_H, 440);
@@ -267,7 +267,11 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
       assert.equal(stats.stalls, 0, `${rows}/${risk} has zero stalled balls`);
       const centre = rows / 2;
       assert.ok(stats.counts[centre] > stats.counts[0], `${rows}/${risk} bell-curve peaks near centre vs outer`);
-      assert.ok(stats.ev >= 0.88 && stats.ev <= 1.06, `${rows}/${risk} empirical EV ${(stats.ev * 100).toFixed(1)}% balanced in [88%, 106%]`);
+      assert.ok(stats.ev >= 0.58 && stats.ev <= 0.94, `${rows}/${risk} centre-aim EV ${(stats.ev * 100).toFixed(1)}% in [58%, 94%]`);
+      // Best aim (~0.7) must stay house-edge: ~88/85/83% by risk, never >=100%
+      const aimed = plinkoSimulateEmpirical(risk, rows, 1500, mulberry32(rows * 313 + risk.length * 29), 0.7);
+      assert.equal(aimed.stalls, 0, `${rows}/${risk} aimed has zero stalled balls`);
+      assert.ok(aimed.ev >= 0.74 && aimed.ev <= 0.96, `${rows}/${risk} best-aim EV ${(aimed.ev * 100).toFixed(1)}% in [74%, 96%]`);
     }
   }
 

@@ -1,6 +1,6 @@
 // Vault Plinko (Coin Drop): genuine 2D Newtonian physics engine,
 // geometrically similar Galton pyramid across 8/12/16 rows, aimable top rail,
-// and empirically calibrated fair multiplier tables.
+// and empirically calibrated multiplier tables (~85% RTP at best aim).
 
 export const PLINKO_W = 460;
 export const PLINKO_H = 440;
@@ -17,23 +17,26 @@ export const PLINKO_MAX_RUN_GEMS = 6;
 export const PLINKO_JACKPOT_GEMS = 2;
 
 // Multiplier tables, outermost -> centre (mirrored), empirically calibrated
-// against the 2D physics engine for ~97-100% fair RTP across all 9 combos
-// so players win ~40-46% of 10-ball drops (balanced, never rigged always-lose).
+// against the 2D physics engine at BEST aim (~0.7 nozzle offset), not centre:
+// aiming shifts mass toward the edge multipliers, so centre-calibrated tables
+// were positive-EV (up to 122% at 16-row high). Best-aim RTP now ~88% low /
+// ~85% medium / ~83% high; centre aim pays less (~84/77/69%), so aim skill is
+// rewarded but never beats the house. Max bucket 30x (16-row high outer).
 const PLINKO_TABLES = {
   8: {
-    low: [2.2, 1.4, 1.1, 0.9, 0.6],
-    medium: [3.4, 1.7, 1.2, 0.7, 0.4],
-    high: [6.0, 2.2, 1.0, 0.4, 0.2],
+    low: [2.4, 1.2, 0.9, 0.7, 0.5],
+    medium: [3.8, 1.2, 0.9, 0.5, 0.3],
+    high: [6.0, 1.4, 0.5, 0.3, 0.2],
   },
   12: {
-    low: [3.2, 1.8, 1.4, 1.1, 1.0, 0.8, 0.6],
-    medium: [5.8, 2.5, 1.6, 1.2, 0.9, 0.6, 0.4],
-    high: [11, 3.5, 1.8, 1.1, 0.6, 0.4, 0.2],
+    low: [3.2, 1.5, 1.1, 0.9, 0.8, 0.7, 0.5],
+    medium: [6.0, 1.8, 1.1, 0.9, 0.6, 0.5, 0.3],
+    high: [11, 1.9, 0.9, 0.6, 0.4, 0.3, 0.2],
   },
   16: {
-    low: [5.0, 2.6, 1.7, 1.4, 1.2, 1.0, 0.9, 0.8, 0.7],
-    medium: [11, 4.8, 2.8, 1.8, 1.3, 1.0, 0.8, 0.6, 0.5],
-    high: [22, 7.5, 3.6, 2.2, 1.4, 1.0, 0.6, 0.4, 0.2],
+    low: [5.0, 2.2, 1.3, 1.2, 1.0, 0.9, 0.8, 0.7, 0.5],
+    medium: [11, 3.2, 2.0, 1.3, 0.9, 0.7, 0.6, 0.5, 0.4],
+    high: [30, 2.6, 1.4, 1.0, 0.7, 0.5, 0.4, 0.3, 0.2],
   },
 };
 
