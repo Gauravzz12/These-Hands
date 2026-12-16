@@ -25,20 +25,23 @@ import {
   PLINKO_W,
   PLINKO_H,
   PLINKO_BUCKET_Y,
-  PLINKO_BUCKETS,
-  PLINKO_STARTING_BALLS,
-  PLINKO_MAX_EXTRA_BALLS,
+  PLINKO_MIN_BET,
+  PLINKO_ROW_OPTIONS,
+  PLINKO_RISKS,
   PLINKO_MAX_RUN_GEMS,
-  PLINKO_FEVER_CHARGE_MAX,
   buildPlinkoPegs,
-  plinkoBaseBallValue,
+  buildPlinkoPath,
+  plinkoPathPos,
+  plinkoBuckets,
+  plinkoWeights,
+  plinkoExpectedReturn,
+  plinkoOuterChance,
   plinkoBucketIndexForX,
+  normalizePlinkoConfig,
+  plinkoTotalCost,
   createPlinkoRun,
-  dropPlinkoBall,
+  startPlinkoRun,
   stepPlinkoRun,
-  buyPlinkoBall,
-  plinkoBallPrice,
-  plinkoNextBallPrice,
 } from '../src/game/plinko.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
 
@@ -196,78 +199,87 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
   assert.equal(bust.embers, 0, 'bust forfeits embers');
 });
 
-test('Vault Plinko: peg geometry, buckets, scaling & full 15-ball physics simulation', () => {
-  const pegs = buildPlinkoPegs();
-  assert.equal(pegs.length, 65); // triangular pyramid rows of 2..11
-  for (const p of pegs) {
-    assert.ok(p.x >= 20 && p.x <= PLINKO_W - 20, `peg x out of bounds: ${p.x}`);
-    assert.ok(p.y > 60 && p.y < PLINKO_BUCKET_Y - 20, `peg y out of bounds: ${p.y}`);
-  }
-  // No overlapping pegs
-  for (let i = 0; i < pegs.length; i++) {
-    for (let j = i + 1; j < pegs.length; j++) {
-      assert.ok(Math.hypot(pegs[i].x - pegs[j].x, pegs[i].y - pegs[j].y) >= 24, 'pegs must not overlap');
+test('Vault Plinko: player config, rigged weights, smooth paths & full run', () => {
+  // Config: player decides bet (min 5K) and balls (1-100), risk, rows
+  assert.equal(PLINKO_MIN_BET, 5000);
+  assert.deepEqual(normalizePlinkoConfig({ bet: 100, balls: 999, risk: 'x', rows: 9 }),
+    { bet: 5000, balls: 100, risk: 'high', rows: 8 });
+  assert.equal(plinkoTotalCost({ bet: 5000, balls: 10 }), 50000);
+  assert.equal(plinkoTotalCost({ bet: 20000, balls: 100 }), 2000000);
+
+  // Buckets per rows/risk, outermost max 30x, symmetric
+  for (const rows of PLINKO_ROW_OPTIONS) {
+    const pegs = buildPlinkoPegs(rows);
+    assert.equal(pegs.length, (rows * (rows + 1)) / 2);
+    for (const p of pegs) {
+      assert.ok(p.x > 0 && p.x < PLINKO_W, `peg x out of bounds: ${p.x}`);
+      assert.ok(p.y > 60 && p.y < PLINKO_BUCKET_Y, `peg y out of bounds: ${p.y}`);
+    }
+    for (const risk of PLINKO_RISKS) {
+      const buckets = plinkoBuckets(risk, rows);
+      assert.equal(buckets.length, rows + 1);
+      assert.ok(buckets[0].mult <= 30, 'outermost capped at 30x');
+      assert.equal(buckets[0].mult, buckets[rows].mult, 'symmetric');
+      assert.equal(buckets[0].jackpot, true);
+      // House edge: EV ~85% low / 80% medium / 75% high
+      const ev = plinkoExpectedReturn(risk, rows);
+      const target = { low: 0.85, medium: 0.80, high: 0.75 }[risk];
+      assert.ok(Math.abs(ev - target) < 0.02, `${rows}/${risk} EV ${ev} vs ${target}`);
+      // Rigged: strictly rarer the further out
+      const w = plinkoWeights(risk, rows);
+      const centre = rows / 2;
+      for (let d = 1; d <= centre; d++) {
+        assert.ok(w[centre - d] < w[centre - d + 1], `${rows}/${risk} weight must fall outward at d=${d}`);
+      }
+      assert.ok(plinkoOuterChance(risk, rows) < 0.003, 'outermost rare (<0.3% per side)');
     }
   }
+  assert.equal(plinkoBuckets('high', 8)[0].mult, 30);
+  assert.equal(plinkoBuckets('high', 8)[4].mult, 0.2);
+  assert.equal(plinkoBucketIndexForX(10, 8), 0);
+  assert.equal(plinkoBucketIndexForX(PLINKO_W - 10, 8), 8);
+  assert.equal(PLINKO_H, 420);
 
-  // Symmetric 11 buckets, rare 75x outer jackpot, 0.5x centre
-  assert.equal(PLINKO_BUCKETS.length, 11);
-  assert.equal(PLINKO_BUCKETS[0].mult, 75);
-  assert.equal(PLINKO_BUCKETS[10].mult, 75);
-  assert.equal(PLINKO_BUCKETS[0].jackpot, true);
-  assert.equal(PLINKO_BUCKETS[5].mult, 0.5);
-  assert.equal(plinkoBucketIndexForX(10), 0);
-  assert.equal(plinkoBucketIndexForX(PLINKO_W - 10), 10);
-  assert.equal(plinkoBucketIndexForX(PLINKO_W / 2), 5);
-  // Pyramid is wide: bottom peg row spans most of the 380px board
-  const bottom = pegs.filter((p) => p.row === 9);
-  assert.ok(bottom[bottom.length - 1].x - bottom[0].x >= 300, 'bottom peg row spans >=300px');
-
-  // Ball price: exponential x1.55, 10 balls >= 1M at stage 20 (65K bounty)
-  assert.equal(plinkoBallPrice(65000, 0, 1), 7800);
-  assert.ok(plinkoBallPrice(65000, 1, 1) > plinkoBallPrice(65000, 0, 1) * 1.5);
-  const sum10 = Array.from({ length: 10 }, (_, i) => plinkoBallPrice(65000, i, 1)).reduce((a, x) => a + x, 0);
-  assert.ok(sum10 >= 1_000_000, `10 balls at stage 20 must cost >=1M, got ${sum10}`);
-  assert.ok(plinkoBallPrice(6800000, 0, 1) > plinkoBallPrice(65000, 0, 1), 'price scales with frontier');
-  // Payout scaling grows strictly with bounty & coinMult
-  assert.equal(plinkoBaseBallValue(30, 1), 5);
-  assert.ok(plinkoBaseBallValue(1000, 1) > plinkoBaseBallValue(200, 1));
-  assert.ok(plinkoBaseBallValue(1000, 3) > plinkoBaseBallValue(1000, 1));
-
-  // Full deterministic 15-ball simulation across multiple seeds & aim positions
-  for (let seed = 1; seed <= 4; seed++) {
-    const rng = mulberry32(seed * 97);
-    const run = createPlinkoRun({ frontierBounty: 1000, coinMult: 2, unlockedWorlds: true });
-    assert.equal(run.ballsLeft, 0); // balls are bought, none free
-    assert.ok(plinkoNextBallPrice(run) > 0);
-    assert.equal(PLINKO_H, 460);
-    assert.equal(PLINKO_FEVER_CHARGE_MAX, 40);
-
-    let frames = 0;
-    let sawExtra = 0;
-    while (!run.finished && frames < 5000) {
-      if (run.ballsLeft === 0 && run.ballsBought < PLINKO_STARTING_BALLS) buyPlinkoBall(run);
-      if (run.ballsLeft > 0 && run.dropCooldown <= 0) {
-        const dropX = PLINKO_W / 2 - 16 + ((seed * 67 + frames * 23) % 33);
-        dropPlinkoBall(run, dropX, { rng });
-      }
-      stepPlinkoRun(run, 1 / 60, rng);
-      sawExtra = Math.max(sawExtra, run.extraBallsSpawned);
-      for (const b of run.balls) {
-        assert.ok(b.x >= 0 && b.x <= PLINKO_W, `ball escaped horizontal bounds: ${b.x}`);
-        assert.ok(b.y >= 0 && b.y < PLINKO_BUCKET_Y + 25, `ball escaped vertical bounds: ${b.y}`);
-      }
-      frames++;
+  // Smooth path: continuous fall, never stops, ends in sampled bucket
+  for (const bucketIdx of [0, 4, 8]) {
+    const rng = mulberry32(bucketIdx * 31 + 7);
+    const path = buildPlinkoPath(bucketIdx, 8, rng);
+    let prev = plinkoPathPos(path, 0);
+    for (let t = 0.01; t <= 1.001; t += 0.01) {
+      const pos = plinkoPathPos(path, Math.min(1, t));
+      const step = Math.hypot(pos.x - prev.x, pos.y - prev.y);
+      assert.ok(step > 0.5, `ball must never stop (t=${t.toFixed(2)} step=${step})`);
+      assert.ok(pos.y >= prev.y - 0.01, 'ball only falls');
+      prev = pos;
     }
-
-    assert.equal(run.finished, true, `seed ${seed} run must finish cleanly without stalled balls`);
-    assert.equal(run.ballsLeft, 0);
-    assert.equal(run.balls.length, 0);
-    assert.ok(run.totalCost > 0 && run.coinsWon >= 0, `paid run tracked, cost ${run.totalCost} won ${run.coinsWon}`);
-    assert.ok(run.gemsWon >= 0 && run.gemsWon <= PLINKO_MAX_RUN_GEMS);
-    assert.ok(run.extraBallsSpawned <= PLINKO_MAX_EXTRA_BALLS);
-    assert.ok(run.embersWon >= 1 && run.embersWon <= 3);
+    assert.equal(plinkoBucketIndexForX(prev.x, 8), bucketIdx, 'path ends in its bucket');
   }
+
+  // Full run: 100 balls drop concurrently and all land, cost = bet x balls
+  const rng = mulberry32(1234);
+  const run = createPlinkoRun({ bet: 5000, balls: 100, risk: 'high', rows: 12, unlockedWorlds: true });
+  assert.equal(run.totalCost, 500000);
+  assert.equal(run.ballsLeft, 100);
+  assert.equal(run.playing, false);
+  startPlinkoRun(run);
+  let frames = 0;
+  let maxConcurrent = 0;
+  while (!run.finished && frames < 5000) {
+    stepPlinkoRun(run, 1 / 60, rng);
+    maxConcurrent = Math.max(maxConcurrent, run.balls.length);
+    for (const b of run.balls) {
+      assert.ok(b.x >= 0 && b.x <= PLINKO_W, `ball escaped horizontal bounds: ${b.x}`);
+      assert.ok(b.y >= 0 && b.y < PLINKO_BUCKET_Y + 25, `ball escaped vertical bounds: ${b.y}`);
+    }
+    frames++;
+  }
+  assert.equal(run.finished, true, 'run finishes cleanly');
+  assert.equal(run.totalBallsDropped, 100);
+  assert.equal(run.history.length, 14, 'history capped at 14 chips');
+  assert.ok(maxConcurrent > 5, `balls fall together, saw ${maxConcurrent} concurrent`);
+  assert.ok(run.coinsWon >= 0 && run.gemsWon <= PLINKO_MAX_RUN_GEMS);
+  assert.ok(run.embersWon >= 1 && run.embersWon <= 3);
+  assert.ok(frames < 60 * 8, `100-ball run settles fast, ${frames} frames`);
 });
 
 test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard replacements', () => {

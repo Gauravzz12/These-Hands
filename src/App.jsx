@@ -641,7 +641,7 @@ export default function App() {
             <div className="help-h"><span>🎁</span> 5 · MODES, QUESTS &amp; WORLDS</div>
             <ul className="help-bullets">
               <li><b>Daily Rewards &amp; Challenge:</b> Clear #5 for the 7-Day Chest Calendar; clear #10 for Daily Challenge (pure Gems, strict duel conditions, ad-only retries), Daily Quests &amp; Golden Blitz.</li>
-              <li><b>Prize Fight &amp; Vault Plinko:</b> Climb a level-scaled Prize Pot ladder (#10) or drop gold coins through moving 2× / +1 bumpers in Vault Plinko (#15) for massive coin &amp; gem jackpots.</li>
+              <li><b>Prize Fight &amp; Vault Plinko:</b> Climb a level-scaled Prize Pot ladder (#10) or set your bet, balls, risk and rows in Vault Plinko (#15) — centre pays small, the outer 30× is rare.</li>
               <li><b>Worlds &amp; Ember Shop:</b> Complete the Campaign (#60) to enter Asura &amp; Shadow Realms for Soul Embers &amp; Relics.</li>
             </ul>
           </div>
@@ -1100,23 +1100,53 @@ export default function App() {
             <span className="pz-mult-badge" id="pkBestBadge">BEST 0 🪙</span>
           </div>
           <div className="pk-hud">
-            <div className="pk-stat"><span>NEXT BALL</span><b id="pkBallsVal">15</b></div>
-            <div className="pk-stat"><span>WON COINS</span><b id="pkCoinsVal">0 🪙</b></div>
-            <div className="pk-stat"><span>GEMS</span><b id="pkGemsVal">0 💎</b></div>
+            <div className="pk-stat"><span>BALANCE</span><b id="pkBalanceVal">0 🪙</b></div>
+            <div className="pk-stat"><span>WON</span><b id="pkCoinsVal">0 🪙</b></div>
+            <div className="pk-stat"><span>BALLS LEFT</span><b id="pkBallsVal">10</b></div>
           </div>
-          <div className="pk-fever-wrap">
-            <div className="pk-fever-lbl" id="pkFeverLbl">🔥 FEVER 0 / 40</div>
-            <div className="pk-fever-track"><i id="pkFeverFill" style={{ width: '0%' }}></i></div>
-          </div>
+          <div className="pk-history" id="pkHistory" aria-label="Recent results"></div>
           <div className="pk-board-wrap">
-            <canvas id="plinkoCanvas" width={380} height={460}></canvas>
+            <canvas id="plinkoCanvas" width={380} height={420}></canvas>
           </div>
-          <div className="pk-hint" id="pkHint">BALLS COST COINS · PRICE ×1.55 EACH · OUTER 75× IS RARE!</div>
-          <div className="si-btns pk-btns">
-            <button id="pkBackBtn" className="ctl-btn" type="button">BACK</button>
-            <button id="pkDropBtn" className="ctl-btn primary" type="button">🪙 DROP</button>
-            <button id="pkAutoBtn" className="ctl-btn" type="button">⚡ RAPID</button>
+          <div className="pk-config" id="pkConfig">
+            <div className="pk-cfg">
+              <label htmlFor="pkBetVal">BET / BALL</label>
+              <div className="pk-cfg-row">
+                <b id="pkBetVal">5,000 🪙</b>
+                <button id="pkBetHalf" className="pk-mini" type="button">½</button>
+                <button id="pkBetDouble" className="pk-mini" type="button">2×</button>
+              </div>
+              <div className="pk-cfg-sub">Min 5,000 per ball</div>
+            </div>
+            <div className="pk-cfg">
+              <label>RISK LEVEL</label>
+              <div className="pk-seg" id="pkRiskSeg">
+                <button type="button" data-risk="low">LOW</button>
+                <button type="button" data-risk="medium">MED</button>
+                <button type="button" data-risk="high">HIGH</button>
+              </div>
+              <div className="pk-cfg-sub" id="pkRiskSub">Outer 30× · rare</div>
+            </div>
+            <div className="pk-cfg">
+              <label>ROWS</label>
+              <div className="pk-seg" id="pkRowsSeg">
+                <button type="button" data-rows="8">8</button>
+                <button type="button" data-rows="12">12</button>
+                <button type="button" data-rows="16">16</button>
+              </div>
+              <div className="pk-cfg-sub">More rows, wider board</div>
+            </div>
+            <div className="pk-cfg">
+              <label htmlFor="pkBallsRange">BALLS · <b id="pkBallsCfgVal">10</b></label>
+              <input id="pkBallsRange" type="range" min="1" max="100" step="1" defaultValue="10" />
+              <div className="pk-cfg-sub">1 – 100 balls</div>
+            </div>
           </div>
+          <div className="pk-total-row">
+            <div className="pk-total"><span>TOTAL COST</span><b id="pkTotalVal">50,000 🪙</b></div>
+            <button id="pkDropBtn" className="ctl-btn primary pk-play" type="button">▶ PLAY</button>
+          </div>
+          <button id="pkBackBtn" className="ctl-btn rt-back-btn" type="button">← BACK TO HUB</button>
         </div>
       </div>
 
