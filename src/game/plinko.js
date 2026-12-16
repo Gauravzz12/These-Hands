@@ -33,13 +33,13 @@ export const PLINKO_JACKPOT_GEMS = 2;
 const PLINKO_TABLES = {
   8: {
     low: [4, 2, 1.2, 0.8, 0.6],
-    medium: [10, 3, 1.4, 0.7, 0.5],
+    medium: [8, 3, 1.4, 0.7, 0.5],
     high: [30, 4, 1.5, 0.3, 0.2],
   },
   12: {
     low: [5, 2.5, 1.6, 1.1, 0.8, 0.7, 0.6],
     medium: [12, 5, 2.2, 1.2, 0.7, 0.5, 0.4],
-    high: [30, 10, 4, 1.5, 0.5, 0.3, 0.2],
+    high: [30, 7, 4, 1.5, 0.5, 0.3, 0.2],
   },
   16: {
     low: [6, 3, 2, 1.4, 1.1, 0.9, 0.8, 0.7, 0.6],
@@ -49,8 +49,8 @@ const PLINKO_TABLES = {
 };
 // Gaussian sigma (in bucket units) per table, solved for EV ~85/80/75%.
 const PLINKO_SIGMA = {
-  8: { low: 1.22, medium: 1.14, high: 1.265 },
-  12: { low: 1.98, medium: 1.93, high: 1.81 },
+  8: { low: 1.22, medium: 1.146, high: 1.265 },
+  12: { low: 1.98, medium: 1.93, high: 1.839 },
   16: { low: 2.49, medium: 2.53, high: 2.48 },
 };
 
