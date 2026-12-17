@@ -565,3 +565,45 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
   }
   return out;
 }
+
+// =====================================================================
+// VAULT AD CADENCE — Mines & Wheel interstitials (owner 2026-12-18)
+// Session-scoped like the Plinko every-3rd-PLAY ad: counters live on
+// the shared Vault session object and die with it on exit (the exit
+// ad is the one that fires then, never stacked). Ads-removed players
+// never queue; a genuine no-fill spends the trigger (engine side).
+// =====================================================================
+
+export const MINES_AD_EVERY_CASHOUTS = 3;
+export const MINES_AD_EVERY_LOSSES = 5;
+export const WHEEL_AD_EVERY_SPINS = 5;
+
+export function createVaultAdCadence() {
+  return { minesCashouts: 0, minesLosses: 0, wheelSpins: 0 };
+}
+
+// outcome: 'cashout' (cashed out or full clear) or 'loss' (bust).
+// Queues one ad when either counter hits its threshold, whichever
+// first, and resets BOTH counters. Returns 1 if an ad was queued.
+export function noteMinesResult(cadence, outcome, adsAllowed = true) {
+  if (!cadence) return 0;
+  if (outcome === 'cashout') cadence.minesCashouts = Math.max(0, Math.floor(cadence.minesCashouts || 0)) + 1;
+  else if (outcome === 'loss') cadence.minesLosses = Math.max(0, Math.floor(cadence.minesLosses || 0)) + 1;
+  else return 0;
+  if (cadence.minesCashouts < MINES_AD_EVERY_CASHOUTS && cadence.minesLosses < MINES_AD_EVERY_LOSSES) return 0;
+  cadence.minesCashouts = 0;
+  cadence.minesLosses = 0;
+  if (!adsAllowed) return 0;
+  cadence.pendingAds = Math.max(0, Math.floor(cadence.pendingAds || 0)) + 1;
+  return 1;
+}
+
+// Queues one ad after every 5th completed spin. Returns 1 if queued.
+export function noteWheelSpin(cadence, adsAllowed = true) {
+  if (!cadence) return 0;
+  cadence.wheelSpins = Math.max(0, Math.floor(cadence.wheelSpins || 0)) + 1;
+  if (cadence.wheelSpins % WHEEL_AD_EVERY_SPINS !== 0) return 0;
+  if (!adsAllowed) return 0;
+  cadence.pendingAds = Math.max(0, Math.floor(cadence.pendingAds || 0)) + 1;
+  return 1;
+}

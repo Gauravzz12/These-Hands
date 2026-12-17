@@ -10,6 +10,7 @@ import { computeStageReadiness, computeNextGoal } from './readiness.js';
 import { STAR_MILESTONES, GEM_COIN_BOOST_COST, GEM_COIN_BOOST_DURATION_MS, claimableStarMilestones, codexCompletionStats, prestigeBonusMults, eventThemeForWeek, eligibleEventAnomalies, defaultEventState, ensureEventWeek, eventShopItems, defaultWeeklyBoards, ensureWeeklyBoards, queueWeeklySubmission, removeWeeklySubmission, WEEKLY_QUALIFY } from './events.js';
 import { submitWeeklyScore, fetchWeeklyTop, emblemIcon, HANDLE_ADJS, HANDLE_NOUNS, formatSlapHandle, parseSlapHandle, randomSlapHandle, sanitizeName } from './leaderboard.js';
 import { HAND_URI } from './handArt.js';
+import { CRANK_HAND_URI } from './crankHandArt.js';
 import { traitForIdx, initTraitState, traitSlapGate, traitDamageMult, traitReflect, traitCounterDamage, traitStealCoins, traitHoardDrop, traitCheckEnrage, traitAtkMult, traitIntervalMult, traitFlurryExtra, traitOnEnemyAttack, traitTick, traitSlapIntervalMult, traitComboGain } from './traits.js';
 import { CHALLENGE_CONDITIONS, conditionById, conditionSlapGate, dailyChallengeForDate, computeScaledEnemyStats, defaultDailyChallengeState, ensureDailyChallengeState } from './challenges.js';
 import { PRIZE_BOONS, prizeBoonById, prizeStreakMult, generatePrizeContracts, prizeCashOutPayout, prizeBustConsolation } from './prizeFight.js';
@@ -19,7 +20,8 @@ import {
   VAULT_LIMITS, vaultSessionPlaysLeft, vaultCappedGems, vaultSessionEmbers,
   MINES_W, MINES_H, MINES_TILES, MINES_MIN_BET, minesBoardGeom, minesTileRect, minesTileAtPoint,
   normalizeMinesConfig, minesMultiplier, minesMultiplierLadder, createMinesRun, startMinesRun, slapMinesTile, cashOutMinesRun, stepMinesRun,
-  WHEEL_W, WHEEL_H, WHEEL_MIN_BET, normalizeWheelConfig, wheelSegments, createWheelRun, startWheelSpin, stepWheelRun
+  WHEEL_W, WHEEL_H, WHEEL_MIN_BET, normalizeWheelConfig, wheelSegments, createWheelRun, startWheelSpin, stepWheelRun,
+  createVaultAdCadence, noteMinesResult, noteWheelSpin
 } from './vaultGames.js';
 import {
   inferResultMood,
@@ -2017,7 +2019,7 @@ function plinkoUnlocked(){return G.testMode||G.defeated.has(14)}
 let _vaultGame="plinko",_plinkoRun=null,_minesRun=null,_wheelRun=null,_plinkoSession=null,_plinkoLastNet=null,_plinkoRaf=0,_plinkoLastTs=0,_plinkoSettleTimer=null,_plinkoLastPegSfx=0,_plinkoLastCoinSfx=0,_plinkoLastSaveMs=0,_minesHoverIdx=-1;
 function ensurePlinkoSession(){
   if(!_plinkoSession){
-    _plinkoSession={runs:0,playsUsed:0,embersGranted:false,balls:0,totalCost:0,coinsWon:0,gemsWon:0,gemsDailyCapped:0,embersWon:0,jackpotsHit:0,bestBallCoins:0,lastOuterLabel:"850×",startedAt:Date.now(),...createPlinkoAdCadence()};
+    _plinkoSession={runs:0,playsUsed:0,embersGranted:false,balls:0,totalCost:0,coinsWon:0,gemsWon:0,gemsDailyCapped:0,embersWon:0,jackpotsHit:0,bestBallCoins:0,lastOuterLabel:"850×",startedAt:Date.now(),...createPlinkoAdCadence(),...createVaultAdCadence()};
   }
   return _plinkoSession;
 }
@@ -2036,6 +2038,7 @@ function maybeShowPlinkoPlayAd(run){
   const sess=_plinkoSession;
   if(!sess||!(sess.pendingAds>0)||sess.adShowing)return false;
   if(run&&run.playing)return false; // only between plays, never mid-drop
+  if(isVaultRoundActive())return false; // Mines/Wheel ads also wait for the round to end
   if(!plinkoPlayAdsAllowed()){sess.pendingAds=0;return false}
   if(Ads.isAdPlaying)return false; // another ad is up: stay queued
   const offerOv=$("phase2OfferOverlay");
@@ -2122,6 +2125,38 @@ function isVaultRoundActive(){
   if(_minesRun&&_minesRun.status==="playing")return true;
   if(_wheelRun&&_wheelRun.spinning)return true;
   return false;
+}
+const CRANK_IMG=typeof Image!=="undefined"?new Image():null;
+if(CRANK_IMG)CRANK_IMG.src=CRANK_HAND_URI;
+// Plinko crank: hand curled around a brass handle, turning an axle
+// mount at the board's top-right. The sprite pivot is the handle end
+// cap (~0.885, 0.55 of the sprite); the grip orbits it as it turns.
+function drawPlinkoCrank(c,run,trackY){
+  const px=PLINKO_W-50,py=Math.max(44,trackY+20);
+  const spinning=run.playing||(run.crankSpeed||0)>0.05;
+  const ang=(run.crankAngle||0)+(spinning?0:Math.sin(run.elapsed*1.5)*0.13);
+  // Axle mount plate + rotating gear behind the handle cap
+  c.save();
+  c.fillStyle="#e7d3ac";c.strokeStyle="#b08a4e";c.lineWidth=1.4;
+  rrect(c,px-17,py-17,34,34,10);c.fill();c.stroke();
+  c.translate(px,py);c.rotate(ang);
+  c.fillStyle="#c99a4b";c.strokeStyle="#8b6226";c.lineWidth=1.2;
+  for(let i=0;i<8;i++){c.rotate(Math.PI/4);rrect(c,9,-3.4,6.5,6.8,2);c.fill();c.stroke()}
+  c.beginPath();c.arc(0,0,11.5,0,Math.PI*2);c.fill();c.stroke();
+  c.restore();
+  if(CRANK_IMG&&CRANK_IMG.complete&&CRANK_IMG.naturalWidth>0){
+    const w=104,h=w*CRANK_IMG.naturalHeight/CRANK_IMG.naturalWidth;
+    c.save();
+    c.translate(px,py);c.rotate(ang);
+    c.shadowColor="rgba(61,46,30,0.30)";c.shadowBlur=6;c.shadowOffsetX=2;c.shadowOffsetY=4;
+    c.drawImage(CRANK_IMG,-0.885*w,-0.55*h,w,h);
+    c.restore();
+  }
+  // Axle cap bolt on top of the handle end
+  c.save();
+  c.fillStyle="#8b6226";c.beginPath();c.arc(px,py,4.2,0,Math.PI*2);c.fill();
+  c.fillStyle="#f5d076";c.beginPath();c.arc(px-1.2,py-1.2,1.7,0,Math.PI*2);c.fill();
+  c.restore();
 }
 function drawVaultHand(c,x,y,h,rot,opts){
   const o=opts||{};
@@ -2471,7 +2506,10 @@ function updateMinesHud(run){
     }else{
       cb.style.display="none";
       pb.style.display="";
-      if(playsLeft<=0){
+      if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0)){
+        pb.disabled=true;
+        pb.textContent="🎬 AD BREAK…";
+      }else if(playsLeft<=0){
         pb.disabled=false;
         pb.textContent="🏁 SESSION DONE · VIEW SUMMARY";
       }else if(!canAfford){
@@ -2537,6 +2575,9 @@ function updateWheelHud(run){
     if(spinning){
       sb.disabled=true;
       sb.textContent="● SPINNING…";
+    }else if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0)){
+      sb.disabled=true;
+      sb.textContent="🎬 AD BREAK…";
     }else if(playsLeft<=0){
       sb.disabled=false;
       sb.textContent="🏁 SESSION DONE · VIEW SUMMARY";
@@ -2632,6 +2673,7 @@ function tryStartPlinko(){
 }
 function tryStartMines(){
   if(_minesRun&&_minesRun.status==="playing")return false;
+  if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // queued Mines ad first
   refreshMinesPreview();
   const run=_minesRun;
   const bet=run.config.bet;
@@ -2649,6 +2691,13 @@ function tryStartMines(){
 function settleMinesCompletion(run){
   if(!run||run._recorded)return;
   run._recorded=true;
+  // Ad after every 3 successful cashouts or 5 losses (session
+  // counters, whichever first; full clear counts as a cashout).
+  // Queued here, shown by the loop once the result has been seen.
+  const sess=ensurePlinkoSession();
+  if(noteMinesResult(sess,run.status==="bust"?"loss":"cashout",plinkoPlayAdsAllowed())){
+    sess.adWaitUntil=Math.max(sess.adWaitUntil||0,Date.now()+1400);
+  }
   recordVaultRoundResult({
     bet:run.config.bet,
     coinsWon:run.coinsWon,
@@ -2686,6 +2735,7 @@ function cashOutMinesAction(){
 function tryStartWheel(){
   const run=_wheelRun;
   if(!run||run.spinning)return false;
+  if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // queued Wheel ad first
   const bet=run.config.bet;
   if(!Number.isFinite(bet)||bet<WHEEL_MIN_BET)return false;
   if(G.totalCoins<bet){toast("🪙 Need "+formatPlinkoSummaryCoins(bet)+" coins to spin Slap Wheel");return false}
@@ -2730,7 +2780,7 @@ function drawPlinkoBoard(c,run){
     c.beginPath();c.arc(rx,ry,2.2,0,Math.PI*2);c.fill();
   }
 
-  // Top-right Jackpot badge inside board
+  // Top-left Jackpot badge inside board (crank hand owns top-right)
   const topOuterLbl=(run.buckets&&run.buckets[0]&&run.buckets[0].label)||"40×";
   c.save();
   const pillTxt="MAX "+topOuterLbl+" · +2💎";
@@ -2739,11 +2789,11 @@ function drawPlinkoBoard(c,run){
   c.fillStyle="rgba(253,230,138,0.72)";
   c.strokeStyle="rgba(180,105,14,0.35)";
   c.lineWidth=1;
-  rrect(c,PLINKO_W-14-pw,12,pw,20,10);
+  rrect(c,14,12,pw,20,10);
   c.fill();c.stroke();
   c.fillStyle="#78350f";
   c.textAlign="center";c.textBaseline="middle";
-  c.fillText(pillTxt,PLINKO_W-14-pw/2,22.5);
+  c.fillText(pillTxt,14+pw/2,22.5);
   c.restore();
 
   // 2. Pyramid playfield silhouette + sloped brass containment rails
@@ -2785,12 +2835,9 @@ function drawPlinkoBoard(c,run){
   c.fillStyle="#fff8e7";
   c.beginPath();c.arc(nozzleX,trackY,2.3,0,Math.PI*2);c.fill();
 
-  // Player's equipped slap hand guiding/flicking the marbles at the nozzle
-  const flick=run.handFlickT||0;
-  const handX=Math.min(PLINKO_W-28,nozzleX+24);
-  const handY=Math.max(24,trackY+6+flick*4.5+Math.sin(run.elapsed*3.2)*1.2);
-  const handRot=-0.26+flick*0.26;
-  drawVaultHand(c,handX,handY,42,handRot,{flip:false,sx:1-flick*0.06,sy:1+flick*0.06});
+  // Hand curled around the brass crank handle: turns an eighth-turn
+  // per ball dropped while PLAY runs, gentle sway while idle.
+  drawPlinkoCrank(c,run,trackY);
 
   if(!run.playing&&!run.finished){
     // Preview marble under nozzle + gentle drop guide chevron
@@ -3548,8 +3595,10 @@ function startPlinkoLoop(){
       }
     }else if(_vaultGame==="mines"&&_minesRun){
       stepMinesRun(_minesRun,dt);
+      maybeShowPlinkoPlayAd(null); // Mines cadence ad, between rounds
       const mctx=prepPlinkoCanvas($("minesCanvas"));
       if(mctx)drawMinesBoard(mctx,_minesRun);
+      if(_plinkoSession&&(_plinkoSession.pendingAds>0||_plinkoSession.adShowing))updateVaultHud();
     }else if(_vaultGame==="wheel"&&_wheelRun){
       const wrun=_wheelRun;
       const wres=stepWheelRun(wrun,dt);
@@ -3576,10 +3625,18 @@ function startPlinkoLoop(){
           outerLabel:r.seg.label,
           bestHitCoins:r.coinsWon,
         });
+        // Ad after every 5th completed spin (session counter),
+        // shown once the result popup has been seen.
+        const sess=ensurePlinkoSession();
+        if(noteWheelSpin(sess,plinkoPlayAdsAllowed())){
+          sess.adWaitUntil=Math.max(sess.adWaitUntil||0,Date.now()+1300);
+        }
         updateVaultHud();
       }
+      maybeShowPlinkoPlayAd(null); // Wheel cadence ad, between spins
       const wctx=prepPlinkoCanvas($("wheelCanvas"));
       if(wctx)drawWheelBoard(wctx,wrun);
+      if(_plinkoSession&&(_plinkoSession.pendingAds>0||_plinkoSession.adShowing))updateVaultHud();
     }
     _plinkoRaf=requestAnimationFrame(tick);
   };

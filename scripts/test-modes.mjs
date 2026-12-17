@@ -86,6 +86,12 @@ import {
   createWheelRun,
   startWheelSpin,
   stepWheelRun,
+  createVaultAdCadence,
+  noteMinesResult,
+  noteWheelSpin,
+  MINES_AD_EVERY_CASHOUTS,
+  MINES_AD_EVERY_LOSSES,
+  WHEEL_AD_EVERY_SPINS,
 } from '../src/game/vaultGames.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
 import { isForwardKey } from '../src/game/retention.js';
@@ -978,4 +984,74 @@ test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', (
   assert.ok(eng.includes('vaultSessionEmbers(') && eng.includes('wrun._recorded=true'), 'once-per-session embers & single-record Wheel guard wired');
   assert.ok(eng.includes('minesCfg:G.minesCfg') && eng.includes('wheelCfg:G.wheelCfg'), 'Mines & Wheel configs persisted in Save.store()');
   assert.ok(eng.includes('if(!G.testMode&&!(G.plinkoReadyAt>Date.now()))'), '1h cooldown armed immediately on first play');
+});
+
+test('Vault ads: Mines every 3 cashouts or 5 losses, Wheel every 5th spin', () => {
+  assert.equal(MINES_AD_EVERY_CASHOUTS, 3);
+  assert.equal(MINES_AD_EVERY_LOSSES, 5);
+  assert.equal(WHEEL_AD_EVERY_SPINS, 5);
+  const sess = { pendingAds: 0, ...createVaultAdCadence() };
+  assert.equal(noteMinesResult(sess, 'cashout'), 0);
+  assert.equal(noteMinesResult(sess, 'loss'), 0);
+  assert.equal(noteMinesResult(sess, 'cashout'), 0);
+  assert.equal(noteMinesResult(sess, 'cashout'), 1, '3rd cashout queues ad');
+  assert.equal(sess.pendingAds, 1);
+  assert.equal(sess.minesCashouts, 0, 'both counters reset on trigger');
+  assert.equal(sess.minesLosses, 0, 'loss counter reset too');
+  for (let i = 0; i < 4; i++) assert.equal(noteMinesResult(sess, 'loss'), 0);
+  assert.equal(noteMinesResult(sess, 'loss'), 1, '5th loss queues ad');
+  assert.equal(sess.pendingAds, 2);
+  // Mixed: losses first to 4, then cashouts trigger and wipe losses.
+  for (let i = 0; i < 4; i++) noteMinesResult(sess, 'loss');
+  noteMinesResult(sess, 'cashout'); noteMinesResult(sess, 'cashout');
+  assert.equal(noteMinesResult(sess, 'cashout'), 1);
+  assert.equal(sess.minesLosses, 0);
+  // Ads-removed: counters still cycle, nothing queues.
+  const noAds = { pendingAds: 0, ...createVaultAdCadence() };
+  for (let i = 0; i < 3; i++) assert.equal(noteMinesResult(noAds, 'cashout', false), 0);
+  assert.equal(noAds.pendingAds, 0);
+  assert.equal(noteMinesResult(noAds, 'bogus'), 0, 'unknown outcome ignored');
+  // Wheel: every 5th completed spin.
+  const wh = { pendingAds: 0, ...createVaultAdCadence() };
+  for (let i = 0; i < 4; i++) assert.equal(noteWheelSpin(wh), 0);
+  assert.equal(noteWheelSpin(wh), 1, '5th spin queues ad');
+  for (let i = 0; i < 4; i++) assert.equal(noteWheelSpin(wh), 0);
+  assert.equal(noteWheelSpin(wh), 1, '10th spin queues next ad');
+  assert.equal(wh.pendingAds, 2);
+  const whNo = { pendingAds: 0, ...createVaultAdCadence() };
+  for (let i = 0; i < 5; i++) assert.equal(noteWheelSpin(whNo, false), 0);
+  assert.equal(whNo.pendingAds, 0);
+  // Engine wiring.
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('noteMinesResult(sess,run.status==="bust"?"loss":"cashout",plinkoPlayAdsAllowed())'),
+    'Mines results counted at settle');
+  assert.ok(eng.includes('noteWheelSpin(sess,plinkoPlayAdsAllowed())'), 'Wheel spins counted at finish');
+  assert.ok(eng.includes('maybeShowPlinkoPlayAd(null)'), 'Mines/Wheel ads polled between rounds');
+  assert.ok(eng.includes('isVaultRoundActive())return false; // Mines/Wheel ads also wait'),
+    'ads never interrupt an active Mines/Wheel round');
+  assert.ok(eng.includes('queued Mines ad first') && eng.includes('queued Wheel ad first'),
+    'next Mines/Wheel play blocked until queued ad shows');
+});
+
+test('Vault Plinko crank hand: turns with drops, idle in preview', () => {
+  const run = createPlinkoRun({ bet: 5000, balls: 10, risk: 'medium', rows: 12 });
+  assert.equal(run.crankAngle, 0);
+  stepPlinkoRun(run, 0.5);
+  assert.equal(run.crankAngle, 0, 'preview crank does not turn (idle sway is draw-side)');
+  startPlinkoRun(run);
+  let guard = 0;
+  while (run.ballsLeft > 0 && guard++ < 2000) stepPlinkoRun(run, 1 / 60);
+  assert.equal(run.totalBallsDropped, 10);
+  assert.ok(run.crankSpeed > 0, 'crank spinning while balls drop');
+  const angleAfterDrops = run.crankAngle;
+  assert.ok(angleAfterDrops > 0, 'crank turned during drops');
+  // Eighth-turn per ball at steady speed: 10 balls ~= 1.25 turns of
+  // travel minus ease-in; angle must have advanced substantially.
+  guard = 0;
+  while (!run.finished && guard++ < 4000) stepPlinkoRun(run, 1 / 60);
+  assert.ok(run.finished, 'run finishes');
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('drawPlinkoCrank(c,run,trackY)'), 'crank hand drawn on Plinko board');
+  assert.ok(eng.includes('CRANK_HAND_URI'), 'crank sprite embedded');
+  assert.ok(!eng.includes('handFlickT||0;\n  const handX'), 'old flick hand replaced by crank');
 });

@@ -362,6 +362,11 @@ export function createPlinkoRun(cfg = {}) {
     elapsed: 0,
     shakeT: 0,
     handFlickT: 0,
+    // Crank hand: angle/speed of the brass crank the hand is turning.
+    // While balls spawn it turns an eighth-turn per ball dropped, so
+    // crank turns and drops stay in sync; then it spins down.
+    crankAngle: 0,
+    crankSpeed: 0,
     celebration: null,
     finished: false,
     unlockedWorlds: !!cfg.unlockedWorlds,
@@ -414,6 +419,17 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
   run.elapsed += dt;
   if (run.shakeT > 0) run.shakeT = Math.max(0, run.shakeT - dt);
   if (run.handFlickT > 0) run.handFlickT = Math.max(0, run.handFlickT - dt * 7);
+  // Crank hand rotation: eighth-turn per spawned ball while dropping
+  // (rate locked to the spawn interval), easing in on PLAY and
+  // spinning down once the last ball is out. Idle sway is draw-side.
+  if (run.playing && run.ballsLeft > 0) {
+    const targetSpeed = (Math.PI / 4) / Math.max(0.05, run.spawnInterval || 0.15);
+    run.crankSpeed = Math.min(targetSpeed, (run.crankSpeed || 0) + dt * targetSpeed * 3.2);
+  } else if (run.crankSpeed > 0) {
+    run.crankSpeed *= Math.exp(-dt * 1.6);
+    if (run.crankSpeed < 0.02) run.crankSpeed = 0;
+  }
+  run.crankAngle = ((run.crankAngle || 0) + (run.crankSpeed || 0) * dt) % (Math.PI * 2);
   if (run.celebration) {
     run.celebration.t += dt;
     if (run.celebration.t >= run.celebration.dur) run.celebration = null;
