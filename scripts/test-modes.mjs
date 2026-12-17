@@ -358,6 +358,7 @@ test('Vault Plinko summary: math visibly adds up, max 2 decimals, clean unit rol
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(!eng.includes('Real-physics'), 'physics copy removed from summary');
   assert.ok(eng.includes('sess.balls+=(run.totalBallsDropped'), 'session tracks balls dropped, not just plays');
+  assert.ok(eng.includes('const embers=sess.runs===0?'), 'ember bonus once per session, not per PLAY (min-bet farm)');
 });
 
 test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard replacements', () => {

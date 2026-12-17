@@ -2417,9 +2417,12 @@ function completePlinkoDrop(run,skipReset){
   creditPlinkoRunDelta(run);
   const coins=Math.max(0,Math.floor(run.coinsWon||0));
   const gems=Math.max(0,Math.floor(run.gemsWon||0));
-  const embers=Math.max(0,Math.floor(run.embersWon||0));
-  if(embers>0){G.embers=(G.embers||0)+embers;updateEmberHud()}
   const sess=ensurePlinkoSession();
+  // Ember bonus once per session, not per PLAY: cooldown only starts on
+  // exit, so per-play embers made min-bet 1-ball plays an ember farm
+  // (~600-850 expected coin loss per ember; Arts cost 12-35).
+  const embers=sess.runs===0?Math.max(0,Math.floor(run.embersWon||0)):0;
+  if(embers>0){G.embers=(G.embers||0)+embers;updateEmberHud()}
   if(sess.runs===0)grantEventTokens(2);
   sess.runs+=1;
   sess.balls+=(run.totalBallsDropped||run.totalBalls||0);
