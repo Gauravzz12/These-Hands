@@ -45,12 +45,16 @@ import {
   plinkoSummary,
   formatPlinkoSummaryCoins,
   PLINKO_AD_EVERY_PLAYS,
+  PLINKO_MAX_DAILY_GEMS,
+  plinkoDailyGemsLeft,
+  grantPlinkoDailyGems,
   createPlinkoAdCadence,
   notePlinkoPlayPress,
   consumePlinkoPendingAd,
   finishPlinkoPendingAd,
 } from '../src/game/plinko.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
+import { isForwardKey } from '../src/game/retention.js';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -457,6 +461,118 @@ test('Vault Plinko ads: interstitial after every 3rd PLAY press in a session', (
   assert.ok(eng.includes('_plinkoSession.pendingAds=0'), 'queued play ads die with the session at exit');
   assert.ok(!eng.includes('notePlinkoLandedBalls') && !eng.includes('spawnPaused'),
     'per-ball cadence fully removed');
+});
+
+test('Vault Plinko jackpot gems: 6/day cap across runs, partial credit, next-day reset, old saves', () => {
+  assert.equal(PLINKO_MAX_DAILY_GEMS, 6, 'daily cap reuses the per-run 6');
+  assert.equal(PLINKO_MAX_RUN_GEMS, 6, 'per-run cap unchanged');
+
+  // Force a ball into the outer (jackpot) tile and step once.
+  const landJackpot = (run) => {
+    run.balls.push({
+      id: 9000 + run.jackpotsHit, x: 20, y: PLINKO_BUCKET_Y, vx: 0, vy: 0,
+      r: run.geom.ballR, age: 0, stuckT: 0, contactNx: 0, contactNy: -1,
+      anchorX: 20, anchorY: PLINKO_BUCKET_Y, anchorT: 0, lastPegRow: -1, trail: [],
+    });
+    const res = stepPlinkoRun(run, 1 / 60, mulberry32(7));
+    assert.equal(res.landings.length, 1, 'forced ball lands');
+    assert.equal(res.landings[0].jackpot, true, 'forced ball hits outer tile');
+    return res.landings[0];
+  };
+  // Mirror the engine: snapshot today's remainder at PLAY, credit each
+  // landing's delta through the persisted daily counters.
+  const playRun = (counters, jackpots) => {
+    const run = createPlinkoRun({
+      bet: 5000, balls: 100, risk: 'low', rows: 8,
+      gemDailyLeft: plinkoDailyGemsLeft(counters),
+    });
+    let credited = 0;
+    for (let i = 0; i < jackpots; i++) {
+      const before = run.gemsWon;
+      landJackpot(run);
+      credited += grantPlinkoDailyGems(counters, run.gemsWon - before);
+    }
+    return { run, credited };
+  };
+
+  // Cap across multiple runs same day: first run takes all 6, later
+  // runs (unlimited plays in a session) earn no more gems, coins aside.
+  const counters = {};
+  const first = playRun(counters, 3);
+  assert.equal(first.run.gemsWon, 6);
+  assert.equal(first.credited, 6);
+  assert.equal(counters.plinkoGems, 6, 'daily counter persisted at cap');
+  for (let r = 0; r < 3; r++) {
+    const again = playRun(counters, 3);
+    assert.equal(again.run.gemsWon, 0, `run ${r + 2} same day earns 0 gems`);
+    assert.equal(again.credited, 0);
+    assert.equal(again.run.gemsDailyCapped, 6, 'withheld gems tracked for honest copy');
+    assert.ok(again.run.coinsWon > 0, 'coin payouts unchanged when gem-capped');
+  }
+  assert.equal(counters.plinkoGems, 6, 'counter never exceeds the daily cap');
+
+  // Partial credit at the boundary: 1 left today, jackpot pays +1 of +2.
+  const partial = { plinkoGems: 5 };
+  assert.equal(plinkoDailyGemsLeft(partial), 1);
+  const pRun = createPlinkoRun({ bet: 5000, balls: 10, risk: 'low', rows: 8, gemDailyLeft: 1 });
+  const pLand = landJackpot(pRun);
+  assert.equal(pLand.gems, 1, 'partial credit: 1 of 2 gems');
+  assert.equal(pRun.gemsDailyCapped, 1);
+  assert.ok(pRun.popups.some((pop) => pop.text.includes('+1💎')), 'popup shows gems actually credited');
+  assert.equal(grantPlinkoDailyGems(partial, pLand.gems), 1);
+  assert.equal(partial.plinkoGems, 6);
+  const pLand2 = landJackpot(pRun);
+  assert.equal(pLand2.gems, 0, 'allowance exhausted mid-run');
+  assert.ok(!pRun.popups[pRun.popups.length - 1].text.includes('💎'), 'capped popup promises no gems');
+  assert.ok(pRun.celebration && !pRun.celebration.sub.includes('💎'), 'capped celebration promises no gems');
+  assert.ok(pLand2.coins > 0, 'capped jackpot still pays coins');
+
+  // Next-day reset via the game's existing day-key convention
+  // (ensureDaily: forward-only date key replaces the counters).
+  let daily = { date: '2026-12-17', counters: { plinkoGems: 6 } };
+  assert.equal(plinkoDailyGemsLeft(daily.counters), 0);
+  assert.equal(isForwardKey('2026-12-16', daily.date), false, 'clock back never resets');
+  if (isForwardKey('2026-12-18', daily.date)) daily = { date: '2026-12-18', counters: {} };
+  assert.equal(plinkoDailyGemsLeft(daily.counters), 6, 'new day restores the allowance');
+  assert.equal(playRun(daily.counters, 1).credited, 2, 'jackpots pay gems again next day');
+
+  // Old-save / default shape: missing or garbage counter counts as 0 used.
+  assert.equal(plinkoDailyGemsLeft({}), 6);
+  assert.equal(plinkoDailyGemsLeft(undefined), 6);
+  assert.equal(plinkoDailyGemsLeft({ plinkoGems: 'x' }), 6);
+  const oldSave = {};
+  assert.equal(grantPlinkoDailyGems(oldSave, 2), 2);
+  assert.equal(oldSave.plinkoGems, 2, 'counter created on first grant');
+  assert.equal(grantPlinkoDailyGems({ plinkoGems: 99 }, 2), 0, 'over-cap counter grants nothing');
+  const bare = createPlinkoRun({ bet: 5000, balls: 10, rows: 8 });
+  assert.equal(bare.gemDailyLeft, 6, 'bare run defaults to full allowance');
+  assert.equal(bare.gemsDailyCapped, 0);
+  assert.equal(createPlinkoRun({ gemDailyLeft: 99 }).gemDailyLeft, 6, 'allowance clamped to cap');
+  assert.equal(createPlinkoRun({ gemDailyLeft: -3 }).gemDailyLeft, 0, 'allowance clamped at 0');
+
+  // Summary copy: credited gems shown, cap explained only when it bit.
+  const cappedSummary = plinkoSummary({
+    coinsWon: 10000, totalCost: 5000, balls: 10, runs: 2,
+    bestBallCoins: 5000, gemsWon: 1, gemsDailyCapped: 3, jackpotsHit: 2,
+  });
+  assert.ok(cappedSummary.stats.some(([k, v]) => k === 'JACKPOT GEMS' && v === '+1 💎'));
+  assert.ok(cappedSummary.stats.some(([k, v]) => k === 'JACKPOT GEMS TODAY' && v === '6/6 💎 MAX'),
+    'summary explains the daily cap');
+  const uncappedSummary = plinkoSummary({
+    coinsWon: 10000, totalCost: 5000, balls: 10, bestBallCoins: 5000, gemsWon: 2, jackpotsHit: 1,
+  });
+  assert.ok(!uncappedSummary.stats.some(([k]) => k === 'JACKPOT GEMS TODAY'), 'no cap row when uncapped');
+
+  // Engine wiring: counter in daily defaults (old saves merge to 0),
+  // allowance snapshotted at PLAY, credit consumed from daily counters.
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('stageGems:0,plinkoGems:0'), 'plinkoGems in defaultDaily counters');
+  assert.ok(eng.includes('run.gemDailyLeft=plinkoDailyGemsLeft(ensureDaily().counters)'),
+    'allowance refreshed at PLAY press');
+  assert.ok(eng.includes('grantPlinkoDailyGems(ensureDaily().counters,dGems)'),
+    'gems credited through the daily cap');
+  assert.ok(eng.includes('sess.gemsDailyCapped=(sess.gemsDailyCapped||0)+(run.gemsDailyCapped||0)'),
+    'session carries capped amount into the summary');
 });
 
 test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard replacements', () => {

@@ -17,6 +17,39 @@ export const PLINKO_ROW_OPTIONS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
 export const PLINKO_RISKS = ['low', 'medium', 'high'];
 export const PLINKO_MAX_RUN_GEMS = 6;
 export const PLINKO_JACKPOT_GEMS = 2;
+// Daily jackpot-gem cap (2026-12-17 audit): the outer tile pays +2 gems
+// at ANY rows/risk, but an 8-row edge lands ~1/128 per ball vs ~1/32768
+// at 16 rows, and plays inside a session are unlimited — so the per-run
+// cap alone made min-bet 8-row plays a repeatable premium-currency
+// faucet (~1.56 expected gems per 100-ball play). Gems are now also
+// capped at 6 per calendar day total, counted on the persisted daily
+// counters (G.daily.counters.plinkoGems, same day-key/reset convention
+// as stage gems). Coin payouts are untouched.
+export const PLINKO_MAX_DAILY_GEMS = 6;
+
+// Gems still earnable today from Plinko jackpots. Missing/garbage
+// counter (old save) counts as 0 used.
+export function plinkoDailyGemsLeft(counters) {
+  const used = counters && typeof counters.plinkoGems === 'number' && Number.isFinite(counters.plinkoGems)
+    ? Math.max(0, Math.floor(counters.plinkoGems))
+    : 0;
+  return Math.max(0, PLINKO_MAX_DAILY_GEMS - used);
+}
+
+// Consume up to `amount` gems from today's Plinko allowance, mutating
+// the persisted daily counters. Returns gems actually granted (partial
+// at the boundary, 0 once capped).
+export function grantPlinkoDailyGems(counters, amount) {
+  if (!counters || !(amount > 0)) return 0;
+  const granted = Math.min(Math.floor(amount), plinkoDailyGemsLeft(counters));
+  if (granted > 0) {
+    const used = typeof counters.plinkoGems === 'number' && Number.isFinite(counters.plinkoGems)
+      ? Math.max(0, Math.floor(counters.plinkoGems))
+      : 0;
+    counters.plinkoGems = used + granted;
+  }
+  return granted;
+}
 // Owner cadence (2026-12-17, corrected same day): an interstitial after
 // every 3rd PLAY press / ball-drop batch in a Plinko session — NOT every
 // 3rd ball. Balls per play do not matter. The counter lives on the
@@ -310,6 +343,16 @@ export function createPlinkoRun(cfg = {}) {
     totalCost: config.bet * config.balls,
     coinsWon: 0,
     gemsWon: 0,
+    // Today's remaining jackpot-gem allowance when this run starts
+    // (engine refreshes it at PLAY press from the daily counters).
+    // Defaults to the full daily cap so bare runs/sim keep the old
+    // per-run behaviour; the engine always passes the real remainder.
+    gemDailyLeft: Number.isFinite(Number(cfg.gemDailyLeft))
+      ? Math.max(0, Math.min(PLINKO_MAX_DAILY_GEMS, Math.floor(Number(cfg.gemDailyLeft))))
+      : PLINKO_MAX_DAILY_GEMS,
+    // Jackpot gems withheld by the DAILY cap this run (not the per-run
+    // cap), so the summary can say why a jackpot paid fewer/no gems.
+    gemsDailyCapped: 0,
     embersWon: 0,
     jackpotsHit: 0,
     bestBallCoins: 0,
@@ -584,7 +627,14 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
       if (bucket.jackpot) {
         run.jackpotsHit += 1;
         run.shakeT = 0.28;
-        gems = Math.min(bucket.gems || 0, Math.max(0, PLINKO_MAX_RUN_GEMS - run.gemsWon));
+        // Per-run cap AND remaining daily allowance; partial credit at
+        // the daily boundary (e.g. +1 of +2 when 1 is left today).
+        // `gems` is what is actually credited, so popup/celebration/
+        // HUD/summary copy built from it stays honest when capped.
+        const promised = Math.min(bucket.gems || 0, Math.max(0, PLINKO_MAX_RUN_GEMS - run.gemsWon));
+        const dailyLeft = Math.max(0, (run.gemDailyLeft ?? PLINKO_MAX_DAILY_GEMS) - run.gemsWon);
+        gems = Math.min(promised, dailyLeft);
+        run.gemsDailyCapped = (run.gemsDailyCapped || 0) + (promised - gems);
         run.gemsWon += gems;
       }
       run.coinsWon += coins;
@@ -753,6 +803,9 @@ export function plinkoSummary(sess = {}) {
   if ((sess.runs || 0) > 1) stats.push(['PLAYS', String(sess.runs)]);
   stats.push(['BEST BALL', `${f(sess.bestBallCoins || 0)} 🪙`]);
   if (sess.gemsWon) stats.push(['JACKPOT GEMS', `+${sess.gemsWon} 💎`]);
+  // A jackpot paid fewer/no gems because today's cap ran out: say so
+  // plainly instead of leaving the missing gems unexplained.
+  if (sess.gemsDailyCapped) stats.push(['JACKPOT GEMS TODAY', `${PLINKO_MAX_DAILY_GEMS}/${PLINKO_MAX_DAILY_GEMS} 💎 MAX`]);
   if (sess.embersWon) stats.push(['EMBER BONUS', `+${sess.embersWon} 🔥`]);
   return { coins, cost, net, sub, stats };
 }
