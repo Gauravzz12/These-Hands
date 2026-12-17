@@ -1,6 +1,7 @@
 // Vault Plinko (Coin Drop): genuine 2D Newtonian physics engine,
 // geometrically similar Galton pyramid across 8-16 rows, centre drop
-// (no aim, like Stake), and Stake Plinko multiplier tile strips:
+// (no aim, like Stake), and Stake-shaped multiplier tile strips
+// scaled to ~85% EV:
 // risk level x row count determines the exact tiles (rows+1 tiles).
 
 export const PLINKO_W = 460;
@@ -57,62 +58,66 @@ export function finishPlinkoPendingAd(cadence) {
   if (cadence) cadence.adShowing = false;
 }
 
-// Stake Plinko multiplier strips, full left -> right tile row for every
-// (rows x risk). Tiles = rows + 1, mirrored, hot edges / cool centre.
-// Stake prices these for a binomial (50/50 per row) centre drop at ~99% RTP;
-// our physics distribution is measured separately, tiles are NOT rescaled.
+// Stake Plinko multiplier strips scaled to ~85% EV (owner call
+// 2026-12-17: at Stake's ~99% RTP players earned on average, no gamble
+// feel). Full left -> right tile row for every (rows x risk), tiles =
+// rows + 1, mirrored, hot edges / cool centre. Uniform ~0.85x scale of
+// the Stake strips preserves their shape/ratios (850x headline edge,
+// 0.2x centre) instead of gutting only the centre tiles, which would
+// make most drops feel dead; per-combo rounding corrections land every
+// combo at 83-87% EV under the binomial centre drop our physics is
+// tuned to match.
 const PLINKO_TABLES = {
   8: {
-    low: [5.6, 2.1, 1.1, 1, 0.5, 1, 1.1, 2.1, 5.6],
-    medium: [13, 3, 1.3, 0.7, 0.4, 0.7, 1.3, 3, 13],
-    high: [29, 4, 1.5, 0.3, 0.2, 0.3, 1.5, 4, 29],
+    low: [4.8, 1.8, 0.9, 0.9, 0.4, 0.9, 0.9, 1.8, 4.8],
+    medium: [11, 2.6, 1.1, 0.6, 0.4, 0.6, 1.1, 2.6, 11],
+    high: [24, 3.3, 1.3, 0.3, 0.2, 0.3, 1.3, 3.3, 24],
   },
   9: {
-    low: [5.6, 2, 1.6, 1, 0.7, 0.7, 1, 1.6, 2, 5.6],
-    medium: [18, 4, 1.7, 0.9, 0.5, 0.5, 0.9, 1.7, 4, 18],
-    high: [43, 7, 2, 0.6, 0.2, 0.2, 0.6, 2, 7, 43],
+    low: [4.8, 1.7, 1.4, 0.9, 0.6, 0.6, 0.9, 1.4, 1.7, 4.8],
+    medium: [15, 3.4, 1.5, 0.8, 0.4, 0.4, 0.8, 1.5, 3.4, 15],
+    high: [36, 5.9, 1.7, 0.5, 0.2, 0.2, 0.5, 1.7, 5.9, 36],
   },
   10: {
-    low: [8.9, 3, 1.4, 1.1, 1, 0.5, 1, 1.1, 1.4, 3, 8.9],
-    medium: [22, 5, 2, 1.4, 0.6, 0.4, 0.6, 1.4, 2, 5, 22],
-    high: [76, 10, 3, 0.9, 0.3, 0.2, 0.3, 0.9, 3, 10, 76],
+    low: [7.7, 2.6, 1.2, 0.9, 0.9, 0.4, 0.9, 0.9, 1.2, 2.6, 7.7],
+    medium: [19, 4.4, 1.8, 1.2, 0.5, 0.4, 0.5, 1.2, 1.8, 4.4, 19],
+    high: [63, 8.3, 2.5, 0.8, 0.3, 0.2, 0.3, 0.8, 2.5, 8.3, 63],
   },
   11: {
-    low: [8.4, 3, 1.9, 1.3, 1, 0.7, 0.7, 1, 1.3, 1.9, 3, 8.4],
-    medium: [24, 6, 3, 1.8, 0.7, 0.5, 0.5, 0.7, 1.8, 3, 6, 24],
-    high: [120, 14, 5.2, 1.4, 0.4, 0.2, 0.2, 0.4, 1.4, 5.2, 14, 120],
+    low: [7.2, 2.6, 1.6, 1.1, 0.9, 0.6, 0.6, 0.9, 1.1, 1.6, 2.6, 7.2],
+    medium: [21, 5.3, 2.6, 1.6, 0.6, 0.4, 0.4, 0.6, 1.6, 2.6, 5.3, 21],
+    high: [105, 12, 4.4, 1.2, 0.3, 0.2, 0.2, 0.3, 1.2, 4.4, 12, 105],
   },
   12: {
-    low: [10, 3, 1.6, 1.4, 1.1, 1, 0.5, 1, 1.1, 1.4, 1.6, 3, 10],
-    medium: [33, 11, 4, 2, 1.1, 0.6, 0.3, 0.6, 1.1, 2, 4, 11, 33],
-    high: [170, 24, 8.1, 2, 0.7, 0.2, 0.2, 0.2, 0.7, 2, 8.1, 24, 170],
+    low: [8.6, 2.6, 1.4, 1.2, 0.9, 0.9, 0.4, 0.9, 0.9, 1.2, 1.4, 2.6, 8.6],
+    medium: [28, 9.5, 3.5, 1.7, 0.9, 0.5, 0.3, 0.5, 0.9, 1.7, 3.5, 9.5, 28],
+    high: [140, 20, 6.7, 1.7, 0.6, 0.2, 0.2, 0.2, 0.6, 1.7, 6.7, 20, 140],
   },
   13: {
-    low: [8.1, 4, 3, 1.9, 1.2, 0.9, 0.7, 0.7, 0.9, 1.2, 1.9, 3, 4, 8.1],
-    medium: [43, 13, 6, 3, 1.3, 0.7, 0.4, 0.4, 0.7, 1.3, 3, 6, 13, 43],
-    high: [260, 37, 11, 4, 1, 0.2, 0.2, 0.2, 0.2, 1, 4, 11, 37, 260],
+    low: [6.9, 3.4, 2.6, 1.6, 1, 0.8, 0.6, 0.6, 0.8, 1, 1.6, 2.6, 3.4, 6.9],
+    medium: [37, 11, 5.2, 2.6, 1.1, 0.6, 0.3, 0.3, 0.6, 1.1, 2.6, 5.2, 11, 37],
+    high: [220, 31, 9.2, 3.4, 0.8, 0.2, 0.2, 0.2, 0.2, 0.8, 3.4, 9.2, 31, 220],
   },
   14: {
-    low: [7.1, 4, 1.9, 1.4, 1.3, 1.1, 1, 0.5, 1, 1.1, 1.3, 1.4, 1.9, 4, 7.1],
-    medium: [58, 15, 7, 4, 1.9, 1, 0.5, 0.2, 0.5, 1, 1.9, 4, 7, 15, 58],
-    high: [420, 56, 18, 5, 1.9, 0.3, 0.2, 0.2, 0.2, 0.3, 1.9, 5, 18, 56, 420],
+    low: [6.1, 3.5, 1.6, 1.2, 1.1, 0.9, 0.9, 0.4, 0.9, 0.9, 1.1, 1.2, 1.6, 3.5, 6.1],
+    medium: [50, 13, 6, 3.4, 1.6, 0.9, 0.4, 0.2, 0.4, 0.9, 1.6, 3.4, 6, 13, 50],
+    high: [350, 47, 15, 4.2, 1.6, 0.3, 0.2, 0.2, 0.2, 0.3, 1.6, 4.2, 15, 47, 350],
   },
   15: {
-    low: [15, 8, 3, 2, 1.5, 1.1, 1, 0.7, 0.7, 1, 1.1, 1.5, 2, 3, 8, 15],
-    medium: [88, 18, 11, 5, 3, 1.3, 0.5, 0.3, 0.3, 0.5, 1.3, 3, 5, 11, 18, 88],
-    high: [620, 83, 27, 8, 3, 0.5, 0.2, 0.2, 0.2, 0.2, 0.5, 3, 8, 27, 83, 620],
+    low: [13, 6.8, 2.6, 1.7, 1.3, 0.9, 0.9, 0.6, 0.6, 0.9, 0.9, 1.3, 1.7, 2.6, 6.8, 13],
+    medium: [75, 15, 9.4, 4.2, 2.6, 1.1, 0.4, 0.3, 0.3, 0.4, 1.1, 2.6, 4.2, 9.4, 15, 75],
+    high: [520, 69, 23, 6.7, 2.5, 0.4, 0.2, 0.2, 0.2, 0.2, 0.4, 2.5, 6.7, 23, 69, 520],
   },
   16: {
-    low: [16, 9, 2, 1.4, 1.4, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.4, 1.4, 2, 9, 16],
-    medium: [110, 41, 10, 5, 3, 1.5, 1, 0.5, 0.3, 0.5, 1, 1.5, 3, 5, 10, 41, 110],
-    high: [1000, 130, 26, 9, 4, 2, 0.2, 0.2, 0.2, 0.2, 0.2, 2, 4, 9, 26, 130, 1000],
+    low: [14, 7.7, 1.7, 1.2, 1.2, 1, 0.9, 0.9, 0.4, 0.9, 0.9, 1, 1.2, 1.2, 1.7, 7.7, 14],
+    medium: [94, 35, 8.5, 4.3, 2.6, 1.3, 0.9, 0.4, 0.3, 0.4, 0.9, 1.3, 2.6, 4.3, 8.5, 35, 94],
+    high: [850, 105, 21, 7.4, 3.3, 1.7, 0.2, 0.2, 0.2, 0.2, 0.2, 1.7, 3.3, 7.4, 21, 105, 850],
   },
 };
 
 // Per-row physics parameters tuned (Monte Carlo, 200k drops/row) so the
-// centre-drop landing distribution matches the binomial Stake prices its
-// tiles for: TV distance vs binomial <= 0.015, variance ~= rows/4, EV
-// ~97-101% across all 27 risk x rows combos. Honest Newtonian physics
+// centre-drop landing distribution matches the binomial the tiles are
+// priced for: TV distance vs binomial <= 0.015, variance ~= rows/4. Honest Newtonian physics
 // only -- drag/friction/restitution/gravity/spawn jitter, no outcome
 // scripting, no mid-fall forces. Keep 6 decimals: the distribution
 // is chaotically sensitive, 3-decimal rounding measurably shifts tails.

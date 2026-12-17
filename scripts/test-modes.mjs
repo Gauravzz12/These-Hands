@@ -206,7 +206,7 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
   assert.equal(bust.embers, 0, 'bust forfeits embers');
 });
 
-test('Vault Plinko: Stake tiles (risk x rows 8-16), centre drop, real physics & full run', () => {
+test('Vault Plinko: Stake-shaped tiles scaled to ~85% EV (risk x rows 8-16), centre drop, real physics & full run', () => {
   // Config: player decides bet (min 5K) and balls (1-100), risk, rows
   assert.equal(PLINKO_MIN_BET, 5000);
   assert.deepEqual(normalizePlinkoConfig({ bet: 100, balls: 999, risk: 'x', rows: 9 }),
@@ -242,34 +242,39 @@ test('Vault Plinko: Stake tiles (risk x rows 8-16), centre drop, real physics & 
       for (let k = half; k > 0; k--) {
         assert.ok(buckets[k - 1].mult >= buckets[k].mult, `${rows}/${risk} mults increase outward at ${k}`);
       }
-      // Stake prices these strips at ~99% RTP under a binomial centre drop.
+      // Stake strips scaled ~0.85x: ~85% EV under a binomial centre
+      // drop (Stake's ~99% RTP let players earn on average).
       let theoEv = 0;
       for (let k = 0; k <= rows; k++) {
         let binom = 1;
         for (let i = 0; i < k; i++) binom = (binom * (rows - i)) / (i + 1);
         theoEv += (binom / 2 ** rows) * buckets[k].mult;
       }
-      assert.ok(theoEv > 0.985 && theoEv < 0.995, `${rows}/${risk} Stake theoretical EV ${(theoEv * 100).toFixed(2)}% ~99%`);
+      assert.ok(theoEv >= 0.83 && theoEv <= 0.87, `${rows}/${risk} scaled theoretical EV ${(theoEv * 100).toFixed(2)}% in 83-87%`);
     }
   }
-  // Exact Stake outer/centre tiles spot-checks across the grid.
-  assert.equal(plinkoBuckets('low', 8)[0].mult, 5.6);
-  assert.equal(plinkoBuckets('medium', 8)[0].mult, 13);
-  assert.equal(plinkoBuckets('high', 8)[0].mult, 29);
-  assert.equal(plinkoBuckets('high', 12)[0].mult, 170);
-  assert.equal(plinkoBuckets('medium', 16)[0].mult, 110);
-  assert.equal(plinkoBuckets('high', 16)[0].mult, 1000);
+  // Scaled outer/centre tiles spot-checks across the grid.
+  assert.equal(plinkoBuckets('low', 8)[0].mult, 4.8);
+  assert.equal(plinkoBuckets('medium', 8)[0].mult, 11);
+  assert.equal(plinkoBuckets('high', 8)[0].mult, 24);
+  assert.equal(plinkoBuckets('high', 12)[0].mult, 140);
+  assert.equal(plinkoBuckets('medium', 16)[0].mult, 94);
+  assert.equal(plinkoBuckets('high', 16)[0].mult, 850);
   assert.equal(plinkoBuckets('high', 16)[8].mult, 0.2);
   assert.deepEqual(plinkoBuckets('high', 16).map((b) => b.mult),
-    [1000, 130, 26, 9, 4, 2, 0.2, 0.2, 0.2, 0.2, 0.2, 2, 4, 9, 26, 130, 1000]);
+    [850, 105, 21, 7.4, 3.3, 1.7, 0.2, 0.2, 0.2, 0.2, 0.2, 1.7, 3.3, 7.4, 21, 105, 850]);
+  assert.deepEqual(plinkoBuckets('low', 8).map((b) => b.mult),
+    [4.8, 1.8, 0.9, 0.9, 0.4, 0.9, 0.9, 1.8, 4.8]);
+  assert.deepEqual(plinkoBuckets('medium', 12).map((b) => b.mult),
+    [28, 9.5, 3.5, 1.7, 0.9, 0.5, 0.3, 0.5, 0.9, 1.7, 3.5, 9.5, 28]);
   assert.equal(plinkoBucketIndexForX(20, 8), 0);
   assert.equal(plinkoBucketIndexForX(PLINKO_W - 20, 8), 8);
   assert.equal(PLINKO_H, 440);
   // Big-word celebration tiers: outermost tiles always celebrate.
-  assert.deepEqual(plinkoCelebrationFor(1000, true), { word: 'JACKPOT!', tier: 3 });
-  assert.deepEqual(plinkoCelebrationFor(29, true), { word: 'MEGA HIT!', tier: 3 });
-  assert.deepEqual(plinkoCelebrationFor(5.6, true), { word: 'EDGE HIT!', tier: 2 });
-  assert.deepEqual(plinkoCelebrationFor(26, false), { word: 'MEGA HIT!', tier: 2 });
+  assert.deepEqual(plinkoCelebrationFor(850, true), { word: 'JACKPOT!', tier: 3 });
+  assert.deepEqual(plinkoCelebrationFor(24, true), { word: 'MEGA HIT!', tier: 3 });
+  assert.deepEqual(plinkoCelebrationFor(4.8, true), { word: 'EDGE HIT!', tier: 2 });
+  assert.deepEqual(plinkoCelebrationFor(21, false), { word: 'MEGA HIT!', tier: 2 });
   assert.deepEqual(plinkoCelebrationFor(9, false), { word: 'BIG WIN!', tier: 1 });
   assert.equal(plinkoCelebrationFor(0.2, false), null);
   assert.equal(plinkoCelebrationFor(2, false), null);
@@ -318,9 +323,9 @@ test('Vault Plinko: Stake tiles (risk x rows 8-16), centre drop, real physics & 
 
   // Empirical Monte Carlo: physics distribution per row count (risk only
   // swaps tiles, distribution is shared). Per-row physics params are
-  // tuned so the landing distribution matches the binomial Stake prices
-  // its tiles for (200k-drop validation: TV <= 0.014, EV 97-102% all
-  // combos). At test-scale drops the high-risk EV estimate is noisy
+  // tuned so the landing distribution matches the binomial the scaled
+  // tiles are priced for (200k-drop validation: TV <= 0.014). At
+  // test-scale drops the high-risk EV estimate is noisy
   // (rare outer tiles), so assert distribution shape (TV vs binomial)
   // tightly and EV as a wide sanity band.
   for (const rows of PLINKO_ROW_OPTIONS) {
@@ -487,7 +492,7 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.ok(app.includes('id="pkHistory"') && app.includes('id="pkNetVal"') && app.includes('id="pkBetMax"'), 'Plinko NET HUD, history ribbon, MAX bet wired');
   assert.ok(app.includes('id="pkRowsMinus"') && app.includes('id="pkRowsPlus"') && app.includes('id="pkRowsVal"'), 'rows 8-16 stepper wired');
   assert.ok(!eng.includes('setPlinkoAim') && !app.includes('Drag board to aim'), 'no aim: centre drop only');
-  assert.ok(eng.includes('outer 1000× jackpot'), 'hub copy max multiplier 1000x');
+  assert.ok(eng.includes('outer 850× jackpot'), 'hub copy max multiplier 850x');
   assert.ok(eng.includes('function creditPlinkoRunDelta(') && eng.includes('function completePlinkoDrop('), 'Plinko credits coins/gems in real time & restores config post-drop');
   assert.ok(css.includes('#plinkoOverlay .pk-card.pk-playing .pk-config'), 'Plinko CSS hides config panel during drops');
   assert.equal(app.includes('id="hubTournamentCard"'), false, 'old Slap Tournament Hub card removed');
