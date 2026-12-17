@@ -10380,3 +10380,112 @@ html, body { overflow-x: clip; }
   box-shadow: 0 2px 0 #f0dfc4;
 }
 #plinkoOverlay input[type="range"] { accent-color: #ff6b5b; }
+
+/* === PREVIEW ONLY: Vault background options (?vaultbg=a|b|c) ===
+   Not the default. A cozy vault room / B casino felt+neon /
+   C sunset arcade. Shared family, per-game accent via data-vgame.
+   Pure CSS layers, no images. Install = drop the query gate. */
+#plinkoOverlay[data-vaultbg]{overflow:hidden}
+#plinkoOverlay[data-vaultbg]::before,#plinkoOverlay[data-vaultbg]::after{
+  content:"";position:absolute;inset:0;pointer-events:none}
+#plinkoOverlay[data-vaultbg] .pk-card{position:relative;z-index:1;background:transparent}
+#plinkoOverlay[data-vaultbg] .pk-card[data-vgame="plinko"]{--va-accent:#ff6b5b}
+#plinkoOverlay[data-vaultbg] .pk-card[data-vgame="mines"]{--va-accent:#f59e0b}
+#plinkoOverlay[data-vaultbg] .pk-card[data-vgame="wheel"]{--va-accent:#8b5cf6}
+#plinkoOverlay[data-vaultbg] .va-tabs button.active{box-shadow:inset 0 -3px 0 var(--va-accent),0 2px 6px rgba(0,0,0,.18)}
+#plinkoOverlay[data-vaultbg] .pk-head{border-bottom:2px solid var(--va-accent)}
+
+/* --- A: cozy vault room — warm wood, brass, shelves, lamp glow --- */
+#plinkoOverlay[data-vaultbg="a"]{background:#4a2c17}
+#plinkoOverlay[data-vaultbg="a"]::before{background:
+  radial-gradient(ellipse 90% 46% at 50% -6%,rgba(255,196,96,.55),rgba(255,196,96,0) 62%),
+  radial-gradient(ellipse 60% 34% at 50% 108%,rgba(255,170,70,.28),rgba(255,170,70,0) 65%),
+  repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 2px,rgba(0,0,0,0) 2px 54px),
+  repeating-linear-gradient(0deg,rgba(255,220,160,.045) 0 26px,rgba(0,0,0,.05) 26px 52px),
+  linear-gradient(180deg,#6b3f20 0%,#59331a 46%,#3d2210 78%,#2c180a 100%)}
+#plinkoOverlay[data-vaultbg="a"]::after{background:
+  linear-gradient(180deg,rgba(0,0,0,0) 0 118px,#2e1a0b 118px 128px,rgba(0,0,0,0) 128px) left top/64px 100% no-repeat,
+  linear-gradient(180deg,rgba(0,0,0,0) 0 118px,#2e1a0b 118px 128px,rgba(0,0,0,0) 128px) right top/64px 100% no-repeat,
+  radial-gradient(circle 15px at 32px 96px,#c9973f 98%,rgba(0,0,0,0)),
+  radial-gradient(circle 11px at 32px 70px,#8a5a2b 98%,rgba(0,0,0,0)),
+  radial-gradient(circle 15px at calc(100% - 32px) 96px,#c9973f 98%,rgba(0,0,0,0)),
+  radial-gradient(circle 11px at calc(100% - 32px) 70px,#7c4a21 98%,rgba(0,0,0,0)),
+  linear-gradient(180deg,rgba(0,0,0,0) 82%,rgba(20,10,3,.55) 100%),
+  radial-gradient(ellipse 120% 90% at 50% 42%,rgba(0,0,0,0) 58%,rgba(24,12,2,.5) 100%)}
+#plinkoOverlay[data-vaultbg="a"] .pk-card{color:#3d2e1e}
+#plinkoOverlay[data-vaultbg="a"] .pk-head{border-bottom-color:#c9973f}
+#plinkoOverlay[data-vaultbg="a"] .si-name{color:#ffe9c4;text-shadow:0 2px 0 rgba(43,24,6,.65)}
+#plinkoOverlay[data-vaultbg="a"] .pk-subtitle{color:#f3d9ae}
+#plinkoOverlay[data-vaultbg="a"] .pk-exit{background:rgba(255,243,214,.92)}
+#plinkoOverlay[data-vaultbg="a"] .pk-stat,#plinkoOverlay[data-vaultbg="a"] .pk-config{
+  background:rgba(255,248,231,.94);border-color:#c9973f;box-shadow:0 3px 0 rgba(43,24,6,.55)}
+#plinkoOverlay[data-vaultbg="a"] #plinkoCanvas,#plinkoOverlay[data-vaultbg="a"] #minesCanvas,#plinkoOverlay[data-vaultbg="a"] #wheelCanvas{
+  background:#fff3dd;border:2px solid #c9973f;box-shadow:0 5px 0 rgba(43,24,6,.6),0 0 34px rgba(255,190,90,.35)}
+#plinkoOverlay[data-vaultbg="a"] .va-tabs{background:rgba(46,26,11,.72);border-color:#c9973f}
+#plinkoOverlay[data-vaultbg="a"] .va-tabs button{color:#f3d9ae}
+#plinkoOverlay[data-vaultbg="a"] .va-tabs button.active{background:#fff3d6;color:#3d2e1e}
+#plinkoOverlay[data-vaultbg="a"] .pk-total span{color:#f3d9ae}
+#plinkoOverlay[data-vaultbg="a"] .pk-total b{color:#fff3d6;text-shadow:0 2px 0 rgba(43,24,6,.6)}
+
+/* --- B: casino felt + neon — deep green/purple, glowing trim --- */
+#plinkoOverlay[data-vaultbg="b"]{background:#150826}
+#plinkoOverlay[data-vaultbg="b"]::before{background:
+  radial-gradient(ellipse 95% 52% at 50% -8%,rgba(168,85,247,.5),rgba(168,85,247,0) 62%),
+  radial-gradient(ellipse 80% 46% at 50% 112%,rgba(16,185,129,.38),rgba(16,185,129,0) 64%),
+  radial-gradient(rgba(255,255,255,.07) 1px,rgba(0,0,0,0) 1.6px),
+  linear-gradient(180deg,#2a1150 0%,#1d0b3d 34%,#0d2b21 74%,#081f18 100%);
+  background-size:auto,auto,9px 9px,auto}
+#plinkoOverlay[data-vaultbg="b"]::after{background:
+  linear-gradient(90deg,rgba(0,0,0,0),#f472b6,#a855f7,#22d3ee,rgba(0,0,0,0)) left top/100% 3px no-repeat,
+  radial-gradient(circle 26px at 26px 150px,rgba(0,0,0,0) 58%,rgba(244,114,182,.5) 60%,rgba(244,114,182,.5) 78%,rgba(0,0,0,0) 80%),
+  radial-gradient(circle 26px at calc(100% - 26px) 150px,rgba(0,0,0,0) 58%,rgba(34,211,238,.5) 60%,rgba(34,211,238,.5) 78%,rgba(0,0,0,0) 80%),
+  radial-gradient(circle 18px at 20px 78%,rgba(0,0,0,0) 56%,rgba(250,204,21,.45) 58%,rgba(250,204,21,.45) 78%,rgba(0,0,0,0) 80%),
+  radial-gradient(circle 18px at calc(100% - 20px) 78%,rgba(0,0,0,0) 56%,rgba(250,204,21,.45) 58%,rgba(250,204,21,.45) 78%,rgba(0,0,0,0) 80%),
+  radial-gradient(ellipse 125% 92% at 50% 42%,rgba(0,0,0,0) 56%,rgba(4,2,12,.62) 100%)}
+#plinkoOverlay[data-vaultbg="b"] .pk-card{color:#f5f0ff;box-shadow:inset 0 0 0 2px rgba(168,85,247,.55),inset 0 0 42px rgba(168,85,247,.28)}
+#plinkoOverlay[data-vaultbg="b"] .si-name{color:#fff;text-shadow:0 0 14px rgba(244,114,182,.85),0 2px 0 rgba(0,0,0,.5)}
+#plinkoOverlay[data-vaultbg="b"] .pk-subtitle{color:#d8ccff}
+#plinkoOverlay[data-vaultbg="b"] .pk-exit{background:rgba(42,17,80,.85);color:#fff;border-color:#a855f7}
+#plinkoOverlay[data-vaultbg="b"] #pkBestBadge{background:rgba(42,17,80,.85);color:#fde68a;border-color:#a855f7;box-shadow:0 0 12px rgba(168,85,247,.5)}
+#plinkoOverlay[data-vaultbg="b"] .va-tabs{background:rgba(21,8,38,.82);border-color:#7e57c2}
+#plinkoOverlay[data-vaultbg="b"] .va-tabs button{color:#cdbcf5}
+#plinkoOverlay[data-vaultbg="b"] .va-tabs button.active{background:#2a1150;color:#fff}
+#plinkoOverlay[data-vaultbg="b"] .pk-stat,#plinkoOverlay[data-vaultbg="b"] .pk-config{
+  background:rgba(24,10,46,.88);border-color:#7e57c2;box-shadow:0 0 16px rgba(126,87,194,.4)}
+#plinkoOverlay[data-vaultbg="b"] .pk-stat span,#plinkoOverlay[data-vaultbg="b"] .pk-cfg label,
+#plinkoOverlay[data-vaultbg="b"] .pk-cfg-sub,#plinkoOverlay[data-vaultbg="b"] .pk-total span{color:#b9a5e8}
+#plinkoOverlay[data-vaultbg="b"] .pk-stat b,#plinkoOverlay[data-vaultbg="b"] .pk-total b{color:#fff}
+#plinkoOverlay[data-vaultbg="b"] .pk-cfg-row b{background:#1d0b3d;border-color:#7e57c2;color:#fff}
+#plinkoOverlay[data-vaultbg="b"] .pk-mini{background:#2a1150;border-color:#7e57c2;color:#fde68a;box-shadow:0 2px 0 #12062a}
+#plinkoOverlay[data-vaultbg="b"] .pk-seg{background:#1d0b3d;border-color:#7e57c2}
+#plinkoOverlay[data-vaultbg="b"] .pk-seg button{color:#b9a5e8}
+#plinkoOverlay[data-vaultbg="b"] .pk-status{color:#d8ccff}
+#plinkoOverlay[data-vaultbg="b"] #plinkoCanvas,#plinkoOverlay[data-vaultbg="b"] #minesCanvas,#plinkoOverlay[data-vaultbg="b"] #wheelCanvas{
+  background:#10392a;border:2px solid #34d399;box-shadow:0 0 26px rgba(52,211,153,.45),inset 0 0 30px rgba(0,0,0,.35)}
+
+/* --- C: sunset arcade — gradient sky, sun, silhouettes, string lights --- */
+#plinkoOverlay[data-vaultbg="c"]{background:#3b1d5e}
+#plinkoOverlay[data-vaultbg="c"]::before{background:
+  radial-gradient(circle 120px at 50% 30%,rgba(255,224,138,.95) 0 58%,rgba(255,170,80,.55) 72%,rgba(255,140,90,0) 100%),
+  radial-gradient(rgba(255,240,180,.95) 3px,rgba(255,240,180,0) 4.5px),
+  linear-gradient(180deg,#2e1a5e 0%,#6d2a7a 26%,#c94f6d 48%,#f08a4b 66%,#f7b267 80%,#8a4a5e 100%);
+  background-size:auto,46px 22px,auto;background-position:0 0,8px 2px,0 0;background-repeat:no-repeat,repeat-x,no-repeat}
+#plinkoOverlay[data-vaultbg="c"]::after{background:
+  radial-gradient(ellipse 95% 30% at -18% 112%,#2a1445 98%,rgba(0,0,0,0)),
+  radial-gradient(ellipse 95% 34% at 118% 114%,#33184f 98%,rgba(0,0,0,0)),
+  radial-gradient(ellipse 130% 30% at 50% 124%,#1e0f36 98%,rgba(0,0,0,0)),
+  repeating-linear-gradient(90deg,rgba(255,190,120,.14) 0 2px,rgba(0,0,0,0) 2px 44px) left bottom/100% 17% no-repeat,
+  radial-gradient(ellipse 125% 92% at 50% 40%,rgba(0,0,0,0) 60%,rgba(30,10,50,.42) 100%)}
+#plinkoOverlay[data-vaultbg="c"] .pk-card{color:#3d2e1e}
+#plinkoOverlay[data-vaultbg="c"] .si-name{color:#fff7e6;text-shadow:0 2px 0 rgba(80,26,80,.65),0 0 18px rgba(255,170,80,.6)}
+#plinkoOverlay[data-vaultbg="c"] .pk-subtitle{color:#ffe3c2}
+#plinkoOverlay[data-vaultbg="c"] .pk-exit{background:rgba(255,243,214,.92)}
+#plinkoOverlay[data-vaultbg="c"] .pk-stat,#plinkoOverlay[data-vaultbg="c"] .pk-config{
+  background:rgba(255,246,230,.93);border-color:#e8a06a;box-shadow:0 3px 0 rgba(90,32,74,.5)}
+#plinkoOverlay[data-vaultbg="c"] #plinkoCanvas,#plinkoOverlay[data-vaultbg="c"] #minesCanvas,#plinkoOverlay[data-vaultbg="c"] #wheelCanvas{
+  background:#fff0e0;border:2px solid #e8a06a;box-shadow:0 5px 0 rgba(90,32,74,.55),0 0 34px rgba(255,160,90,.4)}
+#plinkoOverlay[data-vaultbg="c"] .va-tabs{background:rgba(62,26,84,.66);border-color:#e8a06a}
+#plinkoOverlay[data-vaultbg="c"] .va-tabs button{color:#ffe3c2}
+#plinkoOverlay[data-vaultbg="c"] .va-tabs button.active{background:#fff3d6;color:#3d2e1e}
+#plinkoOverlay[data-vaultbg="c"] .pk-total span{color:#ffe3c2}
+#plinkoOverlay[data-vaultbg="c"] .pk-total b{color:#fff7e6;text-shadow:0 2px 0 rgba(80,26,80,.6)}

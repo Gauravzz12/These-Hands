@@ -2859,6 +2859,14 @@ function rrect(c,x,y,w,h,r){
   if(c.roundRect)c.roundRect(x,y,w,h,r);
   else c.rect(x,y,w,h);
 }
+// PREVIEW ONLY (?vaultbg=a|b|c): board tint per background option.
+function vaultBgBoard(){
+  const v=document.getElementById("plinkoOverlay")?.dataset.vaultbg;
+  if(v==="b")return["#14532d","#0f3d2c","#0a2e22","rgba(167,243,208,0.20)"];
+  if(v==="a")return["#fff6e2","#fff3dd","#f7e3bd","rgba(196,154,88,0.20)"];
+  if(v==="c")return["#fff4e4","#fff0e0","#ffd9b8","rgba(217,119,87,0.20)"];
+  return["#fff6e9","#fff6e9","#fff6e9","rgba(214,182,130,0.16)"];
+}
 function drawPlinkoBoard(c,run){
   if(!c||!run)return;
   const g=run.geom||plinkoGeometry(run.config.rows);
@@ -2868,9 +2876,10 @@ function drawPlinkoBoard(c,run){
     c.translate((Math.random()-0.5)*mag,(Math.random()-0.5)*mag);
   }
   // 1. Flat cream backdrop (Gemini makeover palette) + faint dot grid
-  c.fillStyle="#fff6e9";
+  const _vb=vaultBgBoard();
+  c.fillStyle=_vb[1];
   c.fillRect(0,0,PLINKO_W,PLINKO_H);
-  c.fillStyle="rgba(214,182,130,0.16)";
+  c.fillStyle=_vb[3];
   for(let dx=14;dx<PLINKO_W;dx+=26)for(let dy2=14;dy2<PLINKO_H;dy2+=26){
     c.beginPath();c.arc(dx,dy2,1.6,0,Math.PI*2);c.fill();
   }
@@ -2904,7 +2913,7 @@ function drawPlinkoBoard(c,run){
   // 2. Pyramid playfield silhouette + sloped brass containment rails
   const topWh=plinkoWallHalfAtY(g.topY,g.rows);
   const botWh=plinkoWallHalfAtY(g.botY,g.rows);
-  c.fillStyle="rgba(255,252,245,0.46)";
+  c.fillStyle=document.getElementById("plinkoOverlay")?.dataset.vaultbg==="b"?"rgba(52,211,153,0.13)":"rgba(255,252,245,0.46)";
   c.beginPath();
   c.moveTo(PLINKO_W/2-topWh,g.topY-6);
   c.lineTo(PLINKO_W/2+topWh,g.topY-6);
@@ -3160,9 +3169,10 @@ function drawMinesBoard(c,run){
     c.translate((Math.random()-0.5)*mag,(Math.random()-0.5)*mag);
   }
   const bg=c.createLinearGradient(0,0,0,MINES_H);
-  bg.addColorStop(0,"#fdf8ee");
-  bg.addColorStop(0.58,"#f5ebd7");
-  bg.addColorStop(1,"#ece0c6");
+  const _vb=vaultBgBoard();
+  bg.addColorStop(0,_vb[0]==="#fff6e9"?"#fdf8ee":_vb[0]);
+  bg.addColorStop(0.58,_vb[1]==="#fff6e9"?"#f5ebd7":_vb[1]);
+  bg.addColorStop(1,_vb[2]==="#fff6e9"?"#ece0c6":_vb[2]);
   c.fillStyle=bg;
   c.fillRect(0,0,MINES_W,MINES_H);
 
@@ -3335,9 +3345,10 @@ function drawWheelBoard(c,run){
     c.translate((Math.random()-0.5)*mag,(Math.random()-0.5)*mag);
   }
   const bg=c.createLinearGradient(0,0,0,WHEEL_H);
-  bg.addColorStop(0,"#fdf8ee");
-  bg.addColorStop(0.58,"#f5ebd7");
-  bg.addColorStop(1,"#ece0c6");
+  const _vb=vaultBgBoard();
+  bg.addColorStop(0,_vb[0]==="#fff6e9"?"#fdf8ee":_vb[0]);
+  bg.addColorStop(0.58,_vb[1]==="#fff6e9"?"#f5ebd7":_vb[1]);
+  bg.addColorStop(1,_vb[2]==="#fff6e9"?"#ece0c6":_vb[2]);
   c.fillStyle=bg;
   c.fillRect(0,0,WHEEL_W,WHEEL_H);
 
