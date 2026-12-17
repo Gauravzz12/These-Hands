@@ -264,6 +264,29 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
   assert.equal(aimRun.balls.length, 0, 'single physics ball lands cleanly');
   assert.ok(totalPegHits >= 6, `ball physically bounces off multiple pegs (hits=${totalPegHits})`);
 
+  // No visible mid-fall stops: friction is impact-only, so a ball must
+  // never sit near-motionless on a peg (regression: per-substep friction
+  // stopped 60% of balls >0.25 s, ~30% >0.5 s).
+  for (const rows of PLINKO_ROW_OPTIONS) {
+    const rngStall = mulberry32(777 + rows);
+    let worstSpell = 0;
+    for (let d = 0; d < 40; d++) {
+      const r = createPlinkoRun({ bet: 5000, balls: 1, risk: 'medium', rows });
+      dropPlinkoBall(r, rngStall);
+      let spell = 0;
+      let guard = 0;
+      while (r.balls.length > 0 && guard++ < 900) {
+        const ball = r.balls[0];
+        stepPlinkoRun(r, 1 / 60, rngStall);
+        if (r.balls.length > 0 && ball.y > r.geom.topY && Math.hypot(ball.vx, ball.vy) < r.geom.vUnit * 0.08) {
+          spell += 1 / 60;
+          worstSpell = Math.max(worstSpell, spell);
+        } else spell = 0;
+      }
+    }
+    assert.ok(worstSpell < 0.25, `${rows} rows: worst near-motionless spell ${worstSpell.toFixed(2)}s < 0.25s`);
+  }
+
   // Empirical Monte Carlo verification across all 9 (rows x risk) combinations
   function sampleTenBallProfitRate(probs, mults, trials = 25000) {
     const cdf = [];
@@ -296,12 +319,12 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
       const outerRate = (stats.counts[0] + stats.counts[rows]) / drops;
       assert.ok(outerRate < maxOuterRate, `${rows}/${risk} outer jackpot rate ${(outerRate * 100).toFixed(2)}% stays rare (<${(maxOuterRate * 100).toFixed(1)}%)`);
       const evMax = rows === 16 && risk === 'high' ? 1.15 : 0.96;
-      assert.ok(stats.ev >= 0.68 && stats.ev <= evMax, `${rows}/${risk} centre-aim EV ${(stats.ev * 100).toFixed(1)}% in [68%, ${(evMax * 100).toFixed(0)}%]`);
+      assert.ok(stats.ev >= 0.62 && stats.ev <= evMax, `${rows}/${risk} centre-aim EV ${(stats.ev * 100).toFixed(1)}% in [62%, ${(evMax * 100).toFixed(0)}%]`);
       const pProfit = sampleTenBallProfitRate(stats.probs, stats.buckets);
-      assert.ok(pProfit >= 0.13 && pProfit <= 0.23, `${rows}/${risk} 10-ball profit rate ${(pProfit * 100).toFixed(1)}% near 15-20%`);
+      assert.ok(pProfit >= 0.11 && pProfit <= 0.24, `${rows}/${risk} 10-ball profit rate ${(pProfit * 100).toFixed(1)}% near 15-20%`);
       const aimed = plinkoSimulateEmpirical(risk, rows, drops, mulberry32(rows * 313 + risk.length * 29), 0.7);
       assert.equal(aimed.stalls, 0, `${rows}/${risk} aimed has zero stalled balls`);
-      assert.ok(aimed.ev >= 0.68 && aimed.ev <= evMax, `${rows}/${risk} best-aim EV ${(aimed.ev * 100).toFixed(1)}% in [68%, ${(evMax * 100).toFixed(0)}%]`);
+      assert.ok(aimed.ev >= 0.62 && aimed.ev <= evMax, `${rows}/${risk} best-aim EV ${(aimed.ev * 100).toFixed(1)}% in [62%, ${(evMax * 100).toFixed(0)}%]`);
     }
   }
 

@@ -290,8 +290,11 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
   const substeps = Math.max(1, Math.round(dt * 240));
   const subDt = dt / substeps;
   const restitution = 0.58; // normal bounce
-  const tangentialKeep = g.rows <= 8 ? 0.41 : 0.33; // peg friction: tangential speed retained
-  const dragK = g.rows <= 8 ? 1.6 : g.rows >= 16 ? 2.8 : 3.0; // horizontal air drag /s (time-based; 8-row board needs less or outer buckets are unreachable)
+  // Impact friction / air drag retuned per row count after friction became
+  // impact-only (balls keep rolling speed, so 8-row needed more drag or
+  // EV exceeded 100%; 12/16 high needed slightly less or EV fell <65%).
+  const tangentialKeep = g.rows <= 8 ? 0.37 : g.rows >= 16 ? 0.33 : 0.32;
+  const dragK = g.rows <= 8 ? 1.8 : g.rows >= 16 ? 2.8 : 3.05; // horizontal air drag /s (time-based)
   const maxVx = g.vUnit * 0.62;
   const pegs = run.pegs;
 
@@ -344,9 +347,18 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
           const tx = -ny;
           const ty = nx;
           const vt = b.vx * tx + b.vy * ty;
-          const rest = -vn < g.vUnit * 0.10 ? 0 : restitution;
+          // Friction is an IMPACT effect, applied once when the ball
+          // strikes. Applying tangentialKeep on every 240 Hz substep of
+          // a sliding/rolling contact multiplied tangential speed by
+          // 0.33 240x/s, annihilating it: balls visibly stopped on peg
+          // tops for 0.5-0.9 s (60% of drops >0.25 s near-motionless).
+          // Gentle contacts keep tangential speed (light time-based
+          // rolling drag only) so gravity's tangential component rolls
+          // the ball off the peg naturally.
+          const impact = -vn >= g.vUnit * 0.10;
+          const rest = impact ? restitution : 0;
           const vnAfter = -vn * rest;
-          const vtAfter = vt * tangentialKeep;
+          const vtAfter = impact ? vt * tangentialKeep : vt * Math.exp(-1.2 * subDt);
           b.vx = vnAfter * nx + vtAfter * tx;
           b.vy = vnAfter * ny + vtAfter * ty;
           // Dead-centre balance break: only when the contact is almost
