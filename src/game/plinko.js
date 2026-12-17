@@ -26,14 +26,23 @@ export const PLINKO_JACKPOT_GEMS = 2;
 // counters (G.daily.counters.plinkoGems, same day-key/reset convention
 // as stage gems). Coin payouts are untouched.
 export const PLINKO_MAX_DAILY_GEMS = 6;
+// Shared Vault daily gem ceiling across ALL three games (Mines/Wheel
+// use counters.vaultGems, cap 12): Plinko gems count against it too,
+// so the caps no longer stack to 18/day.
+export const VAULT_MAX_DAILY_GEMS = 12;
 
 // Gems still earnable today from Plinko jackpots. Missing/garbage
 // counter (old save) counts as 0 used.
+function gemCounter(counters, key) {
+  const v = counters && typeof counters[key] === 'number' && Number.isFinite(counters[key])
+    ? Math.max(0, Math.floor(counters[key])) : 0;
+  return v;
+}
 export function plinkoDailyGemsLeft(counters) {
-  const used = counters && typeof counters.plinkoGems === 'number' && Number.isFinite(counters.plinkoGems)
-    ? Math.max(0, Math.floor(counters.plinkoGems))
-    : 0;
-  return Math.max(0, PLINKO_MAX_DAILY_GEMS - used);
+  return Math.max(0, Math.min(
+    PLINKO_MAX_DAILY_GEMS - gemCounter(counters, 'plinkoGems'),
+    VAULT_MAX_DAILY_GEMS - gemCounter(counters, 'vaultGems'),
+  ));
 }
 
 // Consume up to `amount` gems from today's Plinko allowance, mutating
@@ -43,10 +52,8 @@ export function grantPlinkoDailyGems(counters, amount) {
   if (!counters || !(amount > 0)) return 0;
   const granted = Math.min(Math.floor(amount), plinkoDailyGemsLeft(counters));
   if (granted > 0) {
-    const used = typeof counters.plinkoGems === 'number' && Number.isFinite(counters.plinkoGems)
-      ? Math.max(0, Math.floor(counters.plinkoGems))
-      : 0;
-    counters.plinkoGems = used + granted;
+    counters.plinkoGems = gemCounter(counters, 'plinkoGems') + granted;
+    counters.vaultGems = gemCounter(counters, 'vaultGems') + granted;
   }
   return granted;
 }
@@ -385,6 +392,11 @@ export function createPlinkoRun(cfg = {}) {
     // Jackpot gems withheld by the DAILY cap this run (not the per-run
     // cap), so the summary can say why a jackpot paid fewer/no gems.
     gemsDailyCapped: 0,
+    // Jackpot gems need a real wager (engine sets gemWagerOk when the
+    // play's total wager >= 25% frontier bounty, same gate as
+    // Mines/Wheel gems). Default true for bare runs/sim.
+    gemWagerOk: cfg.gemWagerOk !== false,
+    gemsWagerGated: 0,
     embersWon: 0,
     jackpotsHit: 0,
     bestBallCoins: 0,
@@ -694,8 +706,9 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
         // HUD/summary copy built from it stays honest when capped.
         const promised = Math.min(bucket.gems || 0, Math.max(0, PLINKO_MAX_RUN_GEMS - run.gemsWon));
         const dailyLeft = Math.max(0, (run.gemDailyLeft ?? PLINKO_MAX_DAILY_GEMS) - run.gemsWon);
-        gems = Math.min(promised, dailyLeft);
-        run.gemsDailyCapped = (run.gemsDailyCapped || 0) + (promised - gems);
+        gems = run.gemWagerOk === false ? 0 : Math.min(promised, dailyLeft);
+        if (run.gemWagerOk === false) run.gemsWagerGated = (run.gemsWagerGated || 0) + promised;
+        else run.gemsDailyCapped = (run.gemsDailyCapped || 0) + (promised - gems);
         run.gemsWon += gems;
       }
       run.coinsWon += coins;
@@ -868,6 +881,7 @@ export function plinkoSummary(sess = {}) {
   // A jackpot paid fewer/no gems because today's cap ran out: say so
   // plainly instead of leaving the missing gems unexplained.
   if (sess.gemsDailyCapped) stats.push(['JACKPOT GEMS TODAY', `${PLINKO_MAX_DAILY_GEMS}/${PLINKO_MAX_DAILY_GEMS} 💎 MAX`]);
+  if (sess.gemsWagerGated) stats.push(['JACKPOT GEMS', 'BET TOO SMALL 💎']);
   if (sess.embersWon) stats.push(['EMBER BONUS', `+${sess.embersWon} 🔥`]);
   return { coins, cost, net, sub, stats };
 }

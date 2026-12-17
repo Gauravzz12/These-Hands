@@ -30,9 +30,59 @@ export function vaultCappedGems({ requested = 0, wager = 0, frontierBounty = 0, 
   return Math.max(0, Math.min(req, sessLeft, dayLeft));
 }
 
-export function vaultSessionEmbers(sess, unlockedWorlds = false) {
+// Embers are premium currency (World Arts cost 12-35): like gems, they
+// need a real wager behind them. Session must wager at least the gem
+// gate (25% of frontier bounty, min one min-bet) or no embers —
+// min-bet sessions at endgame frontier earn none.
+export function vaultSessionEmbers(sess, unlockedWorlds = false, frontierBounty = 0) {
   if (!unlockedWorlds || !sess || !(sess.runs > 0)) return 0;
+  if ((Number(sess.totalCost) || 0) < vaultMinGemWager(frontierBounty)) return 0;
   return (sess.jackpotsHit || 0) > 0 ? VAULT_LIMITS.maxSessionEmbers : 1;
+}
+
+// Per-play total-wager cap, progression-relative: no all-in balance
+// swings. Floor keeps early game (unlock ~Sumo, bounty 18K) playable
+// at 100 min-bet balls / a 500K Mines/Wheel bet.
+export function vaultMaxWager(frontierBounty = 0) {
+  return Math.max(500000, Math.round((Number(frontierBounty) || 0) * 2));
+}
+
+// Big-win celebration tiers, matching Plinko's big words.
+// kind: 'mines' (cashout/clear) or 'wheel' (spin result).
+export function vaultCelebrationFor(mult, kind = 'wheel', cleared = false) {
+  const m = Number(mult) || 0;
+  if (kind === 'mines') {
+    if (cleared) return { word: 'VAULT CLEAR!', tier: 3 };
+    if (m >= 20) return { word: 'MEGA WIN!', tier: 3 };
+    if (m >= 8) return { word: 'BIG WIN!', tier: 2 };
+    if (m >= 4) return { word: 'NICE WIN!', tier: 1 };
+    return null;
+  }
+  if (m >= 9) return { word: 'JACKPOT!', tier: 3 };
+  if (m >= 6) return { word: 'MEGA WIN!', tier: 2 };
+  if (m >= 3) return { word: 'BIG WIN!', tier: 1 };
+  return null;
+}
+
+const VAULT_CONFETTI = ['#e5484d', '#f76b15', '#ffb224', '#a6d854', '#3ecf9b', '#ff6b5b', '#ffd60a'];
+export function spawnVaultConfetti(run, x, y, tier = 1, rng = Math.random) {
+  if (!run || !Array.isArray(run.particles)) return;
+  const count = 26 + tier * 22;
+  for (let i = 0; i < count; i++) {
+    const ang = -Math.PI * (0.08 + 0.84 * rng());
+    const spd = 110 + rng() * (130 + tier * 70);
+    run.particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      color: VAULT_CONFETTI[(rng() * VAULT_CONFETTI.length) | 0],
+      r: 3, shape: i % 3 === 0 ? 'coin' : 'rect',
+      w: 3 + rng() * 4, h: 5 + rng() * 5,
+      rot: rng() * Math.PI, vr: (rng() - 0.5) * 14,
+      life: 0.9 + rng() * 0.45, maxLife: 1.35,
+    });
+  }
+  run.shakeT = Math.max(run.shakeT || 0, 0.14 + tier * 0.09);
 }
 
 export const MINES_GRID = 4;
@@ -307,6 +357,10 @@ export function stepMinesRun(run, dtRaw) {
   const dt = Math.max(0.001, Math.min(0.05, Number(dtRaw) || 0.016));
   run.elapsed += dt;
   if (run.shakeT > 0) run.shakeT = Math.max(0, run.shakeT - dt);
+  if (run.celebration) {
+    run.celebration.t += dt;
+    if (run.celebration.t >= run.celebration.dur) run.celebration = null;
+  }
   if (run.slapAnim) {
     run.slapAnim.t += dt;
     if (run.slapAnim.t >= 0.14) run.slapAnim.hit = true;
@@ -320,7 +374,8 @@ export function stepMinesRun(run, dtRaw) {
     const p = run.particles[i];
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.vy += 320 * dt;
+    p.vy += (p.shape === 'rect' ? 430 : 320) * dt;
+    if (p.vr) p.rot = (p.rot || 0) + p.vr * dt;
     p.life -= dt;
     if (p.life <= 0) run.particles.splice(i, 1);
   }
@@ -460,6 +515,10 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
   const dt = Math.max(0.001, Math.min(0.05, Number(dtRaw) || 0.016));
   run.elapsed += dt;
   if (run.shakeT > 0) run.shakeT = Math.max(0, run.shakeT - dt);
+  if (run.celebration) {
+    run.celebration.t += dt;
+    if (run.celebration.t >= run.celebration.dur) run.celebration = null;
+  }
   if (run.pointerFlick > 0) run.pointerFlick = Math.max(0, run.pointerFlick - dt * 9);
 
   if (run.slapAnim) {
@@ -491,7 +550,8 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
     const p = run.particles[i];
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.vy += 290 * dt;
+    p.vy += (p.shape === 'rect' ? 430 : 290) * dt;
+    if (p.vr) p.rot = (p.rot || 0) + p.vr * dt;
     p.life -= dt;
     if (p.life <= 0) run.particles.splice(i, 1);
   }

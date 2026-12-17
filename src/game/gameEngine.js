@@ -17,7 +17,7 @@ import { PRIZE_BOONS, prizeBoonById, prizeStreakMult, generatePrizeContracts, pr
 import { tryManualSlap, availableHands, autoSlapUnlocked, effectiveComboCap, resolveAutoSlapDefault, perfectDamageMult, perfectDemoActive, DEMO_PERFECT_WINDOW_SEC } from './manualSlap.js';
 import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, PLINKO_MIN_BET, plinkoGeometry, plinkoWallHalfAtY, normalizePlinkoConfig, createPlinkoRun, startPlinkoRun, stepPlinkoRun, plinkoSummary, formatPlinkoSummaryCoins, createPlinkoAdCadence, notePlinkoPlayPress, consumePlinkoPendingAd, finishPlinkoPendingAd, plinkoDailyGemsLeft, grantPlinkoDailyGems, plinkoDispenserGeom } from './plinko.js';
 import {
-  VAULT_LIMITS, vaultSessionPlaysLeft, vaultCappedGems, vaultSessionEmbers,
+  VAULT_LIMITS, vaultSessionPlaysLeft, vaultCappedGems, vaultSessionEmbers, vaultMinGemWager, vaultMaxWager, vaultCelebrationFor, spawnVaultConfetti,
   MINES_W, MINES_H, MINES_TILES, MINES_MIN_BET, minesBoardGeom, minesTileRect, minesTileAtPoint,
   normalizeMinesConfig, minesMultiplier, minesMultiplierLadder, createMinesRun, startMinesRun, slapMinesTile, cashOutMinesRun, stepMinesRun,
   WHEEL_W, WHEEL_H, WHEEL_MIN_BET, normalizeWheelConfig, wheelSegments, createWheelRun, startWheelSpin, stepWheelRun,
@@ -2359,16 +2359,23 @@ function closePlinkoModal(forfeitCooldown){
 function plinkoCfg(){
   if(!G.plinkoCfg)G.plinkoCfg={bet:5000,balls:10,risk:"medium",rows:12};
   G.plinkoCfg=normalizePlinkoConfig(G.plinkoCfg);
+  // Per-play total-wager cap (progression-relative, no all-in swings)
+  const capBet=Math.max(PLINKO_MIN_BET,Math.floor(vaultMaxWager(vaultFrontierBounty())/Math.max(1,G.plinkoCfg.balls)));
+  if(G.plinkoCfg.bet>capBet)G.plinkoCfg={...G.plinkoCfg,bet:capBet};
   return G.plinkoCfg;
 }
 function minesCfg(){
   if(!G.minesCfg)G.minesCfg={bet:5000,bombs:5};
   G.minesCfg=normalizeMinesConfig(G.minesCfg);
+  const cap=vaultMaxWager(vaultFrontierBounty());
+  if(G.minesCfg.bet>cap)G.minesCfg={...G.minesCfg,bet:cap};
   return G.minesCfg;
 }
 function wheelCfg(){
   if(!G.wheelCfg)G.wheelCfg={bet:5000,risk:"medium"};
   G.wheelCfg=normalizeWheelConfig(G.wheelCfg);
+  const cap=vaultMaxWager(vaultFrontierBounty());
+  if(G.wheelCfg.bet>cap)G.wheelCfg={...G.wheelCfg,bet:cap};
   return G.wheelCfg;
 }
 function refreshPlinkoPreview(preserveHistory){
@@ -2701,7 +2708,7 @@ function recordVaultRoundResult({ bet, coinsWon, gemsWon, jackpot, outerLabel, b
   const grantedGems=grantVaultCappedGems(gemsWon||0,bet||0);
 
   const sess=ensurePlinkoSession();
-  if(sess.runs===0)grantEventTokens(2);
+  if(sess.runs===0&&(bet||0)>=vaultMinGemWager(vaultFrontierBounty()))grantEventTokens(2);
   sess.runs+=1;
   sess.totalCost+=(bet||0);
   sess.coinsWon+=coins;
@@ -2766,8 +2773,12 @@ function tryStartPlinko(){
   if(G.totalCoins<total){toast("🪙 Need "+formatPlinkoSummaryCoins(total)+" coins for this drop");return false}
   if(!consumeVaultPlay())return false;
   _plinkoLastNet=null;
-  run.gemDailyLeft=plinkoDailyGemsLeft(ensureDaily().counters); // daily jackpot-gem cap: snapshot today's remainder at PLAY
-  const sess=ensurePlinkoSession();
+  const sess0=ensurePlinkoSession();
+  // Jackpot gems: daily cap + shared session cap + wager gate
+  // (total wager >= 25% frontier bounty, same as Mines/Wheel).
+  run.gemDailyLeft=Math.min(plinkoDailyGemsLeft(ensureDaily().counters),Math.max(0,VAULT_LIMITS.maxSessionGems-(sess0.gemsWon||0)));
+  run.gemWagerOk=total>=vaultMinGemWager(vaultFrontierBounty());
+  const sess=sess0;
   notePlinkoPlayPress(sess,plinkoPlayAdsAllowed()); // every 3rd PLAY press queues an ad for after this play
   G.totalCoins-=total;
   markModePlayed("plinko");
@@ -2793,15 +2804,30 @@ function tryStartMines(){
   try{Sound.pop()}catch{}
   return true;
 }
+// Big-win celebration for Mines/Wheel, matching Plinko's big words:
+// word + sub, confetti fountain, shake, tiered sound. Returns tier
+// (0 = no celebration) so callers can skip their plain win sound.
+function attachVaultCelebration(run,kind,mult,coins,cleared,x,y){
+  const cel=vaultCelebrationFor(mult,kind,cleared);
+  if(!cel||!run)return 0;
+  run.celebration={word:cel.word,sub:mult+"× · +"+formatPlinkoSummaryCoins(coins)+" 🪙",tier:cel.tier,mult,t:0,dur:1.5+cel.tier*0.35};
+  spawnVaultConfetti(run,x,y,cel.tier);
+  try{
+    if(cel.tier>=2)Sound.plinkoJackpot(mult);
+    else Sound.plinkoLand(mult);
+  }catch{}
+  return cel.tier;
+}
 function settleMinesCompletion(run){
   if(!run||run._recorded)return;
   run._recorded=true;
   // Ad after every 3 successful cashouts or 5 losses (session
   // counters, whichever first; full clear counts as a cashout).
   // Queued here, shown by the loop once the result has been seen.
+  const celTier=run.status==="bust"?0:attachVaultCelebration(run,"mines",run.mult,run.coinsWon,run.status==="cleared",MINES_W/2,MINES_H*0.55);
   const sess=ensurePlinkoSession();
   if(noteMinesResult(sess,run.status==="bust"?"loss":"cashout",plinkoPlayAdsAllowed())){
-    sess.adWaitUntil=Math.max(sess.adWaitUntil||0,Date.now()+1400);
+    sess.adWaitUntil=Math.max(sess.adWaitUntil||0,Date.now()+(celTier?1800+celTier*350:1400));
   }
   recordVaultRoundResult({
     bet:run.config.bet,
@@ -2820,7 +2846,7 @@ function handleMinesCanvasTap(idx){
   if(!res.ok)return;
   try{
     if(res.outcome==="bust"){Sound.defeat()}
-    else if(res.outcome==="cleared"){Sound.bossVictory()}
+    else if(res.outcome==="cleared"){} // celebration sound in settle
     else{Sound.slap(1.02+run.safeOpened*0.03);Sound.coin(run.safeOpened)}
   }catch{}
   if(res.outcome==="bust"||res.outcome==="cleared"){
@@ -2834,7 +2860,7 @@ function cashOutMinesAction(){
   if(!run||run.status!=="playing"||run.safeOpened<=0)return;
   const res=cashOutMinesRun(run);
   if(!res.ok)return;
-  try{Sound.win()}catch{}
+  if(!vaultCelebrationFor(run.mult,"mines",false)){try{Sound.win()}catch{}}
   settleMinesCompletion(run);
 }
 function tryStartWheel(){
@@ -2859,13 +2885,49 @@ function rrect(c,x,y,w,h,r){
   if(c.roundRect)c.roundRect(x,y,w,h,r);
   else c.rect(x,y,w,h);
 }
-// PREVIEW ONLY (?vaultbg=a|b|c): board tint per background option.
+// Casino felt board palette (Vault Arcade default background).
 function vaultBgBoard(){
-  const v=document.getElementById("plinkoOverlay")?.dataset.vaultbg;
-  if(v==="b")return["#14532d","#0f3d2c","#0a2e22","rgba(167,243,208,0.20)"];
-  if(v==="a")return["#fff6e2","#fff3dd","#f7e3bd","rgba(196,154,88,0.20)"];
-  if(v==="c")return["#fff4e4","#fff0e0","#ffd9b8","rgba(217,119,87,0.20)"];
-  return["#fff6e9","#fff6e9","#fff6e9","rgba(214,182,130,0.16)"];
+  return["#14532d","#0f3d2c","#0a2e22","rgba(167,243,208,0.20)"];
+}
+function drawVaultCelebration(c,run,W,H){
+  // Big-word celebration overlay (non-blocking)
+  const cel=run.celebration;
+  if(cel){
+    const t=cel.t, dur=cel.dur;
+    const inT=Math.min(1,t/0.32);
+    const ease=1+2.7*Math.pow(inT-1,3)+1.7*Math.pow(inT-1,2); // easeOutBack-ish
+    const outT=t>dur-0.35?Math.max(0,(dur-t)/0.35):1;
+    const cx=W/2, cy=H*0.40;
+    c.save();
+    c.globalAlpha=outT;
+    // Rotating flat sun rays behind the word
+    c.save();
+    c.translate(cx,cy);c.rotate(t*0.5);
+    c.fillStyle=cel.tier>=3?"rgba(255,178,36,0.20)":"rgba(255,178,36,0.14)";
+    for(let i=0;i<12;i++){
+      c.rotate(Math.PI/6);
+      c.beginPath();c.moveTo(0,0);c.lineTo(190,-16);c.lineTo(190,16);c.closePath();c.fill();
+    }
+    c.restore();
+    c.translate(cx,cy);
+    c.rotate(-0.06);
+    const scale=Math.max(0.01,ease);
+    c.scale(scale,scale);
+    const fs=cel.tier>=3?54:cel.tier===2?46:38;
+    c.font="900 "+fs+"px Bungee, Nunito, sans-serif";
+    c.textAlign="center";c.textBaseline="middle";
+    c.lineJoin="round";
+    c.strokeStyle="#7c2d12";c.lineWidth=9;
+    c.strokeText(cel.word,0,0);
+    c.fillStyle=cel.tier>=3?"#ffb224":"#ff6b5b";
+    c.fillText(cel.word,0,0);
+    c.font="900 "+(fs*0.52)+"px Bungee, Nunito, sans-serif";
+    c.strokeStyle="#7c2d12";c.lineWidth=6;
+    c.strokeText(cel.sub,0,fs*0.78);
+    c.fillStyle="#fff7e6";
+    c.fillText(cel.sub,0,fs*0.78);
+    c.restore();
+  }
 }
 function drawPlinkoBoard(c,run){
   if(!c||!run)return;
@@ -2913,7 +2975,7 @@ function drawPlinkoBoard(c,run){
   // 2. Pyramid playfield silhouette + sloped brass containment rails
   const topWh=plinkoWallHalfAtY(g.topY,g.rows);
   const botWh=plinkoWallHalfAtY(g.botY,g.rows);
-  c.fillStyle=document.getElementById("plinkoOverlay")?.dataset.vaultbg==="b"?"rgba(52,211,153,0.13)":"rgba(255,252,245,0.46)";
+  c.fillStyle="rgba(52,211,153,0.13)";
   c.beginPath();
   c.moveTo(PLINKO_W/2-topWh,g.topY-6);
   c.lineTo(PLINKO_W/2+topWh,g.topY-6);
@@ -3121,44 +3183,7 @@ function drawPlinkoBoard(c,run){
     c.restore();
   }
 
-  // 9. Big-word celebration overlay (outer / mega tile hits, non-blocking)
-  const cel=run.celebration;
-  if(cel){
-    const t=cel.t, dur=cel.dur;
-    const inT=Math.min(1,t/0.32);
-    const ease=1+2.7*Math.pow(inT-1,3)+1.7*Math.pow(inT-1,2); // easeOutBack-ish
-    const outT=t>dur-0.35?Math.max(0,(dur-t)/0.35):1;
-    const cx=PLINKO_W/2, cy=PLINKO_H*0.40;
-    c.save();
-    c.globalAlpha=outT;
-    // Rotating flat sun rays behind the word
-    c.save();
-    c.translate(cx,cy);c.rotate(t*0.5);
-    c.fillStyle=cel.tier>=3?"rgba(255,178,36,0.20)":"rgba(255,178,36,0.14)";
-    for(let i=0;i<12;i++){
-      c.rotate(Math.PI/6);
-      c.beginPath();c.moveTo(0,0);c.lineTo(190,-16);c.lineTo(190,16);c.closePath();c.fill();
-    }
-    c.restore();
-    c.translate(cx,cy);
-    c.rotate(-0.06);
-    const scale=Math.max(0.01,ease);
-    c.scale(scale,scale);
-    const fs=cel.tier>=3?54:cel.tier===2?46:38;
-    c.font="900 "+fs+"px Bungee, Nunito, sans-serif";
-    c.textAlign="center";c.textBaseline="middle";
-    c.lineJoin="round";
-    c.strokeStyle="#7c2d12";c.lineWidth=9;
-    c.strokeText(cel.word,0,0);
-    c.fillStyle=cel.tier>=3?"#ffb224":"#ff6b5b";
-    c.fillText(cel.word,0,0);
-    c.font="900 "+(fs*0.52)+"px Bungee, Nunito, sans-serif";
-    c.strokeStyle="#fffaf0";c.lineWidth=6;
-    c.strokeText(cel.sub,0,fs*0.78);
-    c.fillStyle="#3d2e1e";
-    c.fillText(cel.sub,0,fs*0.78);
-    c.restore();
-  }
+  drawVaultCelebration(c,run,PLINKO_W,PLINKO_H);
   c.restore();
 }
 function drawMinesBoard(c,run){
@@ -3170,9 +3195,9 @@ function drawMinesBoard(c,run){
   }
   const bg=c.createLinearGradient(0,0,0,MINES_H);
   const _vb=vaultBgBoard();
-  bg.addColorStop(0,_vb[0]==="#fff6e9"?"#fdf8ee":_vb[0]);
-  bg.addColorStop(0.58,_vb[1]==="#fff6e9"?"#f5ebd7":_vb[1]);
-  bg.addColorStop(1,_vb[2]==="#fff6e9"?"#ece0c6":_vb[2]);
+  bg.addColorStop(0,_vb[0]);
+  bg.addColorStop(0.58,_vb[1]);
+  bg.addColorStop(1,_vb[2]);
   c.fillStyle=bg;
   c.fillRect(0,0,MINES_W,MINES_H);
 
@@ -3283,7 +3308,12 @@ function drawMinesBoard(c,run){
     c.save();
     c.globalAlpha=Math.max(0,Math.min(1,p.life/(p.maxLife||0.8)));
     c.fillStyle=p.color;
-    c.beginPath();c.arc(p.x,p.y,p.r||2.5,0,Math.PI*2);c.fill();
+    if(p.shape==="rect"){
+      c.translate(p.x,p.y);c.rotate(p.rot||0);
+      c.fillRect(-(p.w||4)/2,-(p.h||7)/2,p.w||4,p.h||7);
+    }else{
+      c.beginPath();c.arc(p.x,p.y,p.r||2.5,0,Math.PI*2);c.fill();
+    }
     c.restore();
   }
   for(const pop of run.popups){
@@ -3335,6 +3365,7 @@ function drawMinesBoard(c,run){
     const bob=Math.sin(run.elapsed*4)*4;
     drawVaultHand(c,MINES_W-38,MINES_H-38+bob,80,-0.25,{glow:16,glowColor:"rgba(245,158,11,0.8)"});
   }
+  drawVaultCelebration(c,run,MINES_W,MINES_H);
   c.restore();
 }
 function drawWheelBoard(c,run){
@@ -3346,9 +3377,9 @@ function drawWheelBoard(c,run){
   }
   const bg=c.createLinearGradient(0,0,0,WHEEL_H);
   const _vb=vaultBgBoard();
-  bg.addColorStop(0,_vb[0]==="#fff6e9"?"#fdf8ee":_vb[0]);
-  bg.addColorStop(0.58,_vb[1]==="#fff6e9"?"#f5ebd7":_vb[1]);
-  bg.addColorStop(1,_vb[2]==="#fff6e9"?"#ece0c6":_vb[2]);
+  bg.addColorStop(0,_vb[0]);
+  bg.addColorStop(0.58,_vb[1]);
+  bg.addColorStop(1,_vb[2]);
   c.fillStyle=bg;
   c.fillRect(0,0,WHEEL_W,WHEEL_H);
 
@@ -3473,7 +3504,12 @@ function drawWheelBoard(c,run){
     c.save();
     c.globalAlpha=Math.max(0,Math.min(1,p.life/(p.maxLife||0.8)));
     c.fillStyle=p.color;
-    c.beginPath();c.arc(p.x,p.y,p.r||2.5,0,Math.PI*2);c.fill();
+    if(p.shape==="rect"){
+      c.translate(p.x,p.y);c.rotate(p.rot||0);
+      c.fillRect(-(p.w||4)/2,-(p.h||7)/2,p.w||4,p.h||7);
+    }else{
+      c.beginPath();c.arc(p.x,p.y,p.r||2.5,0,Math.PI*2);c.fill();
+    }
     c.restore();
   }
   for(const pop of run.popups){
@@ -3533,6 +3569,7 @@ function drawWheelBoard(c,run){
     const bob=Math.sin(run.elapsed*3)*3.5;
     drawVaultHand(c,410,248+bob,90,-0.16);
   }
+  drawVaultCelebration(c,run,WHEEL_W,WHEEL_H);
   c.restore();
 }
 function completePlinkoDrop(run,skipReset){
@@ -3542,18 +3579,18 @@ function completePlinkoDrop(run,skipReset){
   const coins=Math.max(0,Math.floor(run.coinsWon||0));
   const gems=Math.max(0,Math.floor(run._gemsCredited||0)); // credited, not promised
   const sess=ensurePlinkoSession();
-  // Ember bonus once per session, not per PLAY: cooldown only starts on
-  // exit, so per-play embers made min-bet 1-ball plays an ember farm
+  // Ember bonus once per session at session end (finishPlinkoRun),
+  // wager-gated like gems: per-play/min-bet embers were a farm
   // (~600-850 expected coin loss per ember; Arts cost 12-35).
-  const embers=sess.runs===0?Math.max(0,Math.floor(run.embersWon||0)):0;
-  if(embers>0){sess.embersGranted=true;G.embers=(G.embers||0)+embers;updateEmberHud()}
-  if(sess.runs===0)grantEventTokens(2);
+  const embers=0;
+  if(sess.runs===0&&(run.totalCost||0)>=vaultMinGemWager(vaultFrontierBounty()))grantEventTokens(2);
   sess.runs+=1;
   sess.balls+=(run.totalBallsDropped||run.totalBalls||0);
   sess.totalCost+=(run.totalCost||0);
   sess.coinsWon+=coins;
   sess.gemsWon+=gems;
   sess.gemsDailyCapped=(sess.gemsDailyCapped||0)+(run.gemsDailyCapped||0);
+  sess.gemsWagerGated=(sess.gemsWagerGated||0)+(run.gemsWagerGated||0);
   sess.embersWon+=embers;
   sess.jackpotsHit+=(run.jackpotsHit||0);
   if((run.bestBallCoins||0)>sess.bestBallCoins)sess.bestBallCoins=run.bestBallCoins||0;
@@ -3588,7 +3625,7 @@ function finishPlinkoRun(run){
   const sess=_plinkoSession||{runs:run?1:0,playsUsed:run?1:0,embersGranted:false,balls:run?(run.totalBallsDropped||run.totalBalls||0):0,totalCost:(run&&run.totalCost)||0,coinsWon:(run&&run.coinsWon)||0,gemsWon:(run&&run._gemsCredited)||0,gemsDailyCapped:(run&&run.gemsDailyCapped)||0,embersWon:(run&&run.embersWon)||0,jackpotsHit:(run&&run.jackpotsHit)||0,bestBallCoins:(run&&run.bestBallCoins)||0,lastOuterLabel:(run&&run.buckets&&run.buckets[0].label)||"850×",startedAt:(run&&run.startedAt)||Date.now()};
   if(!sess.embersGranted){
     sess.embersGranted=true;
-    const emb=vaultSessionEmbers(sess,worldsUnlocked());
+    const emb=vaultSessionEmbers(sess,worldsUnlocked(),vaultFrontierBounty());
     if(emb>0){
       sess.embersWon=(sess.embersWon||0)+emb;
       G.embers=(G.embers||0)+emb;
@@ -3721,10 +3758,10 @@ function startPlinkoLoop(){
       if(wres.justFinished&&wres.result&&!wrun._recorded){
         wrun._recorded=true;
         const r=wres.result;
+        const celTier=attachVaultCelebration(wrun,"wheel",r.seg.mult,r.coinsWon,false,WHEEL_W/2,WHEEL_H*0.30);
         try{
-          if(r.jackpot)Sound.bossVictory();
-          else if(r.coinsWon>0)Sound.win();
-          else Sound.defeat();
+          if(!celTier&&r.coinsWon>0)Sound.win();
+          else if(!celTier)Sound.defeat();
         }catch{}
         recordVaultRoundResult({
           bet:wrun.config.bet,
@@ -3738,7 +3775,7 @@ function startPlinkoLoop(){
         // shown once the result popup has been seen.
         const sess=ensurePlinkoSession();
         if(noteWheelSpin(sess,plinkoPlayAdsAllowed())){
-          sess.adWaitUntil=Math.max(sess.adWaitUntil||0,Date.now()+1300);
+          sess.adWaitUntil=Math.max(sess.adWaitUntil||0,Date.now()+(celTier?1800+celTier*350:1300));
         }
         updateVaultHud();
       }
@@ -3779,7 +3816,7 @@ function openPlinkoModal(){
     $("pkBetMax")?.addEventListener("click",()=>{
       Sound.unlock();
       const c=plinkoCfg();
-      const rawMax=Math.floor(G.totalCoins/Math.max(1,c.balls));
+      const rawMax=Math.floor(Math.min(G.totalCoins,vaultMaxWager(vaultFrontierBounty()))/Math.max(1,c.balls));
       const cleanMax=rawMax>=10000?Math.floor(rawMax/1000)*1000:rawMax;
       setPlinkoCfg({bet:Math.max(PLINKO_MIN_BET,cleanMax)});
     });
@@ -3795,7 +3832,7 @@ function openPlinkoModal(){
     $("mnBetDouble")?.addEventListener("click",()=>{Sound.unlock();setMinesCfg({bet:minesCfg().bet*2})});
     $("mnBetMax")?.addEventListener("click",()=>{
       Sound.unlock();
-      const rawMax=Math.floor(G.totalCoins);
+      const rawMax=Math.floor(Math.min(G.totalCoins,vaultMaxWager(vaultFrontierBounty())));
       const cleanMax=rawMax>=10000?Math.floor(rawMax/1000)*1000:rawMax;
       setMinesCfg({bet:Math.max(MINES_MIN_BET,cleanMax)});
     });
@@ -3827,7 +3864,7 @@ function openPlinkoModal(){
     $("whBetDouble")?.addEventListener("click",()=>{Sound.unlock();setWheelCfg({bet:wheelCfg().bet*2})});
     $("whBetMax")?.addEventListener("click",()=>{
       Sound.unlock();
-      const rawMax=Math.floor(G.totalCoins);
+      const rawMax=Math.floor(Math.min(G.totalCoins,vaultMaxWager(vaultFrontierBounty())));
       const cleanMax=rawMax>=10000?Math.floor(rawMax/1000)*1000:rawMax;
       setWheelCfg({bet:Math.max(WHEEL_MIN_BET,cleanMax)});
     });

@@ -91,6 +91,9 @@ import {
   createVaultAdCadence,
   noteMinesResult,
   noteWheelSpin,
+  vaultMaxWager,
+  vaultCelebrationFor,
+  spawnVaultConfetti,
   MINES_AD_EVERY_CASHOUTS,
   MINES_AD_EVERY_LOSSES,
   WHEEL_AD_EVERY_SPINS,
@@ -448,7 +451,7 @@ test('Vault Plinko summary: math visibly adds up, max 2 decimals, clean unit rol
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(!eng.includes('Real-physics'), 'physics copy removed from summary');
   assert.ok(eng.includes('sess.balls+=(run.totalBallsDropped'), 'session tracks balls dropped, not just plays');
-  assert.ok(eng.includes('const embers=sess.runs===0?'), 'ember bonus once per session, not per PLAY (min-bet farm)');
+  assert.ok(eng.includes('vaultSessionEmbers(sess,worldsUnlocked(),vaultFrontierBounty())'), 'ember bonus once per session at end, wager-gated (min-bet farm)');
 });
 
 test('Vault Plinko ads: interstitial after every 3rd PLAY press in a session', () => {
@@ -609,7 +612,7 @@ test('Vault Plinko jackpot gems: 6/day cap across runs, partial credit, next-day
   // allowance snapshotted at PLAY, credit consumed from daily counters.
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(eng.includes('stageGems:0,plinkoGems:0'), 'plinkoGems in defaultDaily counters');
-  assert.ok(eng.includes('run.gemDailyLeft=plinkoDailyGemsLeft(ensureDaily().counters)'),
+  assert.ok(eng.includes('run.gemDailyLeft=Math.min(plinkoDailyGemsLeft(ensureDaily().counters)'),
     'allowance refreshed at PLAY press');
   assert.ok(eng.includes('grantPlinkoDailyGems(ensureDaily().counters,dGems)'),
     'gems credited through the daily cap');
@@ -642,8 +645,8 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.ok(app.includes('id="hubPrizeCard"'), 'Hub renders Prize Fight card');
   assert.ok(app.includes('id="hubPlinkoCard"'), 'Hub renders Vault Plinko card');
   assert.ok(app.includes('id="plinkoOverlay"') && app.includes('id="plinkoCanvas"'), 'Plinko modal and canvas exist');
-  // Light warm sunlit board, no dark theme; exit ad + every-3rd-ball ad, rows stepper & max controls wired
-  assert.ok(!eng.includes('#171126') && eng.includes('#fff6e9') && eng.includes('#ff6b5b') && eng.includes('#ead9c2'), 'Plinko board is Gemini cream/coral, not dark');
+  // Casino felt + neon Vault background (Gaurav pick B); exit ad, rows stepper & max controls wired
+  assert.ok(eng.includes('#0f3d2c') && eng.includes('#ff6b5b') && css.includes('#150826') && !app.includes('vaultbg') && !css.includes('data-vaultbg'), 'Vault bg is casino felt+neon default, no preview gate');
   assert.ok(eng.includes('G.plinkoExitAdPending=true'), 'Plinko finish arms exit ad, shows result ad-free');
   assert.ok(eng.includes('onPrimary:()=>exitPlinkoToHub()'), 'Plinko result exit fires the ad');
   assert.ok(eng.includes('function settlePlinkoAndExit()'), 'mid-drop exit settles balls, winnings kept');
@@ -975,8 +978,10 @@ test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', (
   // Single-shot Ember grants
   assert.equal(vaultSessionEmbers({ runs: 1, jackpotsHit: 0 }, false), 0, 'locked worlds earn 0 embers');
   assert.equal(vaultSessionEmbers({ runs: 0, jackpotsHit: 1 }, true), 0, '0-play visit earns 0 embers');
-  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 0 }, true), 1);
-  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2 }, true), 3);
+  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 0, totalCost: 5000 }, true), 1);
+  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2, totalCost: 5000 }, true), 3);
+  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2, totalCost: 50000 }, true, 1000000), 0, 'min-bet session at endgame frontier earns 0 embers');
+  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2, totalCost: 250000 }, true, 1000000), 3, 'wager-gated session earns embers');
 
   // Engine & UI wiring guards
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
@@ -1078,4 +1083,59 @@ test('Vault Plinko dispenser box: crank releases balls from the chute', () => {
   assert.ok(eng.includes('drawPlinkoChuteRim(c,run,disp)'), 'chute rim drawn in front of balls');
   assert.ok(eng.includes('CRANK_HAND_URI'), 'crank sprite embedded');
   assert.ok(!eng.includes('drawPlinkoCrank'), 'floating crank replaced by connected dispenser');
+});
+
+test('Vault loophole audit: unified gem cap, wager gates, bet cap, celebrations', () => {
+  // Plinko gems count against shared Vault daily ceiling (no 18/day stack)
+  const counters = { plinkoGems: 0, vaultGems: 10 };
+  assert.equal(plinkoDailyGemsLeft(counters), 2, 'shared 12/day ceiling binds Plinko');
+  assert.equal(grantPlinkoDailyGems(counters, 6), 2);
+  assert.equal(counters.vaultGems, 12);
+  assert.equal(plinkoDailyGemsLeft(counters), 0);
+  const c2 = {};
+  assert.equal(grantPlinkoDailyGems(c2, 6), 6);
+  assert.equal(c2.plinkoGems, 6);
+  assert.equal(c2.vaultGems, 6, 'Plinko gems increment shared counter');
+
+  // Bet cap progression-relative with early floor
+  assert.equal(vaultMaxWager(0), 500000);
+  assert.equal(vaultMaxWager(18000), 500000);
+  assert.equal(vaultMaxWager(1000000), 2000000);
+
+  // Mines EV <= 88.2% at every cashout point incl. min-bet rounding
+  for (const bombs of MINES_BOMB_OPTIONS) {
+    const safe = MINES_TILES - bombs;
+    for (let opened = 1; opened <= safe; opened++) {
+      let p = 1;
+      for (let i = 0; i < opened; i++) p *= (safe - i) / (MINES_TILES - i);
+      const ev = p * Math.round(5000 * minesMultiplier(opened, bombs)) / 5000;
+      assert.ok(ev <= 0.882, `mines EV bombs=${bombs} opened=${opened} ev=${ev}`);
+    }
+  }
+  // Wheel EV 87.5% all risks
+  for (const risk of WHEEL_RISKS) assert.ok(Math.abs(wheelExpectedValue(risk) - 0.875) < 1e-9, risk);
+
+  // Celebration tiers
+  assert.equal(vaultCelebrationFor(400, 'mines', true).word, 'VAULT CLEAR!');
+  assert.equal(vaultCelebrationFor(25, 'mines').tier, 3);
+  assert.equal(vaultCelebrationFor(8, 'mines').word, 'BIG WIN!');
+  assert.equal(vaultCelebrationFor(4, 'mines').tier, 1);
+  assert.equal(vaultCelebrationFor(2, 'mines'), null);
+  assert.equal(vaultCelebrationFor(12, 'wheel').word, 'JACKPOT!');
+  assert.equal(vaultCelebrationFor(6, 'wheel').tier, 2);
+  assert.equal(vaultCelebrationFor(3.5, 'wheel').tier, 1);
+  assert.equal(vaultCelebrationFor(2, 'wheel'), null);
+  const run = { particles: [], shakeT: 0 };
+  spawnVaultConfetti(run, 230, 200, 3, () => 0.5);
+  assert.equal(run.particles.length, 92);
+  assert.ok(run.particles.some((pt) => pt.shape === 'rect'));
+
+  // Engine wiring: wager gates, bet cap, celebrations, no preview gate
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('run.gemWagerOk=total>=vaultMinGemWager'), 'Plinko gem wager gate wired');
+  assert.ok(eng.includes('vaultMaxWager(vaultFrontierBounty())'), 'bet cap wired');
+  assert.ok(eng.includes('attachVaultCelebration(run,"mines"'), 'Mines celebration wired');
+  assert.ok(eng.includes('attachVaultCelebration(wrun,"wheel"'), 'Wheel celebration wired');
+  assert.ok(eng.includes('drawVaultCelebration(c,run,MINES_W,MINES_H)'), 'Mines big word drawn');
+  assert.ok(eng.includes('drawVaultCelebration(c,run,WHEEL_W,WHEEL_H)'), 'Wheel big word drawn');
 });

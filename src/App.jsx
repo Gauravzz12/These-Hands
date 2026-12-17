@@ -5,11 +5,6 @@ import { HAND_URI } from './game/handArt.js';
 export default function App() {
   useEffect(() => {
     initGameEngine();
-    // PREVIEW ONLY: ?vaultbg=a|b|c switches Vault background options.
-    const bg = new URLSearchParams(window.location.search).get('vaultbg');
-    if (bg && 'abc'.includes(bg)) {
-      document.getElementById('plinkoOverlay')?.setAttribute('data-vaultbg', bg);
-    }
   }, []);
 
   return (
