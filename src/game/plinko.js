@@ -91,30 +91,22 @@ export function formatMultShort(mult) {
   return `.${Math.round(n * 10)}`;
 }
 
-// Stake-like tile gradient: hot red at the edges cooling through orange
-// and yellow to green at the centre, by normalised distance from centre.
-const TILE_GRADIENT = [
-  [0.0, [122, 199, 79]], // centre green
-  [0.35, [168, 209, 74]],
-  [0.55, [250, 204, 21]], // yellow
-  [0.75, [249, 115, 22]], // orange
-  [1.0, [220, 38, 38]], // edge red
+// Flat solid tile colours (no gradients): discrete bands by distance
+// from centre — red edges, orange, yellow, light green, green centre.
+const TILE_BANDS = [
+  [0.85, [217, 45, 32]], // edge red
+  [0.65, [247, 144, 9]], // orange
+  [0.45, [253, 176, 34]], // yellow
+  [0.25, [132, 202, 64]], // light green
+  [0.0, [50, 173, 92]], // centre green
 ];
 function tileColorAt(t) {
   const x = Math.max(0, Math.min(1, t));
-  for (let i = 1; i < TILE_GRADIENT.length; i++) {
-    if (x <= TILE_GRADIENT[i][0]) {
-      const [x0, c0] = TILE_GRADIENT[i - 1];
-      const [x1, c1] = TILE_GRADIENT[i];
-      const f = x1 === x0 ? 0 : (x - x0) / (x1 - x0);
-      return c0.map((v, k) => Math.round(v + (c1[k] - v) * f));
-    }
-  }
-  return TILE_GRADIENT[TILE_GRADIENT.length - 1][1];
+  for (const [min, rgb] of TILE_BANDS) if (x >= min) return rgb;
+  return TILE_BANDS[TILE_BANDS.length - 1][1];
 }
-function rgbCss([r, g, b], f = 1) {
-  const c = (v) => Math.max(0, Math.min(255, Math.round(v * f)));
-  return `rgb(${c(r)},${c(g)},${c(b)})`;
+function rgbCss([r, g, b]) {
+  return `rgb(${r},${g},${b})`;
 }
 function tierStyleForBucket(mult, isJackpot, distFrac = 0) {
   const base = tileColorAt(distFrac);
@@ -122,9 +114,7 @@ function tierStyleForBucket(mult, isJackpot, distFrac = 0) {
   const tier = isJackpot ? 'jackpot' : mult >= 4 ? 'high' : mult >= 1.2 ? 'good' : mult >= 1 ? 'even' : 'low';
   return {
     bg: rgbCss(base),
-    bgTop: rgbCss(base, 1.18),
-    lip: rgbCss(base, 0.72),
-    color: lum > 0.62 ? '#3d2e1e' : '#ffffff',
+    color: lum > 0.55 ? '#3d2e1e' : '#ffffff',
     tier,
   };
 }
@@ -147,8 +137,6 @@ export function plinkoBuckets(risk = 'medium', rows = 12) {
       tier: style.tier,
       color: style.color,
       bg: style.bg,
-      bgTop: style.bgTop,
-      lip: style.lip,
       flashT: 0,
       bounceY: 0,
     };

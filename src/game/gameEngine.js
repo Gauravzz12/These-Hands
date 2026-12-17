@@ -2308,7 +2308,7 @@ function drawPlinkoBoard(c,run){
   }
 
   // 5. Stake-style multiplier tiles: rounded row directly under the board,
-  // red-hot edges cooling to green centre. Labels rotate vertical when
+  // flat solid colour bands, red edges to green centre. Labels rotate vertical when
   // tiles get narrow (13+ rows, like Stake) so 17 tiles stay readable.
   const bw=g.bw;
   const bh=PLINKO_H-PLINKO_BUCKET_Y-8;
@@ -2320,13 +2320,8 @@ function drawPlinkoBoard(c,run){
     const bx=g.pad+i*bw+gap;
     const by=PLINKO_BUCKET_Y+Math.round(bk.bounceY||0);
     const w=Math.max(10,bw-gap*2);
-    c.fillStyle=bk.lip||"#c2ae8c";
-    rrect(c,bx,by+3,w,bh-2,rad);
-    c.fill();
-    const bGrad=c.createLinearGradient(0,by,0,by+bh);
-    bGrad.addColorStop(0,bk.bgTop||bk.bg);
-    bGrad.addColorStop(1,bk.bg);
-    c.fillStyle=bGrad;
+    // Flat solid tile, no gradient fill.
+    c.fillStyle=bk.bg;
     rrect(c,bx,by,w,bh-4,rad);
     c.fill();
     c.strokeStyle=bk.flashT>0?"#ffffff":"rgba(61,46,30,0.25)";
