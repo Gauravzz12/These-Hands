@@ -117,11 +117,11 @@ export function formatMultShort(mult) {
 // Flat solid tile colours (no gradients): discrete bands by distance
 // from centre — red edges, orange, yellow, light green, green centre.
 const TILE_BANDS = [
-  [0.85, [217, 45, 32]], // edge red
-  [0.65, [247, 144, 9]], // orange
-  [0.45, [253, 176, 34]], // yellow
-  [0.25, [132, 202, 64]], // light green
-  [0.0, [50, 173, 92]], // centre green
+  [0.85, [229, 72, 77]], // outermost red
+  [0.65, [247, 107, 21]], // tangerine
+  [0.45, [255, 178, 36]], // marigold
+  [0.25, [166, 216, 84]], // lime
+  [0.0, [62, 207, 155]], // centre mint
 ];
 function tileColorAt(t) {
   const x = Math.max(0, Math.min(1, t));
@@ -166,6 +166,19 @@ export function plinkoBuckets(risk = 'medium', rows = 12) {
   });
 }
 export const PLINKO_BUCKETS = plinkoBuckets('medium', 12);
+
+// Big-word celebration tiers for tile hits. Outermost tiles always
+// celebrate; near-edge big multipliers too. Non-blocking overlay only.
+export function plinkoCelebrationFor(mult, jackpot) {
+  const m = Number(mult) || 0;
+  if (jackpot && m >= 100) return { word: 'JACKPOT!', tier: 3 };
+  if (jackpot && m >= 20) return { word: 'MEGA HIT!', tier: 3 };
+  if (jackpot) return { word: 'EDGE HIT!', tier: 2 };
+  if (m >= 20) return { word: 'MEGA HIT!', tier: 2 };
+  if (m >= 5) return { word: 'BIG WIN!', tier: 1 };
+  return null;
+}
+const CONFETTI_COLORS = ['#e5484d', '#f76b15', '#ffb224', '#a6d854', '#3ecf9b', '#ff6b5b', '#ffd60a'];
 
 export function normalizePlinkoConfig(cfg = {}) {
   const bet = Math.max(PLINKO_MIN_BET, Math.round(Number(cfg.bet) || PLINKO_MIN_BET));
@@ -260,6 +273,7 @@ export function createPlinkoRun(cfg = {}) {
     spawnInterval: Math.max(0.085, Math.min(0.20, 6.2 / config.balls)),
     elapsed: 0,
     shakeT: 0,
+    celebration: null,
     finished: false,
     unlockedWorlds: !!cfg.unlockedWorlds,
     startedAt: Date.now(),
@@ -309,6 +323,10 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
   const g = run.geom || plinkoGeometry(run.config.rows);
   run.elapsed += dt;
   if (run.shakeT > 0) run.shakeT = Math.max(0, run.shakeT - dt);
+  if (run.celebration) {
+    run.celebration.t += dt;
+    if (run.celebration.t >= run.celebration.dur) run.celebration = null;
+  }
   for (const peg of run.pegs) if (peg.hitT > 0) peg.hitT = Math.max(0, peg.hitT - dt * 5);
   for (const bk of run.buckets) {
     if (bk.flashT > 0) bk.flashT = Math.max(0, bk.flashT - dt * 3);
@@ -318,7 +336,9 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
     const p = run.particles[i];
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.vy += 320 * dt;
+    p.vy += (p.grav || 320) * dt;
+    if (p.drag) { p.vx *= Math.exp(-p.drag * dt); p.vy *= Math.exp(-p.drag * 0.4 * dt); }
+    if (p.vr) p.rot = (p.rot || 0) + p.vr * dt;
     p.life -= dt;
     if (p.life <= 0) run.particles.splice(i, 1);
   }
@@ -529,30 +549,53 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
 
       bucket.flashT = 1;
       bucket.bounceY = 6;
-      const pCount = bucket.jackpot ? 14 : bucket.mult >= 4 ? 7 : bucket.mult >= 1 ? 3 : 2;
+      const celeb = plinkoCelebrationFor(bucket.mult, bucket.jackpot);
+      const pCount = celeb ? 26 + celeb.tier * 22 : bucket.mult >= 4 ? 10 : bucket.mult >= 1 ? 4 : 2;
       for (let p = 0; p < pCount; p++) {
-        const ang = -Math.PI * (0.1 + 0.8 * rng());
-        const spd = 75 + rng() * (bucket.jackpot ? 155 : 95);
+        const ang = -Math.PI * (0.08 + 0.84 * rng());
+        const spd = 90 + rng() * (celeb ? 120 + celeb.tier * 70 : 95);
+        const confetti = celeb && p % 3 !== 0;
         run.particles.push({
           x: b.x,
           y: PLINKO_BUCKET_Y - 2,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd,
-          color: bucket.jackpot ? '#f59e0b' : bucket.bg,
+          color: confetti ? CONFETTI_COLORS[(rng() * CONFETTI_COLORS.length) | 0]
+            : bucket.jackpot ? '#f5b83d' : bucket.bg,
           r: bucket.jackpot ? 3.5 : 2.5,
-          life: 0.55 + rng() * 0.25,
-          maxLife: 0.8,
+          shape: confetti ? 'rect' : 'coin',
+          w: 3 + rng() * 4,
+          h: 5 + rng() * 5,
+          rot: rng() * Math.PI,
+          vr: (rng() - 0.5) * 14,
+          grav: confetti ? 430 : 640,
+          drag: confetti ? 1.6 : 0.25,
+          life: (celeb ? 0.9 : 0.55) + rng() * 0.45,
+          maxLife: celeb ? 1.35 : 0.8,
         });
+      }
+      if (celeb) {
+        run.celebration = {
+          word: celeb.word,
+          sub: `${bucket.label} · +${formatPlinkoSummaryCoins(coins)} 🪙${gems ? ` +${gems}💎` : ''}`,
+          tier: celeb.tier,
+          mult: bucket.mult,
+          x: b.x,
+          t: 0,
+          dur: 1.5 + celeb.tier * 0.35,
+        };
+        run.shakeT = Math.max(run.shakeT, 0.14 + celeb.tier * 0.09);
       }
       if (bucket.jackpot || bucket.mult >= 2 || run.totalBalls <= 20) {
         run.popups.push({
           x: Math.max(38, Math.min(PLINKO_W - 38, b.x)),
           y: PLINKO_BUCKET_Y - 12,
-          vy: -42,
+          vy: celeb ? -58 : -42,
           text: bucket.jackpot ? `🎰 ${bucket.label}${gems ? ` +${gems}💎` : ''}` : bucket.label,
           color: bucket.jackpot ? '#b45309' : bucket.color,
-          life: 0.9,
-          maxLife: 0.9,
+          size: celeb ? 15 + celeb.tier * 3 : 12,
+          life: celeb ? 1.15 : 0.9,
+          maxLife: celeb ? 1.15 : 0.9,
         });
       }
       out.landings.push({ bucketIdx, jackpot: bucket.jackpot, coins, gems, mult: bucket.mult });

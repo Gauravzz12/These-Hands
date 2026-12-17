@@ -10294,3 +10294,38 @@ html, body { overflow-x: clip; }
   line-height: 1.35;
   opacity: 0.92;
 }
+
+/* === Vault Plinko Gemini makeover palette (toned down, flat) === */
+#plinkoOverlay { background: #fff6e9; }
+#plinkoOverlay .pk-stat,
+#plinkoOverlay .pk-config {
+  background: #fffbf2;
+  border: 1.5px solid #f0dfc4;
+  box-shadow: 0 3px 0 #f0dfc4;
+}
+#plinkoOverlay #plinkoCanvas {
+  background: #fff6e9;
+  border: 1.5px solid #f0dfc4;
+  box-shadow: 0 4px 0 #f0dfc4;
+  cursor: default;
+}
+#plinkoOverlay .pk-card .ctl-btn.primary,
+#plinkoOverlay .pk-play {
+  background: #2fbf9b;
+  border-color: #2fbf9b;
+  color: #fff;
+  box-shadow: 0 4px 0 #1e8f72;
+}
+#plinkoOverlay .pk-card .ctl-btn.primary:active,
+#plinkoOverlay .pk-play:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #1e8f72;
+}
+#plinkoOverlay .pk-seg button.active { background: #ff6b5b; color: #fff; }
+#plinkoOverlay .pk-mini { background: #fff3d6; border-color: #f0dfc4; box-shadow: 0 2px 0 #f0dfc4; }
+#plinkoOverlay #pkBestBadge {
+  background: #fff3d6;
+  border: 1.5px solid #f0dfc4;
+  box-shadow: 0 2px 0 #f0dfc4;
+}
+#plinkoOverlay input[type="range"] { accent-color: #ff6b5b; }

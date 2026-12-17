@@ -41,6 +41,7 @@ import {
   startPlinkoRun,
   stepPlinkoRun,
   plinkoSimulateEmpirical,
+  plinkoCelebrationFor,
   plinkoSummary,
   formatPlinkoSummaryCoins,
 } from '../src/game/plinko.js';
@@ -259,6 +260,14 @@ test('Vault Plinko: Stake tiles (risk x rows 8-16), centre drop, real physics & 
   assert.equal(plinkoBucketIndexForX(20, 8), 0);
   assert.equal(plinkoBucketIndexForX(PLINKO_W - 20, 8), 8);
   assert.equal(PLINKO_H, 440);
+  // Big-word celebration tiers: outermost tiles always celebrate.
+  assert.deepEqual(plinkoCelebrationFor(1000, true), { word: 'JACKPOT!', tier: 3 });
+  assert.deepEqual(plinkoCelebrationFor(29, true), { word: 'MEGA HIT!', tier: 3 });
+  assert.deepEqual(plinkoCelebrationFor(5.6, true), { word: 'EDGE HIT!', tier: 2 });
+  assert.deepEqual(plinkoCelebrationFor(26, false), { word: 'MEGA HIT!', tier: 2 });
+  assert.deepEqual(plinkoCelebrationFor(9, false), { word: 'BIG WIN!', tier: 1 });
+  assert.equal(plinkoCelebrationFor(0.2, false), null);
+  assert.equal(plinkoCelebrationFor(2, false), null);
 
   // Real Newtonian ball physics: gravity, velocity, no fake precomputed path or preset bucketIdx
   const aimRun = createPlinkoRun({ bet: 5000, balls: 5, risk: 'medium', rows: 12 });
@@ -412,7 +421,7 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.ok(app.includes('id="hubPlinkoCard"'), 'Hub renders Vault Plinko card');
   assert.ok(app.includes('id="plinkoOverlay"') && app.includes('id="plinkoCanvas"'), 'Plinko modal and canvas exist');
   // Light warm sunlit board, no dark theme; ad only on Plinko exit, rows stepper & max controls wired
-  assert.ok(!eng.includes('#171126') && eng.includes('#fdf8ee') && eng.includes('#e85d4a') && eng.includes('#fffdf9'), 'Plinko board is light sunlit cream, not dark');
+  assert.ok(!eng.includes('#171126') && eng.includes('#fff6e9') && eng.includes('#ff6b5b') && eng.includes('#ead9c2'), 'Plinko board is Gemini cream/coral, not dark');
   assert.ok(eng.includes('G.plinkoExitAdPending=true'), 'Plinko finish arms exit ad, shows result ad-free');
   assert.ok(eng.includes('onPrimary:()=>exitPlinkoToHub()'), 'Plinko result exit fires the ad');
   assert.ok(eng.includes('function settlePlinkoAndExit()'), 'mid-drop exit settles balls, winnings kept');
