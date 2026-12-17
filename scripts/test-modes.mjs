@@ -36,14 +36,22 @@ import {
   plinkoBucketIndexForX,
   normalizePlinkoConfig,
   plinkoTotalCost,
-  setPlinkoAim,
   dropPlinkoBall,
   createPlinkoRun,
   startPlinkoRun,
   stepPlinkoRun,
   plinkoSimulateEmpirical,
+  plinkoCelebrationFor,
   plinkoSummary,
   formatPlinkoSummaryCoins,
+  PLINKO_AD_EVERY_PLAYS,
+  PLINKO_MAX_DAILY_GEMS,
+  plinkoDailyGemsLeft,
+  grantPlinkoDailyGems,
+  createPlinkoAdCadence,
+  notePlinkoPlayPress,
+  consumePlinkoPendingAd,
+  finishPlinkoPendingAd,
 } from '../src/game/plinko.js';
 import {
   VAULT_LIMITS,
@@ -80,6 +88,7 @@ import {
   stepWheelRun,
 } from '../src/game/vaultGames.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
+import { isForwardKey } from '../src/game/retention.js';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -235,15 +244,18 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
   assert.equal(bust.embers, 0, 'bust forfeits embers');
 });
 
-test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full run', () => {
+test('Vault Plinko: Stake-shaped tiles scaled to ~85% EV (risk x rows 8-16), centre drop, real physics & full run', () => {
   // Config: player decides bet (min 5K) and balls (1-100), risk, rows
   assert.equal(PLINKO_MIN_BET, 5000);
   assert.deepEqual(normalizePlinkoConfig({ bet: 100, balls: 999, risk: 'x', rows: 9 }),
-    { bet: 5000, balls: 100, risk: 'medium', rows: 12 });
+    { bet: 5000, balls: 100, risk: 'medium', rows: 9 });
+  assert.equal(normalizePlinkoConfig({ rows: 99 }).rows, 16, 'rows clamp to 16');
+  assert.equal(normalizePlinkoConfig({ rows: 2 }).rows, 8, 'rows clamp to 8');
+  assert.deepEqual(PLINKO_ROW_OPTIONS, [8, 9, 10, 11, 12, 13, 14, 15, 16]);
   assert.equal(plinkoTotalCost({ bet: 5000, balls: 10 }), 50000);
   assert.equal(plinkoTotalCost({ bet: 20000, balls: 100 }), 2000000);
 
-  // 3-peg-top Galton pyramid & bucket tables across 8/12/16 rows
+  // 3-peg-top Galton pyramid & Stake tile strips across every row count 8-16
   for (const rows of PLINKO_ROW_OPTIONS) {
     const geom = plinkoGeometry(rows);
     const pegs = buildPlinkoPegs(rows);
@@ -257,31 +269,57 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
 
     for (const risk of PLINKO_RISKS) {
       const buckets = plinkoBuckets(risk, rows);
-      assert.equal(buckets.length, rows + 1);
-      assert.equal(buckets[0].mult, buckets[rows].mult, 'symmetric outer multipliers');
-      assert.equal(buckets[0].jackpot, true);
-      assert.ok(
-        buckets.filter((b) => b.mult >= 1).length > buckets.length / 2,
-        `${rows}/${risk} majority of tiles pay >= 1x`
-      );
-      const centre = rows / 2;
-      for (let d = 1; d <= centre; d++) {
-        assert.ok(buckets[centre - d].mult >= buckets[centre - d + 1].mult, `${rows}/${risk} mults increase outward at d=${d}`);
+      assert.equal(buckets.length, rows + 1, 'tiles = rows + 1');
+      for (let k = 0; k <= rows; k++) {
+        assert.equal(buckets[k].mult, buckets[rows - k].mult, `${rows}/${risk} strip mirrored at ${k}`);
       }
+      assert.equal(buckets[0].jackpot, true);
+      assert.equal(buckets[rows].jackpot, true);
+      // Stake strips rise monotonically from centre to edge.
+      const half = Math.floor(rows / 2);
+      for (let k = half; k > 0; k--) {
+        assert.ok(buckets[k - 1].mult >= buckets[k].mult, `${rows}/${risk} mults increase outward at ${k}`);
+      }
+      // Stake strips scaled ~0.85x: ~85% EV under a binomial centre
+      // drop (Stake's ~99% RTP let players earn on average).
+      let theoEv = 0;
+      for (let k = 0; k <= rows; k++) {
+        let binom = 1;
+        for (let i = 0; i < k; i++) binom = (binom * (rows - i)) / (i + 1);
+        theoEv += (binom / 2 ** rows) * buckets[k].mult;
+      }
+      assert.ok(theoEv >= 0.83 && theoEv <= 0.87, `${rows}/${risk} scaled theoretical EV ${(theoEv * 100).toFixed(2)}% in 83-87%`);
     }
   }
-  assert.equal(plinkoBuckets('high', 8)[0].mult, 20);
-  assert.equal(plinkoBuckets('high', 12)[0].mult, 80);
-  assert.equal(plinkoBuckets('high', 16)[0].mult, 400);
+  // Scaled outer/centre tiles spot-checks across the grid.
+  assert.equal(plinkoBuckets('low', 8)[0].mult, 4.8);
+  assert.equal(plinkoBuckets('medium', 8)[0].mult, 11);
+  assert.equal(plinkoBuckets('high', 8)[0].mult, 24);
+  assert.equal(plinkoBuckets('high', 12)[0].mult, 140);
+  assert.equal(plinkoBuckets('medium', 16)[0].mult, 94);
+  assert.equal(plinkoBuckets('high', 16)[0].mult, 850);
+  assert.equal(plinkoBuckets('high', 16)[8].mult, 0.2);
+  assert.deepEqual(plinkoBuckets('high', 16).map((b) => b.mult),
+    [850, 105, 21, 7.4, 3.3, 1.7, 0.2, 0.2, 0.2, 0.2, 0.2, 1.7, 3.3, 7.4, 21, 105, 850]);
+  assert.deepEqual(plinkoBuckets('low', 8).map((b) => b.mult),
+    [4.8, 1.8, 0.9, 0.9, 0.4, 0.9, 0.9, 1.8, 4.8]);
+  assert.deepEqual(plinkoBuckets('medium', 12).map((b) => b.mult),
+    [28, 9.5, 3.5, 1.7, 0.9, 0.5, 0.3, 0.5, 0.9, 1.7, 3.5, 9.5, 28]);
   assert.equal(plinkoBucketIndexForX(20, 8), 0);
   assert.equal(plinkoBucketIndexForX(PLINKO_W - 20, 8), 8);
   assert.equal(PLINKO_H, 440);
+  // Big-word celebration tiers: outermost tiles always celebrate.
+  assert.deepEqual(plinkoCelebrationFor(850, true), { word: 'JACKPOT!', tier: 3 });
+  assert.deepEqual(plinkoCelebrationFor(24, true), { word: 'MEGA HIT!', tier: 3 });
+  assert.deepEqual(plinkoCelebrationFor(4.8, true), { word: 'EDGE HIT!', tier: 2 });
+  assert.deepEqual(plinkoCelebrationFor(21, false), { word: 'MEGA HIT!', tier: 2 });
+  assert.deepEqual(plinkoCelebrationFor(9, false), { word: 'BIG WIN!', tier: 1 });
+  assert.equal(plinkoCelebrationFor(0.2, false), null);
+  assert.equal(plinkoCelebrationFor(2, false), null);
 
   // Real Newtonian ball physics: gravity, velocity, no fake precomputed path or preset bucketIdx
   const aimRun = createPlinkoRun({ bet: 5000, balls: 5, risk: 'medium', rows: 12 });
-  assert.equal(setPlinkoAim(aimRun, 0), -1);
-  assert.equal(setPlinkoAim(aimRun, PLINKO_W), 1);
-  assert.equal(setPlinkoAim(aimRun, PLINKO_W / 2), 0);
+  assert.equal(aimRun.aimFrac, undefined, 'no aim: Stake-style centre drop only');
 
   const b0 = dropPlinkoBall(aimRun, mulberry32(42));
   assert.equal(b0.path, undefined, 'no fake spline path');
@@ -298,44 +336,54 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
   assert.equal(aimRun.balls.length, 0, 'single physics ball lands cleanly');
   assert.ok(totalPegHits >= 6, `ball physically bounces off multiple pegs (hits=${totalPegHits})`);
 
-  // Empirical Monte Carlo verification across all 9 (rows x risk) combinations
-  function sampleTenBallProfitRate(probs, mults, trials = 25000) {
-    const cdf = [];
-    let acc = 0;
-    for (const p of probs) { acc += p; cdf.push(acc); }
-    cdf[cdf.length - 1] = 1;
-    const rnd = mulberry32(424242);
-    let wins = 0;
-    for (let t = 0; t < trials; t++) {
-      let sum = 0;
-      for (let b = 0; b < 10; b++) {
-        const u = rnd();
-        let k = 0;
-        while (k < cdf.length - 1 && u > cdf[k]) k++;
-        sum += mults[k];
+  // No visible mid-fall stops: friction is impact-only, so a ball must
+  // never sit near-motionless on a peg (regression: per-substep friction
+  // stopped 60% of balls >0.25 s, ~30% >0.5 s).
+  for (const rows of PLINKO_ROW_OPTIONS) {
+    const rngStall = mulberry32(777 + rows);
+    let worstSpell = 0;
+    for (let d = 0; d < 40; d++) {
+      const r = createPlinkoRun({ bet: 5000, balls: 1, risk: 'medium', rows });
+      dropPlinkoBall(r, rngStall);
+      let spell = 0;
+      let guard = 0;
+      while (r.balls.length > 0 && guard++ < 900) {
+        const ball = r.balls[0];
+        stepPlinkoRun(r, 1 / 60, rngStall);
+        if (r.balls.length > 0 && ball.y > r.geom.topY && Math.hypot(ball.vx, ball.vy) < r.geom.vUnit * 0.08) {
+          spell += 1 / 60;
+          worstSpell = Math.max(worstSpell, spell);
+        } else spell = 0;
       }
-      if (sum > 10 + 1e-9) wins++;
     }
-    return wins / trials;
+    assert.ok(worstSpell < 0.25, `${rows} rows: worst near-motionless spell ${worstSpell.toFixed(2)}s < 0.25s`);
   }
 
+  // Empirical Monte Carlo: physics distribution per row count (risk only
+  // swaps tiles, distribution is shared). Per-row physics params are
+  // tuned so the landing distribution matches the binomial the scaled
+  // tiles are priced for (200k-drop validation: TV <= 0.014). At
+  // test-scale drops the high-risk EV estimate is noisy
+  // (rare outer tiles), so assert distribution shape (TV vs binomial)
+  // tightly and EV as a wide sanity band.
   for (const rows of PLINKO_ROW_OPTIONS) {
-    const maxOuterRate = rows === 8 ? 0.035 : rows === 12 ? 0.012 : 0.004;
+    const drops = 3000;
+    const stats = plinkoSimulateEmpirical('medium', rows, drops, mulberry32(rows * 101 + 17));
+    assert.equal(stats.stalls, 0, `${rows} rows has zero stalled balls`);
+    const centre = Math.floor(rows / 2);
+    assert.ok(stats.counts[centre] > stats.counts[0], `${rows} rows bell-curve peaks near centre vs outer`);
+    let binom = [1];
+    for (let i = 0; i < rows; i++) {
+      const next = new Array(binom.length + 1).fill(0);
+      for (let j = 0; j < binom.length; j++) { next[j] += binom[j] / 2; next[j + 1] += binom[j] / 2; }
+      binom = next;
+    }
+    const tv = 0.5 * stats.probs.reduce((a, p, i) => a + Math.abs(p - binom[i]), 0);
+    assert.ok(tv < 0.09, `${rows} rows distribution TV vs binomial ${tv.toFixed(3)} < 0.09`);
     for (const risk of PLINKO_RISKS) {
-      const drops = rows === 16 ? 2500 : 1800;
-      const stats = plinkoSimulateEmpirical(risk, rows, drops, mulberry32(rows * 101 + risk.length * 17));
-      assert.equal(stats.stalls, 0, `${rows}/${risk} has zero stalled balls`);
-      const centre = rows / 2;
-      assert.ok(stats.counts[centre] > stats.counts[0], `${rows}/${risk} bell-curve peaks near centre vs outer`);
-      const outerRate = (stats.counts[0] + stats.counts[rows]) / drops;
-      assert.ok(outerRate < maxOuterRate, `${rows}/${risk} outer jackpot rate ${(outerRate * 100).toFixed(2)}% stays rare (<${(maxOuterRate * 100).toFixed(1)}%)`);
-      const evMax = rows === 16 && risk === 'high' ? 1.15 : 0.96;
-      assert.ok(stats.ev >= 0.68 && stats.ev <= evMax, `${rows}/${risk} centre-aim EV ${(stats.ev * 100).toFixed(1)}% in [68%, ${(evMax * 100).toFixed(0)}%]`);
-      const pProfit = sampleTenBallProfitRate(stats.probs, stats.buckets);
-      assert.ok(pProfit >= 0.13 && pProfit <= 0.23, `${rows}/${risk} 10-ball profit rate ${(pProfit * 100).toFixed(1)}% near 15-20%`);
-      const aimed = plinkoSimulateEmpirical(risk, rows, drops, mulberry32(rows * 313 + risk.length * 29), 0.7);
-      assert.equal(aimed.stalls, 0, `${rows}/${risk} aimed has zero stalled balls`);
-      assert.ok(aimed.ev >= 0.68 && aimed.ev <= evMax, `${rows}/${risk} best-aim EV ${(aimed.ev * 100).toFixed(1)}% in [68%, ${(evMax * 100).toFixed(0)}%]`);
+      const tiles = plinkoBuckets(risk, rows);
+      const ev = stats.probs.reduce((a, p, i) => a + p * tiles[i].mult, 0);
+      assert.ok(ev >= 0.7 && ev <= 1.4, `${rows}/${risk} physics EV ${(ev * 100).toFixed(1)}% in sanity band`);
     }
   }
 
@@ -392,6 +440,173 @@ test('Vault Plinko summary: math visibly adds up, max 2 decimals, clean unit rol
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(!eng.includes('Real-physics'), 'physics copy removed from summary');
   assert.ok(eng.includes('sess.balls+=(run.totalBallsDropped'), 'session tracks balls dropped, not just plays');
+  assert.ok(eng.includes('const embers=sess.runs===0?'), 'ember bonus once per session, not per PLAY (min-bet farm)');
+});
+
+test('Vault Plinko ads: interstitial after every 3rd PLAY press in a session', () => {
+  assert.equal(PLINKO_AD_EVERY_PLAYS, 3);
+  // Per PLAY/batch, not per ball: balls per play are irrelevant, so three
+  // presses queue exactly one ad whether they drop 1, 25 or 100 balls.
+  const sess = createPlinkoAdCadence();
+  assert.equal(notePlinkoPlayPress(sess), 0, '1st play queues nothing');
+  assert.equal(notePlinkoPlayPress(sess), 0, '2nd play queues nothing');
+  assert.equal(sess.pendingAds, 0);
+  assert.equal(notePlinkoPlayPress(sess), 1, '3rd PLAY press queues one ad');
+  assert.equal(sess.plays, 3);
+  assert.equal(sess.pendingAds, 1);
+  // Consume is attempt-time: a no-fill spends the trigger, next attempt is
+  // the next 3rd press; only one ad at a time.
+  assert.equal(consumePlinkoPendingAd(sess), true);
+  assert.equal(consumePlinkoPendingAd(sess), false, 'no second ad while one is showing');
+  finishPlinkoPendingAd(sess); // shown or no-fill: either way trigger spent
+  assert.equal(consumePlinkoPendingAd(sess), false, 'queue drained');
+  assert.equal(notePlinkoPlayPress(sess), 0, '4th play queues nothing');
+  assert.equal(notePlinkoPlayPress(sess), 0, '5th play queues nothing');
+  assert.equal(notePlinkoPlayPress(sess), 1, '6th PLAY press queues the next ad');
+  assert.equal(sess.pendingAds, 1);
+  // Ads-removed / ads-disabled: presses still counted, nothing queued.
+  const noAds = createPlinkoAdCadence();
+  for (let i = 0; i < 6; i++) assert.equal(notePlinkoPlayPress(noAds, false), 0);
+  assert.equal(noAds.plays, 6);
+  assert.equal(noAds.pendingAds, 0);
+  // New session resets the counter.
+  const fresh = createPlinkoAdCadence();
+  assert.equal(fresh.plays, 0);
+  assert.equal(notePlinkoPlayPress(fresh), 0, 'reset: 1st play in a new session queues nothing');
+  assert.equal(notePlinkoPlayPress(fresh), 0);
+
+  // Engine wiring: press counted in tryStartPlinko, ad only between plays
+  // (never mid-drop), celebration wait preserved across the preview swap,
+  // next play blocked while queued/showing, exit ad kept, no per-ball
+  // trigger left anywhere.
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('notePlinkoPlayPress(sess,plinkoPlayAdsAllowed())'),
+    'PLAY presses counted per session in tryStartPlinko');
+  assert.ok(eng.includes('function maybeShowPlinkoPlayAd(run)'), 'play-cadence ad trigger exists');
+  assert.ok(eng.includes('if(run&&run.playing)return false; // only between plays, never mid-drop'),
+    'ad fires only after the play finishes landing');
+  assert.ok(eng.includes('return Ads.enabled()&&!G.adsRemoved'), 'ads-removed / ads-disabled never queue play ads');
+  assert.ok(eng.includes('run.celebration') && eng.includes('sess.adWaitUntil'), 'ad queues behind big-word celebration');
+  assert.ok(eng.includes('maybeShowPlinkoPlayAd(_plinkoRun)'), 'ad attempted right after run completes');
+  assert.ok(eng.includes('_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // every-3rd-play ad first'),
+    'next play blocked until the queued ad has shown');
+  assert.ok(eng.includes('G.plinkoExitAdPending=true') && eng.includes('onPrimary:()=>exitPlinkoToHub()'),
+    'exit ad remains alongside the every-3rd-play ad');
+  assert.ok(eng.includes('_plinkoSession.pendingAds=0'), 'queued play ads die with the session at exit');
+  assert.ok(!eng.includes('notePlinkoLandedBalls') && !eng.includes('spawnPaused'),
+    'per-ball cadence fully removed');
+});
+
+test('Vault Plinko jackpot gems: 6/day cap across runs, partial credit, next-day reset, old saves', () => {
+  assert.equal(PLINKO_MAX_DAILY_GEMS, 6, 'daily cap reuses the per-run 6');
+  assert.equal(PLINKO_MAX_RUN_GEMS, 6, 'per-run cap unchanged');
+
+  // Force a ball into the outer (jackpot) tile and step once.
+  const landJackpot = (run) => {
+    run.balls.push({
+      id: 9000 + run.jackpotsHit, x: 20, y: PLINKO_BUCKET_Y, vx: 0, vy: 0,
+      r: run.geom.ballR, age: 0, stuckT: 0, contactNx: 0, contactNy: -1,
+      anchorX: 20, anchorY: PLINKO_BUCKET_Y, anchorT: 0, lastPegRow: -1, trail: [],
+    });
+    const res = stepPlinkoRun(run, 1 / 60, mulberry32(7));
+    assert.equal(res.landings.length, 1, 'forced ball lands');
+    assert.equal(res.landings[0].jackpot, true, 'forced ball hits outer tile');
+    return res.landings[0];
+  };
+  // Mirror the engine: snapshot today's remainder at PLAY, credit each
+  // landing's delta through the persisted daily counters.
+  const playRun = (counters, jackpots) => {
+    const run = createPlinkoRun({
+      bet: 5000, balls: 100, risk: 'low', rows: 8,
+      gemDailyLeft: plinkoDailyGemsLeft(counters),
+    });
+    let credited = 0;
+    for (let i = 0; i < jackpots; i++) {
+      const before = run.gemsWon;
+      landJackpot(run);
+      credited += grantPlinkoDailyGems(counters, run.gemsWon - before);
+    }
+    return { run, credited };
+  };
+
+  // Cap across multiple runs same day: first run takes all 6, later
+  // runs (unlimited plays in a session) earn no more gems, coins aside.
+  const counters = {};
+  const first = playRun(counters, 3);
+  assert.equal(first.run.gemsWon, 6);
+  assert.equal(first.credited, 6);
+  assert.equal(counters.plinkoGems, 6, 'daily counter persisted at cap');
+  for (let r = 0; r < 3; r++) {
+    const again = playRun(counters, 3);
+    assert.equal(again.run.gemsWon, 0, `run ${r + 2} same day earns 0 gems`);
+    assert.equal(again.credited, 0);
+    assert.equal(again.run.gemsDailyCapped, 6, 'withheld gems tracked for honest copy');
+    assert.ok(again.run.coinsWon > 0, 'coin payouts unchanged when gem-capped');
+  }
+  assert.equal(counters.plinkoGems, 6, 'counter never exceeds the daily cap');
+
+  // Partial credit at the boundary: 1 left today, jackpot pays +1 of +2.
+  const partial = { plinkoGems: 5 };
+  assert.equal(plinkoDailyGemsLeft(partial), 1);
+  const pRun = createPlinkoRun({ bet: 5000, balls: 10, risk: 'low', rows: 8, gemDailyLeft: 1 });
+  const pLand = landJackpot(pRun);
+  assert.equal(pLand.gems, 1, 'partial credit: 1 of 2 gems');
+  assert.equal(pRun.gemsDailyCapped, 1);
+  assert.ok(pRun.popups.some((pop) => pop.text.includes('+1💎')), 'popup shows gems actually credited');
+  assert.equal(grantPlinkoDailyGems(partial, pLand.gems), 1);
+  assert.equal(partial.plinkoGems, 6);
+  const pLand2 = landJackpot(pRun);
+  assert.equal(pLand2.gems, 0, 'allowance exhausted mid-run');
+  assert.ok(!pRun.popups[pRun.popups.length - 1].text.includes('💎'), 'capped popup promises no gems');
+  assert.ok(pRun.celebration && !pRun.celebration.sub.includes('💎'), 'capped celebration promises no gems');
+  assert.ok(pLand2.coins > 0, 'capped jackpot still pays coins');
+
+  // Next-day reset via the game's existing day-key convention
+  // (ensureDaily: forward-only date key replaces the counters).
+  let daily = { date: '2026-12-17', counters: { plinkoGems: 6 } };
+  assert.equal(plinkoDailyGemsLeft(daily.counters), 0);
+  assert.equal(isForwardKey('2026-12-16', daily.date), false, 'clock back never resets');
+  if (isForwardKey('2026-12-18', daily.date)) daily = { date: '2026-12-18', counters: {} };
+  assert.equal(plinkoDailyGemsLeft(daily.counters), 6, 'new day restores the allowance');
+  assert.equal(playRun(daily.counters, 1).credited, 2, 'jackpots pay gems again next day');
+
+  // Old-save / default shape: missing or garbage counter counts as 0 used.
+  assert.equal(plinkoDailyGemsLeft({}), 6);
+  assert.equal(plinkoDailyGemsLeft(undefined), 6);
+  assert.equal(plinkoDailyGemsLeft({ plinkoGems: 'x' }), 6);
+  const oldSave = {};
+  assert.equal(grantPlinkoDailyGems(oldSave, 2), 2);
+  assert.equal(oldSave.plinkoGems, 2, 'counter created on first grant');
+  assert.equal(grantPlinkoDailyGems({ plinkoGems: 99 }, 2), 0, 'over-cap counter grants nothing');
+  const bare = createPlinkoRun({ bet: 5000, balls: 10, rows: 8 });
+  assert.equal(bare.gemDailyLeft, 6, 'bare run defaults to full allowance');
+  assert.equal(bare.gemsDailyCapped, 0);
+  assert.equal(createPlinkoRun({ gemDailyLeft: 99 }).gemDailyLeft, 6, 'allowance clamped to cap');
+  assert.equal(createPlinkoRun({ gemDailyLeft: -3 }).gemDailyLeft, 0, 'allowance clamped at 0');
+
+  // Summary copy: credited gems shown, cap explained only when it bit.
+  const cappedSummary = plinkoSummary({
+    coinsWon: 10000, totalCost: 5000, balls: 10, runs: 2,
+    bestBallCoins: 5000, gemsWon: 1, gemsDailyCapped: 3, jackpotsHit: 2,
+  });
+  assert.ok(cappedSummary.stats.some(([k, v]) => k === 'JACKPOT GEMS' && v === '+1 💎'));
+  assert.ok(cappedSummary.stats.some(([k, v]) => k === 'JACKPOT GEMS TODAY' && v === '6/6 💎 MAX'),
+    'summary explains the daily cap');
+  const uncappedSummary = plinkoSummary({
+    coinsWon: 10000, totalCost: 5000, balls: 10, bestBallCoins: 5000, gemsWon: 2, jackpotsHit: 1,
+  });
+  assert.ok(!uncappedSummary.stats.some(([k]) => k === 'JACKPOT GEMS TODAY'), 'no cap row when uncapped');
+
+  // Engine wiring: counter in daily defaults (old saves merge to 0),
+  // allowance snapshotted at PLAY, credit consumed from daily counters.
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('stageGems:0,plinkoGems:0'), 'plinkoGems in defaultDaily counters');
+  assert.ok(eng.includes('run.gemDailyLeft=plinkoDailyGemsLeft(ensureDaily().counters)'),
+    'allowance refreshed at PLAY press');
+  assert.ok(eng.includes('grantPlinkoDailyGems(ensureDaily().counters,dGems)'),
+    'gems credited through the daily cap');
+  assert.ok(eng.includes('sess.gemsDailyCapped=(sess.gemsDailyCapped||0)+(run.gemsDailyCapped||0)'),
+    'session carries capped amount into the summary');
 });
 
 test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard replacements', () => {
@@ -419,12 +634,15 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.ok(app.includes('id="hubPrizeCard"'), 'Hub renders Prize Fight card');
   assert.ok(app.includes('id="hubPlinkoCard"'), 'Hub renders Vault Plinko card');
   assert.ok(app.includes('id="plinkoOverlay"') && app.includes('id="plinkoCanvas"'), 'Plinko modal and canvas exist');
-  // Light warm sunlit board, no dark theme; ad only on Plinko exit, aim & max controls wired
-  assert.ok(!eng.includes('#171126') && eng.includes('#fdf8ee') && eng.includes('#e85d4a') && eng.includes('#fffdf9'), 'Plinko board is light sunlit cream, not dark');
+  // Light warm sunlit board, no dark theme; exit ad + every-3rd-ball ad, rows stepper & max controls wired
+  assert.ok(!eng.includes('#171126') && eng.includes('#fff6e9') && eng.includes('#ff6b5b') && eng.includes('#ead9c2'), 'Plinko board is Gemini cream/coral, not dark');
   assert.ok(eng.includes('G.plinkoExitAdPending=true'), 'Plinko finish arms exit ad, shows result ad-free');
   assert.ok(eng.includes('onPrimary:()=>exitPlinkoToHub()'), 'Plinko result exit fires the ad');
   assert.ok(eng.includes('function settlePlinkoAndExit()'), 'mid-drop exit settles balls, winnings kept');
-  assert.ok(app.includes('id="pkHistory"') && app.includes('id="pkNetVal"') && app.includes('id="pkBetMax"') && eng.includes('setPlinkoAim('), 'Plinko NET HUD, history ribbon, MAX bet, and aim rail wired');
+  assert.ok(app.includes('id="pkHistory"') && app.includes('id="pkNetVal"') && app.includes('id="pkBetMax"'), 'Plinko NET HUD, history ribbon, MAX bet wired');
+  assert.ok(app.includes('id="pkRowsMinus"') && app.includes('id="pkRowsPlus"') && app.includes('id="pkRowsVal"'), 'rows 8-16 stepper wired');
+  assert.ok(!eng.includes('setPlinkoAim') && !app.includes('Drag board to aim'), 'no aim: centre drop only');
+  assert.ok(eng.includes('outer 850× jackpot'), 'hub copy max multiplier 850x');
   assert.ok(eng.includes('function creditPlinkoRunDelta(') && eng.includes('function completePlinkoDrop('), 'Plinko credits coins/gems in real time & restores config post-drop');
   assert.ok(css.includes('#plinkoOverlay .pk-card.pk-playing .pk-config'), 'Plinko CSS hides config panel during drops');
   assert.equal(app.includes('id="hubTournamentCard"'), false, 'old Slap Tournament Hub card removed');
