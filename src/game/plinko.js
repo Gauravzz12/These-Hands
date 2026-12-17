@@ -16,37 +16,34 @@ export const PLINKO_ROW_OPTIONS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
 export const PLINKO_RISKS = ['low', 'medium', 'high'];
 export const PLINKO_MAX_RUN_GEMS = 6;
 export const PLINKO_JACKPOT_GEMS = 2;
-// Owner cadence (2026-12-17): an interstitial after every 3rd ball that
-// LANDS in a Plinko session. The counter lives on the session object, so
-// it persists across PLAY presses inside one visit and resets when a new
-// session is created (exit / close / tab switch).
-export const PLINKO_AD_EVERY_LANDED_BALLS = 3;
+// Owner cadence (2026-12-17, corrected same day): an interstitial after
+// every 3rd PLAY press / ball-drop batch in a Plinko session — NOT every
+// 3rd ball. Balls per play do not matter. The counter lives on the
+// session object, so it persists across plays inside one visit and resets
+// when a new session is created (exit / close / tab switch). The ad is
+// queued at press time but only shown once that play's balls have all
+// landed and any celebration has finished, before the next play.
+export const PLINKO_AD_EVERY_PLAYS = 3;
 
 export function createPlinkoAdCadence() {
-  return { landedBalls: 0, pendingAds: 0, adShowing: false, adWaitUntil: 0 };
+  return { plays: 0, pendingAds: 0, adShowing: false, adWaitUntil: 0 };
 }
 
-// Count landed balls and queue one ad per 3rd landing. Landings are
-// counted even when ads are not allowed (ads removed / ads disabled) so
-// the cadence stays aligned, but no ad is queued for those players.
-// Returns how many ads this batch queued (a frame can land several balls
-// at once, crossing more than one multiple of 3).
-export function notePlinkoLandedBalls(cadence, count, adsAllowed = true) {
+// Count one PLAY press and queue an ad on every 3rd press (3rd, 6th,
+// 9th...). Presses are counted even when ads are not allowed (ads
+// removed / ads disabled) so the cadence stays aligned, but no ad is
+// queued for those players. Returns 1 when this press queued an ad.
+export function notePlinkoPlayPress(cadence, adsAllowed = true) {
   if (!cadence) return 0;
-  const n = Math.max(0, Math.floor(Number(count) || 0));
-  if (n === 0) return 0;
-  const prev = Math.max(0, Math.floor(cadence.landedBalls || 0));
-  cadence.landedBalls = prev + n;
-  const due = Math.floor(cadence.landedBalls / PLINKO_AD_EVERY_LANDED_BALLS)
-    - Math.floor(prev / PLINKO_AD_EVERY_LANDED_BALLS);
-  if (!adsAllowed || due <= 0) return 0;
-  cadence.pendingAds = Math.max(0, Math.floor(cadence.pendingAds || 0)) + due;
-  return due;
+  cadence.plays = Math.max(0, Math.floor(cadence.plays || 0)) + 1;
+  if (!adsAllowed || cadence.plays % PLINKO_AD_EVERY_PLAYS !== 0) return 0;
+  cadence.pendingAds = Math.max(0, Math.floor(cadence.pendingAds || 0)) + 1;
+  return 1;
 }
 
 // Consume one queued ad at attempt time. A no-fill therefore spends that
 // trigger instead of blocking gameplay: the next attempt is the next 3rd
-// landed ball. Returns false when nothing is queued or an ad is up.
+// PLAY press. Returns false when nothing is queued or an ad is up.
 export function consumePlinkoPendingAd(cadence) {
   if (!cadence || cadence.adShowing) return false;
   const pending = Math.max(0, Math.floor(cadence.pendingAds || 0));
@@ -312,7 +309,6 @@ export function createPlinkoRun(cfg = {}) {
     jackpotsHit: 0,
     bestBallCoins: 0,
     playing: false,
-    spawnPaused: false, // engine pauses spawning while a ball-cadence ad is up
     spawnT: 0,
     spawnInterval: Math.max(0.085, Math.min(0.20, 6.2 / config.balls)),
     elapsed: 0,
@@ -393,10 +389,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
     if (pop.life <= 0) run.popups.splice(i, 1);
   }
 
-  // Spawning pauses during a ball-cadence interstitial; balls already
-  // falling keep simulating (and landing) behind the ad. spawnT is
-  // frozen too, so resuming does not burst-spawn a catch-up backlog.
-  if (run.playing && !run.spawnPaused && run.ballsLeft > 0) {
+  if (run.playing && run.ballsLeft > 0) {
     run.spawnT -= dt;
     while (run.spawnT <= 0 && run.ballsLeft > 0) {
       dropPlinkoBall(run, rng);

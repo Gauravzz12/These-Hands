@@ -44,9 +44,9 @@ import {
   plinkoCelebrationFor,
   plinkoSummary,
   formatPlinkoSummaryCoins,
-  PLINKO_AD_EVERY_LANDED_BALLS,
+  PLINKO_AD_EVERY_PLAYS,
   createPlinkoAdCadence,
-  notePlinkoLandedBalls,
+  notePlinkoPlayPress,
   consumePlinkoPendingAd,
   finishPlinkoPendingAd,
 } from '../src/game/plinko.js';
@@ -400,75 +400,58 @@ test('Vault Plinko summary: math visibly adds up, max 2 decimals, clean unit rol
   assert.ok(eng.includes('const embers=sess.runs===0?'), 'ember bonus once per session, not per PLAY (min-bet farm)');
 });
 
-test('Vault Plinko ads: interstitial after every 3rd landed ball in a session', () => {
-  assert.equal(PLINKO_AD_EVERY_LANDED_BALLS, 3);
-  // Counter persists across plays inside one session object: 2 + 1 landings
-  // across two PLAY presses queue exactly one ad at the 3rd ball.
+test('Vault Plinko ads: interstitial after every 3rd PLAY press in a session', () => {
+  assert.equal(PLINKO_AD_EVERY_PLAYS, 3);
+  // Per PLAY/batch, not per ball: balls per play are irrelevant, so three
+  // presses queue exactly one ad whether they drop 1, 25 or 100 balls.
   const sess = createPlinkoAdCadence();
-  assert.equal(notePlinkoLandedBalls(sess, 2), 0);
+  assert.equal(notePlinkoPlayPress(sess), 0, '1st play queues nothing');
+  assert.equal(notePlinkoPlayPress(sess), 0, '2nd play queues nothing');
   assert.equal(sess.pendingAds, 0);
-  assert.equal(notePlinkoLandedBalls(sess, 1), 1, '3rd landed ball queues an ad');
-  assert.equal(sess.landedBalls, 3);
+  assert.equal(notePlinkoPlayPress(sess), 1, '3rd PLAY press queues one ad');
+  assert.equal(sess.plays, 3);
   assert.equal(sess.pendingAds, 1);
-  // A batch landing can cross several multiples at once (3 -> 10 = 6th, 9th).
-  assert.equal(notePlinkoLandedBalls(sess, 7), 2);
-  assert.equal(sess.pendingAds, 3);
   // Consume is attempt-time: a no-fill spends the trigger, next attempt is
-  // the next 3rd ball; only one ad at a time.
+  // the next 3rd press; only one ad at a time.
   assert.equal(consumePlinkoPendingAd(sess), true);
-  assert.equal(sess.pendingAds, 2);
   assert.equal(consumePlinkoPendingAd(sess), false, 'no second ad while one is showing');
   finishPlinkoPendingAd(sess); // shown or no-fill: either way trigger spent
-  assert.equal(consumePlinkoPendingAd(sess), true);
-  finishPlinkoPendingAd(sess);
-  assert.equal(consumePlinkoPendingAd(sess), true);
-  finishPlinkoPendingAd(sess);
   assert.equal(consumePlinkoPendingAd(sess), false, 'queue drained');
-  assert.equal(notePlinkoLandedBalls(sess, 2), 1, 'landed 10 -> 12 crosses the 12th ball trigger');
+  assert.equal(notePlinkoPlayPress(sess), 0, '4th play queues nothing');
+  assert.equal(notePlinkoPlayPress(sess), 0, '5th play queues nothing');
+  assert.equal(notePlinkoPlayPress(sess), 1, '6th PLAY press queues the next ad');
   assert.equal(sess.pendingAds, 1);
-  // Ads-removed / ads-disabled: landings still counted, nothing queued.
+  // Ads-removed / ads-disabled: presses still counted, nothing queued.
   const noAds = createPlinkoAdCadence();
-  assert.equal(notePlinkoLandedBalls(noAds, 9, false), 0);
-  assert.equal(noAds.landedBalls, 9);
-  assert.equal(noAds.pendingAds, 0);
-  assert.equal(notePlinkoLandedBalls(noAds, 3, false), 0);
+  for (let i = 0; i < 6; i++) assert.equal(notePlinkoPlayPress(noAds, false), 0);
+  assert.equal(noAds.plays, 6);
   assert.equal(noAds.pendingAds, 0);
   // New session resets the counter.
   const fresh = createPlinkoAdCadence();
-  assert.equal(fresh.landedBalls, 0);
-  assert.equal(notePlinkoLandedBalls(fresh, 2), 0, 'reset: 2 balls in a new session queue nothing');
+  assert.equal(fresh.plays, 0);
+  assert.equal(notePlinkoPlayPress(fresh), 0, 'reset: 1st play in a new session queues nothing');
+  assert.equal(notePlinkoPlayPress(fresh), 0);
 
-  // Spawning pauses while the ad is up and resumes after, with no
-  // catch-up burst (spawnT frozen during the pause).
-  const run = createPlinkoRun({ bet: 5000, balls: 20, risk: 'medium', rows: 12 });
-  startPlinkoRun(run);
-  const rng = mulberry32(7);
-  for (let i = 0; i < 30; i++) stepPlinkoRun(run, 1 / 60, rng);
-  assert.ok(run.totalBallsDropped > 0, 'balls spawn before the ad');
-  run.spawnPaused = true;
-  const droppedAtPause = run.totalBallsDropped;
-  const leftAtPause = run.ballsLeft;
-  for (let i = 0; i < 120; i++) stepPlinkoRun(run, 1 / 60, rng);
-  assert.equal(run.totalBallsDropped, droppedAtPause, 'no spawns during the ad');
-  assert.equal(run.ballsLeft, leftAtPause);
-  run.spawnPaused = false;
-  for (let i = 0; i < 30; i++) stepPlinkoRun(run, 1 / 60, rng);
-  assert.ok(run.totalBallsDropped > droppedAtPause, 'spawning resumes after the ad');
-  assert.ok(run.totalBallsDropped - droppedAtPause <= 6, 'resume is a trickle, not a burst');
-
-  // Engine wiring: session counter, celebration queue, ads-removed gate,
-  // spawn pause, exit ad kept alongside.
+  // Engine wiring: press counted in tryStartPlinko, ad only between plays
+  // (never mid-drop), celebration wait preserved across the preview swap,
+  // next play blocked while queued/showing, exit ad kept, no per-ball
+  // trigger left anywhere.
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
-  assert.ok(eng.includes('notePlinkoLandedBalls(_plinkoSession,res.landings.length,plinkoBallAdsAllowed())'),
-    'landings counted per session in the Plinko loop');
-  assert.ok(eng.includes('function maybeShowPlinkoBallAd(run)'), 'ball-cadence ad trigger exists');
-  assert.ok(eng.includes('return Ads.enabled()&&!G.adsRemoved'), 'ads-removed / ads-disabled never queue ball ads');
+  assert.ok(eng.includes('notePlinkoPlayPress(sess,plinkoPlayAdsAllowed())'),
+    'PLAY presses counted per session in tryStartPlinko');
+  assert.ok(eng.includes('function maybeShowPlinkoPlayAd(run)'), 'play-cadence ad trigger exists');
+  assert.ok(eng.includes('if(run&&run.playing)return false; // only between plays, never mid-drop'),
+    'ad fires only after the play finishes landing');
+  assert.ok(eng.includes('return Ads.enabled()&&!G.adsRemoved'), 'ads-removed / ads-disabled never queue play ads');
   assert.ok(eng.includes('run.celebration') && eng.includes('sess.adWaitUntil'), 'ad queues behind big-word celebration');
-  assert.ok(eng.includes('run.spawnPaused=true') && eng.includes('_plinkoRun.spawnPaused=false'),
-    'spawning pauses during the ad and resumes after');
+  assert.ok(eng.includes('maybeShowPlinkoPlayAd(_plinkoRun)'), 'ad attempted right after run completes');
+  assert.ok(eng.includes('_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // every-3rd-play ad first'),
+    'next play blocked until the queued ad has shown');
   assert.ok(eng.includes('G.plinkoExitAdPending=true') && eng.includes('onPrimary:()=>exitPlinkoToHub()'),
-    'exit ad remains alongside the every-3rd-ball ad');
-  assert.ok(eng.includes('_plinkoSession.pendingAds=0'), 'queued ball ads die with the session at exit');
+    'exit ad remains alongside the every-3rd-play ad');
+  assert.ok(eng.includes('_plinkoSession.pendingAds=0'), 'queued play ads die with the session at exit');
+  assert.ok(!eng.includes('notePlinkoLandedBalls') && !eng.includes('spawnPaused'),
+    'per-ball cadence fully removed');
 });
 
 test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard replacements', () => {

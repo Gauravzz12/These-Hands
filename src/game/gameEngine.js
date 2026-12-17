@@ -14,7 +14,7 @@ import { traitForIdx, initTraitState, traitSlapGate, traitDamageMult, traitRefle
 import { CHALLENGE_CONDITIONS, conditionById, conditionSlapGate, dailyChallengeForDate, computeScaledEnemyStats, defaultDailyChallengeState, ensureDailyChallengeState } from './challenges.js';
 import { PRIZE_BOONS, prizeBoonById, prizeStreakMult, generatePrizeContracts, prizeCashOutPayout, prizeBustConsolation } from './prizeFight.js';
 import { tryManualSlap, availableHands, autoSlapUnlocked, effectiveComboCap, resolveAutoSlapDefault, perfectDamageMult, perfectDemoActive, DEMO_PERFECT_WINDOW_SEC } from './manualSlap.js';
-import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, PLINKO_MIN_BET, plinkoGeometry, plinkoWallHalfAtY, normalizePlinkoConfig, createPlinkoRun, startPlinkoRun, stepPlinkoRun, plinkoSummary, formatPlinkoSummaryCoins, createPlinkoAdCadence, notePlinkoLandedBalls, consumePlinkoPendingAd, finishPlinkoPendingAd } from './plinko.js';
+import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, PLINKO_MIN_BET, plinkoGeometry, plinkoWallHalfAtY, normalizePlinkoConfig, createPlinkoRun, startPlinkoRun, stepPlinkoRun, plinkoSummary, formatPlinkoSummaryCoins, createPlinkoAdCadence, notePlinkoPlayPress, consumePlinkoPendingAd, finishPlinkoPendingAd } from './plinko.js';
 import {
   inferResultMood,
   resultEmblemFor,
@@ -2015,18 +2015,22 @@ function ensurePlinkoSession(){
   }
   return _plinkoSession;
 }
-// Every-3rd-landed-ball interstitial (owner 2026-12-17), on top of the
-// existing exit ad. Ads-removed players never queue one; the VIP+No Ads
-// bundle sets adsRemoved, while VIP alone does not remove ads (shop copy
-// sells removal separately), so VIP-only still sees them like every other
+// Every-3rd-PLAY-press interstitial (owner 2026-12-17, corrected same
+// day: per play/batch, not per ball), on top of the existing exit ad.
+// Queued at press time, shown only after that play's balls have all
+// landed and any celebration finished, before the next play.
+// Ads-removed players never queue one; the VIP+No Ads bundle sets
+// adsRemoved, while VIP alone does not remove ads (shop copy sells
+// removal separately), so VIP-only still sees them like every other
 // interstitial in the game.
-function plinkoBallAdsAllowed(){
+function plinkoPlayAdsAllowed(){
   return Ads.enabled()&&!G.adsRemoved;
 }
-function maybeShowPlinkoBallAd(run){
+function maybeShowPlinkoPlayAd(run){
   const sess=_plinkoSession;
   if(!sess||!(sess.pendingAds>0)||sess.adShowing)return false;
-  if(!plinkoBallAdsAllowed()){sess.pendingAds=0;return false}
+  if(run&&run.playing)return false; // only between plays, never mid-drop
+  if(!plinkoPlayAdsAllowed()){sess.pendingAds=0;return false}
   if(Ads.isAdPlaying)return false; // another ad is up: stay queued
   const offerOv=$("phase2OfferOverlay");
   if(offerOv&&offerOv.style.display==="flex")return false; // remove-ads offer up: stay queued behind it
@@ -2040,28 +2044,19 @@ function maybeShowPlinkoBallAd(run){
   }
   if(Date.now()<(sess.adWaitUntil||0))return false;
   if(!consumePlinkoPendingAd(sess))return false;
-  // Pause spawning for the ad; balls already falling keep going and
-  // their landings keep counting toward the next trigger.
-  if(run)run.spawnPaused=true;
   updatePlinkoHud(run||_plinkoRun);
   const started=Ads.showInterstitial(()=>{
     finishPlinkoPendingAd(sess);
     if(_plinkoSession!==sess)return; // session ended while ad was up
-    if(_plinkoRun)_plinkoRun.spawnPaused=false;
     updatePlinkoHud(_plinkoRun);
-    // More triggers queued behind this ad (balls landed during it):
-    // the loop fires the next one on its next tick; restart it if the
-    // run finished and completed while the ad was showing.
-    if(sess.pendingAds>0&&_plinkoRun&&!_plinkoRaf)startPlinkoLoop();
   });
   if(!started){
     // showInterstitial refused before attempting (ads disabled / another
     // ad started first): un-consume so the trigger is not silently eaten.
     // A genuine no-fill comes back through the callback above instead and
-    // spends the trigger — next attempt is the next 3rd landed ball.
+    // spends the trigger — next attempt is the next 3rd PLAY press.
     finishPlinkoPendingAd(sess);
-    if(plinkoBallAdsAllowed())sess.pendingAds=(sess.pendingAds||0)+1;
-    if(run)run.spawnPaused=false;
+    if(plinkoPlayAdsAllowed())sess.pendingAds=(sess.pendingAds||0)+1;
     return false;
   }
   return true;
@@ -2198,7 +2193,7 @@ function updatePlinkoHud(run){
       db.disabled=true;
       const landed=run.totalBalls-run.ballsLeft-run.balls.length;
       const pct=run.totalBalls?Math.round(landed/run.totalBalls*100):0;
-      db.textContent=(_plinkoSession&&_plinkoSession.adShowing)?"🎬 AD BREAK · PAUSED":"● DROPPING… "+pct+"%";
+      db.textContent="● DROPPING… "+pct+"%";
       db.style.background="linear-gradient(90deg,#2f855a "+pct+"%,#b7dfc9 "+pct+"%)";
     }else if(!canAfford){
       db.disabled=true;
@@ -2224,11 +2219,12 @@ function setPlinkoCfg(patch){
 function tryStartPlinko(){
   const run=_plinkoRun;
   if(!run||run.playing||run.finished)return false;
-  if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // ball-cadence ad first
+  if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // every-3rd-play ad first
   const total=run.totalCost;
   if(G.totalCoins<total){toast("🪙 Need "+formatPlinkoSummaryCoins(total)+" coins for this drop");return false}
   _plinkoLastNet=null;
-  ensurePlinkoSession();
+  const sess=ensurePlinkoSession();
+  notePlinkoPlayPress(sess,plinkoPlayAdsAllowed()); // every 3rd PLAY press queues an ad for after this play
   G.totalCoins-=total;
   markModePlayed("plinko");
   startPlinkoRun(run);
@@ -2555,8 +2551,15 @@ function completePlinkoDrop(run,skipReset){
   checkAchievements();Save.store();updateCoinHud();updateGemHud();updateEmberHud();renderHub();
   const bb=$("pkBestBadge");if(bb)bb.textContent="BEST "+formatPlinkoSummaryCoins((G.plinko&&G.plinko.bestCoins)||0)+" 🪙";
   if(!skipReset){
+    // A queued every-3rd-play ad waits out any big-word celebration from
+    // the finished run (the preview below replaces that run object).
+    if(run.celebration){
+      const remainMs=Math.max(0,(run.celebration.dur-run.celebration.t))*1000;
+      sess.adWaitUntil=Math.max(sess.adWaitUntil||0,Date.now()+remainMs);
+    }
     refreshPlinkoPreview(true);
     startPlinkoLoop();
+    maybeShowPlinkoPlayAd(_plinkoRun);
   }
 }
 function finishPlinkoRun(run){
@@ -2566,7 +2569,7 @@ function finishPlinkoRun(run){
   if(!G.testMode)G.plinkoReadyAt=Date.now()+3600000;
   G.pendingBlitzDouble=0;G.blitzDoubleClaimed=false;
   const dur=sess.startedAt?(Date.now()-sess.startedAt)/1000:15;
-  // Queued every-3rd-ball ads die with the session: leaving fires the
+  // Queued every-3rd-play ads die with the session: leaving fires the
   // exit ad below instead, so exit never stacks two interstitials.
   if(_plinkoSession)_plinkoSession.pendingAds=0;
   _plinkoRun=null;_plinkoSession=null;_plinkoLastNet=null;
@@ -2583,8 +2586,8 @@ function exitPlinkoToHub(){
   }
 }
 // Exit mid-drop: settle every remaining ball instantly (winnings kept,
-// result shown). Instant-settled landings do not queue every-3rd-ball
-// ads; the exit ad on leaving the result screen is the one that fires.
+// result shown). A queued every-3rd-play ad dies with the session; the
+// exit ad on leaving the result screen is the one that fires.
 function settlePlinkoAndExit(){
   const run=_plinkoRun;
   if(run&&run.playing){
@@ -2630,10 +2633,7 @@ function startPlinkoLoop(){
         }
       }catch{}
     }
-    if(res.landings.length>0&&_plinkoSession){
-      notePlinkoLandedBalls(_plinkoSession,res.landings.length,plinkoBallAdsAllowed());
-    }
-    maybeShowPlinkoBallAd(run);
+    maybeShowPlinkoPlayAd(run); // no-op while playing; fires between plays
     const pctx=prepPlinkoCanvas(cv);
     if(pctx)drawPlinkoBoard(pctx,run);
     updatePlinkoHud(run);
