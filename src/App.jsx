@@ -217,7 +217,7 @@ export default function App() {
               <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5.5" r="2.6" fill="currentColor"/><circle cx="7.5" cy="11.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="11.5" r="1.4" fill="currentColor"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/><rect x="4" y="18.5" width="4.5" height="3.5" rx="1" fill="currentColor"/><rect x="9.75" y="18.5" width="4.5" height="3.5" rx="1" fill="currentColor"/><rect x="15.5" y="18.5" width="4.5" height="3.5" rx="1" fill="currentColor"/></svg></span>
               <span className="hc-main">
                 <span className="hub-mode-badge mode-new-badge" id="hubPlinkoBadge" style={{'display': 'none'}}>NEW</span>
-                <span className="hc-title">VAULT PLINKO</span>
+                <span className="hc-title">VAULT ARCADE</span>
                 <span className="hc-sub" id="hubPlinkoSub">DEFEAT THE SUMO (#15) TO UNLOCK</span>
                 <span className="hc-status" id="hubPlinkoStatus" style={{ display: 'none' }}></span>
                 <span role="button" tabIndex={0} className="hc-refill-btn" id="hubPlinkoRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
@@ -641,7 +641,7 @@ export default function App() {
             <div className="help-h"><span>🎁</span> 5 · MODES, QUESTS &amp; WORLDS</div>
             <ul className="help-bullets">
               <li><b>Daily Rewards &amp; Challenge:</b> Clear #5 for the 7-Day Chest Calendar; clear #10 for Daily Challenge (pure Gems, strict duel conditions, ad-only retries), Daily Quests &amp; Golden Blitz.</li>
-              <li><b>Prize Fight &amp; Vault Plinko:</b> Climb a level-scaled Prize Pot ladder (#10) or set your bet, balls, risk and rows in Vault Plinko (#15) — centre pays small, the outer 400× jackpot is rare.</li>
+              <li><b>Prize Fight &amp; Vault Arcade:</b> Climb a level-scaled Prize Pot ladder (#10) or enter Vault Arcade (#15) for Plinko (up to 400×), Slap Mines, and Slap Wheel played with your hand!</li>
               <li><b>Worlds &amp; Ember Shop:</b> Complete the Campaign (#60) to enter Asura &amp; Shadow Realms for Soul Embers &amp; Relics.</li>
             </ul>
           </div>
@@ -1118,59 +1118,135 @@ export default function App() {
         </div>
       </div>
 
-      <div id="plinkoOverlay" className="sig-intel" role="dialog" aria-label="Vault Plinko">
-        <div className="si-card pk-card" id="pkCard">
+      <div id="plinkoOverlay" className="sig-intel" role="dialog" aria-label="Vault Arcade">
+        <div className="si-card pk-card" id="pkCard" data-vgame="plinko">
           <div className="pk-head">
-            <button id="pkBackBtn" className="pk-exit" type="button" aria-label="Exit Plinko">✕</button>
+            <button id="pkBackBtn" className="pk-exit" type="button" aria-label="Exit Vault Arcade">✕</button>
             <div className="pk-title-wrap">
-              <div className="si-name" id="pkTitle">🪙 VAULT PLINKO</div>
+              <div className="si-name" id="pkTitle">🎰 VAULT ARCADE</div>
               <div className="pk-subtitle" id="pkSubtitle">Drag board to aim · tap PLAY</div>
             </div>
-            <span className="pz-mult-badge" id="pkBestBadge">BEST 0 🪙</span>
+            <div className="pk-head-badges">
+              <span className="va-plays-pill" id="vaPlaysPill">10/10 PLAYS</span>
+              <span className="pz-mult-badge" id="pkBestBadge">BEST 0 🪙</span>
+            </div>
           </div>
+
+          <div className="va-tabs" id="vaGameTabs" role="tablist" aria-label="Vault Arcade Games">
+            <button type="button" className="active" data-vgame="plinko" role="tab" aria-selected="true">🪙 PLINKO</button>
+            <button type="button" data-vgame="mines" role="tab" aria-selected="false">💣 SLAP MINES</button>
+            <button type="button" data-vgame="wheel" role="tab" aria-selected="false">🎡 SLAP WHEEL</button>
+          </div>
+
           <div className="pk-hud">
             <div className="pk-stat"><span>BALANCE</span><b id="pkBalanceVal">0 🪙</b></div>
             <div className="pk-stat"><span>NET</span><b id="pkNetVal">0 🪙</b></div>
-            <div className="pk-stat"><span>BALLS</span><b id="pkBallsVal">10</b></div>
+            <div className="pk-stat"><span id="pkThirdLbl">BALLS</span><b id="pkBallsVal">10</b></div>
           </div>
-          <div className="pk-history empty" id="pkHistory" aria-live="polite"></div>
-          <div className="pk-board-wrap">
-            <canvas id="plinkoCanvas" width={460} height={440}></canvas>
-          </div>
-          <div className="pk-config" id="pkConfig">
-            <div className="pk-cfg">
-              <label htmlFor="pkBetVal">BET / BALL</label>
-              <div className="pk-cfg-row">
-                <b id="pkBetVal">5,000 🪙</b>
-                <button id="pkBetHalf" className="pk-mini" type="button">½</button>
-                <button id="pkBetDouble" className="pk-mini" type="button">2×</button>
-                <button id="pkBetMax" className="pk-mini max" type="button">MAX</button>
+
+          <div className="va-pane active" id="vaPanePlinko">
+            <div className="pk-history empty" id="pkHistory" aria-live="polite"></div>
+            <div className="pk-board-wrap va-board-wrap">
+              <canvas id="plinkoCanvas" width={460} height={440}></canvas>
+            </div>
+            <div className="pk-config" id="pkConfig">
+              <div className="pk-cfg pk-cfg-wide">
+                <label htmlFor="pkBetVal">BET / BALL</label>
+                <div className="pk-cfg-row">
+                  <b id="pkBetVal">5K 🪙</b>
+                  <button id="pkBetHalf" className="pk-mini" type="button">½</button>
+                  <button id="pkBetDouble" className="pk-mini" type="button">2×</button>
+                  <button id="pkBetMax" className="pk-mini max" type="button">MAX</button>
+                </div>
+              </div>
+              <div className="pk-cfg pk-cfg-wide">
+                <label htmlFor="pkBallsRange">BALLS · <b id="pkBallsCfgVal">10</b></label>
+                <input id="pkBallsRange" type="range" min="1" max="100" step="1" defaultValue="10" />
+              </div>
+              <div className="pk-cfg">
+                <label>RISK LEVEL</label>
+                <div className="pk-seg" id="pkRiskSeg">
+                  <button type="button" data-risk="low">LOW</button>
+                  <button type="button" data-risk="medium">MED</button>
+                  <button type="button" data-risk="high">HIGH</button>
+                </div>
+              </div>
+              <div className="pk-cfg">
+                <label>ROWS</label>
+                <div className="pk-seg" id="pkRowsSeg">
+                  <button type="button" data-rows="8">8</button>
+                  <button type="button" data-rows="12">12</button>
+                  <button type="button" data-rows="16">16</button>
+                </div>
               </div>
             </div>
-            <div className="pk-cfg">
-              <label htmlFor="pkBallsRange">BALLS · <b id="pkBallsCfgVal">10</b></label>
-              <input id="pkBallsRange" type="range" min="1" max="100" step="1" defaultValue="10" />
-            </div>
-            <div className="pk-cfg">
-              <label>RISK LEVEL</label>
-              <div className="pk-seg" id="pkRiskSeg">
-                <button type="button" data-risk="low">LOW</button>
-                <button type="button" data-risk="medium">MED</button>
-                <button type="button" data-risk="high">HIGH</button>
-              </div>
-            </div>
-            <div className="pk-cfg">
-              <label>ROWS</label>
-              <div className="pk-seg" id="pkRowsSeg">
-                <button type="button" data-rows="8">8</button>
-                <button type="button" data-rows="12">12</button>
-                <button type="button" data-rows="16">16</button>
-              </div>
+            <div className="pk-total-row">
+              <div className="pk-total"><span>TOTAL BET</span><b id="pkTotalVal">50K 🪙</b></div>
+              <button id="pkDropBtn" className="ctl-btn primary pk-play" type="button">▶ PLAY</button>
             </div>
           </div>
-          <div className="pk-total-row">
-            <div className="pk-total"><span>TOTAL BET</span><b id="pkTotalVal">50,000 🪙</b></div>
-            <button id="pkDropBtn" className="ctl-btn primary pk-play" type="button">▶ PLAY</button>
+
+          <div className="va-pane" id="vaPaneMines">
+            <div className="pk-status" id="mnStatusStrip">Pick traps &amp; slap vault tiles open</div>
+            <div className="mn-ladder" id="mnLadder"></div>
+            <div className="pk-board-wrap va-board-wrap">
+              <canvas id="minesCanvas" width={460} height={440}></canvas>
+            </div>
+            <div className="pk-config" id="mnConfig">
+              <div className="pk-cfg pk-cfg-wide">
+                <label htmlFor="mnBetVal">BET</label>
+                <div className="pk-cfg-row">
+                  <b id="mnBetVal">5K 🪙</b>
+                  <button id="mnBetHalf" className="pk-mini" type="button">½</button>
+                  <button id="mnBetDouble" className="pk-mini" type="button">2×</button>
+                  <button id="mnBetMax" className="pk-mini max" type="button">MAX</button>
+                </div>
+              </div>
+              <div className="pk-cfg pk-cfg-wide">
+                <label>TRAPS (4×4)</label>
+                <div className="pk-seg" id="mnBombsSeg">
+                  <button type="button" data-bombs="3">3</button>
+                  <button type="button" data-bombs="5">5</button>
+                  <button type="button" data-bombs="7">7</button>
+                  <button type="button" data-bombs="10">10</button>
+                </div>
+              </div>
+            </div>
+            <div className="pk-total-row">
+              <div className="pk-total"><span id="mnPayoutLbl">TOTAL BET</span><b id="mnPayoutVal">5K 🪙</b></div>
+              <button id="mnPlayBtn" className="ctl-btn primary pk-play" type="button">▶ PLAY</button>
+              <button id="mnCashBtn" className="ctl-btn primary pk-play pk-cash" type="button" style={{ display: 'none' }}>💰 CASH OUT</button>
+            </div>
+          </div>
+
+          <div className="va-pane" id="vaPaneWheel">
+            <div className="pk-history empty" id="whHistory" aria-live="polite"></div>
+            <div className="pk-board-wrap va-board-wrap">
+              <canvas id="wheelCanvas" width={460} height={440}></canvas>
+            </div>
+            <div className="pk-config" id="whConfig">
+              <div className="pk-cfg pk-cfg-wide">
+                <label htmlFor="whBetVal">BET / SPIN</label>
+                <div className="pk-cfg-row">
+                  <b id="whBetVal">5K 🪙</b>
+                  <button id="whBetHalf" className="pk-mini" type="button">½</button>
+                  <button id="whBetDouble" className="pk-mini" type="button">2×</button>
+                  <button id="whBetMax" className="pk-mini max" type="button">MAX</button>
+                </div>
+              </div>
+              <div className="pk-cfg pk-cfg-wide">
+                <label>WHEEL RISK</label>
+                <div className="pk-seg" id="whRiskSeg">
+                  <button type="button" data-wrisk="low">LOW</button>
+                  <button type="button" data-wrisk="medium">MED</button>
+                  <button type="button" data-wrisk="high">HIGH</button>
+                </div>
+              </div>
+            </div>
+            <div className="pk-total-row">
+              <div className="pk-total"><span>TOTAL BET</span><b id="whTotalVal">5K 🪙</b></div>
+              <button id="whSpinBtn" className="ctl-btn primary pk-play" type="button">🖐️ SLAP TO SPIN</button>
+            </div>
           </div>
         </div>
       </div>

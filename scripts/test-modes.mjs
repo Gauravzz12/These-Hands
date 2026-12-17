@@ -45,6 +45,40 @@ import {
   plinkoSummary,
   formatPlinkoSummaryCoins,
 } from '../src/game/plinko.js';
+import {
+  VAULT_LIMITS,
+  vaultSessionPlaysLeft,
+  vaultMinGemWager,
+  vaultCappedGems,
+  vaultSessionEmbers,
+  MINES_TILES,
+  MINES_BOMB_OPTIONS,
+  MINES_MIN_BET,
+  MINES_HOUSE_EDGE,
+  MINES_MAX_MULT,
+  MINES_CLEAR_GEMS,
+  minesTileRect,
+  minesTileAtPoint,
+  normalizeMinesConfig,
+  minesMultiplier,
+  minesMultiplierLadder,
+  createMinesRun,
+  startMinesRun,
+  slapMinesTile,
+  cashOutMinesRun,
+  stepMinesRun,
+  WHEEL_MIN_BET,
+  WHEEL_RISKS,
+  WHEEL_JACKPOT_GEMS,
+  normalizeWheelConfig,
+  wheelSegments,
+  wheelExpectedValue,
+  wheelProfitRate,
+  wheelSegmentAtAngle,
+  createWheelRun,
+  startWheelSpin,
+  stepWheelRun,
+} from '../src/game/vaultGames.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
 
 function mulberry32(seed) {
@@ -528,4 +562,202 @@ test('perfect slap bypasses mode crit gates (no crit damage)', () => {
   assert.ok(eng.includes('conditionSlapGate(activeChallengeMods(),{crit:!!r.crit,perfect:_perfect'), 'engine passes perfect to condition gate');
   assert.ok(eng.includes('_condGate.perfectMult'), 'engine honours perfectMult floor override');
   assert.ok(eng.includes('perfectDmgMult===1'), 'banner drops x1.5 claim when perfect floors at 1.0x');
+});
+
+test('Slap Mines: combinatorial math, cashout/bust/full-clear & hand slap anim', () => {
+  assert.deepEqual(normalizeMinesConfig({ bet: 100, bombs: 99 }), { bet: MINES_MIN_BET, bombs: 5 });
+  // Hit testing across all 16 grid cells
+  for (let idx = 0; idx < MINES_TILES; idx++) {
+    const r = minesTileRect(idx);
+    assert.equal(minesTileAtPoint(r.cx, r.cy), idx, `tile ${idx} center resolves cleanly`);
+  }
+  assert.equal(minesTileAtPoint(5, 5), -1, 'outside board returns -1');
+
+  // Combinatorial multiplier monotonicity & 88% house-edge EV at every depth (max 400x)
+  assert.equal(MINES_HOUSE_EDGE, 0.88);
+  assert.equal(MINES_MAX_MULT, 400);
+  for (const bombs of MINES_BOMB_OPTIONS) {
+    const maxSafe = MINES_TILES - bombs;
+    let prev = 1;
+    let surviveP = 1;
+    for (let s = 1; s <= maxSafe; s++) {
+      surviveP *= (maxSafe - (s - 1)) / (MINES_TILES - (s - 1));
+      const m = minesMultiplier(s, bombs);
+      if (prev < MINES_MAX_MULT) assert.ok(m > prev, `${bombs} traps depth ${s} mult ${m} > ${prev}`);
+      else assert.equal(m, MINES_MAX_MULT);
+      assert.ok(m <= MINES_MAX_MULT);
+      assert.ok(!/\.\d{3,}/.test(String(m)), `max 2 decimal places: ${m}`);
+      if (m < MINES_MAX_MULT) {
+        const ev = surviveP * m;
+        assert.ok(Math.abs(ev - MINES_HOUSE_EDGE) < 0.03, `${bombs} traps depth ${s} EV=${ev.toFixed(3)}`);
+      }
+      prev = m;
+    }
+    const ladder = minesMultiplierLadder(bombs, 0, 4);
+    assert.ok(ladder.length >= 2);
+    for (let li = 1; li < ladder.length; li++) assert.ok(ladder[li].mult >= ladder[li - 1].mult);
+  }
+
+  // Safe slap -> rapid double-tap blocked -> cash out flow
+  const rCash = createMinesRun({ bet: 10000, bombs: 5, unlockedWorlds: true });
+  startMinesRun(rCash, mulberry32(10));
+  const safeIndices = [];
+  for (let i = 0; i < MINES_TILES; i++) {
+    if (!rCash.bombSet.includes(i)) safeIndices.push(i);
+  }
+  assert.equal(safeIndices.length, 11);
+  const hit1 = slapMinesTile(rCash, safeIndices[0], mulberry32(1));
+  assert.equal(hit1.ok, true);
+  assert.equal(hit1.outcome, 'safe');
+  assert.ok(rCash.slapAnim && rCash.slapAnim.tileIdx === safeIndices[0], 'hand slap animation triggers on tile slap');
+  const blocked = slapMinesTile(rCash, safeIndices[1], mulberry32(2));
+  assert.deepEqual(blocked, { ok: false, reason: 'animating' }, 'rapid double-tap during slap swing is rejected');
+  for (let f = 0; f < 25; f++) stepMinesRun(rCash, 1 / 60);
+  assert.equal(rCash.slapAnim, null, 'hand slap animation finishes cleanly');
+
+  slapMinesTile(rCash, safeIndices[1], mulberry32(2));
+  const cash = cashOutMinesRun(rCash);
+  assert.equal(cash.ok, true);
+  assert.equal(rCash.status, 'cashed');
+  assert.equal(rCash.embersWon, 0, 'per-round Mines cashout grants zero embers');
+  assert.equal(cash.coinsWon, Math.round(10000 * minesMultiplier(2, 5)));
+  assert.ok(rCash.tiles[rCash.bombSet[0]].state === 'bombMissed', 'bombs revealed on cashout');
+
+  // Bomb slap -> bust flow
+  const rBust = createMinesRun({ bet: 10000, bombs: 5 });
+  startMinesRun(rBust, mulberry32(20));
+  const boom = slapMinesTile(rBust, rBust.bombSet[0], mulberry32(3));
+  assert.equal(boom.ok, true);
+  assert.equal(boom.outcome, 'bust');
+  assert.equal(rBust.status, 'bust');
+  assert.equal(rBust.coinsWon, 0);
+
+  // Full board clear -> automatic jackpot + gems (zero per-round embers)
+  const rClear = createMinesRun({ bet: 10000, bombs: 10, unlockedWorlds: true });
+  startMinesRun(rClear, mulberry32(30));
+  const clearSafes = Array.from({ length: MINES_TILES }, (_, i) => i).filter((i) => !rClear.bombSet.includes(i));
+  assert.equal(clearSafes.length, 6);
+  let lastRes = null;
+  for (const idx of clearSafes) {
+    for (let f = 0; f < 10; f++) stepMinesRun(rClear, 1 / 60);
+    lastRes = slapMinesTile(rClear, idx, mulberry32(idx + 5));
+  }
+  assert.equal(lastRes.outcome, 'cleared');
+  assert.equal(rClear.status, 'cleared');
+  assert.equal(rClear.jackpot, true);
+  assert.equal(rClear.gemsWon, MINES_CLEAR_GEMS);
+  assert.equal(rClear.embersWon, 0, 'embers come once at session exit, not per Mines clear');
+});
+
+test('Slap Wheel: fair segments, hand-slap spin physics & Monte Carlo EV', () => {
+  assert.deepEqual(normalizeWheelConfig({ bet: 500, risk: 'bad' }), { bet: WHEEL_MIN_BET, risk: 'medium' });
+
+  for (const risk of WHEEL_RISKS) {
+    const segs = wheelSegments(risk);
+    assert.ok(segs.length >= 16);
+    for (const s of segs) {
+      assert.ok(s.mult === 0 || s.mult >= 1, `${risk} slice ${s.idx} has no 0.x clutter: ${s.mult}`);
+    }
+    const ev = wheelExpectedValue(risk);
+    const pRate = wheelProfitRate(risk);
+    assert.ok(Math.abs(ev - 0.875) < 1e-9, `${risk} exact EV=${ev} should equal 0.875`);
+    assert.ok(pRate >= 0.15 && pRate <= 0.19, `${risk} profit rate=${pRate} in [0.15, 0.19]`);
+  }
+
+  // Hand-slap spin physics -> exact landing on target segment
+  const wRun = createWheelRun({ bet: 20000, risk: 'high', unlockedWorlds: true });
+  const startRes = startWheelSpin(wRun, mulberry32(42));
+  assert.equal(startRes.ok, true);
+  assert.ok(wRun.slapAnim && wRun.spinning, 'wheel spin triggers hand slap animation');
+
+  let impactSeen = false;
+  let pegTicksTotal = 0;
+  let finalOut = null;
+  const rng = mulberry32(77);
+  for (let f = 0; f < 400; f++) {
+    const step = stepWheelRun(wRun, 1 / 60, rng);
+    if (step.slapImpact) impactSeen = true;
+    pegTicksTotal += step.pegTicks;
+    if (step.justFinished) { finalOut = step.result; break; }
+  }
+  assert.equal(impactSeen, true, 'hand slap impacts wheel rim before spin accelerates');
+  assert.ok(pegTicksTotal >= 20, `pointer ticks over rim pins (${pegTicksTotal})`);
+  assert.ok(finalOut && finalOut.seg.idx === startRes.targetIdx, 'wheel lands on exact rolled target slice');
+  assert.equal(wRun.spinning, false);
+  assert.equal(wheelSegmentAtAngle(wRun.angle, wRun.segments).idx, startRes.targetIdx);
+  assert.equal(finalOut.embersWon, 0, 'per-spin Wheel grants zero embers');
+  if (finalOut.jackpot) assert.equal(finalOut.gemsWon, WHEEL_JACKPOT_GEMS);
+
+  // 3000-spin Monte Carlo empirically matches 87.5% EV and 15-19% win frequency
+  const mcRng = mulberry32(9001);
+  const mcRun = createWheelRun({ bet: 10000, risk: 'medium' });
+  let totalBet = 0, totalReturn = 0, profits = 0;
+  const spins = 3000;
+  for (let s = 0; s < spins; s++) {
+    const sp = startWheelSpin(mcRun, mcRng);
+    const landed = mcRun.segments[sp.targetIdx];
+    mcRun.spinning = false;
+    const paid = Math.round(mcRun.config.bet * landed.mult);
+    totalBet += mcRun.config.bet;
+    totalReturn += paid;
+    if (paid > mcRun.config.bet) profits++;
+  }
+  const mcEv = totalReturn / totalBet;
+  const mcWin = profits / spins;
+  assert.ok(mcEv >= 0.78 && mcEv <= 0.97, `Wheel Monte Carlo EV ${(mcEv * 100).toFixed(1)}% in [78%, 97%]`);
+  assert.ok(mcWin >= 0.16 && mcWin <= 0.22, `Wheel Monte Carlo profit rate ${(mcWin * 100).toFixed(1)}% in [16%, 22%]`);
+});
+
+test('Wiring guards: Vault Arcade 3-game switcher, hand sprites & unified controls', () => {
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+
+  assert.ok(app.includes('id="vaGameTabs"'), 'Vault Arcade tab switcher present in App.jsx');
+  assert.ok(app.includes('id="minesCanvas"') && app.includes('id="wheelCanvas"'), 'Mines & Wheel canvases present');
+  assert.ok(app.includes('id="mnCashBtn"') && app.includes('id="whSpinBtn"'), 'Mines Cash Out & Wheel Spin buttons present');
+  assert.ok(eng.includes('function drawVaultHand(') && eng.includes('function drawMinesBoard(') && eng.includes('function drawWheelBoard('), 'shared hand drawer and game renderers exist');
+  assert.ok(eng.includes('function switchVaultGame(') && eng.includes('function settlePlinkoAndExit('), 'Vault game switcher and unified exit settlement exist');
+  assert.ok(css.includes('.va-tabs') && css.includes('#minesCanvas') && css.includes('#wheelCanvas'), 'Vault Arcade CSS rules present');
+});
+
+test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', () => {
+  assert.deepEqual(VAULT_LIMITS, {
+    maxSessionPlays: 10,
+    maxSessionGems: 6,
+    maxDailyGems: 12,
+    maxSessionEmbers: 3,
+    minBet: 5000,
+    maxMinesMult: 400,
+    cooldownMs: 3600000,
+  });
+
+  // Session play counter + testMode bypass
+  assert.equal(vaultSessionPlaysLeft({ playsUsed: 0 }), 10);
+  assert.equal(vaultSessionPlaysLeft({ playsUsed: 7 }), 3);
+  assert.equal(vaultSessionPlaysLeft({ playsUsed: 15 }), 0);
+  assert.equal(vaultSessionPlaysLeft({ playsUsed: 15 }, true), Infinity);
+
+  // Dust wager protection & session/daily gem caps
+  assert.equal(vaultMinGemWager(0), 5000);
+  assert.equal(vaultMinGemWager(100000), 25000);
+  assert.equal(vaultCappedGems({ requested: 2, wager: 5000, frontierBounty: 100000, sessionGems: 0, dailyGems: 0 }), 0, '5K dust bet yields 0 gems in late game');
+  assert.equal(vaultCappedGems({ requested: 2, wager: 25000, frontierBounty: 100000, sessionGems: 5, dailyGems: 0 }), 1, 'session cap clamps to 6');
+  assert.equal(vaultCappedGems({ requested: 2, wager: 25000, frontierBounty: 100000, sessionGems: 0, dailyGems: 11 }), 1, 'daily cap clamps to 12');
+  assert.equal(vaultCappedGems({ requested: 2, wager: 25000, frontierBounty: 100000, sessionGems: 0, dailyGems: 12 }), 0, 'daily cap exhausted');
+
+  // Single-shot Ember grants
+  assert.equal(vaultSessionEmbers({ runs: 1, jackpotsHit: 0 }, false), 0, 'locked worlds earn 0 embers');
+  assert.equal(vaultSessionEmbers({ runs: 0, jackpotsHit: 1 }, true), 0, '0-play visit earns 0 embers');
+  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 0 }, true), 1);
+  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2 }, true), 3);
+
+  // Engine & UI wiring guards
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.ok(app.includes('id="vaPlaysPill"') && app.includes('id="mnLadder"'), 'plays remaining pill & Mines ladder present');
+  assert.ok(eng.includes('function consumeVaultPlay(') && eng.includes('function grantVaultCappedGems('), 'anti-exploit play/gem gates wired');
+  assert.ok(eng.includes('vaultSessionEmbers(') && eng.includes('wrun._recorded=true'), 'once-per-session embers & single-record Wheel guard wired');
+  assert.ok(eng.includes('minesCfg:G.minesCfg') && eng.includes('wheelCfg:G.wheelCfg'), 'Mines & Wheel configs persisted in Save.store()');
+  assert.ok(eng.includes('if(!G.testMode&&!(G.plinkoReadyAt>Date.now()))'), '1h cooldown armed immediately on first play');
 });

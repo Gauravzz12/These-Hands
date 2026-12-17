@@ -1,0 +1,567 @@
+// Pure zero-DOM state machines & fair math for Slap Mines and Slap Wheel
+// inside the unified Vault Arcade.
+
+export const VAULT_LIMITS = {
+  maxSessionPlays: 10,
+  maxSessionGems: 6,
+  maxDailyGems: 12,
+  maxSessionEmbers: 3,
+  minBet: 5000,
+  maxMinesMult: 400,
+  cooldownMs: 3600000,
+};
+
+export function vaultSessionPlaysLeft(sess, testMode = false) {
+  if (testMode) return Infinity;
+  const used = Math.max(0, Math.floor((sess && sess.playsUsed) || 0));
+  return Math.max(0, VAULT_LIMITS.maxSessionPlays - used);
+}
+
+export function vaultMinGemWager(frontierBounty = 0) {
+  return Math.max(VAULT_LIMITS.minBet, Math.round((Number(frontierBounty) || 0) * 0.25));
+}
+
+export function vaultCappedGems({ requested = 0, wager = 0, frontierBounty = 0, sessionGems = 0, dailyGems = 0 } = {}) {
+  const req = Math.max(0, Math.floor(Number(requested) || 0));
+  if (req <= 0) return 0;
+  if ((Number(wager) || 0) < vaultMinGemWager(frontierBounty)) return 0;
+  const sessLeft = Math.max(0, VAULT_LIMITS.maxSessionGems - Math.max(0, Math.floor(Number(sessionGems) || 0)));
+  const dayLeft = Math.max(0, VAULT_LIMITS.maxDailyGems - Math.max(0, Math.floor(Number(dailyGems) || 0)));
+  return Math.max(0, Math.min(req, sessLeft, dayLeft));
+}
+
+export function vaultSessionEmbers(sess, unlockedWorlds = false) {
+  if (!unlockedWorlds || !sess || !(sess.runs > 0)) return 0;
+  return (sess.jackpotsHit || 0) > 0 ? VAULT_LIMITS.maxSessionEmbers : 1;
+}
+
+export const MINES_GRID = 4;
+export const MINES_TILES = MINES_GRID * MINES_GRID;
+export const MINES_BOMB_OPTIONS = [3, 5, 7, 10];
+export const MINES_MIN_BET = VAULT_LIMITS.minBet;
+export const MINES_HOUSE_EDGE = 0.88;
+export const MINES_MAX_MULT = VAULT_LIMITS.maxMinesMult;
+export const MINES_CLEAR_GEMS = 2;
+export const MINES_W = 460;
+export const MINES_H = 440;
+
+export const WHEEL_W = 460;
+export const WHEEL_H = 440;
+export const WHEEL_MIN_BET = VAULT_LIMITS.minBet;
+export const WHEEL_RISKS = ['low', 'medium', 'high'];
+export const WHEEL_JACKPOT_GEMS = 2;
+
+export function minesBoardGeom() {
+  const padY = 46;
+  const size = 348;
+  const padX = (MINES_W - size) / 2;
+  const gap = 10;
+  const cell = (size - gap * (MINES_GRID - 1)) / MINES_GRID;
+  return { padX, padY, size, gap, cell };
+}
+
+export function minesTileRect(idx) {
+  const i = Math.max(0, Math.min(MINES_TILES - 1, Math.floor(Number(idx) || 0)));
+  const r = Math.floor(i / MINES_GRID);
+  const c = i % MINES_GRID;
+  const g = minesBoardGeom();
+  return {
+    x: g.padX + c * (g.cell + g.gap),
+    y: g.padY + r * (g.cell + g.gap),
+    w: g.cell,
+    h: g.cell,
+    cx: g.padX + c * (g.cell + g.gap) + g.cell / 2,
+    cy: g.padY + r * (g.cell + g.gap) + g.cell / 2,
+    row: r,
+    col: c,
+  };
+}
+
+export function minesTileAtPoint(x, y) {
+  const px = Number(x);
+  const py = Number(y);
+  if (!Number.isFinite(px) || !Number.isFinite(py)) return -1;
+  for (let i = 0; i < MINES_TILES; i++) {
+    const r = minesTileRect(i);
+    if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return i;
+  }
+  return -1;
+}
+
+export function normalizeMinesConfig(cfg = {}) {
+  const bet = Math.max(MINES_MIN_BET, Math.round(Number(cfg.bet) || MINES_MIN_BET));
+  const rawBombs = Number(cfg.bombs);
+  const bombs = MINES_BOMB_OPTIONS.includes(rawBombs) ? rawBombs : 5;
+  return { bet, bombs };
+}
+
+export function minesMultiplier(safeOpened, bombs) {
+  const s = Math.max(0, Math.floor(Number(safeOpened) || 0));
+  const b = MINES_BOMB_OPTIONS.includes(Number(bombs)) ? Number(bombs) : 5;
+  if (s <= 0) return 1;
+  const safeTotal = MINES_TILES - b;
+  const clamped = Math.min(safeTotal, s);
+  let p = 1;
+  for (let i = 0; i < clamped; i++) {
+    p *= (safeTotal - i) / (MINES_TILES - i);
+  }
+  if (p <= 0) return MINES_MAX_MULT;
+  return Math.min(MINES_MAX_MULT, Math.max(1.05, Math.round((MINES_HOUSE_EDGE / p) * 100) / 100));
+}
+
+export function minesMultiplierLadder(bombs, currentSafe = 0, count = 4) {
+  const b = MINES_BOMB_OPTIONS.includes(Number(bombs)) ? Number(bombs) : 5;
+  const maxSafe = MINES_TILES - b;
+  const start = Math.max(1, Math.floor(Number(currentSafe) || 0) + 1);
+  const out = [];
+  for (let s = start; s <= maxSafe && out.length < count; s++) {
+    out.push({ step: s, mult: minesMultiplier(s, b) });
+  }
+  return out;
+}
+
+function freshMinesTiles() {
+  const tiles = [];
+  for (let idx = 0; idx < MINES_TILES; idx++) {
+    tiles.push({ idx, state: 'covered', flipT: 0, glowT: 0 });
+  }
+  return tiles;
+}
+
+export function createMinesRun(cfg = {}) {
+  const config = normalizeMinesConfig(cfg);
+  return {
+    config,
+    status: 'idle',
+    tiles: freshMinesTiles(),
+    bombSet: [],
+    safeOpened: 0,
+    mult: 1,
+    currentPayout: 0,
+    coinsWon: 0,
+    gemsWon: 0,
+    embersWon: 0,
+    jackpot: false,
+    slapAnim: null,
+    particles: [],
+    popups: [],
+    shakeT: 0,
+    elapsed: 0,
+    unlockedWorlds: !!cfg.unlockedWorlds,
+    startedAt: Date.now(),
+  };
+}
+
+export function startMinesRun(run, rng = Math.random) {
+  if (!run) return false;
+  const indices = Array.from({ length: MINES_TILES }, (_, i) => i);
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = indices[i];
+    indices[i] = indices[j];
+    indices[j] = tmp;
+  }
+  run.config = normalizeMinesConfig(run.config);
+  run.bombSet = indices.slice(0, run.config.bombs);
+  run.tiles = freshMinesTiles();
+  run.status = 'playing';
+  run.safeOpened = 0;
+  run.mult = 1;
+  run.currentPayout = 0;
+  run.coinsWon = 0;
+  run.gemsWon = 0;
+  run.embersWon = 0;
+  run.jackpot = false;
+  run.slapAnim = null;
+  run.particles = [];
+  run.popups = [];
+  run.shakeT = 0;
+  run.startedAt = Date.now();
+  return true;
+}
+
+function spawnMinesSparks(run, cx, cy, count, palette, speedBase, rng) {
+  for (let i = 0; i < count; i++) {
+    const ang = rng() * Math.PI * 2;
+    const spd = speedBase * (0.45 + rng() * 0.9);
+    run.particles.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 45,
+      color: palette[i % palette.length],
+      r: 2.4 + rng() * 2.4,
+      life: 0.45 + rng() * 0.35,
+      maxLife: 0.8,
+    });
+  }
+}
+
+function revealRemainingBombs(run) {
+  for (const bIdx of run.bombSet) {
+    if (run.tiles[bIdx] && run.tiles[bIdx].state === 'covered') {
+      run.tiles[bIdx].state = 'bombMissed';
+      run.tiles[bIdx].flipT = 1;
+    }
+  }
+}
+
+export function slapMinesTile(run, idx, rng = Math.random) {
+  if (!run || run.status !== 'playing') return { ok: false, reason: 'not_playing' };
+  if (run.slapAnim && run.slapAnim.t < 0.12) return { ok: false, reason: 'animating' };
+  const i = Math.floor(Number(idx));
+  if (!Number.isFinite(i) || i < 0 || i >= MINES_TILES) return { ok: false, reason: 'bad_idx' };
+  const tile = run.tiles[i];
+  if (!tile || tile.state !== 'covered') return { ok: false, reason: 'already_open' };
+
+  const rect = minesTileRect(i);
+  run.slapAnim = {
+    tileIdx: i,
+    t: 0,
+    dur: 0.34,
+    side: (i % MINES_GRID) >= 2 ? 'R' : 'L',
+    hit: false,
+  };
+
+  if (run.bombSet.includes(i)) {
+    tile.state = 'bomb';
+    tile.flipT = 1;
+    tile.glowT = 1;
+    revealRemainingBombs(run);
+    run.status = 'bust';
+    run.coinsWon = 0;
+    run.currentPayout = 0;
+    run.shakeT = 0.38;
+    spawnMinesSparks(run, rect.cx, rect.cy, 22, ['#ef4444', '#f97316', '#fde047', '#451a03'], 155, rng);
+    run.popups.push({
+      x: rect.cx,
+      y: rect.cy - 10,
+      vy: -44,
+      text: '💥 TRAP!',
+      color: '#b91c1c',
+      life: 1.05,
+      maxLife: 1.05,
+    });
+    return { ok: true, outcome: 'bust', tileIdx: i, coinsWon: 0 };
+  }
+
+  tile.state = 'safe';
+  tile.flipT = 1;
+  tile.glowT = 1;
+  run.safeOpened += 1;
+  run.mult = minesMultiplier(run.safeOpened, run.config.bombs);
+  run.currentPayout = Math.round(run.config.bet * run.mult);
+  run.shakeT = 0.10;
+  spawnMinesSparks(run, rect.cx, rect.cy, 12, ['#f59e0b', '#fde047', '#10b981'], 115, rng);
+  run.popups.push({
+    x: rect.cx,
+    y: rect.cy - 10,
+    vy: -40,
+    text: `+${run.mult}×`,
+    color: '#15803d',
+    life: 0.9,
+    maxLife: 0.9,
+  });
+
+  if (run.safeOpened >= MINES_TILES - run.config.bombs) {
+    run.status = 'cleared';
+    run.coinsWon = run.currentPayout;
+    run.jackpot = true;
+    run.gemsWon = MINES_CLEAR_GEMS;
+    run.embersWon = 0;
+    run.shakeT = 0.30;
+    revealRemainingBombs(run);
+    spawnMinesSparks(run, rect.cx, rect.cy, 26, ['#f59e0b', '#fde047', '#38bdf8', '#10b981'], 165, rng);
+    return {
+      ok: true,
+      outcome: 'cleared',
+      tileIdx: i,
+      mult: run.mult,
+      coinsWon: run.coinsWon,
+      gemsWon: run.gemsWon,
+    };
+  }
+
+  return {
+    ok: true,
+    outcome: 'safe',
+    tileIdx: i,
+    mult: run.mult,
+    currentPayout: run.currentPayout,
+  };
+}
+
+export function cashOutMinesRun(run) {
+  if (!run || run.status !== 'playing' || run.safeOpened <= 0) {
+    return { ok: false, reason: 'cannot_cashout' };
+  }
+  run.status = 'cashed';
+  run.coinsWon = run.currentPayout;
+  run.embersWon = 0;
+  revealRemainingBombs(run);
+  return { ok: true, coinsWon: run.coinsWon, mult: run.mult };
+}
+
+export function stepMinesRun(run, dtRaw) {
+  if (!run) return;
+  const dt = Math.max(0.001, Math.min(0.05, Number(dtRaw) || 0.016));
+  run.elapsed += dt;
+  if (run.shakeT > 0) run.shakeT = Math.max(0, run.shakeT - dt);
+  if (run.slapAnim) {
+    run.slapAnim.t += dt;
+    if (run.slapAnim.t >= 0.14) run.slapAnim.hit = true;
+    if (run.slapAnim.t >= run.slapAnim.dur) run.slapAnim = null;
+  }
+  for (const t of run.tiles) {
+    if (t.flipT > 0) t.flipT = Math.max(0, t.flipT - dt * 5.2);
+    if (t.glowT > 0) t.glowT = Math.max(0, t.glowT - dt * 2.2);
+  }
+  for (let i = run.particles.length - 1; i >= 0; i--) {
+    const p = run.particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 320 * dt;
+    p.life -= dt;
+    if (p.life <= 0) run.particles.splice(i, 1);
+  }
+  for (let i = run.popups.length - 1; i >= 0; i--) {
+    const pop = run.popups[i];
+    pop.y += pop.vy * dt;
+    pop.life -= dt;
+    if (pop.life <= 0) run.popups.splice(i, 1);
+  }
+}
+
+// =====================================================================
+// SLAP WHEEL — Gilded Prize Wheel (87.5% EV, 15%-18.75% profit rate)
+// =====================================================================
+
+const WHEEL_PATTERNS = {
+  low: [6, 0, 1, 0, 0, 2.5, 0, 1, 0, 0, 2.5, 0, 0, 1, 0, 0],
+  medium: [9, 0, 0, 0, 0, 3, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0],
+  high: [12, 0, 0, 0, 0, 0, 3.5, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0],
+};
+
+function wheelRisk(risk) {
+  return WHEEL_RISKS.includes(risk) ? risk : 'medium';
+}
+
+export function normalizeWheelConfig(cfg = {}) {
+  const bet = Math.max(WHEEL_MIN_BET, Math.round(Number(cfg.bet) || WHEEL_MIN_BET));
+  return { bet, risk: wheelRisk(cfg.risk) };
+}
+
+function wheelSliceStyle(mult, idx) {
+  if (mult >= 6) return { tier: 'jackpot', jackpot: true, bg: '#f5b83d', color: '#451a03' };
+  if (mult >= 3) return { tier: 'high', jackpot: false, bg: '#e85d4a', color: '#fffaf0' };
+  if (mult > 1) return { tier: 'good', jackpot: false, bg: '#fbbf24', color: '#451a03' };
+  if (mult === 1) return { tier: 'even', jackpot: false, bg: '#6ee7b7', color: '#064e3b' };
+  const alt = idx % 2 === 0;
+  return {
+    tier: 'miss',
+    jackpot: false,
+    bg: alt ? '#ede2cb' : '#dfd0b3',
+    color: '#6b543a',
+  };
+}
+
+export function wheelSegments(risk = 'medium') {
+  const rk = wheelRisk(risk);
+  const pattern = WHEEL_PATTERNS[rk];
+  return pattern.map((mult, idx) => {
+    const st = wheelSliceStyle(mult, idx);
+    return {
+      idx,
+      mult,
+      label: mult > 0 ? `${mult}×` : '💀',
+      tier: st.tier,
+      jackpot: st.jackpot,
+      gems: st.jackpot ? WHEEL_JACKPOT_GEMS : 0,
+      bg: st.bg,
+      color: st.color,
+    };
+  });
+}
+
+export function wheelExpectedValue(risk = 'medium') {
+  const segs = wheelSegments(risk);
+  return segs.reduce((sum, s) => sum + s.mult, 0) / segs.length;
+}
+
+export function wheelProfitRate(risk = 'medium') {
+  const segs = wheelSegments(risk);
+  return segs.filter((s) => s.mult > 1).length / segs.length;
+}
+
+export function wheelSegmentAtAngle(angle, segments) {
+  const segs = Array.isArray(segments) && segments.length ? segments : wheelSegments('medium');
+  const n = segs.length;
+  const step = (Math.PI * 2) / n;
+  const twoPi = Math.PI * 2;
+  const rel = (((-Math.PI / 2 - (Number(angle) || 0)) % twoPi) + twoPi) % twoPi;
+  const idx = Math.floor(rel / step) % n;
+  return segs[idx];
+}
+
+export function createWheelRun(cfg = {}) {
+  const config = normalizeWheelConfig(cfg);
+  return {
+    config,
+    segments: wheelSegments(config.risk),
+    angle: 0,
+    startAngle: 0,
+    targetAngle: 0,
+    targetIdx: 0,
+    spinT: 0,
+    spinDur: 0,
+    spinning: false,
+    slapAnim: null,
+    pointerFlick: 0,
+    lastSegIdx: 0,
+    lastResult: null,
+    history: [],
+    particles: [],
+    popups: [],
+    shakeT: 0,
+    elapsed: 0,
+    unlockedWorlds: !!cfg.unlockedWorlds,
+    startedAt: Date.now(),
+  };
+}
+
+export function startWheelSpin(run, rng = Math.random) {
+  if (!run || run.spinning) return { ok: false, reason: 'already_spinning' };
+  const segs = run.segments || wheelSegments(run.config.risk);
+  const n = segs.length;
+  const step = (Math.PI * 2) / n;
+  const targetIdx = Math.floor(rng() * n);
+  const sliceOffset = (targetIdx + 0.18 + rng() * 0.64) * step;
+  const twoPi = Math.PI * 2;
+  const desiredMod = ((-Math.PI / 2 - sliceOffset) % twoPi + twoPi) % twoPi;
+  const curMod = ((run.angle % twoPi) + twoPi) % twoPi;
+  const deltaMod = (desiredMod - curMod + twoPi) % twoPi;
+  const extraSpins = (5 + Math.floor(rng() * 3)) * twoPi;
+
+  run.startAngle = run.angle;
+  run.targetIdx = targetIdx;
+  run.targetAngle = run.angle + extraSpins + deltaMod;
+  run.spinT = 0;
+  run.spinDur = 3.5 + rng() * 0.6;
+  run.spinning = true;
+  run.slapAnim = { t: 0, dur: 0.42, impacted: false };
+  run.lastResult = null;
+  run.startedAt = Date.now();
+  return { ok: true, targetIdx };
+}
+
+export function stepWheelRun(run, dtRaw, rng = Math.random) {
+  const out = { pegTicks: 0, slapImpact: false, justFinished: false, result: null };
+  if (!run) return out;
+  const dt = Math.max(0.001, Math.min(0.05, Number(dtRaw) || 0.016));
+  run.elapsed += dt;
+  if (run.shakeT > 0) run.shakeT = Math.max(0, run.shakeT - dt);
+  if (run.pointerFlick > 0) run.pointerFlick = Math.max(0, run.pointerFlick - dt * 9);
+
+  if (run.slapAnim) {
+    run.slapAnim.t += dt;
+    if (!run.slapAnim.impacted && run.slapAnim.t >= 0.14) {
+      run.slapAnim.impacted = true;
+      run.shakeT = 0.18;
+      out.slapImpact = true;
+      // Rim slap sparks at 3 o'clock edge of the wheel
+      for (let i = 0; i < 10; i++) {
+        const ang = -Math.PI * 0.35 + rng() * Math.PI * 0.7;
+        const spd = 70 + rng() * 90;
+        run.particles.push({
+          x: 376,
+          y: 224,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 30,
+          color: i % 2 ? '#fde047' : '#f59e0b',
+          r: 2.6,
+          life: 0.45,
+          maxLife: 0.45,
+        });
+      }
+    }
+    if (run.slapAnim.t >= run.slapAnim.dur) run.slapAnim = null;
+  }
+
+  for (let i = run.particles.length - 1; i >= 0; i--) {
+    const p = run.particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 290 * dt;
+    p.life -= dt;
+    if (p.life <= 0) run.particles.splice(i, 1);
+  }
+  for (let i = run.popups.length - 1; i >= 0; i--) {
+    const pop = run.popups[i];
+    pop.y += pop.vy * dt;
+    pop.life -= dt;
+    if (pop.life <= 0) run.popups.splice(i, 1);
+  }
+
+  if (run.spinning) {
+    run.spinT += dt;
+    const impactDelay = 0.14;
+    if (run.spinT > impactDelay) {
+      const spinElapsed = run.spinT - impactDelay;
+      const u = Math.min(1, spinElapsed / Math.max(0.5, run.spinDur - impactDelay));
+      const eased = 1 - Math.pow(1 - u, 4);
+      run.angle = run.startAngle + (run.targetAngle - run.startAngle) * eased;
+
+      const curSeg = wheelSegmentAtAngle(run.angle, run.segments);
+      if (curSeg && curSeg.idx !== run.lastSegIdx) {
+        if (run.lastSegIdx >= 0) {
+          out.pegTicks += 1;
+          run.pointerFlick = 1;
+        }
+        run.lastSegIdx = curSeg.idx;
+      }
+
+      if (u >= 1) {
+        run.angle = run.targetAngle;
+        run.spinning = false;
+        const seg = wheelSegmentAtAngle(run.angle, run.segments);
+        const coinsWon = Math.round(run.config.bet * seg.mult);
+        const gemsWon = seg.jackpot ? WHEEL_JACKPOT_GEMS : 0;
+        const embersWon = 0;
+        const result = { seg, coinsWon, gemsWon, embersWon, jackpot: seg.jackpot };
+        run.lastResult = result;
+        run.history.push({ label: seg.label, mult: seg.mult, tier: seg.tier, jackpot: seg.jackpot });
+        if (run.history.length > 8) run.history.shift();
+        if (seg.mult >= 2 || seg.jackpot) {
+          run.shakeT = seg.jackpot ? 0.30 : 0.15;
+          const pCount = seg.jackpot ? 24 : 12;
+          for (let i = 0; i < pCount; i++) {
+            const ang = -Math.PI * (0.1 + 0.8 * rng());
+            const spd = 85 + rng() * 140;
+            run.particles.push({
+              x: 210,
+              y: 66,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd,
+              color: seg.jackpot ? '#f59e0b' : seg.bg,
+              r: seg.jackpot ? 3.5 : 2.6,
+              life: 0.65 + rng() * 0.25,
+              maxLife: 0.9,
+            });
+          }
+        }
+        run.popups.push({
+          x: 210,
+          y: 62,
+          vy: -36,
+          text: seg.jackpot ? `🎰 ${seg.label}${gemsWon ? ` +${gemsWon}💎` : ''}` : seg.mult > 0 ? `${seg.label}` : '💀 MISS',
+          color: seg.jackpot ? '#b45309' : seg.mult > 1 ? '#15803d' : seg.mult === 1 ? '#047857' : '#b91c1c',
+          life: 1.05,
+          maxLife: 1.05,
+        });
+        out.justFinished = true;
+        out.result = result;
+      }
+    }
+  }
+  return out;
+}

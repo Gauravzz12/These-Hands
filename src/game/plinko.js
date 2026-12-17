@@ -200,6 +200,7 @@ export function createPlinkoRun(cfg = {}) {
     spawnInterval: Math.max(0.085, Math.min(0.20, 6.2 / config.balls)),
     elapsed: 0,
     shakeT: 0,
+    handFlickT: 0,
     finished: false,
     unlockedWorlds: !!cfg.unlockedWorlds,
     startedAt: Date.now(),
@@ -226,6 +227,7 @@ export function dropPlinkoBall(run, rng = Math.random) {
   const g = run.geom || plinkoGeometry(run.config.rows);
   run.ballsLeft -= 1;
   run.totalBallsDropped += 1;
+  run.handFlickT = 1;
   const aimX = (run.aimFrac || 0) * g.bw * 0.05;
   const x = PLINKO_W / 2 + aimX + (rng() - 0.5) * g.bw * 0.24;
   const ball = {
@@ -251,6 +253,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
   const g = run.geom || plinkoGeometry(run.config.rows);
   run.elapsed += dt;
   if (run.shakeT > 0) run.shakeT = Math.max(0, run.shakeT - dt);
+  if (run.handFlickT > 0) run.handFlickT = Math.max(0, run.handFlickT - dt * 7);
   for (const peg of run.pegs) if (peg.hitT > 0) peg.hitT = Math.max(0, peg.hitT - dt * 5);
   for (const bk of run.buckets) {
     if (bk.flashT > 0) bk.flashT = Math.max(0, bk.flashT - dt * 3);
@@ -535,14 +538,15 @@ export function plinkoSummary(sess = {}) {
     ? `Outer ${sess.lastOuterLabel || ''} hit ${sess.jackpotsHit}×. `
     : '';
   const sub = `${jackpot}Bet ${f(cost)} · Won back ${f(coins)} · ${outcome}`;
+  const ballsCount = sess.balls || 0;
   const stats = [
     ['COINS WON BACK', `+${f(coins)}`],
     ['YOU BET', `-${f(cost)}`],
     [net < 0 ? 'NET — LOST' : 'NET — PROFIT', `${net >= 0 ? '+' : '-'}${f(Math.abs(net))}`],
-    ['BALLS DROPPED', String(sess.balls || 0)],
+    [ballsCount > 0 ? 'BALLS DROPPED' : 'ROUNDS PLAYED', String(ballsCount > 0 ? ballsCount : (sess.runs || 0))],
   ];
-  if ((sess.runs || 0) > 1) stats.push(['PLAYS', String(sess.runs)]);
-  stats.push(['BEST BALL', `${f(sess.bestBallCoins || 0)} 🪙`]);
+  if (ballsCount > 0 && (sess.runs || 0) > 1) stats.push(['PLAYS', String(sess.runs)]);
+  stats.push([ballsCount > 0 ? 'BEST BALL' : 'BEST HIT', `${f(sess.bestBallCoins || 0)} 🪙`]);
   if (sess.gemsWon) stats.push(['JACKPOT GEMS', `+${sess.gemsWon} 💎`]);
   if (sess.embersWon) stats.push(['EMBER BONUS', `+${sess.embersWon} 🔥`]);
   return { coins, cost, net, sub, stats };

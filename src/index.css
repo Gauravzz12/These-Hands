@@ -9201,6 +9201,57 @@ html, body { overflow-x: clip; }
 #plinkoOverlay #plinkoCanvas{height:100%;width:auto;max-width:100%;aspect-ratio:380/432}
 @media (max-width:380px){#plinkoOverlay .pk-card .si-name{font-size:16px}#plinkoOverlay #pkBestBadge{font-size:9.5px;padding:5px 8px}#plinkoOverlay .pk-head{grid-template-columns:38px 1fr auto;gap:6px}}
 
+/* === Vault Arcade Unified UI (Plinko + Slap Mines + Slap Wheel) === */
+#plinkoOverlay .pk-head{padding-bottom:10px;align-items:center}
+#plinkoOverlay .pk-subtitle{display:block!important;font-size:11px;color:#7c6a54;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-head-badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.va-plays-pill{background:#d1fae5;color:#065f46;border:1px solid #6ee7b7;border-radius:999px;font-size:9.5px;font-weight:900;letter-spacing:.4px;padding:3px 9px;white-space:nowrap}
+.va-plays-pill.low{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+.va-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:#ede2cc;border:1.5px solid #dfd0b3;border-radius:14px;padding:4px;margin:8px 0;flex:none}
+.va-tabs button{border:none;background:transparent;border-radius:10px;padding:8px 4px;font-family:inherit;font-weight:900;font-size:11.5px;color:#6b543a;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s;white-space:nowrap}
+.va-tabs button.active{background:#fffdf8;color:#3d2e1e;box-shadow:0 2px 6px rgba(61,46,30,0.12)}
+.va-tabs button:disabled{opacity:.48;cursor:not-allowed}
+#plinkoOverlay .pk-hud{margin:0 0 8px;padding:10px 8px;background:#f4ead8;border:1.5px solid #e5dbc7;border-radius:14px;gap:6px}
+#plinkoOverlay .pk-stat{position:relative}
+#plinkoOverlay .pk-stat:not(:first-child)::before{content:"";position:absolute;left:-3px;top:15%;bottom:15%;width:1px;background:#e2d2b5}
+#pkNetVal.profit{color:#15803d!important;background:rgba(22,163,74,0.12);padding:2px 8px;border-radius:999px}
+#pkNetVal.loss{color:#b91c1c!important;background:rgba(220,38,38,0.10);padding:2px 8px;border-radius:999px}
+.va-pane{display:none;flex:1 1 auto;min-height:0;flex-direction:column}
+.va-pane.active{display:flex}
+.pk-history.empty{min-height:6px;margin:0}
+.pk-hist-chip{border:1px solid rgba(61,46,30,0.18)}
+.pk-hist-chip.tier-jackpot,.pk-hist-chip.jackpot{background:#f5b83d;color:#451a03}
+.pk-hist-chip.tier-high{background:#e85d4a;color:#fff}
+.pk-hist-chip.tier-good{background:#fbd377;color:#451a03}
+.pk-hist-chip.tier-even{background:#bde6cf;color:#14442b}
+.pk-hist-chip.tier-low,.pk-hist-chip.tier-miss{background:#ede2cc;color:#6b543a}
+.mn-ladder{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:0 auto 6px;flex:none}
+.mn-step{font-size:10px;font-weight:900;color:#7c6a54;background:#f2ead9;border:1px solid #dfd0b3;border-radius:999px;padding:3px 9px}
+.mn-step.next{background:#fef3c7;border-color:#f59e0b;color:#78350f}
+#plinkoOverlay .va-board-wrap{flex:1 1 auto;min-height:180px;width:100%;display:flex;justify-content:center;align-items:center;margin:2px auto 6px}
+#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{
+  aspect-ratio:460 / 440!important;height:100%;width:auto!important;max-width:100%!important;max-height:100%!important;
+  object-fit:contain;border:1.5px solid #dfd0b3;border-radius:20px;background:#fdf8ee;
+  box-shadow:0 4px 16px rgba(92,67,36,0.08);touch-action:none
+}
+#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{cursor:pointer}
+#plinkoOverlay .pk-config{background:#fffdf9;border:1.5px solid #e5dbc7;border-radius:18px;padding:12px 14px;gap:10px 12px;margin-top:4px;flex:none}
+#plinkoOverlay .pk-cfg.pk-cfg-wide{grid-column:1 / -1}
+#plinkoOverlay .pk-card.pk-playing #mnConfig{display:none}
+#plinkoOverlay .pk-card .pk-cash{background:#d97706;border-color:#b45309;color:#fff}
+#plinkoOverlay .pk-card .pk-cash:disabled{background:#e5d9c3;border-color:#d5c5a7;color:#7c6a54}
+#plinkoOverlay .pk-total b.insufficient{color:#b91c1c}
+@media (max-height:740px){
+  .va-tabs{margin:6px 0;padding:3px}
+  .va-tabs button{padding:6px 2px;font-size:10.5px}
+  #plinkoOverlay .pk-hud{padding:7px 6px;margin-bottom:6px}
+  #plinkoOverlay .pk-stat b{font-size:15px}
+  #plinkoOverlay .va-board-wrap{min-height:150px}
+  #plinkoOverlay .pk-config{padding:9px 10px;gap:7px 10px}
+  #plinkoOverlay .pk-total-row{margin-top:8px;padding-top:8px}
+  #plinkoOverlay .pk-card .pk-play{padding:12px;font-size:14.5px}
+}
+
 /* === Post-Event Overlays Polish & 5-Tab Debug Console === */
 @keyframes eventCardIn {
   0% { opacity: 0; transform: translateY(16px) scale(0.95); }

@@ -14,7 +14,7 @@ export function resultEmblemFor(o = {}, mood = inferResultMood(o)) {
   if (mood === 'flee') return '💨';
   const text = `${(o && o.badge) || ''} ${(o && o.head) || ''}`;
   if (mood === 'jackpot') return /PLINKO|JACKPOT/i.test(text) ? '🎰' : '🏆';
-  if (/PLINKO/i.test(text)) return '🪙';
+  if (/PLINKO|VAULT/i.test(text)) return '🪙';
   if (/PRIZE/i.test(text)) return '💰';
   if (/BLITZ/i.test(text)) return '⚡';
   if (/CHALLENGE/i.test(text)) return '⚔️';
