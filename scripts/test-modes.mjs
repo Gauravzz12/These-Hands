@@ -52,6 +52,8 @@ import {
   notePlinkoPlayPress,
   consumePlinkoPendingAd,
   finishPlinkoPendingAd,
+  PLINKO_CRANK_RELEASE_STEP,
+  plinkoDispenserGeom,
 } from '../src/game/plinko.js';
 import {
   VAULT_LIMITS,
@@ -1033,25 +1035,47 @@ test('Vault ads: Mines every 3 cashouts or 5 losses, Wheel every 5th spin', () =
     'next Mines/Wheel play blocked until queued ad shows');
 });
 
-test('Vault Plinko crank hand: turns with drops, idle in preview', () => {
+test('Vault Plinko dispenser box: crank releases balls from the chute', () => {
   const run = createPlinkoRun({ bet: 5000, balls: 10, risk: 'medium', rows: 12 });
   assert.equal(run.crankAngle, 0);
   stepPlinkoRun(run, 0.5);
   assert.equal(run.crankAngle, 0, 'preview crank does not turn (idle sway is draw-side)');
+  assert.equal(run.totalBallsDropped, 0, 'no balls leave the box before PLAY');
   startPlinkoRun(run);
+  // Release sync: a ball leaves the chute only when cumulative crank
+  // rotation crosses an eighth-turn boundary — never ahead of it.
   let guard = 0;
-  while (run.ballsLeft > 0 && guard++ < 2000) stepPlinkoRun(run, 1 / 60);
+  while (run.ballsLeft > 0 && guard++ < 2000) {
+    const before = run.totalBallsDropped;
+    stepPlinkoRun(run, 1 / 60);
+    if (run.totalBallsDropped > before) {
+      assert.ok(run.crankTurns >= run.totalBallsDropped * PLINKO_CRANK_RELEASE_STEP - 1e-9,
+        'ball ' + run.totalBallsDropped + ' released only after its eighth-turn');
+      assert.ok(run.crankTurns < (run.totalBallsDropped + 1) * PLINKO_CRANK_RELEASE_STEP + 0.2,
+        'release not delayed past the next boundary');
+    }
+  }
   assert.equal(run.totalBallsDropped, 10);
   assert.ok(run.crankSpeed > 0, 'crank spinning while balls drop');
-  const angleAfterDrops = run.crankAngle;
-  assert.ok(angleAfterDrops > 0, 'crank turned during drops');
-  // Eighth-turn per ball at steady speed: 10 balls ~= 1.25 turns of
-  // travel minus ease-in; angle must have advanced substantially.
+  assert.ok(run.crankTurns >= 10 * PLINKO_CRANK_RELEASE_STEP, '10 balls = 10 eighth-turns of crank');
   guard = 0;
   while (!run.finished && guard++ < 4000) stepPlinkoRun(run, 1 / 60);
   assert.ok(run.finished, 'run finishes');
+  // Dispenser geometry: chute mouth exactly over the centre spawn,
+  // mouth below spawn point and above the top peg row, crank clear
+  // of the box, for every row count.
+  for (const rows of [8, 12, 16]) {
+    const d = plinkoDispenserGeom(rows);
+    const g = plinkoGeometry(rows);
+    assert.equal(d.mouthX, PLINKO_W / 2, 'chute mouth aligned to spawn x, rows ' + rows);
+    assert.ok(d.mouthY > g.dropY, 'ball spawns inside chute, exits mouth below');
+    assert.ok(d.mouthY < g.topY, 'chute mouth clears top peg row, rows ' + rows);
+    assert.ok(d.boxX > 0 && d.boxRight < d.crankX, 'box and crank separated, shaft connects them');
+    assert.ok(d.boxY >= 0 && d.chuteTopY > d.boxY, 'box above chute');
+  }
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
-  assert.ok(eng.includes('drawPlinkoCrank(c,run,trackY)'), 'crank hand drawn on Plinko board');
+  assert.ok(eng.includes('drawPlinkoDispenser(c,run,g,disp)'), 'dispenser box drawn on Plinko board');
+  assert.ok(eng.includes('drawPlinkoChuteRim(c,run,disp)'), 'chute rim drawn in front of balls');
   assert.ok(eng.includes('CRANK_HAND_URI'), 'crank sprite embedded');
-  assert.ok(!eng.includes('handFlickT||0;\n  const handX'), 'old flick hand replaced by crank');
+  assert.ok(!eng.includes('drawPlinkoCrank'), 'floating crank replaced by connected dispenser');
 });

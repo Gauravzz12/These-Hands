@@ -288,6 +288,38 @@ export function plinkoGeometry(rows = 12) {
   return { rows: r, pad, usableW, bw, pegR, ballR, topY, botY, dy, dropY, gravity, vUnit };
 }
 
+// Dispenser box (owner correction 2026-12-18): the crank is connected
+// to a hopper box at the top of the board and balls drop FROM the box.
+// The box sits centred over the pyramid, its funnel chute mouth is
+// exactly over the centre spawn x, and a drive shaft runs from the
+// box's side gear down to the crank axle at the top-right. Purely
+// visual geometry: spawn position/physics are unchanged, so the
+// binomial tuning and EV are untouched.
+export const PLINKO_CRANK_RELEASE_STEP = Math.PI / 4; // eighth-turn per ball
+
+export function plinkoDispenserGeom(rows = 12) {
+  const g = plinkoGeometry(rows);
+  const cx = PLINKO_W / 2;
+  const boxW = 152;
+  const boxX = cx - boxW / 2;
+  const boxY = 8;
+  const boxH = 30;
+  const mouthW = Math.max(30, g.ballR * 3.4);
+  return {
+    cx,
+    boxX, boxY, boxW, boxH,
+    boxRight: boxX + boxW,
+    gearX: boxX + boxW, gearY: boxY + boxH / 2, gearR: 11,
+    chuteTopY: boxY + boxH,
+    chuteTopW: 88,
+    mouthX: cx, // == spawn centre, no aim
+    mouthW,
+    mouthY: g.dropY + g.ballR + 5,
+    dropY: g.dropY,
+    crankX: PLINKO_W - 68, crankY: 72, crankGearR: 14,
+  };
+}
+
 // Sloped containment rails hugging the inside of the outermost peg diagonals so
 // balls stay strictly inside the Galton pyramid and cannot bypass outer pegs.
 export function plinkoWallHalfAtY(y, rows = 12) {
@@ -362,11 +394,14 @@ export function createPlinkoRun(cfg = {}) {
     elapsed: 0,
     shakeT: 0,
     handFlickT: 0,
-    // Crank hand: angle/speed of the brass crank the hand is turning.
-    // While balls spawn it turns an eighth-turn per ball dropped, so
-    // crank turns and drops stay in sync; then it spins down.
+    // Crank hand + dispenser box: the hand turns a crank connected by
+    // a shaft to the hopper box, and a ball releases from the box
+    // chute every eighth-turn of cumulative crank rotation
+    // (crankTurns), so drops are mechanically synced to the crank.
     crankAngle: 0,
     crankSpeed: 0,
+    crankTurns: 0,
+    crankNextRelease: PLINKO_CRANK_RELEASE_STEP,
     celebration: null,
     finished: false,
     unlockedWorlds: !!cfg.unlockedWorlds,
@@ -419,17 +454,32 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
   run.elapsed += dt;
   if (run.shakeT > 0) run.shakeT = Math.max(0, run.shakeT - dt);
   if (run.handFlickT > 0) run.handFlickT = Math.max(0, run.handFlickT - dt * 7);
-  // Crank hand rotation: eighth-turn per spawned ball while dropping
-  // (rate locked to the spawn interval), easing in on PLAY and
-  // spinning down once the last ball is out. Idle sway is draw-side.
+  // Crank rotation drives the dispenser: steady speed is an
+  // eighth-turn per spawn interval, easing in on PLAY (the crank
+  // winds up, then the first ball drops out of the box) and spinning
+  // down once the last ball is out. Idle sway is draw-side.
   if (run.playing && run.ballsLeft > 0) {
-    const targetSpeed = (Math.PI / 4) / Math.max(0.05, run.spawnInterval || 0.15);
+    const targetSpeed = PLINKO_CRANK_RELEASE_STEP / Math.max(0.05, run.spawnInterval || 0.15);
     run.crankSpeed = Math.min(targetSpeed, (run.crankSpeed || 0) + dt * targetSpeed * 3.2);
   } else if (run.crankSpeed > 0) {
     run.crankSpeed *= Math.exp(-dt * 1.6);
     if (run.crankSpeed < 0.02) run.crankSpeed = 0;
   }
-  run.crankAngle = ((run.crankAngle || 0) + (run.crankSpeed || 0) * dt) % (Math.PI * 2);
+  const crankDelta = (run.crankSpeed || 0) * dt;
+  run.crankTurns = (run.crankTurns || 0) + crankDelta;
+  run.crankAngle = run.crankTurns % (Math.PI * 2);
+  // Ball release: one ball out of the chute each time cumulative
+  // crank rotation crosses the next eighth-turn boundary, so a ball
+  // always leaves the box at the same crank angle.
+  if (run.playing && run.ballsLeft > 0) {
+    if (!Number.isFinite(run.crankNextRelease)) {
+      run.crankNextRelease = (Math.floor(run.crankTurns / PLINKO_CRANK_RELEASE_STEP) + 1) * PLINKO_CRANK_RELEASE_STEP;
+    }
+    while (run.ballsLeft > 0 && run.crankTurns >= run.crankNextRelease) {
+      dropPlinkoBall(run, rng);
+      run.crankNextRelease += PLINKO_CRANK_RELEASE_STEP;
+    }
+  }
   if (run.celebration) {
     run.celebration.t += dt;
     if (run.celebration.t >= run.celebration.dur) run.celebration = null;
@@ -454,14 +504,6 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
     pop.y += pop.vy * dt;
     pop.life -= dt;
     if (pop.life <= 0) run.popups.splice(i, 1);
-  }
-
-  if (run.playing && run.ballsLeft > 0) {
-    run.spawnT -= dt;
-    while (run.spawnT <= 0 && run.ballsLeft > 0) {
-      dropPlinkoBall(run, rng);
-      run.spawnT += run.spawnInterval;
-    }
   }
 
   // Fixed 240 Hz physics substeps regardless of display frame rate, so a

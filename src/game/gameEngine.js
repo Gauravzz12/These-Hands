@@ -15,7 +15,7 @@ import { traitForIdx, initTraitState, traitSlapGate, traitDamageMult, traitRefle
 import { CHALLENGE_CONDITIONS, conditionById, conditionSlapGate, dailyChallengeForDate, computeScaledEnemyStats, defaultDailyChallengeState, ensureDailyChallengeState } from './challenges.js';
 import { PRIZE_BOONS, prizeBoonById, prizeStreakMult, generatePrizeContracts, prizeCashOutPayout, prizeBustConsolation } from './prizeFight.js';
 import { tryManualSlap, availableHands, autoSlapUnlocked, effectiveComboCap, resolveAutoSlapDefault, perfectDamageMult, perfectDemoActive, DEMO_PERFECT_WINDOW_SEC } from './manualSlap.js';
-import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, PLINKO_MIN_BET, plinkoGeometry, plinkoWallHalfAtY, normalizePlinkoConfig, createPlinkoRun, startPlinkoRun, stepPlinkoRun, plinkoSummary, formatPlinkoSummaryCoins, createPlinkoAdCadence, notePlinkoPlayPress, consumePlinkoPendingAd, finishPlinkoPendingAd, plinkoDailyGemsLeft, grantPlinkoDailyGems } from './plinko.js';
+import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, PLINKO_MIN_BET, plinkoGeometry, plinkoWallHalfAtY, normalizePlinkoConfig, createPlinkoRun, startPlinkoRun, stepPlinkoRun, plinkoSummary, formatPlinkoSummaryCoins, createPlinkoAdCadence, notePlinkoPlayPress, consumePlinkoPendingAd, finishPlinkoPendingAd, plinkoDailyGemsLeft, grantPlinkoDailyGems, plinkoDispenserGeom } from './plinko.js';
 import {
   VAULT_LIMITS, vaultSessionPlaysLeft, vaultCappedGems, vaultSessionEmbers,
   MINES_W, MINES_H, MINES_TILES, MINES_MIN_BET, minesBoardGeom, minesTileRect, minesTileAtPoint,
@@ -2128,34 +2128,139 @@ function isVaultRoundActive(){
 }
 const CRANK_IMG=typeof Image!=="undefined"?new Image():null;
 if(CRANK_IMG)CRANK_IMG.src=CRANK_HAND_URI;
-// Plinko crank: hand curled around a brass handle, turning an axle
-// mount at the board's top-right. The sprite pivot is the handle end
-// cap (~0.885, 0.55 of the sprite); the grip orbits it as it turns.
-function drawPlinkoCrank(c,run,trackY){
-  const px=PLINKO_W-50,py=Math.max(44,trackY+20);
+// Plinko dispenser (owner correction 2026-12-18): the crank hand is
+// connected by a drive shaft to a hopper box at the top of the board
+// and balls drop FROM the box chute as the crank rotates (one ball
+// per eighth-turn, synced in stepPlinkoRun). Flat cream/brass to
+// match the board; chute mouth is exactly over the centre spawn.
+function drawPlinkoGear(c,x,y,r,ang){
+  c.save();
+  c.translate(x,y);c.rotate(ang);
+  c.fillStyle="#c99a4b";c.strokeStyle="#8b6226";c.lineWidth=1.2;
+  const teeth=8;
+  for(let i=0;i<teeth;i++){c.rotate(Math.PI*2/teeth);rrect(c,r*0.72,-r*0.24,r*0.42,r*0.48,2);c.fill();c.stroke()}
+  c.beginPath();c.arc(0,0,r*0.82,0,Math.PI*2);c.fill();c.stroke();
+  c.fillStyle="#8b6226";c.beginPath();c.arc(0,0,r*0.26,0,Math.PI*2);c.fill();
+  c.restore();
+}
+function drawPlinkoDispenser(c,run,g,disp){
   const spinning=run.playing||(run.crankSpeed||0)>0.05;
   const ang=(run.crankAngle||0)+(spinning?0:Math.sin(run.elapsed*1.5)*0.13);
-  // Axle mount plate + rotating gear behind the handle cap
+  // Drive shaft: box side gear -> crank axle, with travel dots that
+  // advance with cumulative crank rotation so the connection reads
+  // as powered while balls drop.
   c.save();
+  c.lineCap="round";
+  c.strokeStyle="#8b6226";c.lineWidth=8;
+  c.beginPath();c.moveTo(disp.gearX,disp.gearY);c.lineTo(disp.crankX,disp.crankY);c.stroke();
+  c.strokeStyle="#d7a85b";c.lineWidth=4.5;
+  c.beginPath();c.moveTo(disp.gearX,disp.gearY);c.lineTo(disp.crankX,disp.crankY);c.stroke();
+  const travel=((run.crankTurns||0)/(Math.PI/4))%1;
+  c.fillStyle="#8b6226";
+  for(let i=0;i<6;i++){
+    const t=(i+travel)/6;
+    if(t<=0.04||t>=0.96)continue;
+    c.beginPath();
+    c.arc(disp.gearX+(disp.crankX-disp.gearX)*t,disp.gearY+(disp.crankY-disp.gearY)*t,1.9,0,Math.PI*2);
+    c.fill();
+  }
+  // Crank mount plate
   c.fillStyle="#e7d3ac";c.strokeStyle="#b08a4e";c.lineWidth=1.4;
-  rrect(c,px-17,py-17,34,34,10);c.fill();c.stroke();
-  c.translate(px,py);c.rotate(ang);
-  c.fillStyle="#c99a4b";c.strokeStyle="#8b6226";c.lineWidth=1.2;
-  for(let i=0;i<8;i++){c.rotate(Math.PI/4);rrect(c,9,-3.4,6.5,6.8,2);c.fill();c.stroke()}
-  c.beginPath();c.arc(0,0,11.5,0,Math.PI*2);c.fill();c.stroke();
+  rrect(c,disp.crankX-19,disp.crankY-19,38,38,10);c.fill();c.stroke();
   c.restore();
-  if(CRANK_IMG&&CRANK_IMG.complete&&CRANK_IMG.naturalWidth>0){
-    const w=104,h=w*CRANK_IMG.naturalHeight/CRANK_IMG.naturalWidth;
+
+  // Funnel chute (glass): balls spawn inside it and fall out of the
+  // mouth, so the drop visibly comes from the box.
+  c.save();
+  const topHalf=disp.chuteTopW/2,mouthHalf=disp.mouthW/2;
+  c.beginPath();
+  c.moveTo(disp.cx-topHalf,disp.chuteTopY-3);
+  c.lineTo(disp.cx+topHalf,disp.chuteTopY-3);
+  c.lineTo(disp.cx+mouthHalf,disp.mouthY);
+  c.lineTo(disp.cx-mouthHalf,disp.mouthY);
+  c.closePath();
+  c.fillStyle="rgba(247,232,203,0.88)";c.fill();
+  c.strokeStyle="#b08a4e";c.lineWidth=1.8;c.stroke();
+  c.strokeStyle="rgba(255,255,255,0.55)";c.lineWidth=2;
+  c.beginPath();
+  c.moveTo(disp.cx-mouthHalf*0.45,disp.chuteTopY+2);
+  c.lineTo(disp.cx-mouthHalf*0.45,disp.mouthY-3);
+  c.stroke();
+  c.restore();
+
+  // Hopper box body + lid (flat, offset shadow, no gradient)
+  c.save();
+  c.fillStyle="rgba(160,120,70,0.22)";
+  rrect(c,disp.boxX+2,disp.boxY+3,disp.boxW,disp.boxH,9);c.fill();
+  c.fillStyle="#fff3da";c.strokeStyle="#b08a4e";c.lineWidth=2;
+  rrect(c,disp.boxX,disp.boxY,disp.boxW,disp.boxH,9);c.fill();c.stroke();
+  c.fillStyle="#d7a85b";c.strokeStyle="#8b6226";c.lineWidth=1.4;
+  rrect(c,disp.boxX-5,disp.boxY-4,disp.boxW+10,10,5);c.fill();c.stroke();
+  c.fillStyle="#8b6226";
+  c.beginPath();c.arc(disp.cx,disp.boxY+1,2.6,0,Math.PI*2);c.fill();
+  // Box end caps so the hopper reads as a box, not a tray
+  c.fillStyle="#e7d3ac";c.strokeStyle="#b08a4e";c.lineWidth=1.4;
+  rrect(c,disp.boxX,disp.boxY+5,7,disp.boxH-5,3);c.fill();c.stroke();
+  rrect(c,disp.boxRight-7,disp.boxY+5,7,disp.boxH-5,3);c.fill();c.stroke();
+  // Window with the balls still inside the box: the visible pile
+  // shrinks as balls are dispensed, and jiggles while cranking.
+  const winX=disp.boxX+10,winY=disp.boxY+9,winW=disp.boxW-20,winH=disp.boxH-13;
+  c.fillStyle="#f7e8cb";c.strokeStyle="rgba(176,138,78,0.7)";c.lineWidth=1.2;
+  rrect(c,winX,winY,winW,winH,6);c.fill();c.stroke();
+  const total=Math.max(1,run.totalBalls||run.config.balls||1);
+  const visible=run.ballsLeft>0?Math.max(1,Math.round(9*run.ballsLeft/total)):0;
+  if(visible>0){
     c.save();
-    c.translate(px,py);c.rotate(ang);
+    rrect(c,winX,winY,winW,winH,6);c.clip();
+    const amp=spinning?1.7:0.45;
+    const freq=spinning?17:3;
+    for(let i=0;i<visible;i++){
+      const bx=winX+winW*(i+0.5)/9+Math.sin(run.elapsed*freq*0.7+i*2.1)*amp*0.5;
+      const by=winY+winH/2+Math.sin(run.elapsed*freq+i*1.7)*amp;
+      c.fillStyle="#ff6b5b";c.strokeStyle="rgba(85,22,16,0.42)";c.lineWidth=1;
+      c.beginPath();c.arc(bx,by,6.2,0,Math.PI*2);c.fill();c.stroke();
+      c.fillStyle="rgba(255,255,255,0.78)";
+      c.beginPath();c.arc(bx-2,by-2.1,1.6,0,Math.PI*2);c.fill();
+    }
+    c.restore();
+  }
+  for(const [rx,ry] of [[disp.boxX+6,disp.boxY+disp.boxH-5],[disp.boxX+disp.boxW-6,disp.boxY+disp.boxH-5]]){
+    c.fillStyle="rgba(139,98,38,0.8)";
+    c.beginPath();c.arc(rx,ry,1.9,0,Math.PI*2);c.fill();
+  }
+  c.restore();
+
+  // Box side gear (counter-rotates, meshing with the shaft drive)
+  drawPlinkoGear(c,disp.gearX,disp.gearY,disp.gearR,-ang);
+  // Crank gear + hand curled around the brass handle
+  drawPlinkoGear(c,disp.crankX,disp.crankY,disp.crankGearR,ang);
+  if(CRANK_IMG&&CRANK_IMG.complete&&CRANK_IMG.naturalWidth>0){
+    const w=78,h=w*CRANK_IMG.naturalHeight/CRANK_IMG.naturalWidth;
+    c.save();
+    c.translate(disp.crankX,disp.crankY);c.rotate(ang);
     c.shadowColor="rgba(61,46,30,0.30)";c.shadowBlur=6;c.shadowOffsetX=2;c.shadowOffsetY=4;
     c.drawImage(CRANK_IMG,-0.885*w,-0.55*h,w,h);
     c.restore();
   }
-  // Axle cap bolt on top of the handle end
   c.save();
-  c.fillStyle="#8b6226";c.beginPath();c.arc(px,py,4.2,0,Math.PI*2);c.fill();
-  c.fillStyle="#f5d076";c.beginPath();c.arc(px-1.2,py-1.2,1.7,0,Math.PI*2);c.fill();
+  c.fillStyle="#8b6226";c.beginPath();c.arc(disp.crankX,disp.crankY,4.2,0,Math.PI*2);c.fill();
+  c.fillStyle="#f5d076";c.beginPath();c.arc(disp.crankX-1.2,disp.crankY-1.2,1.7,0,Math.PI*2);c.fill();
+  c.restore();
+}
+// Chute mouth rim drawn in front of falling balls so each ball
+// visibly exits the box; glows briefly on each release.
+function drawPlinkoChuteRim(c,run,disp){
+  const flick=run.handFlickT||0;
+  c.save();
+  if(flick>0){
+    c.fillStyle="rgba(255,178,36,"+(flick*0.35).toFixed(2)+")";
+    c.beginPath();c.arc(disp.mouthX,disp.mouthY,disp.mouthW*0.72,0,Math.PI*2);c.fill();
+  }
+  c.fillStyle="#c99a4b";c.strokeStyle="#8b6226";c.lineWidth=1.2;
+  for(const sx of [-1,1]){
+    rrect(c,disp.mouthX+sx*disp.mouthW/2-5,disp.mouthY-3.5,10,7,3);
+    c.fill();c.stroke();
+  }
   c.restore();
 }
 function drawVaultHand(c,x,y,h,rot,opts){
@@ -2780,7 +2885,7 @@ function drawPlinkoBoard(c,run){
     c.beginPath();c.arc(rx,ry,2.2,0,Math.PI*2);c.fill();
   }
 
-  // Top-left Jackpot badge inside board (crank hand owns top-right)
+  // Top-left Jackpot badge inside board (dispenser box owns top-centre)
   const topOuterLbl=(run.buckets&&run.buckets[0]&&run.buckets[0].label)||"40×";
   c.save();
   const pillTxt="MAX "+topOuterLbl+" · +2💎";
@@ -2824,41 +2929,32 @@ function drawPlinkoBoard(c,run){
     c.beginPath();c.arc(ax,ay,2.8,0,Math.PI*2);c.fill();
   }
 
-  // 3. Fixed centre drop nozzle (Stake-style: no aim)
-  const trackY=Math.max(12,g.dropY-14);
-  const nozzleX=PLINKO_W/2;
-  c.fillStyle="#d7a85b";
-  c.strokeStyle="#8b6226";
-  c.lineWidth=1.2;
-  rrect(c,nozzleX-13,trackY-6,26,12,6);
-  c.fill();c.stroke();
-  c.fillStyle="#fff8e7";
-  c.beginPath();c.arc(nozzleX,trackY,2.3,0,Math.PI*2);c.fill();
-
-  // Hand curled around the brass crank handle: turns an eighth-turn
-  // per ball dropped while PLAY runs, gentle sway while idle.
-  drawPlinkoCrank(c,run,trackY);
+  // 3. Dispenser box + crank: balls drop from the box chute as the
+  // hand turns the crank (fixed centre drop, Stake-style: no aim).
+  const disp=plinkoDispenserGeom(g.rows);
+  drawPlinkoDispenser(c,run,g,disp);
 
   if(!run.playing&&!run.finished){
-    // Preview marble under nozzle + gentle drop guide chevron
+    // Preview marble waiting in the chute mouth + drop guide chevron
     const ballR=g.ballR;
+    const bob=Math.sin(run.elapsed*4)*1.6;
+    const py=disp.mouthY-ballR+2+bob;
     c.fillStyle="rgba(92,67,36,0.14)";
-    c.beginPath();c.arc(nozzleX+1.2,g.dropY+2,ballR,0,Math.PI*2);c.fill();
-    const bgBall=c.createRadialGradient(nozzleX-ballR*0.32,g.dropY-ballR*0.32,1,nozzleX,g.dropY,ballR);
+    c.beginPath();c.arc(disp.mouthX+1.2,py+2,ballR,0,Math.PI*2);c.fill();
+    const bgBall=c.createRadialGradient(disp.mouthX-ballR*0.32,py-ballR*0.32,1,disp.mouthX,py,ballR);
     bgBall.addColorStop(0,"#ffb3a7");
     bgBall.addColorStop(0.45,"#ff6b5b");
     bgBall.addColorStop(1,"#d63a2a");
     c.fillStyle=bgBall;
-    c.beginPath();c.arc(nozzleX,g.dropY,ballR,0,Math.PI*2);c.fill();
+    c.beginPath();c.arc(disp.mouthX,py,ballR,0,Math.PI*2);c.fill();
     c.fillStyle="rgba(255,255,255,0.75)";
-    c.beginPath();c.arc(nozzleX-ballR*0.32,g.dropY-ballR*0.34,Math.max(1.2,ballR*0.26),0,Math.PI*2);c.fill();
-    const bob=Math.sin(run.elapsed*4)*1.8;
+    c.beginPath();c.arc(disp.mouthX-ballR*0.32,py-ballR*0.34,Math.max(1.2,ballR*0.26),0,Math.PI*2);c.fill();
     c.strokeStyle="rgba(164,116,52,0.45)";
     c.lineWidth=1.8;
     c.beginPath();
-    c.moveTo(nozzleX-4,g.dropY+ballR+5+bob);
-    c.lineTo(nozzleX,g.dropY+ballR+9+bob);
-    c.lineTo(nozzleX+4,g.dropY+ballR+5+bob);
+    c.moveTo(disp.mouthX-4,disp.mouthY+7+bob);
+    c.lineTo(disp.mouthX,disp.mouthY+11+bob);
+    c.lineTo(disp.mouthX+4,disp.mouthY+7+bob);
     c.stroke();
   }
 
@@ -2981,6 +3077,8 @@ function drawPlinkoBoard(c,run){
     c.fillStyle="rgba(255,255,255,0.78)";
     c.beginPath();c.arc(b.x-br*0.32,b.y-br*0.34,Math.max(1.1,br*0.24),0,Math.PI*2);c.fill();
   }
+
+  drawPlinkoChuteRim(c,run,disp);
 
   // 7. Confetti rects, coin shower & peg sparks
   for(const p of run.particles){
