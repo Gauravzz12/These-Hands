@@ -9965,6 +9965,16 @@ html, body { overflow-x: clip; }
   color: #7c664c;
   border-radius: 8px;
 }
+#plinkoOverlay .pk-rows-stepper b {
+  text-align: center;
+  font-size: 15px;
+}
+#plinkoOverlay .pk-rows-stepper .pk-mini {
+  font-size: 16px;
+}
+#plinkoOverlay .pk-mini:disabled {
+  opacity: 0.45;
+}
 #plinkoOverlay .pk-seg button.active {
   background: #e08d27;
   color: #fff;

@@ -1,6 +1,7 @@
 // Vault Plinko (Coin Drop): genuine 2D Newtonian physics engine,
-// geometrically similar Galton pyramid across 8/12/16 rows, aimable top rail,
-// and empirically calibrated multiplier tables (15-20% win frequency, rare outer jackpots).
+// geometrically similar Galton pyramid across 8-16 rows, centre drop
+// (no aim, like Stake), and Stake Plinko multiplier tile strips:
+// risk level x row count determines the exact tiles (rows+1 tiles).
 
 export const PLINKO_W = 460;
 export const PLINKO_H = 440;
@@ -11,44 +12,66 @@ export const PLINKO_PEG_RADIUS = 5;
 
 export const PLINKO_MIN_BET = 5000;
 export const PLINKO_MAX_BALLS = 100;
-export const PLINKO_ROW_OPTIONS = [8, 12, 16];
+export const PLINKO_ROW_OPTIONS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
 export const PLINKO_RISKS = ['low', 'medium', 'high'];
 export const PLINKO_MAX_RUN_GEMS = 6;
 export const PLINKO_JACKPOT_GEMS = 2;
 
-// Multiplier tables, outermost -> centre (mirrored), empirically calibrated
-// against the 2D tangential-friction Galton physics engine: majority of buckets
-// are >= 1x (only the narrow center 1-5 sink tiles are 0.x), outer jackpots are
-// genuinely rare & huge (up to 400x on 16-row high), and 10-ball drop profit
-// rate sits around 15-20% across all 9 (rows x risk) boards with house edge.
+// Stake Plinko multiplier strips, full left -> right tile row for every
+// (rows x risk). Tiles = rows + 1, mirrored, hot edges / cool centre.
+// Stake prices these for a binomial (50/50 per row) centre drop at ~99% RTP;
+// our physics distribution is measured separately, tiles are NOT rescaled.
 const PLINKO_TABLES = {
   8: {
-    low: [8, 1.5, 1.0, 1.0, 0.2],
-    medium: [18, 2.4, 1.0, 0.4, 0.2],
-    high: [28, 3.2, 1.0, 0.2, 0.1],
+    low: [5.6, 2.1, 1.1, 1, 0.5, 1, 1.1, 2.1, 5.6],
+    medium: [13, 3, 1.3, 0.7, 0.4, 0.7, 1.3, 3, 13],
+    high: [29, 4, 1.5, 0.3, 0.2, 0.3, 1.5, 4, 29],
+  },
+  9: {
+    low: [5.6, 2, 1.6, 1, 0.7, 0.7, 1, 1.6, 2, 5.6],
+    medium: [18, 4, 1.7, 0.9, 0.5, 0.5, 0.9, 1.7, 4, 18],
+    high: [43, 7, 2, 0.6, 0.2, 0.2, 0.6, 2, 7, 43],
+  },
+  10: {
+    low: [8.9, 3, 1.4, 1.1, 1, 0.5, 1, 1.1, 1.4, 3, 8.9],
+    medium: [22, 5, 2, 1.4, 0.6, 0.4, 0.6, 1.4, 2, 5, 22],
+    high: [76, 10, 3, 0.9, 0.3, 0.2, 0.3, 0.9, 3, 10, 76],
+  },
+  11: {
+    low: [8.4, 3, 1.9, 1.3, 1, 0.7, 0.7, 1, 1.3, 1.9, 3, 8.4],
+    medium: [24, 6, 3, 1.8, 0.7, 0.5, 0.5, 0.7, 1.8, 3, 6, 24],
+    high: [120, 14, 5.2, 1.4, 0.4, 0.2, 0.2, 0.4, 1.4, 5.2, 14, 120],
   },
   12: {
-    low: [18, 4.5, 1.8, 1.2, 1.0, 0.8, 0.2],
-    medium: [40, 7.0, 2.4, 1.2, 1.0, 0.4, 0.2],
-    high: [80, 10, 3.2, 1.3, 0.5, 0.2, 0.1],
+    low: [10, 3, 1.6, 1.4, 1.1, 1, 0.5, 1, 1.1, 1.4, 1.6, 3, 10],
+    medium: [33, 11, 4, 2, 1.1, 0.6, 0.3, 0.6, 1.1, 2, 4, 11, 33],
+    high: [170, 24, 8.1, 2, 0.7, 0.2, 0.2, 0.2, 0.7, 2, 8.1, 24, 170],
+  },
+  13: {
+    low: [8.1, 4, 3, 1.9, 1.2, 0.9, 0.7, 0.7, 0.9, 1.2, 1.9, 3, 4, 8.1],
+    medium: [43, 13, 6, 3, 1.3, 0.7, 0.4, 0.4, 0.7, 1.3, 3, 6, 13, 43],
+    high: [260, 37, 11, 4, 1, 0.2, 0.2, 0.2, 0.2, 1, 4, 11, 37, 260],
+  },
+  14: {
+    low: [7.1, 4, 1.9, 1.4, 1.3, 1.1, 1, 0.5, 1, 1.1, 1.3, 1.4, 1.9, 4, 7.1],
+    medium: [58, 15, 7, 4, 1.9, 1, 0.5, 0.2, 0.5, 1, 1.9, 4, 7, 15, 58],
+    high: [420, 56, 18, 5, 1.9, 0.3, 0.2, 0.2, 0.2, 0.3, 1.9, 5, 18, 56, 420],
+  },
+  15: {
+    low: [15, 8, 3, 2, 1.5, 1.1, 1, 0.7, 0.7, 1, 1.1, 1.5, 2, 3, 8, 15],
+    medium: [88, 18, 11, 5, 3, 1.3, 0.5, 0.3, 0.3, 0.5, 1.3, 3, 5, 11, 18, 88],
+    high: [620, 83, 27, 8, 3, 0.5, 0.2, 0.2, 0.2, 0.2, 0.5, 3, 8, 27, 83, 620],
   },
   16: {
-    low: [50, 15, 5.0, 2.4, 1.4, 1.1, 1.0, 0.7, 0.3],
-    medium: [125, 28, 8.0, 3.4, 1.7, 1.1, 0.9, 0.5, 0.3],
-    high: [400, 65, 14, 4.8, 2.2, 1.1, 0.4, 0.2, 0.1],
+    low: [16, 9, 2, 1.4, 1.4, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.4, 1.4, 2, 9, 16],
+    medium: [110, 41, 10, 5, 3, 1.5, 1, 0.5, 0.3, 0.5, 1, 1.5, 3, 5, 10, 41, 110],
+    high: [1000, 130, 26, 9, 4, 2, 0.2, 0.2, 0.2, 0.2, 0.2, 2, 4, 9, 26, 130, 1000],
   },
-};
-
-const TIER_STYLES = {
-  jackpot: { bg: '#f5b83d', bgTop: '#fde078', lip: '#b4690e', color: '#451a03', tier: 'jackpot' },
-  high: { bg: '#f58453', bgTop: '#ffb085', lip: '#b94418', color: '#431407', tier: 'high' },
-  good: { bg: '#fbd377', bgTop: '#fee9a8', lip: '#c48a1a', color: '#451a03', tier: 'good' },
-  even: { bg: '#bde6cf', bgTop: '#dcf5e6', lip: '#4f9c74', color: '#14442b', tier: 'even' },
-  low: { bg: '#efe2cb', bgTop: '#f8efe0', lip: '#c2ae8c', color: '#5c472f', tier: 'low' },
 };
 
 export function plinkoRows(rows) {
-  return PLINKO_ROW_OPTIONS.includes(Number(rows)) ? Number(rows) : 12;
+  const r = Math.round(Number(rows));
+  return Number.isFinite(r) ? Math.max(8, Math.min(16, r)) : 12;
 }
 
 export function plinkoRisk(risk) {
@@ -62,32 +85,59 @@ export function formatMultLabel(mult) {
 
 export function formatMultShort(mult) {
   const n = Number(mult);
-  if (n >= 100) return `${Math.round(n)}`;
+  if (n >= 100) return `${Math.round(n)}×`;
   if (n >= 10) return `${Math.round(n)}×`;
   if (n >= 1) return Number.isInteger(n) ? `${n}×` : `${Number(n.toFixed(1))}`;
   return `.${Math.round(n * 10)}`;
 }
 
-function tierStyleForBucket(mult, isJackpot) {
-  if (isJackpot) return TIER_STYLES.jackpot;
-  if (mult >= 4.0) return TIER_STYLES.high;
-  if (mult >= 1.2) return TIER_STYLES.good;
-  if (mult >= 1.0) return TIER_STYLES.even;
-  return TIER_STYLES.low;
+// Stake-like tile gradient: hot red at the edges cooling through orange
+// and yellow to green at the centre, by normalised distance from centre.
+const TILE_GRADIENT = [
+  [0.0, [122, 199, 79]], // centre green
+  [0.35, [168, 209, 74]],
+  [0.55, [250, 204, 21]], // yellow
+  [0.75, [249, 115, 22]], // orange
+  [1.0, [220, 38, 38]], // edge red
+];
+function tileColorAt(t) {
+  const x = Math.max(0, Math.min(1, t));
+  for (let i = 1; i < TILE_GRADIENT.length; i++) {
+    if (x <= TILE_GRADIENT[i][0]) {
+      const [x0, c0] = TILE_GRADIENT[i - 1];
+      const [x1, c1] = TILE_GRADIENT[i];
+      const f = x1 === x0 ? 0 : (x - x0) / (x1 - x0);
+      return c0.map((v, k) => Math.round(v + (c1[k] - v) * f));
+    }
+  }
+  return TILE_GRADIENT[TILE_GRADIENT.length - 1][1];
+}
+function rgbCss([r, g, b], f = 1) {
+  const c = (v) => Math.max(0, Math.min(255, Math.round(v * f)));
+  return `rgb(${c(r)},${c(g)},${c(b)})`;
+}
+function tierStyleForBucket(mult, isJackpot, distFrac = 0) {
+  const base = tileColorAt(distFrac);
+  const lum = (0.299 * base[0] + 0.587 * base[1] + 0.114 * base[2]) / 255;
+  const tier = isJackpot ? 'jackpot' : mult >= 4 ? 'high' : mult >= 1.2 ? 'good' : mult >= 1 ? 'even' : 'low';
+  return {
+    bg: rgbCss(base),
+    bgTop: rgbCss(base, 1.18),
+    lip: rgbCss(base, 0.72),
+    color: lum > 0.62 ? '#3d2e1e' : '#ffffff',
+    tier,
+  };
 }
 
 export function plinkoBuckets(risk = 'medium', rows = 12) {
   const r = plinkoRows(rows);
-  const half = PLINKO_TABLES[r][plinkoRisk(risk)];
-  const n = r + 1;
+  const strip = PLINKO_TABLES[r][plinkoRisk(risk)];
   const centre = r / 2;
-  const out = [];
-  for (let k = 0; k < n; k++) {
+  return strip.map((mult, k) => {
     const d = Math.abs(k - centre);
-    const mult = half[half.length - 1 - d];
-    const jackpot = d === centre;
-    const style = tierStyleForBucket(mult, jackpot);
-    out.push({
+    const jackpot = k === 0 || k === r;
+    const style = tierStyleForBucket(mult, jackpot, centre ? d / centre : 0);
+    return {
       id: `b${k}`,
       label: formatMultLabel(mult),
       shortLabel: formatMultShort(mult),
@@ -101,9 +151,8 @@ export function plinkoBuckets(risk = 'medium', rows = 12) {
       lip: style.lip,
       flashT: 0,
       bounceY: 0,
-    });
-  }
-  return out;
+    };
+  });
 }
 export const PLINKO_BUCKETS = plinkoBuckets('medium', 12);
 
@@ -118,7 +167,7 @@ export function plinkoTotalCost(cfg) {
   return c.bet * c.balls;
 }
 
-// Geometrically similar board & physics dimensions scaled smoothly for 8, 12, and 16 rows.
+// Geometrically similar board & physics dimensions scaled smoothly for 8-16 rows.
 export function plinkoGeometry(rows = 12) {
   const r = plinkoRows(rows);
   const pad = r >= 16 ? 4 : 6;
@@ -130,7 +179,8 @@ export function plinkoGeometry(rows = 12) {
   const dy = Math.min((botY - 56) / (r - 1), bw * 0.85);
   const topY = botY - dy * (r - 1);
   const dropY = Math.max(28, topY - dy * 1.0);
-  const gScale = r <= 8 ? 62 : r <= 12 ? 98 : 140;
+  // Gravity scale interpolated across the 8/12/16 tuned anchors.
+  const gScale = r <= 12 ? 62 + (r - 8) * 9 : 98 + (r - 12) * 10.5;
   const gravity = dy * gScale;
   const vUnit = Math.sqrt(gravity * dy);
   return { rows: r, pad, usableW, bw, pegR, ballR, topY, botY, dy, dropY, gravity, vUnit };
@@ -184,7 +234,6 @@ export function createPlinkoRun(cfg = {}) {
     particles: [],
     popups: [],
     history: [], // recent { label, mult, tier, jackpot } drops, newest last
-    aimFrac: 0, // player-controlled nozzle offset in [-1, 1]
     nextBallId: 1,
     ballsLeft: config.balls,
     totalBalls: config.balls,
@@ -206,14 +255,6 @@ export function createPlinkoRun(cfg = {}) {
   };
 }
 
-export function setPlinkoAim(run, canvasX) {
-  if (!run || run.finished) return 0;
-  const halfSpan = Math.max(12, run.geom.bw * 0.6);
-  const frac = (Number(canvasX) - PLINKO_W / 2) / halfSpan;
-  run.aimFrac = Math.max(-1, Math.min(1, Number.isFinite(frac) ? frac : 0));
-  return run.aimFrac;
-}
-
 export function startPlinkoRun(run) {
   if (!run || run.playing || run.finished) return false;
   run.playing = true;
@@ -226,8 +267,8 @@ export function dropPlinkoBall(run, rng = Math.random) {
   const g = run.geom || plinkoGeometry(run.config.rows);
   run.ballsLeft -= 1;
   run.totalBallsDropped += 1;
-  const aimX = (run.aimFrac || 0) * g.bw * 0.05; // matches rendered nozzle offset
-  const x = PLINKO_W / 2 + aimX + (rng() - 0.5) * g.bw * 0.24;
+  // Centre drop only (Stake-style): no aim offset, just spawn jitter.
+  const x = PLINKO_W / 2 + (rng() - 0.5) * g.bw * 0.24;
   const ball = {
     id: run.nextBallId++,
     x,
@@ -293,8 +334,9 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
   // Impact friction / air drag retuned per row count after friction became
   // impact-only (balls keep rolling speed, so 8-row needed more drag or
   // EV exceeded 100%; 12/16 high needed slightly less or EV fell <65%).
-  const tangentialKeep = g.rows <= 8 ? 0.37 : g.rows >= 16 ? 0.33 : 0.32;
-  const dragK = g.rows <= 8 ? 1.8 : g.rows >= 16 ? 2.8 : 3.05; // horizontal air drag /s (time-based)
+  // Interpolated across the tuned 8/12/16 anchors.
+  const tangentialKeep = g.rows <= 12 ? 0.37 - (g.rows - 8) * 0.0125 : 0.32 + (g.rows - 12) * 0.0025;
+  const dragK = g.rows <= 12 ? 1.8 + (g.rows - 8) * 0.3125 : 3.05 - (g.rows - 12) * 0.0625; // horizontal air drag /s (time-based)
   const maxVx = g.vUnit * 0.62;
   const pegs = run.pegs;
 
@@ -517,13 +559,12 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
 }
 
 // Empirical Monte Carlo simulator for verification & balancing across any (risk, rows).
-export function plinkoSimulateEmpirical(risk = 'medium', rows = 12, drops = 2000, rng = Math.random, aimFrac = 0) {
+export function plinkoSimulateEmpirical(risk = 'medium', rows = 12, drops = 2000, rng = Math.random) {
   const r = plinkoRows(rows);
   const rk = plinkoRisk(risk);
   const counts = new Array(r + 1).fill(0);
   const buckets = plinkoBuckets(rk, r);
   const run = createPlinkoRun({ bet: PLINKO_MIN_BET, balls: drops, risk: rk, rows: r });
-  run.aimFrac = Math.max(-1, Math.min(1, aimFrac));
   let totalCoins = 0;
   let totalFrames = 0;
   let stalls = 0;

@@ -641,7 +641,7 @@ export default function App() {
             <div className="help-h"><span>🎁</span> 5 · MODES, QUESTS &amp; WORLDS</div>
             <ul className="help-bullets">
               <li><b>Daily Rewards &amp; Challenge:</b> Clear #5 for the 7-Day Chest Calendar; clear #10 for Daily Challenge (pure Gems, strict duel conditions, ad-only retries), Daily Quests &amp; Golden Blitz.</li>
-              <li><b>Prize Fight &amp; Vault Plinko:</b> Climb a level-scaled Prize Pot ladder (#10) or set your bet, balls, risk and rows in Vault Plinko (#15) — centre pays small, the outer 400× jackpot is rare.</li>
+              <li><b>Prize Fight &amp; Vault Plinko:</b> Climb a level-scaled Prize Pot ladder (#10) or set your bet, balls, risk and rows in Vault Plinko (#15) — centre pays small, the outer 1000× jackpot is rare.</li>
               <li><b>Worlds &amp; Ember Shop:</b> Complete the Campaign (#60) to enter Asura &amp; Shadow Realms for Soul Embers &amp; Relics.</li>
             </ul>
           </div>
@@ -1124,7 +1124,7 @@ export default function App() {
             <button id="pkBackBtn" className="pk-exit" type="button" aria-label="Exit Plinko">✕</button>
             <div className="pk-title-wrap">
               <div className="si-name" id="pkTitle">🪙 VAULT PLINKO</div>
-              <div className="pk-subtitle" id="pkSubtitle">Drag board to aim · tap PLAY</div>
+              <div className="pk-subtitle" id="pkSubtitle">Centre drop · tap PLAY</div>
             </div>
             <span className="pz-mult-badge" id="pkBestBadge">BEST 0 🪙</span>
           </div>
@@ -1160,11 +1160,11 @@ export default function App() {
               </div>
             </div>
             <div className="pk-cfg">
-              <label>ROWS</label>
-              <div className="pk-seg" id="pkRowsSeg">
-                <button type="button" data-rows="8">8</button>
-                <button type="button" data-rows="12">12</button>
-                <button type="button" data-rows="16">16</button>
+              <label>ROWS · 8–16</label>
+              <div className="pk-cfg-row pk-rows-stepper">
+                <button id="pkRowsMinus" className="pk-mini" type="button" aria-label="Fewer rows">−</button>
+                <b id="pkRowsVal">12</b>
+                <button id="pkRowsPlus" className="pk-mini" type="button" aria-label="More rows">+</button>
               </div>
             </div>
           </div>

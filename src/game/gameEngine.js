@@ -14,7 +14,7 @@ import { traitForIdx, initTraitState, traitSlapGate, traitDamageMult, traitRefle
 import { CHALLENGE_CONDITIONS, conditionById, conditionSlapGate, dailyChallengeForDate, computeScaledEnemyStats, defaultDailyChallengeState, ensureDailyChallengeState } from './challenges.js';
 import { PRIZE_BOONS, prizeBoonById, prizeStreakMult, generatePrizeContracts, prizeCashOutPayout, prizeBustConsolation } from './prizeFight.js';
 import { tryManualSlap, availableHands, autoSlapUnlocked, effectiveComboCap, resolveAutoSlapDefault, perfectDamageMult, perfectDemoActive, DEMO_PERFECT_WINDOW_SEC } from './manualSlap.js';
-import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, PLINKO_MIN_BET, plinkoGeometry, plinkoWallHalfAtY, setPlinkoAim, normalizePlinkoConfig, createPlinkoRun, startPlinkoRun, stepPlinkoRun, plinkoSummary, formatPlinkoSummaryCoins } from './plinko.js';
+import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, PLINKO_MIN_BET, plinkoGeometry, plinkoWallHalfAtY, normalizePlinkoConfig, createPlinkoRun, startPlinkoRun, stepPlinkoRun, plinkoSummary, formatPlinkoSummaryCoins } from './plinko.js';
 import {
   inferResultMood,
   resultEmblemFor,
@@ -1691,7 +1691,7 @@ const MODE_NOTICES=[
  {key:"challenge",name:"DAILY CHALLENGE",ico:"⚔️",pitch:"1 daily level-scaled duel with unique combat conditions — win for pure Gems (+20 to +35 💎)! No revives or ad boosts.",test:()=>G.testMode||G.defeated.has(9),play:()=>openDailyChallengeModal()},
  {key:"prize",name:"PRIZE FIGHT",ico:"🎰",pitch:"Level-scaled contracts from Floor 1! Pick SAFE, RISKY, or BRUTAL risk, stack your Prize Pot multiplier, and Cash Out before you bust.",test:()=>G.testMode||G.defeated.has(9),play:()=>openPrizeFightModal()},
  {key:"blitz",name:"GOLDEN BLITZ",ico:"\u23F1\uFE0F",pitch:"20 seconds, one Golden Dummy, pure damage — climb all 20 reward tiers!",test:()=>G.testMode||G.defeated.size>=10,play:()=>startBlitz()},
- {key:"plinko",name:"VAULT PLINKO",ico:"🪙",pitch:"Set your bet, balls, risk and rows. Centre pays small, outer 400× jackpot is rare!",test:()=>G.testMode||G.defeated.has(14),play:()=>openPlinkoModal()}
+ {key:"plinko",name:"VAULT PLINKO",ico:"🪙",pitch:"Set your bet, balls, risk and rows. Centre pays small, outer 1000× jackpot is rare!",test:()=>G.testMode||G.defeated.has(14),play:()=>openPlinkoModal()}
 ];
 function modeNoticeState(key){G.modeNotice=G.modeNotice||{};if(!G.modeNotice[key]||typeof G.modeNotice[key]!=="object")G.modeNotice[key]={announced:false,played:false};return G.modeNotice[key]}
 function modeWasPlayed(key){const st=G.modeNotice&&G.modeNotice[key];if(st&&st.played)return true;switch(key){
@@ -2011,7 +2011,7 @@ function plinkoUnlocked(){return G.testMode||G.defeated.has(14)}
 let _plinkoRun=null,_plinkoSession=null,_plinkoLastNet=null,_plinkoRaf=0,_plinkoLastTs=0,_plinkoSettleTimer=null,_plinkoLastPegSfx=0,_plinkoLastCoinSfx=0,_plinkoLastSaveMs=0;
 function ensurePlinkoSession(){
   if(!_plinkoSession){
-    _plinkoSession={runs:0,balls:0,totalCost:0,coinsWon:0,gemsWon:0,embersWon:0,jackpotsHit:0,bestBallCoins:0,lastOuterLabel:"40×",startedAt:Date.now()};
+    _plinkoSession={runs:0,balls:0,totalCost:0,coinsWon:0,gemsWon:0,embersWon:0,jackpotsHit:0,bestBallCoins:0,lastOuterLabel:"1000×",startedAt:Date.now()};
   }
   return _plinkoSession;
 }
@@ -2067,10 +2067,8 @@ function plinkoCfg(){
 }
 function refreshPlinkoPreview(preserveHistory){
   const cfg=plinkoCfg();
-  const prevAim=_plinkoRun?_plinkoRun.aimFrac||0:0;
   const prevHist=preserveHistory&&_plinkoRun?_plinkoRun.history.slice(-10):[];
   _plinkoRun=createPlinkoRun({...cfg,unlockedWorlds:worldsUnlocked()});
-  _plinkoRun.aimFrac=prevAim;
   _plinkoRun.history=prevHist;
   updatePlinkoHud(_plinkoRun);
   const c=prepPlinkoCanvas($("plinkoCanvas"));
@@ -2107,13 +2105,13 @@ function updatePlinkoHud(run){
       const ln=_plinkoLastNet;
       subEl.textContent="Last drop: "+(ln>=0?"+":"-")+formatPlinkoSummaryCoins(Math.abs(ln))+" 🪙 · Adjust & play again";
     }else{
-      subEl.textContent="Drag board to aim · tap PLAY";
+      subEl.textContent="Centre drop · "+cfg.rows+" rows · "+cfg.risk.toUpperCase()+" risk";
     }
   }
   const range=$("pkBallsRange");
   if(range&&Number(range.value)!==cfg.balls)range.value=cfg.balls;
   document.querySelectorAll("#pkRiskSeg button").forEach((b)=>b.classList.toggle("active",b.dataset.risk===cfg.risk));
-  document.querySelectorAll("#pkRowsSeg button").forEach((b)=>b.classList.toggle("active",Number(b.dataset.rows)===cfg.rows));
+  set("pkRowsVal",String(cfg.rows));
   const hist=$("pkHistory");
   if(hist){
     const recent=run.history.slice(-8);
@@ -2136,7 +2134,8 @@ function updatePlinkoHud(run){
   const cfgBox=$("pkConfig");
   if(cfgBox)cfgBox.classList.toggle("locked",locked);
   ["pkBetHalf","pkBetDouble","pkBetMax","pkBallsRange"].forEach((id)=>{const el=$(id);if(el)el.disabled=locked});
-  document.querySelectorAll("#pkRiskSeg button,#pkRowsSeg button").forEach((b)=>{b.disabled=locked});
+  document.querySelectorAll("#pkRiskSeg button").forEach((b)=>{b.disabled=locked});
+  ["pkRowsMinus","pkRowsPlus"].forEach((id)=>{const el=$(id);if(el)el.disabled=locked});
   const db=$("pkDropBtn");
   if(db){
     if(run.playing){
@@ -2240,18 +2239,9 @@ function drawPlinkoBoard(c,run){
     c.beginPath();c.arc(ax,ay,2.8,0,Math.PI*2);c.fill();
   }
 
-  // 3. Aimable drop track & dispenser nozzle
-  const trackHalf=Math.max(16,g.bw*0.42);
+  // 3. Fixed centre drop nozzle (Stake-style: no aim)
   const trackY=Math.max(12,g.dropY-14);
-  c.strokeStyle="rgba(164,126,74,0.34)";
-  c.lineWidth=3.5;
-  c.lineCap="round";
-  c.beginPath();
-  c.moveTo(PLINKO_W/2-trackHalf,trackY);
-  c.lineTo(PLINKO_W/2+trackHalf,trackY);
-  c.stroke();
-
-  const nozzleX=PLINKO_W/2+(run.aimFrac||0)*g.bw*0.05;
+  const nozzleX=PLINKO_W/2;
   c.fillStyle="#d7a85b";
   c.strokeStyle="#8b6226";
   c.lineWidth=1.2;
@@ -2261,7 +2251,7 @@ function drawPlinkoBoard(c,run){
   c.beginPath();c.arc(nozzleX,trackY,2.3,0,Math.PI*2);c.fill();
 
   if(!run.playing&&!run.finished){
-    // Preview marble under nozzle + gentle aim guide chevron
+    // Preview marble under nozzle + gentle drop guide chevron
     const ballR=g.ballR;
     c.fillStyle="rgba(92,67,36,0.14)";
     c.beginPath();c.arc(nozzleX+1.2,g.dropY+2,ballR,0,Math.PI*2);c.fill();
@@ -2317,11 +2307,14 @@ function drawPlinkoBoard(c,run){
     c.stroke();
   }
 
-  // 5. Spacious tactile 3D-lipped prize buckets (uncramped single-line layout)
+  // 5. Stake-style multiplier tiles: rounded row directly under the board,
+  // red-hot edges cooling to green centre. Labels rotate vertical when
+  // tiles get narrow (13+ rows, like Stake) so 17 tiles stay readable.
   const bw=g.bw;
   const bh=PLINKO_H-PLINKO_BUCKET_Y-8;
   const gap=bw<30?1.2:2.2;
   const rad=bw<30?6:8;
+  const rotated=run.buckets.length>13;
   for(let i=0;i<run.buckets.length;i++){
     const bk=run.buckets[i];
     const bx=g.pad+i*bw+gap;
@@ -2336,25 +2329,45 @@ function drawPlinkoBoard(c,run){
     c.fillStyle=bGrad;
     rrect(c,bx,by,w,bh-4,rad);
     c.fill();
-    c.strokeStyle=bk.flashT>0?"#d97706":"rgba(92,67,36,0.22)";
-    c.lineWidth=bk.flashT>0?2.2:1;
+    c.strokeStyle=bk.flashT>0?"#ffffff":"rgba(61,46,30,0.25)";
+    c.lineWidth=bk.flashT>0?2.4:1;
     c.stroke();
+    if(bk.flashT>0){
+      c.fillStyle="rgba(255,255,255,"+(bk.flashT*0.45).toFixed(2)+")";
+      rrect(c,bx,by,w,bh-4,rad);
+      c.fill();
+    }
 
     c.fillStyle=bk.color;
-    const spacious=bw>=44;
-    const lbl=bw<38?(bk.shortLabel||bk.label):bk.label;
-    const fs=bw<29?(lbl.length>=4?9.5:10.5):(bw<38?11.5:13);
-    c.font="900 "+fs+"px Nunito, sans-serif";
     c.textAlign="center";c.textBaseline="middle";
-    if(bk.jackpot&&spacious){
-      c.fillText(lbl,bx+w/2,by+(bh-4)*0.36,w-2);
-      c.font="800 9.5px Nunito, sans-serif";
-      c.fillText("+"+bk.gems+"💎",bx+w/2,by+(bh-4)*0.74,w-2);
-    }else{
-      c.fillText(lbl,bx+w/2,by+(bh-4)*0.52,w-2);
+    const cx=bx+w/2, cy=by+(bh-4)/2;
+    if(rotated){
+      // Vertical label reading bottom-to-top, sized to the tile height.
+      const lbl=bk.label;
+      const fs=Math.min(12.5,(bh-8)/Math.max(3,lbl.length*0.62));
+      c.save();
+      c.translate(cx,cy);
+      c.rotate(-Math.PI/2);
+      c.font="900 "+fs+"px Nunito, sans-serif";
+      c.fillText(lbl,0,0);
+      c.restore();
       if(bk.jackpot){
         c.font="800 9px Nunito, sans-serif";
-        c.fillText("💎",bx+w/2,by-8);
+        c.fillText("💎",cx,by-8);
+      }
+    }else if(bw>=44&&bk.jackpot){
+      c.font="900 13px Nunito, sans-serif";
+      c.fillText(bk.label,cx,by+(bh-4)*0.36,w-2);
+      c.font="800 9.5px Nunito, sans-serif";
+      c.fillText("+"+bk.gems+"💎",cx,by+(bh-4)*0.74,w-2);
+    }else{
+      const lbl=bk.label;
+      const fs=Math.min(13,(w-3)/Math.max(2.2,lbl.length*0.60));
+      c.font="900 "+fs+"px Nunito, sans-serif";
+      c.fillText(lbl,cx,cy);
+      if(bk.jackpot){
+        c.font="800 9px Nunito, sans-serif";
+        c.fillText("💎",cx,by-8);
       }
     }
   }
@@ -2560,31 +2573,8 @@ function openPlinkoModal(){
     });
     $("pkBallsRange")?.addEventListener("input",(ev)=>{setPlinkoCfg({balls:Number(ev.target.value)})});
     document.querySelectorAll("#pkRiskSeg button").forEach((b)=>b.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({risk:b.dataset.risk})}));
-    document.querySelectorAll("#pkRowsSeg button").forEach((b)=>b.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({rows:Number(b.dataset.rows)})}));
-    const cv=$("plinkoCanvas");
-    if(cv){
-      let aiming=false;
-      const updateAimFromEvent=(ev)=>{
-        if(!_plinkoRun||_plinkoRun.finished)return;
-        const rect=cv.getBoundingClientRect();
-        if(!rect.width)return;
-        const cx=((ev.clientX-rect.left)/rect.width)*PLINKO_W;
-        setPlinkoAim(_plinkoRun,cx);
-      };
-      cv.addEventListener("pointerdown",(ev)=>{
-        Sound.unlock();
-        aiming=true;
-        if(cv.setPointerCapture)try{cv.setPointerCapture(ev.pointerId)}catch{}
-        updateAimFromEvent(ev);
-      });
-      cv.addEventListener("pointermove",(ev)=>{
-        if(!aiming)return;
-        updateAimFromEvent(ev);
-      });
-      const endAim=()=>{aiming=false};
-      cv.addEventListener("pointerup",endAim);
-      cv.addEventListener("pointercancel",endAim);
-    }
+    $("pkRowsMinus")?.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({rows:plinkoCfg().rows-1})});
+    $("pkRowsPlus")?.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({rows:plinkoCfg().rows+1})});
     $("pkBackBtn")?.addEventListener("click",()=>{Sound.unlock();settlePlinkoAndExit()});
     ov.addEventListener("click",(ev)=>{
       if(ev.target===ov)settlePlinkoAndExit();
@@ -2687,7 +2677,7 @@ return null}
 function updateModeStatusPills(){try{tickCharges()}catch{}const set=(id,bid,key)=>{const el=$(id),bn=$(bid);const s=modeStatusFor(key);if(!s){if(el)el.style.display="none";if(bn)bn.style.display="none";return}if(s.state==="ready"){if(el)el.style.display="none";if(bn)bn.style.display="";return}if(bn)bn.style.display="none";if(!el)return;el.textContent=s.text;el.className="hc-status "+s.state;el.style.display=""};set("hubChallengeStatus","hubChallengeBanner","challenge");set("hubPlinkoStatus","hubPlinkoBanner","plinko");set("hubBlitzStatus","hubBlitzBanner","blitz");set("hubPrizeStatus","hubPrizeBanner","prize");set("hubWorldsStatus","hubWorldsBanner","worlds")}
 function renderHub(){tickCharges();updateAdBoostersUi();updateCoinHud();updateGemHud();updateMoreBadge();const stN=$("storageNotice");if(stN)stN.style.display=(typeof SafeStore!=="undefined"&&SafeStore.ok===false)?"":"none";const _setTxt=(id,val)=>{const el=$(id);if(el)el.textContent=val};_setTxt("hubCoinCount",fmtNum(G.totalCoins));_setTxt("hubGemCount",fmtNum(G.gems));_setTxt("hubLevelVal",G.level);const _tgt=currentTarget();if(_tgt.kind==="world"){const _wd=worldEnemyDef(_tgt.world,_tgt.slot);_setTxt("hubBattleSub",WORLDS[_tgt.world].name.toUpperCase()+" · FOE "+(_tgt.slot+1)+" / 6 · VS "+_wd.name.toUpperCase())}else{const _ce=ENEMIES[_tgt.idx];_setTxt("hubBattleSub",(_tgt.idx===59&&G.defeated.has(59))?"🏆 ALL CLEARED — REPLAY VS "+_ce.name.toUpperCase():("STAGE "+(_tgt.idx+1)+" · VS "+_ce.name.toUpperCase()))}const hubCta=document.querySelector(".hub-battle-cta");if(hubCta)hubCta.setAttribute("data-goto","battle");_setTxt("hubAttrsSub","LEVEL "+G.level+" · DPS "+fmtDPS(DamageCalculator.theoreticalDPS()));_setTxt("hubLevelsSub",G.unlocked+" / 60 UNLOCKED · ★ "+totalCampaignStars()+" / 180");_setTxt("hubRecordsSub","PRIZE BEST FLOOR "+(G.prizeBestFloor||0)+" · BLITZ TIER "+(G.blitzBestTier||0)+"/20");updateHubGoalBanner();
 const chCard=$("hubChallengeCard");if(chCard){const chSub=$("hubChallengeSub"),chBdg=$("hubChallengeBadge"),chRef=$("hubChallengeRefill");const chOpen=challengeUnlocked();const dc=currentDailyChallenge();if(!chOpen){if(chSub)chSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";chCard.style.opacity="0.55";chCard.classList.add("locked");if(chRef)chRef.style.display="none";if(chBdg)chBdg.textContent="🔒 #10"}else{chCard.style.opacity="";chCard.classList.remove("locked");const cLeft=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);if(dc.won&&!G.testMode){if(chSub)chSub.textContent=dc.cond.icon+" "+dc.cond.name+" · COMPLETED (+"+dc.gems+" 💎 CLAIMED)";if(chRef)chRef.style.display="none";if(chBdg)chBdg.textContent="WON ✓"}else if(dc.attempted&&!dc.won&&!G.testMode){if(chSub)chSub.textContent=dc.cond.icon+" "+dc.cond.name+" · +"+dc.gems+" 💎";if(chRef){chRef.style.display=cLeft>0?"inline-flex":"none";chRef.textContent="🎬 RETRY · AD ("+cLeft+"/"+DAILY_CAPS.challengeRetry+")"}if(chBdg)chBdg.textContent="RETRY · AD"}else{if(chSub)chSub.textContent=dc.cond.icon+" "+dc.cond.name+" · +"+dc.gems+" 💎 · LV "+G.level+" SCALED";if(chRef)chRef.style.display="none";if(chBdg)chBdg.textContent="+"+dc.gems+" 💎"}}if(!chCard.dataset.w){chCard.dataset.w="1";chCard.addEventListener("click",()=>{Sound.unlock();openDailyChallengeModal()})}}
-const pkCard=$("hubPlinkoCard");if(pkCard){const pkSub=$("hubPlinkoSub");const pkCool=!G.testMode&&plinkoUnlocked()&&Date.now()<(G.plinkoReadyAt||0);if(!plinkoUnlocked()){pkSub.textContent="DEFEAT THE SUMO (#15) TO UNLOCK";pkCard.style.opacity="0.55"}else if(pkCool){pkSub.textContent="READY IN "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-Date.now())/1000));pkCard.style.opacity=""}else{pkSub.textContent="SET BET · 400× JACKPOT"+((G.plinko&&G.plinko.bestCoins)?(" · BEST "+formatPlinkoSummaryCoins(G.plinko.bestCoins)+" 🪙"):"");pkCard.style.opacity=""}const pkRef=$("hubPlinkoRefill");if(pkRef){const pkLeft=dailyCounterLeft(ensureDaily().counters,"refillPlinko",DAILY_CAPS.refillPlinko);pkRef.style.display=(pkCool&&pkLeft>0)?"inline-flex":"none";pkRef.textContent="🎬 REFILL · AD ("+pkLeft+"/3)";if(!pkRef.dataset.w){pkRef.dataset.w="1";pkRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("plinko")})}}if(!pkCard.dataset.w){pkCard.dataset.w="1";pkCard.addEventListener("click",()=>{Sound.unlock();openPlinkoModal()})}}
+const pkCard=$("hubPlinkoCard");if(pkCard){const pkSub=$("hubPlinkoSub");const pkCool=!G.testMode&&plinkoUnlocked()&&Date.now()<(G.plinkoReadyAt||0);if(!plinkoUnlocked()){pkSub.textContent="DEFEAT THE SUMO (#15) TO UNLOCK";pkCard.style.opacity="0.55"}else if(pkCool){pkSub.textContent="READY IN "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-Date.now())/1000));pkCard.style.opacity=""}else{pkSub.textContent="SET BET · 1000× JACKPOT"+((G.plinko&&G.plinko.bestCoins)?(" · BEST "+formatPlinkoSummaryCoins(G.plinko.bestCoins)+" 🪙"):"");pkCard.style.opacity=""}const pkRef=$("hubPlinkoRefill");if(pkRef){const pkLeft=dailyCounterLeft(ensureDaily().counters,"refillPlinko",DAILY_CAPS.refillPlinko);pkRef.style.display=(pkCool&&pkLeft>0)?"inline-flex":"none";pkRef.textContent="🎬 REFILL · AD ("+pkLeft+"/3)";if(!pkRef.dataset.w){pkRef.dataset.w="1";pkRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("plinko")})}}if(!pkCard.dataset.w){pkCard.dataset.w="1";pkCard.addEventListener("click",()=>{Sound.unlock();openPlinkoModal()})}}
 const bCard=$("hubBlitzCard");if(bCard){const bSub=$("hubBlitzSub");const bOpen=G.testMode||G.defeated.size>=10;const bBadge=$("hubBlitzBadge");const bCool=bOpen&&!G.testMode&&(G.blitzCharges||0)<=0;if(!bOpen){bSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";bCard.style.opacity="0.55";bCard.classList.add("locked");if(bBadge)bBadge.textContent="\u{1F512} 10 KOS"}else if(bCool){bSub.textContent="NEXT CHARGE IN "+fmtTime(Math.ceil(((G.blitzChargeAt||0)-Date.now())/1000));bCard.style.opacity="0.55";bCard.classList.remove("locked");if(bBadge)bBadge.textContent="\u23F3 NO CHARGES"}else{bSub.textContent=(G.blitzBest?"BEST "+fmtNum(G.blitzBest)+" DMG · ":"")+"20S SCORE ATTACK \u00B7 "+(G.testMode?"\u221E":(G.blitzCharges||0)+"/2")+" CHARGES";bCard.style.opacity="";bCard.classList.remove("locked");if(bBadge)bBadge.textContent=G.blitzBest?("BEST "+fmtNum(G.blitzBest)):"NEW"}const bRef=$("hubBlitzRefill");if(bRef){const bLeft=dailyCounterLeft(ensureDaily().counters,"refillBlitz",3);bRef.style.display=(bCool&&bLeft>0)?"inline-flex":"none";bRef.textContent="🎬 +1 CHARGE · AD ("+bLeft+"/3)";if(!bRef.dataset.w){bRef.dataset.w="1";bRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("blitz")})}}if(!bCard.dataset.w){bCard.dataset.w="1";bCard.addEventListener("click",()=>{Sound.unlock();startBlitz()})}}
 const pCard=$("hubPrizeCard");if(pCard){const pSub=$("hubPrizeSub");const pOpen=prizeUnlocked();const pCool=pOpen&&!G.testMode&&G.prizeReadyAt&&Date.now()<G.prizeReadyAt;if(!pOpen){pSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";pCard.style.opacity="0.55";pCard.classList.add("locked")}else if(pCool){pSub.textContent="READY IN "+fmtTime(Math.ceil((G.prizeReadyAt-Date.now())/1000));pCard.style.opacity="0.55";pCard.classList.remove("locked")}else{pSub.textContent=(G.prizeBestFloor?("BEST FLOOR "+G.prizeBestFloor+" · "):"")+"PICK RISK · CASH OUT OR BUST";pCard.style.opacity="";pCard.classList.remove("locked")}const pRef=$("hubPrizeRefill");if(pRef){const pLeft=dailyCounterLeft(ensureDaily().counters,"refillPrize",DAILY_CAPS.refillPrize);pRef.style.display=(pCool&&pLeft>0)?"inline-flex":"none";pRef.textContent="🎬 REFILL · AD ("+pLeft+"/3)";if(!pRef.dataset.w){pRef.dataset.w="1";pRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("prize")})}}if(!pCard.dataset.w){pCard.dataset.w="1";pCard.addEventListener("click",()=>{Sound.unlock();openPrizeFightModal()})}}
 {/* MODE UNLOCK NOTICE: pulsing NEW badge + glow on any unlocked-but-unplayed mode card */
@@ -4225,7 +4215,7 @@ setInterval(updateAdBoostersUi, 500);
  // Hub countdown labels (Boss Rush recharge / Blitz charges) were one-shot
  // strings from renderHub and froze while the player idled on Home; refresh
  // just those labels once a second while Home is on screen.
- function refreshHubCountdowns(){if(G.tab!=="home"||G.menuOpen)return;try{tickCharges()}catch{}const pkCard=$("hubPlinkoCard");if(pkCard){const pkSub=$("hubPlinkoSub");if(pkSub){if(!plinkoUnlocked()){pkSub.textContent="DEFEAT THE SUMO (#15) TO UNLOCK";pkCard.style.opacity="0.55"}else if(!G.testMode&&Date.now()<(G.plinkoReadyAt||0)){pkSub.textContent="READY IN "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-Date.now())/1000));pkCard.style.opacity=""}else{pkSub.textContent="SET BET · 400× JACKPOT"+((G.plinko&&G.plinko.bestCoins)?(" · BEST "+formatPlinkoSummaryCoins(G.plinko.bestCoins)+" 🪙"):"");pkCard.style.opacity=""}}}const bCard=$("hubBlitzCard");if(bCard){const bSub=$("hubBlitzSub");const bOpen=G.testMode||G.defeated.size>=10;const bBadge=$("hubBlitzBadge");if(bSub){if(!bOpen){bSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";bCard.style.opacity="0.55";bCard.classList.add("locked");if(bBadge)bBadge.textContent="\u{1F512} 10 KOS"}else if(!G.testMode&&(G.blitzCharges||0)<=0){bSub.textContent="NEXT CHARGE IN "+fmtTime(Math.ceil(((G.blitzChargeAt||0)-Date.now())/1000));bCard.style.opacity="0.55";bCard.classList.remove("locked");if(bBadge)bBadge.textContent="\u23F3 NO CHARGES"}else{bSub.textContent=(G.blitzBest?"BEST "+fmtNum(G.blitzBest)+" DMG \u00B7 ":"")+"20S SCORE ATTACK \u00B7 "+(G.testMode?"\u221E":(G.blitzCharges||0)+"/2")+" CHARGES";bCard.style.opacity="";bCard.classList.remove("locked");if(bBadge)bBadge.textContent=G.blitzBest?("BEST "+fmtNum(G.blitzBest)):"NEW"}}const pCard=$("hubPrizeCard");if(pCard){const pSub=$("hubPrizeSub");const pOpen=prizeUnlocked();if(pSub){if(!pOpen){pSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";pCard.style.opacity="0.55";pCard.classList.add("locked")}else if(!G.testMode&&G.prizeReadyAt&&Date.now()<G.prizeReadyAt){pSub.textContent="READY IN "+fmtTime(Math.ceil((G.prizeReadyAt-Date.now())/1000));pCard.style.opacity="0.55";pCard.classList.remove("locked")}else{pSub.textContent=(G.prizeBestFloor?("BEST FLOOR "+G.prizeBestFloor+" \u00B7 "):"")+"PICK RISK \u00B7 CASH OUT OR BUST";pCard.style.opacity="";pCard.classList.remove("locked")}}}updateModeStatusPills()}}
+ function refreshHubCountdowns(){if(G.tab!=="home"||G.menuOpen)return;try{tickCharges()}catch{}const pkCard=$("hubPlinkoCard");if(pkCard){const pkSub=$("hubPlinkoSub");if(pkSub){if(!plinkoUnlocked()){pkSub.textContent="DEFEAT THE SUMO (#15) TO UNLOCK";pkCard.style.opacity="0.55"}else if(!G.testMode&&Date.now()<(G.plinkoReadyAt||0)){pkSub.textContent="READY IN "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-Date.now())/1000));pkCard.style.opacity=""}else{pkSub.textContent="SET BET · 1000× JACKPOT"+((G.plinko&&G.plinko.bestCoins)?(" · BEST "+formatPlinkoSummaryCoins(G.plinko.bestCoins)+" 🪙"):"");pkCard.style.opacity=""}}}const bCard=$("hubBlitzCard");if(bCard){const bSub=$("hubBlitzSub");const bOpen=G.testMode||G.defeated.size>=10;const bBadge=$("hubBlitzBadge");if(bSub){if(!bOpen){bSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";bCard.style.opacity="0.55";bCard.classList.add("locked");if(bBadge)bBadge.textContent="\u{1F512} 10 KOS"}else if(!G.testMode&&(G.blitzCharges||0)<=0){bSub.textContent="NEXT CHARGE IN "+fmtTime(Math.ceil(((G.blitzChargeAt||0)-Date.now())/1000));bCard.style.opacity="0.55";bCard.classList.remove("locked");if(bBadge)bBadge.textContent="\u23F3 NO CHARGES"}else{bSub.textContent=(G.blitzBest?"BEST "+fmtNum(G.blitzBest)+" DMG \u00B7 ":"")+"20S SCORE ATTACK \u00B7 "+(G.testMode?"\u221E":(G.blitzCharges||0)+"/2")+" CHARGES";bCard.style.opacity="";bCard.classList.remove("locked");if(bBadge)bBadge.textContent=G.blitzBest?("BEST "+fmtNum(G.blitzBest)):"NEW"}}const pCard=$("hubPrizeCard");if(pCard){const pSub=$("hubPrizeSub");const pOpen=prizeUnlocked();if(pSub){if(!pOpen){pSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";pCard.style.opacity="0.55";pCard.classList.add("locked")}else if(!G.testMode&&G.prizeReadyAt&&Date.now()<G.prizeReadyAt){pSub.textContent="READY IN "+fmtTime(Math.ceil((G.prizeReadyAt-Date.now())/1000));pCard.style.opacity="0.55";pCard.classList.remove("locked")}else{pSub.textContent=(G.prizeBestFloor?("BEST FLOOR "+G.prizeBestFloor+" \u00B7 "):"")+"PICK RISK \u00B7 CASH OUT OR BUST";pCard.style.opacity="";pCard.classList.remove("locked")}}}updateModeStatusPills()}}
 setInterval(refreshHubCountdowns, 1000);
 
 function todayKey(offsetDays){const d=new Date;if(offsetDays)d.setDate(d.getDate()+offsetDays);const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(!offsetDays){if(G.lastDayKey&&k<G.lastDayKey)return G.lastDayKey;if(!G.lastDayKey||k>G.lastDayKey)G.lastDayKey=k}return k}function dailyStage(){return Math.max(1,Math.min(10,Math.floor(((G.unlocked||1)-1)/5)+1))}function dailyTier(){const n=G.defeated.size;return n<10?0:n<20?1:n<35?2:3}function highestDefeatedBounty(){let best=-1;for(const idx of G.defeated)if(idx>best)best=idx;return ENEMIES[Math.max(0,best)].bounty}function seededPick(seedStr,pool,count){let h=2166136261;for(let i=0;i<seedStr.length;i++){h^=seedStr.charCodeAt(i);h=Math.imul(h,16777619)}const rnd=()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296};const arr=pool.slice();for(let i=arr.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=arr[i];arr[i]=arr[j];arr[j]=t}return arr.slice(0,count)}
@@ -7288,7 +7278,7 @@ function dbgLaunchPrizeAtFloor(floorNum){
 function dbgPreviewOverlay(kind){
   closeDebugModal();
   if(kind==="win")showModeResult({badge:"🎰 PRIZE FIGHT · CASHED OUT!",head:"CASHED OUT AT FLOOR 5!",sub:"Locked in ×2.60 Streak Multiplier!",stats:[["COINS WON","+125.4K"],["FLOORS CLEARED","5"],["MULTIPLIER","×2.60"],["GEMS WON","+8 💎"],["EMBERS","+3 🔥"]],adDouble:true,board:"prize",primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}});
-  else if(kind==="jackpot")showModeResult({badge:"🪙 VAULT PLINKO",head:"🎰 VAULT JACKPOT!",sub:"Hit the outer 400× Jackpot 2×! Gold poured into your coffers.",stats:[["COINS WON","+1.2M"],["BALLS COST","-50K"],["NET","+1.15M"],["JACKPOTS (400×)","2"],["BEST SINGLE DROP","300K 🪙"],["JACKPOT GEMS","+4 💎"]],primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}});
+  else if(kind==="jackpot")showModeResult({badge:"🪙 VAULT PLINKO",head:"🎰 VAULT JACKPOT!",sub:"Hit the outer 1000× Jackpot 2×! Gold poured into your coffers.",stats:[["COINS WON","+1.2M"],["BALLS COST","-50K"],["NET","+1.15M"],["JACKPOTS (1000×)","2"],["BEST SINGLE DROP","300K 🪙"],["JACKPOT GEMS","+4 💎"]],primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}});
   else if(kind==="loss")showModeResult({badge:"🎰 PRIZE FIGHT · BUSTED",head:"BUSTED ON FLOOR 4!",sub:"Salvaged 20% Prize Pot consolation coins.",loss:true,stats:[["COINS WON","+8.5K"],["FLOORS CLEARED","3"],["BEST FLOOR",String(G.prizeBestFloor||4)],["JACKPOT GEMS","0 💎"]],primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}});
   else if(kind==="levelup")showLevelUp({oldLevel:Math.max(1,G.level-1),oldMax:Math.max(80,playerMaxHp()-50)});
   else if(kind==="skill")showSkillReward();
