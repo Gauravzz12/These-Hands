@@ -303,20 +303,30 @@ test('Vault Plinko: Stake tiles (risk x rows 8-16), centre drop, real physics & 
   }
 
   // Empirical Monte Carlo: physics distribution per row count (risk only
-  // swaps tiles, distribution is shared). Stake tiles are priced for a
-  // binomial drop; our physics spreads wider at 10+ rows, so measured EV
-  // runs above the 99% theoretical, most on high risk. Band is a sanity
-  // guard against distribution blow-ups, not a rescale of the tiles.
+  // swaps tiles, distribution is shared). Per-row physics params are
+  // tuned so the landing distribution matches the binomial Stake prices
+  // its tiles for (200k-drop validation: TV <= 0.014, EV 97-102% all
+  // combos). At test-scale drops the high-risk EV estimate is noisy
+  // (rare outer tiles), so assert distribution shape (TV vs binomial)
+  // tightly and EV as a wide sanity band.
   for (const rows of PLINKO_ROW_OPTIONS) {
-    const drops = 1500;
+    const drops = 3000;
     const stats = plinkoSimulateEmpirical('medium', rows, drops, mulberry32(rows * 101 + 17));
     assert.equal(stats.stalls, 0, `${rows} rows has zero stalled balls`);
     const centre = Math.floor(rows / 2);
     assert.ok(stats.counts[centre] > stats.counts[0], `${rows} rows bell-curve peaks near centre vs outer`);
+    let binom = [1];
+    for (let i = 0; i < rows; i++) {
+      const next = new Array(binom.length + 1).fill(0);
+      for (let j = 0; j < binom.length; j++) { next[j] += binom[j] / 2; next[j + 1] += binom[j] / 2; }
+      binom = next;
+    }
+    const tv = 0.5 * stats.probs.reduce((a, p, i) => a + Math.abs(p - binom[i]), 0);
+    assert.ok(tv < 0.09, `${rows} rows distribution TV vs binomial ${tv.toFixed(3)} < 0.09`);
     for (const risk of PLINKO_RISKS) {
       const tiles = plinkoBuckets(risk, rows);
       const ev = stats.probs.reduce((a, p, i) => a + p * tiles[i].mult, 0);
-      assert.ok(ev >= 0.45 && ev <= 1.75, `${rows}/${risk} physics EV ${(ev * 100).toFixed(1)}% in sanity band`);
+      assert.ok(ev >= 0.7 && ev <= 1.4, `${rows}/${risk} physics EV ${(ev * 100).toFixed(1)}% in sanity band`);
     }
   }
 
