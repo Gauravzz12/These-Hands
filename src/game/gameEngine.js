@@ -2251,7 +2251,7 @@ function drawPlinkoBoard(c,run){
   c.lineTo(PLINKO_W/2+trackHalf,trackY);
   c.stroke();
 
-  const nozzleX=PLINKO_W/2+(run.aimFrac||0)*g.bw*0.14;
+  const nozzleX=PLINKO_W/2+(run.aimFrac||0)*g.bw*0.05;
   c.fillStyle="#d7a85b";
   c.strokeStyle="#8b6226";
   c.lineWidth=1.2;

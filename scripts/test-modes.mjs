@@ -236,7 +236,7 @@ test('Vault Plinko: real 2D physics, calibrated values, aimable nozzle & full ru
       }
     }
   }
-  assert.equal(plinkoBuckets('high', 8)[0].mult, 20);
+  assert.equal(plinkoBuckets('high', 8)[0].mult, 28);
   assert.equal(plinkoBuckets('high', 12)[0].mult, 80);
   assert.equal(plinkoBuckets('high', 16)[0].mult, 400);
   assert.equal(plinkoBucketIndexForX(20, 8), 0);

@@ -24,8 +24,8 @@ export const PLINKO_JACKPOT_GEMS = 2;
 const PLINKO_TABLES = {
   8: {
     low: [8, 1.5, 1.0, 1.0, 0.2],
-    medium: [14, 1.9, 1.0, 0.5, 0.2],
-    high: [20, 2.5, 1.0, 0.3, 0.1],
+    medium: [18, 2.4, 1.0, 0.4, 0.2],
+    high: [28, 3.2, 1.0, 0.2, 0.1],
   },
   12: {
     low: [18, 4.5, 1.8, 1.2, 1.0, 0.8, 0.2],
@@ -130,7 +130,7 @@ export function plinkoGeometry(rows = 12) {
   const dy = Math.min((botY - 56) / (r - 1), bw * 0.85);
   const topY = botY - dy * (r - 1);
   const dropY = Math.max(28, topY - dy * 1.0);
-  const gScale = r <= 8 ? 50 : r <= 12 ? 78 : 112;
+  const gScale = r <= 8 ? 62 : r <= 12 ? 98 : 140;
   const gravity = dy * gScale;
   const vUnit = Math.sqrt(gravity * dy);
   return { rows: r, pad, usableW, bw, pegR, ballR, topY, botY, dy, dropY, gravity, vUnit };
@@ -226,7 +226,7 @@ export function dropPlinkoBall(run, rng = Math.random) {
   const g = run.geom || plinkoGeometry(run.config.rows);
   run.ballsLeft -= 1;
   run.totalBallsDropped += 1;
-  const aimX = (run.aimFrac || 0) * g.bw * 0.05;
+  const aimX = (run.aimFrac || 0) * g.bw * 0.05; // matches rendered nozzle offset
   const x = PLINKO_W / 2 + aimX + (rng() - 0.5) * g.bw * 0.24;
   const ball = {
     id: run.nextBallId++,
@@ -237,6 +237,11 @@ export function dropPlinkoBall(run, rng = Math.random) {
     r: g.ballR,
     age: 0,
     stuckT: 0,
+    contactNx: 0,
+    contactNy: -1,
+    anchorX: x,
+    anchorY: g.dropY,
+    anchorT: 0,
     lastPegRow: -1,
     trail: [],
   };
@@ -279,12 +284,15 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
     }
   }
 
-  const substeps = 4;
+  // Fixed 240 Hz physics substeps regardless of display frame rate, so a
+  // 30 Hz phone, 60 Hz and 120 Hz screens all simulate the same trajectory
+  // (previously damping was applied per-substep and dt varied with fps).
+  const substeps = Math.max(1, Math.round(dt * 240));
   const subDt = dt / substeps;
-  const restitution = 0.38;
-  const priorVxDamp = 0.20;
-  const bounceX = 0.55;
-  const maxVx = g.vUnit * 0.49;
+  const restitution = 0.58; // normal bounce
+  const tangentialKeep = g.rows <= 8 ? 0.41 : 0.33; // peg friction: tangential speed retained
+  const dragK = g.rows <= 8 ? 1.6 : g.rows >= 16 ? 2.8 : 3.0; // horizontal air drag /s (time-based; 8-row board needs less or outer buckets are unreachable)
+  const maxVx = g.vUnit * 0.62;
   const pegs = run.pegs;
 
   for (let i = run.balls.length - 1; i >= 0; i--) {
@@ -296,7 +304,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
 
     for (let s = 0; s < substeps; s++) {
       b.vy += g.gravity * subDt;
-      b.vx *= 0.992;
+      b.vx *= Math.exp(-dragK * subDt);
       b.x += b.vx * subDt;
       b.y += b.vy * subDt;
 
@@ -312,8 +320,9 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
         let nx;
         let ny;
         if (d < 0.001) {
-          nx = rng() < 0.5 ? -0.7 : 0.7;
-          ny = -0.7;
+          // Degenerate centre overlap: push straight up, deterministic.
+          nx = 0;
+          ny = -1;
           d = 0.001;
         } else {
           nx = dx / d;
@@ -322,23 +331,37 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
         const overlap = minDist - d;
         b.x += nx * overlap;
         b.y += ny * overlap;
+        b.contactNx = nx;
+        b.contactNy = ny;
 
         const vn = b.vx * nx + b.vy * ny;
         if (vn < 0) {
-          const j = -(1 + restitution) * vn;
-          b.vx = b.vx * priorVxDamp + j * nx * bounceX;
-          b.vy = b.vy + j * ny;
-          // Anti-balance horizontal nudge on top-dead-center peg hits + crisp scatter
-          if (Math.abs(nx) < 0.16 && ny < -0.5) {
-            const sign = nx === 0 ? (rng() < 0.5 ? -1 : 1) : Math.sign(nx);
-            b.vx += sign * g.vUnit * (0.26 + rng() * 0.12);
-          } else {
-            b.vx += (rng() - 0.5) * g.vUnit * 0.17;
+          // Proper impulse: reflect the normal component with restitution,
+          // keep a friction-reduced tangential component. No random scatter
+          // and no momentum wipe, so the bounce direction is always the one
+          // the contact geometry implies. Gentle contacts don't bounce at
+          // all (resting/sliding contact, no jitter).
+          const tx = -ny;
+          const ty = nx;
+          const vt = b.vx * tx + b.vy * ty;
+          const rest = -vn < g.vUnit * 0.10 ? 0 : restitution;
+          const vnAfter = -vn * rest;
+          const vtAfter = vt * tangentialKeep;
+          b.vx = vnAfter * nx + vtAfter * tx;
+          b.vy = vnAfter * ny + vtAfter * ty;
+          // Dead-centre balance break: only when the contact is almost
+          // exactly on top of the peg, a tiny deterministic sideways bias
+          // (direction from the contact normal, ball id if perfectly
+          // centred) starts the slide; gravity's tangential component
+          // does the rest. ~6x smaller than the old random nudge.
+          if (Math.abs(nx) < 0.10 && ny < -0.9 && Math.abs(b.vx) < g.vUnit * 0.06) {
+            const sign = Math.abs(nx) > 0.02 ? Math.sign(nx) : (b.id % 2 === 0 ? -1 : 1);
+            b.vx += sign * g.vUnit * 0.045;
           }
           if (b.vx > maxVx) b.vx = maxVx;
           if (b.vx < -maxVx) b.vx = -maxVx;
 
-          if (peg.hitT < 0.7) {
+          if (peg.hitT < 0.7 && -vn > g.vUnit * 0.10) {
             peg.hitT = 1;
             out.pegHits += 1;
             out.hitRows.push(peg.row);
@@ -346,7 +369,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
               run.particles.push({
                 x: peg.x + nx * g.pegR,
                 y: peg.y + ny * g.pegR,
-                vx: nx * 38 + (rng() - 0.5) * 28,
+                vx: nx * 38,
                 vy: ny * 38 - 18,
                 color: '#f59e0b',
                 r: 2.0,
@@ -358,32 +381,67 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
         }
       }
 
-      // Sloped pyramid side containment rails
+      // Sloped pyramid side containment rails: collide with the actual
+      // sloped line (normal points inward/up), reflect with restitution,
+      // never add energy. A vertical clamp let balls ride the rail
+      // diagonally down into the outer buckets.
       const wh = plinkoWallHalfAtY(b.y, g.rows);
-      const minX = PLINKO_W / 2 - wh + br;
-      const maxX = PLINKO_W / 2 + wh - br;
-      if (b.x < minX) {
-        b.x = minX;
-        b.vx = Math.abs(b.vx) * 0.45 + g.vUnit * 0.10;
-      } else if (b.x > maxX) {
-        b.x = maxX;
-        b.vx = -Math.abs(b.vx) * 0.45 - g.vUnit * 0.10;
+      const railSlope = ((g.rows - 1) / 2) * g.bw / Math.max(1, g.botY - g.topY);
+      const railInv = 1 / Math.sqrt(1 + railSlope * railSlope);
+      // right rail: f > 0 means penetrating
+      let f = (b.x - PLINKO_W / 2 - wh + br) * railInv;
+      if (f > 0) {
+        const nx = -railInv;
+        const ny = railSlope * railInv;
+        b.x += nx * f;
+        b.y += ny * f;
+        const vn = b.vx * nx + b.vy * ny;
+        if (vn < 0) {
+          b.vx -= (1 + 0.45) * vn * nx;
+          b.vy -= (1 + 0.45) * vn * ny;
+          b.contactNx = nx;
+          b.contactNy = ny;
+        }
+      }
+      f = (PLINKO_W / 2 - wh + br - b.x) * railInv;
+      if (f > 0) {
+        const nx = railInv;
+        const ny = railSlope * railInv;
+        b.x += nx * f;
+        b.y += ny * f;
+        const vn = b.vx * nx + b.vy * ny;
+        if (vn < 0) {
+          b.vx -= (1 + 0.45) * vn * nx;
+          b.vy -= (1 + 0.45) * vn * ny;
+          b.contactNx = nx;
+          b.contactNy = ny;
+        }
       }
     }
 
-    // Anti-stall safeguard: never let a ball balance or linger indefinitely
-    if (Math.abs(b.vy) < g.vUnit * 0.08 && Math.abs(b.vx) < g.vUnit * 0.08) {
-      b.stuckT += dt;
-      if (b.stuckT > 0.10) {
-        b.vx += (rng() < 0.5 ? -1 : 1) * g.vUnit * 0.35;
-        b.vy += g.vUnit * 0.25;
-        b.stuckT = 0;
-      }
-    } else {
+    // Anti-stall, gradual and displacement-based: only a ball that has
+    // genuinely stopped moving (balanced on a peg / wedged on a rail --
+    // less than one ball radius of travel in 0.35 s) is accelerated
+    // smoothly along the downhill tangent of its last contact normal,
+    // ramping up the longer it lingers. Bounce apexes and slow rolls
+    // travel far enough to never trigger it. No random kick, no
+    // teleport, no velocity reset.
+    const anchorDist = Math.hypot(b.x - b.anchorX, b.y - b.anchorY);
+    if (anchorDist > br) {
+      b.anchorX = b.x;
+      b.anchorY = b.y;
+      b.anchorT = b.age;
       b.stuckT = 0;
-    }
-    if (b.age > 8) {
-      b.vy = Math.max(b.vy, g.vUnit * 0.8);
+    } else if (b.age - b.anchorT > 0.35 && b.y < PLINKO_BUCKET_Y - br) {
+      b.stuckT = b.age - b.anchorT - 0.35;
+      let tx = -b.contactNy;
+      let ty = b.contactNx;
+      if (ty < 0) { tx = -tx; ty = -ty; } // downhill tangent
+      if (Math.abs(tx) < 0.3) tx = (b.id % 2 === 0 ? -1 : 1) * 0.3;
+      const ramp = Math.min(1, b.stuckT / 0.25);
+      const accel = g.gravity * 0.8 * ramp;
+      b.vx += tx * accel * dt;
+      b.vy += Math.max(0, ty) * accel * dt;
     }
 
     b.trail.push({ x: b.x, y: b.y });
