@@ -9553,7 +9553,7 @@ function wireLeaderboardPage(){
   });
   const onSelectChange=()=>{
     const adjSel=$("lbAdjSelect"),nounSel=$("lbNounSelect");
-    if(!adjSel||!nounSel||!prev)return;
+    if(!adjSel||!nounSel)return;
     const name=formatSlapHandle(parseInt(adjSel.value,10),parseInt(nounSel.value,10));
     renderTitleBuilder(ensureWeeklyBoardsState(),name);
   };
