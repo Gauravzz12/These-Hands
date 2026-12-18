@@ -380,7 +380,21 @@ export default function App() {
       <div id="stageWrap">
         <canvas id="game"></canvas>
         <div id="manualHint" style={{'display': 'none'}}>👆 TAP A HAND TO SLAP!</div>
-        <div id="perfectDemo" style={{'display': 'none'}}><span id="perfectDemoText"></span><button id="perfectDemoExit" style={{'display': 'none'}} aria-label="Exit practice">✕ EXIT</button></div>
+        <div id="perfectDemo" style={{'display': 'none'}}>
+          <div className="pd-top">
+            <span className="pd-kicker" id="perfectDemoKicker">PERFECT SLAP GUIDE</span>
+            <span className="pd-count" id="perfectDemoCount"></span>
+          </div>
+          <div className="pd-steps" id="perfectDemoSteps" aria-hidden="true">
+            <span data-pds="1">1 TAP</span>
+            <span data-pds="2">2 WAIT</span>
+            <span data-pds="3">3 FLASH!</span>
+          </div>
+          <div className="pd-title" id="perfectDemoText"></div>
+          <div className="pd-sub" id="perfectDemoSub"></div>
+          <div className="pd-bar" aria-hidden="true"><i id="perfectDemoBarFill"></i><span className="pd-zone"></span></div>
+          <button id="perfectDemoExit" style={{'display': 'none'}} type="button" aria-label="Exit practice">✕ DONE / EXIT</button>
+        </div>
         <button id="handBtnL" className="hand-zone left" type="button" aria-label="Slap with left hand"></button>
         <button id="handBtnR" className="hand-zone right" type="button" aria-label="Slap with right hand"></button>
         <div id="fightLoader" className="fight-loader" role="status" aria-label="Loading next fight">

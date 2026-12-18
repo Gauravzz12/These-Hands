@@ -3822,13 +3822,19 @@ margin-top: 7px;
 #tutSpot{position:fixed;z-index:1301;border:2px solid #ffd23e;border-radius:14px;box-shadow:0 0 0 3px rgba(255,210,62,.28),0 0 36px rgba(255,210,62,.45);pointer-events:none;transition:all .55s cubic-bezier(.22,1,.36,1)}
 #tutRing{position:fixed;z-index:1301;border:2px solid rgba(255,210,62,.85);border-radius:16px;pointer-events:none;transition:all .55s cubic-bezier(.22,1,.36,1);animation:tutPulse 1.5s ease-out infinite}
 @keyframes tutPulse{0%{transform:scale(1);opacity:.85}70%{transform:scale(1.07);opacity:0}100%{transform:scale(1.07);opacity:0}}
-#tutCard{position:fixed;z-index:1302;width:min(350px,calc(100vw - 24px));background:#1d1430;border:2px solid #ffd23e;border-radius:16px;color:#f5efe2;padding:16px 18px;box-shadow:0 18px 50px rgba(0,0,0,.55);pointer-events:none;transition:all .55s cubic-bezier(.22,1,.36,1)}
+#tutCard{position:fixed;z-index:1302;width:min(360px,calc(100vw - 24px));background:linear-gradient(160deg,#24173a,#181028);border:2px solid #ffd23e;border-radius:16px;color:#f5efe2;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.62);pointer-events:none;transition:all .42s cubic-bezier(.22,1,.36,1)}
 #tutOverlay.on #tutCard{pointer-events:auto}
-.tut-kicker{font-size:11px;letter-spacing:2px;color:#ffd23e;font-weight:700}
-.tut-title{font-size:20px;font-weight:800;margin:4px 0 6px}
-.tut-body{font-size:14px;line-height:1.5;color:#e8e0cf}
-#tutBtn{margin-top:12px;background:#ffd23e;color:#2b1c10;border:none;border-radius:10px;padding:10px 16px;font-weight:800;cursor:pointer;width:100%}
-.tut-hint{margin-top:8px;font-size:12px;color:#b9aed6;text-align:center}
+.tut-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tut-kicker{font-size:10.5px;letter-spacing:1.6px;color:#ffd23e;font-weight:800;text-transform:uppercase}
+#tutSkipBtn{background:transparent;border:1px solid rgba(255,210,62,.35);color:#dfd5f0;border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700;cursor:pointer}
+.tut-prog{height:4px;background:rgba(255,255,255,.14);border-radius:999px;overflow:hidden;margin:8px 0 10px}
+.tut-prog i{display:block;height:100%;background:linear-gradient(90deg,#ffd23e,#ff9f1c);border-radius:999px;transition:width .35s ease}
+.tut-title{font-size:18px;font-weight:800;margin:0 0 6px;color:#fff8e7}
+.tut-body{font-size:13.5px;line-height:1.48;color:#ece4d5}
+.tut-actions{display:flex;gap:8px;margin-top:12px}
+#tutBackBtn{background:rgba(255,255,255,.10);color:#f5efe2;border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:10px 12px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+#tutBtn{background:#ffd23e;color:#2b1c10;border:none;border-radius:10px;padding:10px 16px;font-weight:800;font-size:13.5px;cursor:pointer;flex:1}
+.tut-hint{margin-top:8px;font-size:11.5px;color:#c7bce0;text-align:center}
 
 /* Round 10: phone compaction for section headers + skill-tree pillar labels */
 @media (max-width: 480px) {
@@ -8688,8 +8694,27 @@ html, body { overflow-x: clip; }
 .hand-zone{position:absolute;bottom:0;width:38%;height:42%;border:none;background:transparent;box-shadow:none;padding:0;margin:0;z-index:6;display:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none}
 .hand-zone.left{left:0}.hand-zone.right{right:0}
 #manualHint{position:absolute;left:50%;transform:translateX(-50%);bottom:33%;z-index:6;background:#221407;color:#fde047;font-family:"Bungee",sans-serif;font-size:15px;padding:8px 14px;border-radius:12px;border:2.5px solid #fde047;white-space:nowrap;pointer-events:none}
-#perfectDemoExit{display:block;margin:8px auto 0;background:#fde047;color:#221407;font-family:"Bungee",sans-serif;font-size:12px;padding:5px 14px;border-radius:9px;border:2px solid #221407;cursor:pointer}
-#perfectDemo{position:absolute;left:50%;transform:translateX(-50%);bottom:36%;z-index:7;background:#221407;color:#fde047;font-family:"Bungee",sans-serif;font-size:14px;line-height:1.35;padding:10px 12px;border-radius:12px;border:2.5px solid #fde047;max-width:88%;text-align:center}
+#perfectDemoExit{display:block;margin:8px auto 0;background:#fde047;color:#221407;font-family:"Bungee",sans-serif;font-size:11.5px;padding:5px 14px;border-radius:9px;border:2px solid #221407;cursor:pointer;pointer-events:auto}
+#perfectDemo{position:absolute;left:50%;transform:translateX(-50%);bottom:38%;z-index:7;background:rgba(34,20,7,.94);color:#fff8e7;font-family:"Nunito",sans-serif;padding:10px 12px 11px;border-radius:14px;border:2.5px solid #fde047;box-shadow:0 8px 24px rgba(0,0,0,.45);width:min(320px,90%);text-align:center;pointer-events:none;transition:border-color .15s ease,box-shadow .15s ease}
+#perfectDemo.pd-flash{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.55),0 0 24px rgba(253,224,71,.9)}
+#perfectDemo.pd-early{border-color:#f87171}
+#perfectDemo.pd-win{border-color:#4ade80;box-shadow:0 0 22px rgba(74,222,128,.6)}
+.pd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.pd-kicker{font-family:"Bungee",sans-serif;font-size:10px;letter-spacing:.08em;color:#fde047}
+.pd-count{font-family:"Bungee",sans-serif;font-size:10px;color:#4ade80}
+.pd-steps{display:flex;justify-content:center;gap:6px;margin-bottom:7px}
+.pd-steps span{font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.10);color:#cbbba0;transition:all .15s ease}
+.pd-steps span.on{background:#fde047;color:#221407}
+.pd-steps span.done{background:rgba(74,222,128,.24);color:#86efac}
+.pd-title{font-family:"Bungee",sans-serif;font-size:13.5px;line-height:1.25;color:#fde047}
+#perfectDemo.pd-flash .pd-title{color:#ffffff}
+#perfectDemo.pd-early .pd-title{color:#fca5a5}
+#perfectDemo.pd-win .pd-title{color:#86efac}
+.pd-sub{font-size:12px;line-height:1.35;color:#f3ead8;margin-top:4px}
+.pd-bar{position:relative;height:10px;background:rgba(255,255,255,.14);border-radius:999px;overflow:hidden;margin-top:8px;border:1px solid rgba(255,255,255,.22)}
+.pd-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#d97706,#fde047);border-radius:999px;transition:width 40ms linear}
+.pd-bar .pd-zone{position:absolute;top:0;right:0;bottom:0;width:16%;background:rgba(255,255,255,.28);border-left:2px solid #fff}
+#perfectDemo.pd-flash .pd-bar i{background:linear-gradient(90deg,#fde047,#ffffff);box-shadow:0 0 12px #fff}
 
 /* Mode fight loading gate: shown while opponent sprite + background decode */
 .mode-loading{position:fixed;inset:0;z-index:1200;background:rgba(20,12,6,.55);align-items:center;justify-content:center}

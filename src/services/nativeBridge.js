@@ -207,6 +207,7 @@ export const NativeBridge = {
         const moreSheet = document.getElementById('moreSheetOverlay');
         if (moreSheet && moreSheet.style.display !== 'none') {
           moreSheet.style.display = 'none';
+          if (window.__th?.Ads?.refreshBanner) window.__th.Ads.refreshBanner();
           return;
         }
 
