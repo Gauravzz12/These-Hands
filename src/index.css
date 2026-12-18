@@ -10643,17 +10643,17 @@ html, body { overflow-x: clip; }
 .page .sel-head{border-radius:16px;padding:10px 12px;margin-bottom:10px;border:2.5px solid #221407;box-shadow:0 4px 0 #221407;background-size:cover;background-position:right center}
 .page .sel-head .sel-title{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.55)}
 .page .sel-head .sel-sub{color:#ffeecf;font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.55)}
-#pageQuests .sel-head{background-image:linear-gradient(90deg,rgba(43,16,32,.9),rgba(124,45,18,.35)),url("/mode-cards/daily.webp")!important}
-#pageAwards .sel-head{background-image:linear-gradient(90deg,rgba(40,18,2,.9),rgba(146,64,14,.35)),url("/mode-cards/blitz.webp")!important}
-#pageHelp .sel-head{background-image:linear-gradient(90deg,rgba(8,8,34,.9),rgba(20,16,64,.35)),url("/mode-cards/vault.webp")!important}
-#pageSettings .sel-head{background-image:linear-gradient(90deg,rgba(16,8,42,.9),rgba(46,16,101,.35)),url("/mode-cards/worlds.webp")!important}
-#pageShop .sel-head{background-image:linear-gradient(90deg,rgba(40,18,2,.9),rgba(146,64,14,.35)),url("/mode-cards/blitz.webp")!important}
-#pageAttrs .sel-head{background-image:linear-gradient(90deg,rgba(42,6,5,.9),rgba(124,20,10,.35)),url("/mode-cards/finisher.webp")!important}
-#pageLevels .sel-head{background-image:linear-gradient(90deg,rgba(18,8,34,.9),rgba(59,20,84,.35)),url("/mode-cards/prize.webp")!important}
-#pageWorlds .sel-head{background-image:linear-gradient(90deg,rgba(16,8,42,.9),rgba(46,16,101,.35)),url("/mode-cards/worlds.webp")!important}
-#pageSanctuary .sel-head{background-image:linear-gradient(90deg,rgba(23,10,46,.9),rgba(76,29,149,.35)),url("/mode-cards/ascension.webp")!important}
-#pageSkills .sel-head{background-image:linear-gradient(90deg,rgba(42,6,5,.9),rgba(124,20,10,.35)),url("/mode-cards/finisher.webp")!important}
-#pageRanks .sel-head{background-image:linear-gradient(90deg,rgba(40,18,2,.9),rgba(146,64,14,.35)),url("/mode-cards/blitz.webp")!important}
+#pageQuests .sel-head{background-image:linear-gradient(90deg,rgba(43,16,32,.45),rgba(124,45,18,.05)),url("/mode-cards/daily.webp")!important}
+#pageAwards .sel-head{background-image:linear-gradient(90deg,rgba(40,18,2,.45),rgba(146,64,14,.05)),url("/mode-cards/blitz.webp")!important}
+#pageHelp .sel-head{background-image:linear-gradient(90deg,rgba(8,8,34,.45),rgba(20,16,64,.05)),url("/mode-cards/vault.webp")!important}
+#pageSettings .sel-head{background-image:linear-gradient(90deg,rgba(16,8,42,.45),rgba(46,16,101,.05)),url("/mode-cards/worlds.webp")!important}
+#pageShop .sel-head{background-image:linear-gradient(90deg,rgba(40,18,2,.45),rgba(146,64,14,.05)),url("/mode-cards/blitz.webp")!important}
+#pageAttrs .sel-head{background-image:linear-gradient(90deg,rgba(42,6,5,.45),rgba(124,20,10,.05)),url("/mode-cards/finisher.webp")!important}
+#pageLevels .sel-head{background-image:linear-gradient(90deg,rgba(18,8,34,.45),rgba(59,20,84,.05)),url("/mode-cards/prize.webp")!important}
+#pageWorlds .sel-head{background-image:linear-gradient(90deg,rgba(16,8,42,.45),rgba(46,16,101,.05)),url("/mode-cards/worlds.webp")!important}
+#pageSanctuary .sel-head{background-image:linear-gradient(90deg,rgba(23,10,46,.45),rgba(76,29,149,.05)),url("/mode-cards/ascension.webp")!important}
+#pageSkills .sel-head{background-image:linear-gradient(90deg,rgba(42,6,5,.45),rgba(124,20,10,.05)),url("/mode-cards/finisher.webp")!important}
+#pageRanks .sel-head{background-image:linear-gradient(90deg,rgba(40,18,2,.45),rgba(146,64,14,.05)),url("/mode-cards/blitz.webp")!important}
 @media (max-height:700px){#challengeOverlay #chSpr{width:150px;height:150px;margin-top:12px}#ascendOverlay .mr-head{margin-top:34px}}
 #challengeOverlay .ch-card .si-name{color:#fff;text-shadow:0 3px 0 rgba(43,16,32,.75)}
 #challengeOverlay .si-meta{color:#ffeecf;font-weight:900;text-shadow:0 2px 0 rgba(43,16,32,.75)}
@@ -10759,3 +10759,45 @@ html, body { overflow-x: clip; }
 @media (max-width:380px){#prizeOverlay .pz-card .si-name{font-size:13.5px;white-space:nowrap}}
 #prizeOverlay .pz-contract{flex:0 0 auto}
 #prizeOverlay .pz-card>*{flex-shrink:0}
+
+/* Finishers rework (2026-12-18 his screenshot): full-bleed pixel icons,
+   per-finisher themed card tint, tap-icon preview animation, header art
+   visible. Same pattern applied to Specials/Perks/Tree/Skins cards. */
+#pageSkills .sel-head,#pageAttrs .sel-head{background-image:linear-gradient(90deg,rgba(42,6,5,.45) 0%,rgba(124,20,10,.05) 55%,rgba(124,20,10,0) 85%),url("/mode-cards/finisher.webp")!important;min-height:84px}
+.fin-card{position:relative;overflow:hidden;border-width:2.5px}
+.fin-card::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;background:var(--fin-tint,#999)}
+.fin-sky{--fin-tint:#2f9db8}.fin-pancake{--fin-tint:#ef7d1a}.fin-pinball{--fin-tint:#7a5aa0}.fin-clap{--fin-tint:#d63c30}
+.fin-card>*{position:relative}
+.fin-card.is-equipped{box-shadow:0 3px 0 var(--gold-dark),0 0 0 3px rgba(242,176,30,.35)}
+.fin-card-ico{width:78px;height:78px;flex:0 0 78px;padding:0;overflow:hidden;cursor:pointer;position:relative;border-radius:16px}
+.fin-card-ico .fin-ico-img{width:100%;height:100%;object-fit:cover;display:block;image-rendering:pixelated}
+.fin-preview-tag{position:absolute;left:0;right:0;bottom:0;background:rgba(20,10,4,.72);color:#ffe9b0;font-size:8px;font-weight:900;letter-spacing:.08em;padding:2px 0;text-align:center}
+.fin-bonus-chip{display:inline-block;background:#ffe3a3;border:1.5px solid #221407;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:900;color:#7c4a12;white-space:nowrap}
+.fin-card-name{font-size:19px}
+@keyframes finSky{0%{transform:translate(0,0) rotate(0)}40%{transform:translate(26px,-34px) rotate(14deg) scale(1.06)}100%{transform:translate(0,0)}}
+@keyframes finPancake{0%,100%{transform:scaleY(1)}35%{transform:scaleY(.55) scaleX(1.18)}60%{transform:scaleY(1.12)}}
+@keyframes finPinball{0%{transform:translate(0,0)}25%{transform:translate(30px,-22px) rotate(20deg)}55%{transform:translate(-14px,10px) rotate(-16deg)}80%{transform:translate(18px,-8px)}100%{transform:translate(0,0)}}
+@keyframes finClap{0%,100%{transform:scale(1)}30%{transform:scale(.82)}55%{transform:scale(1.14)}}
+.fin-playing.fin-sky .fin-card-ico{animation:finSky .9s ease}
+.fin-playing.fin-pancake .fin-card-ico{animation:finPancake .9s ease}
+.fin-playing.fin-pinball .fin-card-ico{animation:finPinball .9s ease}
+.fin-playing.fin-clap .fin-card-ico{animation:finClap .9s ease}
+@media (prefers-reduced-motion:reduce){.fin-playing .fin-card-ico{animation:none}}
+@media (max-width:380px){.fin-card-ico{width:64px;height:64px;flex-basis:64px}.fin-card-name{font-size:16px}}
+/* Specials/Perks/Tree/Skins: bigger full icons, tinted cards */
+.spec-row{border-width:2.5px;box-shadow:0 3px 0 rgba(43,28,16,.2)}
+.spec-ico.lg{width:58px;height:58px;flex:0 0 58px;border-radius:15px;overflow:hidden}
+.spec-ico.lg.has-img{padding:0}
+.spec-ico.lg .spec-img{width:100%;height:100%;object-fit:cover}
+.ab-row{border-width:2.5px;background:var(--chrome)}
+.ab-row img{width:52px;height:52px;border-radius:12px;object-fit:cover;border:2px solid #221407}
+.ab-row.locked img{filter:grayscale(.55);opacity:.75}
+.tnode img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.skin-card{border-width:2.5px;box-shadow:0 3px 0 rgba(43,28,16,.2)}
+.skin-preview{border:2px solid #221407;border-radius:12px}
+
+.page .sel-head .sel-title{text-shadow:0 2px 0 rgba(0,0,0,.8),0 0 12px rgba(0,0,0,.45)}
+.page .sel-head .sel-sub{text-shadow:0 1px 0 rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.5)}
+.page .sel-head{background-position:center 32%!important}
+.spec-locked-ico .spec-img{filter:grayscale(1) brightness(.45);opacity:.85}
+.spec-row.locked{opacity:1;background:linear-gradient(90deg,rgba(74,58,38,.14),var(--chrome) 55%)}

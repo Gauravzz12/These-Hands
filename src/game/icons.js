@@ -94,6 +94,7 @@ export const UPGRADED_ATTR_SVGS = {
   defense: '<img class="attr-ico-img" src="/icons/attr-defense.webp" alt="">',
   stun: '<img class="attr-ico-img" src="/icons/attr-stun.webp" alt="">',
   combo: '<img class="attr-ico-img" src="/icons/attr-combo.webp" alt="">',
+  coinMult: '<img class="attr-ico-img" src="/icons/attr-coinMult.webp" alt="">',
   bossDamage: '<img class="attr-ico-img" src="/icons/attr-bossDamage.webp" alt="">',
   vampirism: '<img class="attr-ico-img" src="/icons/attr-vampirism.webp" alt="">',
   luck: '<img class="attr-ico-img" src="/icons/attr-luck.webp" alt="">',
