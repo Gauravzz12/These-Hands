@@ -55,10 +55,12 @@ import {
   emitCombatHit, emitCombatMiss, emitCombatBlock, emitCombatKo,
   emitCombatSpecial, emitCombatFinisher, emitCombatFrenzy, getCombatRecoil
 } from './combatVfx.js';
-const _vvGlobs = (typeof import.meta !== 'undefined' && typeof import.meta.glob === 'function')
-  ? import.meta.glob('./vaultVfx.js', { eager: true })
-  : {};
-const _vvMod = _vvGlobs['./vaultVfx.js'] || null;
+import {
+  createVaultVfx, resetVaultVfx, stepVaultVfx, drawVaultVfx,
+  emitPlinkoPeg, emitPlinkoTrail, emitPlinkoBucket,
+  emitMineTile, emitMineBoom, emitMineCashout,
+  emitWheelTick, emitWheelWin
+} from './vaultVfx.js';
 // These Hands — Authentic Game Engine
 // Preserves 100% of the original canvas rendering, pixel art sprites, sound synthesis, and mechanics.
 
@@ -76,18 +78,18 @@ export function initGameEngine() {
     phase: 'fighting', enemyGeo: null, bossTelegraph: false, telegraphFrac: 0,
     enemyStunned: false, barrierActive: false
   };
-  const _vaultVfx = _vvMod && _vvMod.createVaultVfx ? _vvMod.createVaultVfx() : null;
-  const vvReset = (g) => { if (_vaultVfx && _vvMod && _vvMod.resetVaultVfx) _vvMod.resetVaultVfx(_vaultVfx, g); };
-  const vvStep = (dt) => { if (_vaultVfx && _vvMod && _vvMod.stepVaultVfx) _vvMod.stepVaultVfx(_vaultVfx, dt); };
-  const vvDraw = (c, g, r, o) => { if (_vaultVfx && _vvMod && _vvMod.drawVaultVfx) _vvMod.drawVaultVfx(c, _vaultVfx, g, r, o); };
-  const vvPeg = (x, y, inten, col) => { if (_vaultVfx && _vvMod && _vvMod.emitPlinkoPeg) _vvMod.emitPlinkoPeg(_vaultVfx, x, y, inten, col); };
-  const vvTrail = (x, y, vx, vy, col) => { if (_vaultVfx && _vvMod && _vvMod.emitPlinkoTrail) _vvMod.emitPlinkoTrail(_vaultVfx, x, y, vx, vy, col); };
-  const vvBucket = (x, y, m, jp, col) => { if (_vaultVfx && _vvMod && _vvMod.emitPlinkoBucket) _vvMod.emitPlinkoBucket(_vaultVfx, x, y, m, jp, col); };
-  const vvMineTile = (x, y, m, s) => { if (_vaultVfx && _vvMod && _vvMod.emitMineTile) _vvMod.emitMineTile(_vaultVfx, x, y, m, s); };
-  const vvMineBoom = (x, y) => { if (_vaultVfx && _vvMod && _vvMod.emitMineBoom) _vvMod.emitMineBoom(_vaultVfx, x, y); };
-  const vvMineCash = (x, y, m, cl) => { if (_vaultVfx && _vvMod && _vvMod.emitMineCashout) _vvMod.emitMineCashout(_vaultVfx, x, y, m, cl); };
-  const vvWheelTick = (x, y, sf) => { if (_vaultVfx && _vvMod && _vvMod.emitWheelTick) _vvMod.emitWheelTick(_vaultVfx, x, y, sf); };
-  const vvWheelWin = (x, y, m, jp, col) => { if (_vaultVfx && _vvMod && _vvMod.emitWheelWin) _vvMod.emitWheelWin(_vaultVfx, x, y, m, jp, col); };
+  const _vaultVfx = createVaultVfx();
+  const vvReset = (g) => { resetVaultVfx(_vaultVfx, g); };
+  const vvStep = (dt) => { stepVaultVfx(_vaultVfx, dt); };
+  const vvDraw = (c, g, r, o) => { drawVaultVfx(c, _vaultVfx, g, r, o); };
+  const vvPeg = (x, y, inten, col) => { emitPlinkoPeg(_vaultVfx, x, y, inten, col); };
+  const vvTrail = (x, y, vx, vy, col) => { emitPlinkoTrail(_vaultVfx, x, y, vx, vy, col); };
+  const vvBucket = (x, y, m, jp, col) => { emitPlinkoBucket(_vaultVfx, x, y, m, jp, col); };
+  const vvMineTile = (x, y, m, s) => { emitMineTile(_vaultVfx, x, y, m, s); };
+  const vvMineBoom = (x, y) => { emitMineBoom(_vaultVfx, x, y); };
+  const vvMineCash = (x, y, m, cl) => { emitMineCashout(_vaultVfx, x, y, m, cl); };
+  const vvWheelTick = (x, y, sf) => { emitWheelTick(_vaultVfx, x, y, sf); };
+  const vvWheelWin = (x, y, m, jp, col) => { emitWheelWin(_vaultVfx, x, y, m, jp, col); };
 
   
       window.__bootDone=false;
@@ -3412,7 +3414,7 @@ function drawPlinkoBoard(c,run){
     c.restore();
   }
 
-  vvDraw(c,_vaultVfx,"plinko",run);
+  vvDraw(c,"plinko",run);
   drawVaultCelebration(c,run,PLINKO_W,PLINKO_H);
   c.restore();
 }
@@ -3623,7 +3625,7 @@ function drawMinesBoard(c,run){
     const bob=Math.sin(run.elapsed*4)*4;
     drawVaultHand(c,MINES_W-38,MINES_H-38+bob,80,-0.25,{glow:16,glowColor:"rgba(245,158,11,0.8)"});
   }
-  vvDraw(c,_vaultVfx,"mines",run,{hoverIdx:_minesHoverIdx});
+  vvDraw(c,"mines",run,{hoverIdx:_minesHoverIdx});
   drawVaultCelebration(c,run,MINES_W,MINES_H);
   c.restore();
 }
@@ -3845,7 +3847,7 @@ function drawWheelBoard(c,run){
     const bob=Math.sin(run.elapsed*3)*3.5;
     drawVaultHand(c,410,248+bob,90,-0.16);
   }
-  vvDraw(c,_vaultVfx,"wheel",run);
+  vvDraw(c,"wheel",run);
   drawVaultCelebration(c,run,WHEEL_W,WHEEL_H);
   c.restore();
 }
