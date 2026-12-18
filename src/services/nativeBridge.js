@@ -301,10 +301,57 @@ export const NativeBridge = {
           return;
         }
 
+        const ascendOverlay = document.getElementById('ascendOverlay');
+        if (ascendOverlay && ascendOverlay.style.display !== 'none') {
+          const closeBtn = document.getElementById('ascCloseBtn');
+          if (closeBtn) closeBtn.click();
+          else ascendOverlay.style.display = 'none';
+          return;
+        }
+
+        const eventOverlay = document.getElementById('eventOverlay');
+        if (eventOverlay && eventOverlay.style.display !== 'none') {
+          const closeBtn = document.getElementById('evCloseBtn');
+          if (closeBtn) closeBtn.click();
+          else eventOverlay.style.display = 'none';
+          return;
+        }
+
+        const plinkoOverlay = document.getElementById('plinkoOverlay');
+        if (plinkoOverlay && plinkoOverlay.classList.contains('open')) {
+          const pkBack = document.getElementById('pkBackBtn');
+          if (pkBack && pkBack.disabled) return; // Ad break in progress
+          if (pkBack) pkBack.click();
+          else plinkoOverlay.classList.remove('open');
+          return;
+        }
+
+        const prizeOverlay = document.getElementById('prizeOverlay');
+        if (prizeOverlay && prizeOverlay.classList.contains('open')) {
+          const pzBack = document.getElementById('pzBackBtn');
+          if (pzBack && pzBack.style.display !== 'none') {
+            pzBack.click();
+          } else {
+            // Mid-run with cleared floors: never silently forfeit the pot on Back
+            if (window.__th?.toast) window.__th.toast('💰 Tap CASH OUT or pick a contract to continue.', 2200);
+          }
+          return;
+        }
+
+        const challengeOverlay = document.getElementById('challengeOverlay');
+        if (challengeOverlay && challengeOverlay.classList.contains('open')) {
+          const chBack = document.getElementById('chBackBtn');
+          if (chBack) chBack.click();
+          else challengeOverlay.classList.remove('open');
+          return;
+        }
+
         const modeResult = document.getElementById('modeResultOverlay');
         if (modeResult && modeResult.style.display !== 'none') {
           const mrHome = document.getElementById('mrHomeBtn');
-          if (mrHome) mrHome.click();
+          const mrPrimary = document.getElementById('mrPrimaryBtn');
+          if (mrHome && mrHome.style.display !== 'none') mrHome.click();
+          else if (mrPrimary) mrPrimary.click();
           return;
         }
 

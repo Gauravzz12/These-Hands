@@ -1236,3 +1236,67 @@ test('reset wipes Plinko runs; impossible pre-Sumo runs migrated out (achievemen
   // Plinko ladder reads the runs counter at 1/5/15.
   assert.ok(eng.includes('["bossRush","Bosses & Elites",()=>((G.plinko&&G.plinko.runs)||0)'));
 });
+
+test('Audit regressions: back button overlays, Prize bust/revive, Daily stability, Vault summary & stale copy', () => {
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const bridge = fs.readFileSync(new URL('../src/services/nativeBridge.js', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const titles = fs.readFileSync(new URL('../src/game/titles.js', import.meta.url), 'utf8');
+
+  // 1. Hardware back button handles all mode overlays before exitApp/switchTab
+  for (const id of ['ascendOverlay', 'eventOverlay', 'plinkoOverlay', 'prizeOverlay', 'challengeOverlay']) {
+    assert.ok(bridge.includes(`getElementById('${id}')`), `nativeBridge handles ${id}`);
+  }
+  assert.ok(bridge.includes('pkBack && pkBack.disabled'), 'nativeBridge ignores back during Vault ad');
+
+  // 2. switchTab settles Vault rounds silently and keeps active Prize Fight runs intact
+  assert.ok(eng.includes('function settleVaultSilent()'), 'silent Vault settlement helper exists');
+  assert.ok(eng.includes('if(_plinkoRun||_minesRun||_wheelRun||_plinkoSession)settleVaultSilent()'), 'switchTab settles Vault');
+  assert.ok(eng.includes('if(_plinkoSession&&_plinkoSession.adShowing)return;settlePlinkoAndExit()'), 'Vault backdrop respects adShowing');
+
+  // 3. Prize Fight bust consolation waits until exit/reload (no Revive double-dip) & run persists
+  assert.ok(eng.includes('function settlePrizeBust()'), 'deferred Prize bust settlement exists');
+  assert.ok(eng.includes('activePrizeRun:') && eng.includes('pendingPrizeBust:'), 'Save.store persists Prize run and pending bust');
+  assert.ok(eng.includes('if(G._pendingPrizeBust)settlePrizeBust()'), 'exit paths settle pending Prize bust');
+  assert.ok(eng.includes('G._pendingPrizeBust=null;if(G.fightMode._preBustRun)'), 'reviveFight restores Prize run without double-dip');
+
+  // 4. Daily Challenge World foe preview, stability mid-day, badge visibility, refill wiring & midnight guard
+  assert.ok(eng.includes('const fo=modeEnemyDef(dc.challengerIdx);'), 'Daily modal resolves World foes');
+  assert.ok(eng.includes('const tfo=modeEnemyDef(tm.challengerIdx);'), 'Daily tomorrow preview resolves World foes');
+  assert.ok(eng.includes('triggerDailyRetryAd()'), 'hubChallengeRefill wired to retry ad');
+  assert.ok(eng.includes('_nb(chCard,null,challengeUnlocked()&&!modeWasPlayed("challenge"))'), 'hubChallengeBadge stays visible after first play');
+  assert.ok(eng.includes('function modeNeedsRefill(mode)'), 'refillModeWithAd guards already-ready modes');
+  assert.ok(eng.includes('FM.dateKey&&FM.dateKey!==todayKey()'), 'Daily defeat retry guards midnight rollover');
+  assert.ok(eng.includes('G.comboStack=0;G.frenzyT=0;G.skinDmgBuffT=0;G.timeStopT=0;_suppressMods=true;'), 'spawnEnemy clears combo/frenzy before mode scaling');
+
+  // 5. Same-day Daily Challenge preserves already-rolled defeated foe when pool expands
+  const smallPool = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const expandedPool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const rolled = ensureDailyChallengeState(null, '2026-12-19', smallPool);
+  const kept = ensureDailyChallengeState(rolled, '2026-12-19', expandedPool);
+  assert.equal(kept.challengerIdx, rolled.challengerIdx, 'mid-day pool growth keeps today challenger');
+
+  // 6. Mixed Vault Arcade summary avoids misleading Plinko-only labels
+  const mixedSum = plinkoSummary({
+    runs: 4, balls: 20, otherRuns: 2, gameTypes: ['plinko', 'mines'],
+    totalCost: 100000, coinsWon: 120000, jackpotsHit: 1, lastOuterLabel: 'VAULT CLEAR', bestBallCoins: 60000,
+  });
+  assert.ok(!mixedSum.sub.includes('Outer VAULT CLEAR'), mixedSum.sub);
+  assert.ok(mixedSum.sub.includes('Jackpot hit 1×'), mixedSum.sub);
+  assert.ok(mixedSum.stats.some(([k]) => k === 'BEST HIT'));
+
+  // 7. Per-run Plinko gem cap surfaces an honest summary row
+  const runCapSum = plinkoSummary({
+    runs: 1, balls: 100, gameTypes: ['plinko'],
+    totalCost: 500000, coinsWon: 500000, gemsWon: 6, gemsRunCapped: 2, gemsDailyCapped: 0,
+  });
+  assert.ok(runCapSum.stats.some(([k, v]) => k === 'JACKPOT GEMS RUN' && v.includes('6/6')));
+
+  // 8. Stale copy removed
+  assert.ok(!eng.includes('Endless Survival Mode!'));
+  assert.ok(!eng.includes('& Boss Rush Mode!'));
+  assert.ok(!app.includes('never in Endless, Boss Rush or Blitz'));
+  assert.ok(!titles.includes('Plinko 30× Jackpot'));
+  assert.ok(eng.includes('Special Modes (re-unlock at #10 / #15)'));
+  assert.ok(eng.includes('if(G.tab!=="battle")return;G.__meAdBypass=true;'));
+});

@@ -604,7 +604,7 @@ export default function App() {
           <div id="finishersWrap">
             <div className="sel-sub" style={{'marginBottom': '8px'}} id="finSub"></div>
             <div id="finList"></div>
-            <div className="pack-note" style={{'marginTop': '12px'}}>Finishers trigger on boss &amp; mini-boss KOs in the campaign and worlds — never in Endless, Boss Rush or Blitz. Land one to earn +20% bonus coins for that fight!</div>
+            <div className="pack-note" style={{'marginTop': '12px'}}>Finishers trigger on boss &amp; mini-boss KOs in the campaign and worlds — never in Golden Blitz, Daily Challenge, or Prize Fight. Land one to earn +20% bonus coins for that fight!</div>
           </div>
         </div>
         <div id="buildPerksScroll" style={{ display: 'none' }}>

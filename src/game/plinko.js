@@ -393,9 +393,10 @@ export function createPlinkoRun(cfg = {}) {
     gemDailyLeft: Number.isFinite(Number(cfg.gemDailyLeft))
       ? Math.max(0, Math.min(PLINKO_MAX_DAILY_GEMS, Math.floor(Number(cfg.gemDailyLeft))))
       : PLINKO_MAX_DAILY_GEMS,
-    // Jackpot gems withheld by the DAILY cap this run (not the per-run
-    // cap), so the summary can say why a jackpot paid fewer/no gems.
+    // Jackpot gems withheld by the per-run cap vs DAILY cap this run,
+    // so the summary can honestly say why a jackpot paid fewer/no gems.
     gemsDailyCapped: 0,
+    gemsRunCapped: 0,
     // Jackpot gems need a real wager (engine sets gemWagerOk when the
     // play's total wager >= 25% frontier bounty, same gate as
     // Mines/Wheel gems). Default true for bare runs/sim.
@@ -724,11 +725,15 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
         // the daily boundary (e.g. +1 of +2 when 1 is left today).
         // `gems` is what is actually credited, so popup/celebration/
         // HUD/summary copy built from it stays honest when capped.
-        const promised = Math.min(bucket.gems || 0, Math.max(0, PLINKO_MAX_RUN_GEMS - run.gemsWon));
+        const runLeft = Math.max(0, PLINKO_MAX_RUN_GEMS - run.gemsWon);
+        const promised = Math.min(bucket.gems || 0, runLeft);
         const dailyLeft = Math.max(0, (run.gemDailyLeft ?? PLINKO_MAX_DAILY_GEMS) - run.gemsWon);
         gems = run.gemWagerOk === false ? 0 : Math.min(promised, dailyLeft);
-        if (run.gemWagerOk === false) run.gemsWagerGated = (run.gemsWagerGated || 0) + promised;
-        else run.gemsDailyCapped = (run.gemsDailyCapped || 0) + (promised - gems);
+        if (run.gemWagerOk === false) run.gemsWagerGated = (run.gemsWagerGated || 0) + (bucket.gems || 0);
+        else {
+          if ((bucket.gems || 0) > runLeft) run.gemsRunCapped = (run.gemsRunCapped || 0) + ((bucket.gems || 0) - runLeft);
+          run.gemsDailyCapped = (run.gemsDailyCapped || 0) + (promised - gems);
+        }
         run.gemsWon += gems;
       }
       run.coinsWon += coins;
@@ -896,11 +901,15 @@ export function plinkoSummary(sess = {}) {
   const net = coins - cost;
   const f = formatPlinkoSummaryCoins;
   const outcome = net > 0 ? `Profit +${f(net)}` : net < 0 ? `Lost ${f(-net)}` : 'Broke even';
+  const ballsCount = sess.balls || 0;
+  const gameCount = Array.isArray(sess.gameTypes) ? sess.gameTypes.length : 0;
+  const mixedGames = gameCount > 1 || (ballsCount > 0 && (sess.otherRuns || 0) > 0);
   const jackpot = (sess.jackpotsHit || 0) > 0
-    ? `Outer ${sess.lastOuterLabel || ''} hit ${sess.jackpotsHit}×. `
+    ? (mixedGames
+      ? `Jackpot hit ${sess.jackpotsHit}×. `
+      : `Outer ${sess.lastOuterLabel || ''} hit ${sess.jackpotsHit}×. `)
     : '';
   const sub = `${jackpot}Bet ${f(cost)} · Won back ${f(coins)} · ${outcome}`;
-  const ballsCount = sess.balls || 0;
   const stats = [
     ['COINS WON BACK', `+${f(coins)}`],
     ['YOU BET', `-${f(cost)}`],
@@ -908,7 +917,7 @@ export function plinkoSummary(sess = {}) {
     [ballsCount > 0 ? 'BALLS DROPPED' : 'ROUNDS PLAYED', String(ballsCount > 0 ? ballsCount : (sess.runs || 0))],
   ];
   if (ballsCount > 0 && (sess.runs || 0) > 1) stats.push(['PLAYS', String(sess.runs)]);
-  stats.push([ballsCount > 0 ? 'BEST BALL' : 'BEST HIT', `${f(sess.bestBallCoins || 0)} 🪙`]);
+  stats.push([ballsCount > 0 && !mixedGames ? 'BEST BALL' : 'BEST HIT', `${f(sess.bestBallCoins || 0)} 🪙`]);
   if (sess.gemsWon) stats.push(['JACKPOT GEMS', `+${sess.gemsWon} 💎`]);
   // A jackpot paid fewer/no gems because today's cap ran out: say so
   // plainly instead of leaving the missing gems unexplained.
@@ -923,6 +932,8 @@ export function plinkoSummary(sess = {}) {
         ? `${sess.gemsWon}/${PLINKO_MAX_RUN_GEMS} SESSION 💎 MAX`
         : `${PLINKO_MAX_DAILY_GEMS}/${PLINKO_MAX_DAILY_GEMS} 💎 MAX`;
     stats.push(['JACKPOT GEMS TODAY', capLbl]);
+  } else if (sess.gemsRunCapped) {
+    stats.push(['JACKPOT GEMS RUN', `${Math.min(PLINKO_MAX_RUN_GEMS, sess.gemsWon || 0)}/${PLINKO_MAX_RUN_GEMS} 💎 MAX`]);
   }
   if (sess.gemsWagerGated) stats.push(['JACKPOT GEMS', 'BET TOO SMALL 💎']);
   if (sess.embersWon) stats.push(['EMBER BONUS', `+${sess.embersWon} 🔥`]);

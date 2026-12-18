@@ -463,12 +463,19 @@ export function ensureDailyChallengeState(saved, dateKey, opponentPool) {
     };
   }
   if (cur.dateKey === pick.dateKey) {
+    // Keep today's already-rolled defeated opponent & condition stable if the
+    // player defeats a new stage mid-day; still replace stale undefeated foes.
+    const pool = normalizeOpponentPool(opponentPool);
+    const savedIdx = Math.floor(Number(cur.challengerIdx));
+    const keepSavedFoe = pool.includes(savedIdx);
+    const savedCond = conditionById(cur.condId);
+    const useSavedCond = keepSavedFoe && !!savedCond;
     return {
       dateKey: pick.dateKey,
-      challengerIdx: pick.challengerIdx,
-      condId: pick.condId,
-      difficulty: pick.difficulty,
-      gems: pick.gems,
+      challengerIdx: keepSavedFoe ? savedIdx : pick.challengerIdx,
+      condId: useSavedCond ? savedCond.id : pick.condId,
+      difficulty: useSavedCond ? savedCond.tier : pick.difficulty,
+      gems: useSavedCond ? savedCond.gems : pick.gems,
       attempted: !!cur.attempted,
       won: !!cur.won,
       retriesUsed: Math.max(0, Math.floor(Number(cur.retriesUsed) || 0)),
