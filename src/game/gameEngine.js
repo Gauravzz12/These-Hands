@@ -9462,12 +9462,22 @@ function wireLeaderboardPage(){
     await flushWeeklySubmissions();
     renderLeaderboardRows(_lbActiveBoard);
   });
-  $("ranksPlayBtn")?.addEventListener("click",()=>{
+  const playActive=()=>{
     Sound.unlock();
     if(_lbActiveBoard==="blitz")startBlitz();
     else openPrizeFightModal();
+  };
+  $("ranksPlayBtn")?.addEventListener("click",playActive);
+  $("lbRows")?.addEventListener("click",(ev)=>{
+    if(ev.target.closest("[data-lbplay]"))playActive();
   });
 }
+function lbScoreParts(board,r){
+  if(board==="blitz")return{main:fmtNum(r.score)+" DMG",sub:"TIER "+Math.max(0,Math.min(20,r.tier|0))};
+  return{main:"FLOOR "+Math.max(0,Math.floor(Number(r.score)||0)),sub:""};
+}
+function lbEntryIcon(r){return titleEmblemIcon(r.titleEmblem)||emblemIcon(r.emblem)||"🖐️"}
+function lbPrestigeTxt(p){return p>0?("🐉"+Math.max(0,Math.min(1000,p|0))):""}
 async function renderLeaderboardRows(board){
   wireLeaderboardPage();
   _lbActiveBoard=board==="blitz"?"blitz":"prize";
@@ -9477,8 +9487,8 @@ async function renderLeaderboardRows(board){
   const wb=ensureWeeklyBoardsState();
   const safeName=sanitizeName(wb.playerName);
   if(wb.playerName!==safeName)wb.playerName=safeName;
-  document.querySelectorAll("#lbBoardTabs [data-lbtab]").forEach((b)=>b.classList.toggle("active",b.getAttribute("data-lbtab")===_lbActiveBoard));
-  if(hdrSub)hdrSub.textContent="WEEK "+wb.weekKey+" · RESETS IN "+nextMondayCountdown();
+  document.querySelectorAll("#lbBoardTabs [data-lbtab]").forEach((b)=>{const on=b.getAttribute("data-lbtab")===_lbActiveBoard;b.classList.toggle("active",on);b.setAttribute("aria-selected",on?"true":"false")});
+  if(hdrSub)hdrSub.textContent="⏱ RESETS IN "+nextMondayCountdown()+" · WK "+wb.weekKey;
   const prevBox=$("lbPrevRewardBanner");
   if(prevBox){
     if(wb.pendingReward){
@@ -9521,11 +9531,21 @@ async function renderLeaderboardRows(board){
   const drawStanding=(list)=>{
     const selfIdx=list.findIndex((r)=>r.isSelf);
     const rankNum=selfIdx>=0?(selfIdx+1):0;
-    const rankEl=$("ranksMeRank"),nameEl=$("ranksMeName"),subEl=$("ranksMeSub"),scoreEl=$("ranksMeScore");
+    const rankEl=$("ranksMeRank"),nameEl=$("ranksMeName"),subEl=$("ranksMeSub"),scoreEl=$("ranksMeScore"),avEl=$("ranksMeAvatar");
     const pTxt=(G.prestigeCount||0)>0?(" 🐉"+Math.min(1000,G.prestigeCount|0)):"";
-    if(rankEl)rankEl.textContent=rankNum>0?("#"+rankNum):(myScore>0?"TOP 50+":"#—");
-    const _idnS=myIdentity(wb);if(nameEl)nameEl.textContent=_idnS.emblemIcon+" "+_idnS.handle+pTxt;
-    if(scoreEl)scoreEl.textContent=myScore>0?(_lbActiveBoard==="blitz"?(fmtNum(myScore)+" DMG"):("FLOOR "+myScore)):"—";
+    if(rankEl){
+      rankEl.textContent=rankNum>0?("#"+rankNum):(myScore>0?"50+":"#—");
+      rankEl.className="ranks-me-rank"+(rankNum>=1&&rankNum<=3?(" r"+rankNum):"")+(rankNum>99?" long":"");
+    }
+    const _idnS=myIdentity(wb);
+    if(avEl)avEl.textContent=_idnS.emblemIcon||"🖐️";
+    if(nameEl)nameEl.textContent=_idnS.handle+pTxt;
+    if(scoreEl){
+      if(myScore>0){
+        const sp=lbScoreParts(_lbActiveBoard,{score:myScore,tier:myTier});
+        scoreEl.innerHTML='<b>'+escHtml(sp.main)+'</b>'+(sp.sub?'<small>'+escHtml(sp.sub)+'</small>':'<small>THIS WEEK</small>');
+      }else scoreEl.innerHTML='<b>—</b><small>NO SCORE</small>';
+    }
     if(subEl){
       if(myScore<=0)subEl.textContent="No "+(_lbActiveBoard==="blitz"?"Golden Blitz":"Prize Fight")+" run posted this week";
       else if(_lbActiveBoard==="blitz")subEl.textContent="Tier "+myTier+"/20"+(rankNum>0?" · Ranked #"+rankNum:"");
@@ -9533,35 +9553,36 @@ async function renderLeaderboardRows(board){
     }
   };
 
-  const fmtEntryScore=(r)=>_lbActiveBoard==="blitz"?(fmtNum(r.score)+" DMG · T"+Math.max(0,Math.min(20,r.tier|0))):("FLOOR "+Math.max(0,Math.floor(Number(r.score)||0)));
-
+  const boardLbl=_lbActiveBoard==="blitz"?"GOLDEN BLITZ":"PRIZE FIGHT";
   const drawList=(list,isOnline)=>{
     if(syncEl){
-      syncEl.textContent=isOnline?"🌐 LIVE":"📱 LOCAL";
+      syncEl.textContent=isOnline?"LIVE":"LOCAL";
       syncEl.className="ranks-sync-pill "+(isOnline?"online":"local");
     }
     drawStanding(list);
     if(!list.length){
       if(podEl){podEl.style.display="none";podEl.innerHTML="";}
-      rowsEl.innerHTML='<div class="lb-empty">No '+(_lbActiveBoard==="blitz"?"Golden Blitz":"Prize Fight")+' runs posted this week yet.<br><span>Tap <b>PLAY '+(_lbActiveBoard==="blitz"?"GOLDEN BLITZ":"PRIZE FIGHT")+'</b> above to claim #1!</span></div>';
+      rowsEl.innerHTML='<div class="lb-empty"><div class="lb-empty-trophy" aria-hidden="true">🏆</div><div class="lb-empty-title">THE THRONE IS EMPTY</div><div class="lb-empty-txt">No '+escHtml(boardLbl)+' runs posted this week yet. Post a run and claim #1!</div><button type="button" class="ranks-act-btn primary lb-empty-cta" data-lbplay="1">▶ PLAY '+escHtml(boardLbl)+'</button></div>';
       return;
     }
     if(podEl){
       const top=list.slice(0,3);
-      const order=top.length===3?[1,0,2]:top.length===2?[0,1]:[0];
-      const medals=["🥇","🥈","🥉"];
+      const order=top.length===3?[1,0,2]:top.length===2?[1,0]:[0];
       const cls=["first","second","third"];
       podEl.style.display="flex";
       podEl.innerHTML=order.map((pos)=>{
         const r=top[pos];
-        const embIco=emblemIcon(r.emblem);
-        const pTxt=r.prestige>0?(" 🐉"+Math.max(0,Math.min(1000,r.prestige|0))):"";
+        const sp=lbScoreParts(_lbActiveBoard,r);
+        const pTxt=lbPrestigeTxt(r.prestige);
         return '<div class="ranks-pod-card '+cls[pos]+(r.isSelf?' self':'')+'">'
-          +'<div class="rp-medal">'+medals[pos]+' #'+(pos+1)+'</div>'
-          +'<div class="rp-name">'+escHtml(titleEmblemIcon(r.titleEmblem)||embIco||"🖐️")+' '+escHtml(displayHandle(r.name,r.uid))+escHtml(pTxt)+'</div>'
-          +(r.title?'<div class="rp-title">'+escHtml(r.title)+'</div>':"")
-          +'<div class="rp-score">'+escHtml(fmtEntryScore(r))+'</div>'
-          +(r.isSelf?'<div class="rp-you">YOU</div>':'')
+          +'<div class="rp-info">'
+          +(pos===0?'<div class="rp-crown" aria-hidden="true">👑</div>':'')
+          +'<div class="rp-avatar"><span>'+escHtml(lbEntryIcon(r))+'</span>'+(r.isSelf?'<em class="rp-you">YOU</em>':'')+'</div>'
+          +'<div class="rp-name">'+escHtml(displayHandle(r.name,r.uid))+'</div>'
+          +((r.title||pTxt)?'<div class="rp-title">'+escHtml(pTxt?(pTxt+(r.title?" · "+r.title:"")):r.title)+'</div>':"")
+          +'<div class="rp-score"><b>'+escHtml(sp.main)+'</b>'+(sp.sub?'<small>'+escHtml(sp.sub)+'</small>':'')+'</div>'
+          +'</div>'
+          +'<div class="rp-step" aria-label="Rank '+(pos+1)+'"><span>'+(pos+1)+'</span></div>'
           +'</div>';
       }).join("");
     }
@@ -9570,10 +9591,17 @@ async function renderLeaderboardRows(board){
       rowsEl.innerHTML="";
       return;
     }
-    rowsEl.innerHTML=rest.map((r,idx)=>{
-      const pTxt=r.prestige>0?(" 🐉"+Math.max(0,Math.min(1000,r.prestige|0))):"";
-      const embIco=emblemIcon(r.emblem);
-      return '<div class="lb-row'+(r.isSelf?' self':'')+'"><span class="lb-rank">#'+(idx+4)+'</span><span class="lb-name"><span class="lb-handle">'+escHtml(titleEmblemIcon(r.titleEmblem)||embIco||"🖐️")+' '+escHtml(displayHandle(r.name,r.uid))+escHtml(pTxt)+(r.isSelf?' (YOU)':'')+'</span>'+(r.title?'<span class="lb-title">'+escHtml(r.title)+'</span>':"")+'</span><span class="lb-score">'+escHtml(fmtEntryScore(r))+'</span></div>';
+    rowsEl.innerHTML='<div class="lb-rows-head"><span>RANK</span><span>PLAYER</span><span>SCORE</span></div>'+rest.map((r,idx)=>{
+      const sp=lbScoreParts(_lbActiveBoard,r);
+      const pTxt=lbPrestigeTxt(r.prestige);
+      const subTxt=pTxt?(pTxt+(r.title?" · "+r.title:"")):(r.title||"");
+      return '<div class="lb-row'+(r.isSelf?' self':'')+'" style="--i:'+Math.min(idx,12)+'">'
+        +'<span class="lb-rank">'+(idx+4)+'</span>'
+        +'<span class="lb-avatar" aria-hidden="true">'+escHtml(lbEntryIcon(r))+'</span>'
+        +'<span class="lb-name"><span class="lb-handle-row"><span class="lb-handle">'+escHtml(displayHandle(r.name,r.uid))+'</span>'+(r.isSelf?'<span class="lb-you">YOU</span>':'')+'</span>'
+        +(subTxt?'<span class="lb-title">'+escHtml(subTxt)+'</span>':"")+'</span>'
+        +'<span class="lb-score"><b>'+escHtml(sp.main)+'</b>'+(sp.sub?'<small>'+escHtml(sp.sub)+'</small>':'')+'</span>'
+        +'</div>';
     }).join("");
   };
 
@@ -9582,7 +9610,7 @@ async function renderLeaderboardRows(board){
   }else{
     if(podEl){podEl.style.display="none";podEl.innerHTML="";}
     drawStanding([]);
-    rowsEl.innerHTML='<div class="lb-meta">Loading '+escHtml(wb.weekKey)+' rankings…</div>';
+    rowsEl.innerHTML='<div class="lb-loading" role="status" aria-live="polite"><span class="lb-sr">Loading '+escHtml(wb.weekKey)+' rankings…</span>'+[0,1,2,3,4].map(()=>'<div class="lb-row lb-skel" aria-hidden="true"><span class="lb-rank"></span><span class="lb-avatar"></span><span class="lb-name"><i></i><i></i></span><span class="lb-score"></span></div>').join("")+'</div>';
   }
   const res=await fetchWeeklyTop({
     board:_lbActiveBoard,

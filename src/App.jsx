@@ -225,9 +225,9 @@ export default function App() {
               </span>
             </button>
             <button type="button" className="hub-p4-btn ranks" id="hubLeaderboardBtn">
-              <span className="hp4-ico">🏅</span>
+              <span className="hp4-ico">🏆</span>
               <span className="hp4-txt">
-                <span className="hp4-title">WEEKLY RANKS</span>
+                <span className="hp4-title">LEADERBOARD</span>
                 <span className="hp4-sub" id="hubLbSub">PRIZE FIGHT &amp; BLITZ</span>
               </span>
             </button>
@@ -863,25 +863,28 @@ export default function App() {
         </div>
       </section>
 
-      <section id="pageRanks" className="page" aria-label="Weekly Leaderboards">
-        <div className="sel-head">
+      <section id="pageRanks" className="page" aria-label="Leaderboard">
+        <div className="sel-head ranks-head">
           <button className="home-btn" data-goto="home" aria-label="Back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9h5.3v-6h3v6h5.3v-9h2.7L12 3z" fill="currentColor"/></svg></button>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="sel-title">WEEKLY RANKS</div>
-            <div className="sel-sub" id="ranksHeaderSub">WEEKLY STANDINGS · RESETS MON 00:00</div>
+          <span className="ranks-head-trophy" aria-hidden="true">🏆</span>
+          <div className="ranks-head-txt">
+            <div className="sel-title">LEADERBOARD</div>
+            <div className="sel-sub ranks-countdown" id="ranksHeaderSub">WEEKLY STANDINGS · RESETS MON 00:00</div>
           </div>
-          <span className="ranks-sync-pill local" id="ranksSyncPill">📱 LOCAL</span>
+          <span className="ranks-sync-pill local" id="ranksSyncPill">LOCAL</span>
         </div>
-        <div className="subtab-bar" id="lbBoardTabs" role="tablist" aria-label="Leaderboard mode">
-          <button type="button" className="subtab-btn active" data-lbtab="prize">🎰 PRIZE FIGHT</button>
-          <button type="button" className="subtab-btn" data-lbtab="blitz">⚡ GOLDEN BLITZ</button>
+        <div className="subtab-bar ranks-tabs" id="lbBoardTabs" role="tablist" aria-label="Leaderboard mode">
+          <button type="button" className="subtab-btn active" data-lbtab="prize" role="tab" aria-selected="true">🎰 PRIZE FIGHT</button>
+          <button type="button" className="subtab-btn" data-lbtab="blitz" role="tab" aria-selected="false">⚡ GOLDEN BLITZ</button>
         </div>
         <div id="ranksScroll">
           <div id="lbPrevRewardBanner" className="lb-prev-reward" style={{ display: 'none' }}></div>
           <div className="ranks-me-card" id="ranksMeCard">
+            <div className="ranks-me-label">YOUR STANDING</div>
             <div className="ranks-me-top">
               <div className="ranks-me-ident">
                 <span className="ranks-me-rank" id="ranksMeRank">#—</span>
+                <span className="ranks-me-avatar" id="ranksMeAvatar" aria-hidden="true">🖐️</span>
                 <div className="ranks-me-text">
                   <div className="ranks-me-name" id="ranksMeName">Golden Slapper</div>
                   <div className="ranks-me-sub" id="ranksMeSub">No run posted this week</div>
@@ -891,10 +894,10 @@ export default function App() {
             </div>
             <div className="ranks-qual-wrap">
               <div className="ranks-qual-head">
-                <span id="ranksQualLabel">WEEKLY QUALIFY · FLOOR 0 / 3</span>
+                <span className="ranks-qual-lbl" id="ranksQualLabel">WEEKLY QUALIFY · FLOOR 0 / 3</span>
                 <span className="ranks-qual-reward" id="ranksQualReward">+10 💎 NEXT WEEK</span>
               </div>
-              <div className="ranks-qual-bar"><i id="ranksQualFill" style={{ width: '0%' }}></i></div>
+              <div className="ranks-qual-bar" id="ranksQualBar"><i id="ranksQualFill" style={{ width: '0%' }}></i></div>
             </div>
             <div className="ranks-me-actions">
               <button type="button" className="ranks-act-btn secondary" id="ranksEditToggle" aria-expanded="false">✏️ TITLE</button>
@@ -904,9 +907,10 @@ export default function App() {
 
           <div className="ranks-title-drawer" id="ranksTitleDrawer" style={{ display: 'none' }}>
             <div className="ranks-drawer-head">
-              <span>CHOOSE YOUR SLAP TITLE</span>
+              <span className="ranks-drawer-kicker">✏️ CUSTOMIZE YOUR IDENTITY</span>
               <span className="ranks-title-preview" id="lbTitlePreview">Golden Slapper</span>
             </div>
+            <div className="lb-builder-lbl">SLAP HANDLE</div>
             <div className="ranks-select-row">
               <select id="lbAdjSelect" aria-label="Title adjective"></select>
               <select id="lbNounSelect" aria-label="Title noun"></select>
@@ -1509,7 +1513,7 @@ export default function App() {
           <div className="mr-actions">
             <button className="ctl-btn mr-primary" id="mrPrimaryBtn" type="button">CONTINUE</button>
             <button className="ctl-btn mr-ad" id="mrAdDoubleBtn" type="button" style={{'display': 'none'}}>🎬 Double coins (ad)</button>
-            <button className="ctl-btn mr-ranks" id="mrRanksBtn" type="button" style={{'display': 'none'}}>🏅 Weekly ranks</button>
+            <button className="ctl-btn mr-ranks" id="mrRanksBtn" type="button" style={{'display': 'none'}}>🏆 Leaderboard</button>
             <button className="ctl-btn mr-home" id="mrHomeBtn" type="button">BACK TO HUB</button>
           </div>
         </div>
