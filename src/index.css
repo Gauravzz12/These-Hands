@@ -10661,3 +10661,45 @@ html, body { overflow-x: clip; }
 #prizeOverlay .pz-boon-ico{width:26px!important;height:26px!important;object-fit:contain;vertical-align:middle}
 
 #ascendOverlay .mr-sub{color:#ffeecf;text-shadow:0 2px 0 rgba(23,10,46,.8)}
+
+/* Daily Challenge: info grid fills the bottom half (readiness/tiers/tip/tomorrow) */
+#challengeOverlay #chSpr{width:min(50vw,205px);height:min(50vw,205px);margin-top:14px}
+#challengeOverlay .ch-cond-box{margin-top:14px;padding:12px 14px}
+#challengeOverlay .ch-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;flex:1 1 auto;align-content:stretch}
+#challengeOverlay .ch-info-card{background:rgba(255,251,235,.94);border:2px solid #221407;border-radius:16px;box-shadow:0 4px 0 #221407;padding:11px 12px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+#challengeOverlay .ch-info-head{font-size:11px;font-weight:900;letter-spacing:.8px;color:#7c4a12;display:flex;justify-content:space-between;gap:6px;align-items:center}
+#challengeOverlay .ch-info-head b{color:#3d2e1e;font-size:11.5px;white-space:nowrap}
+#challengeOverlay .ch-info-line{font-size:12.5px;font-weight:700;color:#5d4037;line-height:1.45;margin-top:6px}
+#challengeOverlay .ch-ready-track{height:12px;border:2px solid #221407;border-radius:999px;background:#f2ead9;overflow:hidden;margin-top:8px}
+#challengeOverlay .ch-ready-track i{display:block;height:100%;border-radius:999px;background:#3e8e63;transition:width .5s ease}
+#challengeOverlay .ch-ready-track i.even{background:#d98a2b}
+#challengeOverlay .ch-ready-track i.tough{background:#e07020}
+#challengeOverlay .ch-ready-track i.bad{background:#c0392b}
+#challengeOverlay .ch-tier-row{display:flex;gap:6px;margin-top:8px}
+#challengeOverlay .ch-tier-row span{flex:1;text-align:center;font-size:9.5px;font-weight:900;letter-spacing:.4px;color:#7c6a54;background:#f2ead9;border:1.5px solid #e5dbc7;border-radius:10px;padding:6px 2px}
+#challengeOverlay .ch-tier-row span b{display:block;font-size:15px;color:#3d2e1e}
+#challengeOverlay .ch-tier-row span.today{background:#ffe3a3;border-color:#221407;color:#7c4a12;box-shadow:0 2px 0 #221407}
+#challengeOverlay .si-btns{margin-top:12px}
+@media (max-height:700px){
+  #challengeOverlay #chSpr{width:118px;height:118px;margin-top:6px}
+  #challengeOverlay .ch-card .si-name{font-size:22px}
+  #challengeOverlay .ch-cond-box{margin-top:8px;padding:9px 12px}
+  #challengeOverlay .ch-cond-desc{font-size:12.5px}
+  #challengeOverlay .ch-rules-note{font-size:11.5px;padding:6px 9px;margin-top:8px}
+  #challengeOverlay .ch-info-grid{gap:8px;margin-top:8px}
+  #challengeOverlay .ch-info-card{padding:8px 10px;border-radius:13px}
+  #challengeOverlay .ch-info-line{font-size:11.5px;margin-top:4px}
+  #challengeOverlay .ch-tier-row span b{font-size:13px}
+  #challengeOverlay .si-btns{padding-top:8px}
+  #challengeOverlay .si-btns .ctl-btn{padding:12px}
+}
+#challengeOverlay .ch-info-head{font-size:10.5px;letter-spacing:.4px}
+#challengeOverlay .ch-ready-card .ch-info-head b{font-size:10.5px}
+@media (max-height:700px){
+  #challengeOverlay #chSpr{width:92px;height:92px}
+  #challengeOverlay .si-btns{flex-direction:row}
+  #challengeOverlay .si-btns .ctl-btn{flex:1}
+  #challengeOverlay .si-btns #chStartBtn{flex:1.6}
+}
+@media (min-height:701px){#challengeOverlay #chSpr{width:min(48vw,192px);height:min(48vw,192px)}}
+@media (max-height:700px){#challengeOverlay .ch-card{padding-top:8px;padding-bottom:8px}#challengeOverlay .ch-cond-box{padding:7px 11px}}

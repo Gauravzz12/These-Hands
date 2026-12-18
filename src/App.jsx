@@ -1093,6 +1093,30 @@ export default function App() {
             <div className="ch-cond-desc" id="chCondDesc"></div>
           </div>
           <div className="ch-rules-note" id="chRulesNote">1 free attempt/day · Gems only · No revives or ad damage boosts · Ad required to retry after loss.</div>
+          <div className="ch-info-grid">
+            <div className="ch-info-card ch-ready-card">
+              <div className="ch-info-head">⚖️ READINESS <b id="chReadyVerdict">—</b></div>
+              <div className="ch-ready-track"><i id="chReadyFill"></i></div>
+              <div className="ch-info-line" id="chReadyLine">—</div>
+            </div>
+            <div className="ch-info-card">
+              <div className="ch-info-head">💎 REWARD TIERS</div>
+              <div className="ch-tier-row" id="chTierRow">
+                <span data-tier="normal">NORMAL<b>+20</b></span>
+                <span data-tier="hard">HARD<b>+25</b></span>
+                <span data-tier="brutal">BRUTAL<b>+35</b></span>
+              </div>
+              <div className="ch-info-line" id="chRecordLine">🔥 —</div>
+            </div>
+            <div className="ch-info-card">
+              <div className="ch-info-head">💡 FIGHT TIP</div>
+              <div className="ch-info-line ch-tip" id="chTipLine">—</div>
+            </div>
+            <div className="ch-info-card">
+              <div className="ch-info-head">🌅 TOMORROW</div>
+              <div className="ch-info-line ch-tip" id="chTomorrowLine">—</div>
+            </div>
+          </div>
           <div className="ch-status-note" id="chStatusNote" style={{ display: 'none' }}></div>
           <div className="si-btns">
             <button id="chBackBtn" className="ctl-btn" type="button">BACK</button>

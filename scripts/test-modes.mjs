@@ -11,6 +11,7 @@ import {
   computeScaledEnemyStats,
   defaultDailyChallengeState,
   ensureDailyChallengeState,
+  recordDailyChallengeWin,
   normalizeOpponentPool,
 } from '../src/game/challenges.js';
 import {
@@ -1138,4 +1139,21 @@ test('Vault loophole audit: unified gem cap, wager gates, bet cap, celebrations'
   assert.ok(eng.includes('attachVaultCelebration(wrun,"wheel"'), 'Wheel celebration wired');
   assert.ok(eng.includes('drawVaultCelebration(c,run,MINES_W,MINES_H)'), 'Mines big word drawn');
   assert.ok(eng.includes('drawVaultCelebration(c,run,WHEEL_W,WHEEL_H)'), 'Wheel big word drawn');
+});
+
+
+test('Daily Challenge win record: streak, best, once per day, survives rollover', () => {
+  let st = defaultDailyChallengeState();
+  st = recordDailyChallengeWin(st, '2026-12-16');
+  assert.equal(st.totalWins, 1); assert.equal(st.streak, 1); assert.equal(st.bestStreak, 1);
+  st = recordDailyChallengeWin(st, '2026-12-16');
+  assert.equal(st.totalWins, 1, 'same day win counted once');
+  st = recordDailyChallengeWin(st, '2026-12-17');
+  assert.equal(st.streak, 2); assert.equal(st.bestStreak, 2);
+  st = recordDailyChallengeWin(st, '2026-12-20');
+  assert.equal(st.streak, 1, 'gap resets streak'); assert.equal(st.bestStreak, 2); assert.equal(st.totalWins, 3);
+  const rolled = ensureDailyChallengeState(Object.assign({}, st, { dateKey: '2026-12-20', won: true }), '2026-12-21', [1, 2, 3]);
+  assert.equal(rolled.won, false);
+  assert.equal(rolled.totalWins, 3, 'record survives day rollover');
+  assert.equal(rolled.bestStreak, 2);
 });

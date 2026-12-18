@@ -272,7 +272,26 @@ export function defaultDailyChallengeState() {
     attempted: false,
     won: false,
     retriesUsed: 0,
+    totalWins: 0,
+    streak: 0,
+    bestStreak: 0,
+    lastWinKey: '',
   };
+}
+
+// Record a Daily Challenge win once per date: total wins + consecutive-day
+// streak (win yesterday or today keeps it, a gap resets to 1).
+export function recordDailyChallengeWin(state, dateKey) {
+  const cur = Object.assign(defaultDailyChallengeState(), state && typeof state === 'object' ? state : {});
+  const key = String(dateKey || '');
+  if (!key || cur.lastWinKey === key) return cur;
+  const streak = cur.lastWinKey === prevDateKeyOf(key) ? (cur.streak | 0) + 1 : 1;
+  return Object.assign({}, cur, {
+    totalWins: (cur.totalWins | 0) + 1,
+    streak,
+    bestStreak: Math.max(cur.bestStreak | 0, streak),
+    lastWinKey: key,
+  });
 }
 
 export function ensureDailyChallengeState(saved, dateKey, opponentPool) {
@@ -288,6 +307,10 @@ export function ensureDailyChallengeState(saved, dateKey, opponentPool) {
       attempted: false,
       won: false,
       retriesUsed: 0,
+      totalWins: Math.max(0, cur.totalWins | 0),
+      streak: Math.max(0, cur.streak | 0),
+      bestStreak: Math.max(0, cur.bestStreak | 0),
+      lastWinKey: cur.lastWinKey || '',
     };
   }
   if (cur.dateKey === pick.dateKey) {
@@ -300,6 +323,10 @@ export function ensureDailyChallengeState(saved, dateKey, opponentPool) {
       attempted: !!cur.attempted,
       won: !!cur.won,
       retriesUsed: Math.max(0, Math.floor(Number(cur.retriesUsed) || 0)),
+      totalWins: Math.max(0, cur.totalWins | 0),
+      streak: Math.max(0, cur.streak | 0),
+      bestStreak: Math.max(0, cur.bestStreak | 0),
+      lastWinKey: cur.lastWinKey || '',
     };
   }
   if (isForwardKey(pick.dateKey, cur.dateKey)) {
@@ -312,6 +339,10 @@ export function ensureDailyChallengeState(saved, dateKey, opponentPool) {
       attempted: false,
       won: false,
       retriesUsed: 0,
+      totalWins: Math.max(0, cur.totalWins | 0),
+      streak: Math.max(0, cur.streak | 0),
+      bestStreak: Math.max(0, cur.bestStreak | 0),
+      lastWinKey: cur.lastWinKey || '',
     };
   }
   // Backward clock guard: preserve stored date state unchanged
