@@ -7,6 +7,7 @@ import {
   PRIZE_MODIFIER_IDS,
   conditionById,
   conditionSlapGate,
+  tipsForCondition,
   dailyChallengeForDate,
   computeScaledEnemyStats,
   defaultDailyChallengeState,
@@ -113,9 +114,9 @@ function mulberry32(seed) {
   };
 }
 
-test('Challenge conditions: 55 unique Shadow Fight 2-style rules with valid keys and pools', () => {
+test('Challenge conditions: 77 unique Shadow Fight 2-style rules with valid keys and pools', () => {
   assert.ok(CHALLENGE_CONDITIONS.length >= 50, `expected >= 50 conditions, got ${CHALLENGE_CONDITIONS.length}`);
-  assert.equal(CHALLENGE_CONDITIONS.length, 55);
+  assert.equal(CHALLENGE_CONDITIONS.length, 77);
   const allowed = new Set(ALLOWED_MOD_KEYS);
   const seenIds = new Set();
   const tierGems = { normal: 20, hard: 25, brutal: 35 };
@@ -792,6 +793,49 @@ test('perfect slap bypasses mode crit gates (no crit damage)', () => {
   assert.ok(eng.includes('conditionSlapGate(activeChallengeMods(),{crit:!!r.crit,perfect:_perfect'), 'engine passes perfect to condition gate');
   assert.ok(eng.includes('_condGate.perfectMult'), 'engine honours perfectMult floor override');
   assert.ok(eng.includes('perfectDmgMult===1'), 'banner drops x1.5 claim when perfect floors at 1.0x');
+});
+
+test('new daily gate mechanics: alternate/combo/budget/perfect/phase/nth/opening', () => {
+  const alt = conditionById('alternate_hands').mods;
+  assert.equal(conditionSlapGate(alt, { hand: 'L', prevHand: 'R' }).dmgMult, 1);
+  assert.equal(conditionSlapGate(alt, { hand: 'L', prevHand: 'L' }).dmgMult, 0.30);
+  assert.equal(conditionSlapGate(alt, { hand: 'L', prevHand: null }).dmgMult, 1);
+  const cg = conditionById('combo_gate').mods;
+  assert.equal(conditionSlapGate(cg, { combo: 7 }).dmgMult, 0.40);
+  assert.equal(conditionSlapGate(cg, { combo: 8 }).dmgMult, 1.05);
+  const bud = conditionById('slap_budget').mods;
+  assert.equal(conditionSlapGate(bud, { slapIndex: 25 }).dmgMult, 1);
+  assert.equal(conditionSlapGate(bud, { slapIndex: 26 }).dmgMult, 0.25);
+  const perf = conditionById('perfect_discipline').mods;
+  assert.equal(conditionSlapGate(perf, {}).dmgMult, 0.35);
+  assert.equal(conditionSlapGate(perf, { crit: true }).dmgMult, 0.35, 'crit does not rescue non-perfect');
+  assert.equal(conditionSlapGate(perf, { perfect: true }).dmgMult, 1);
+  assert.equal(conditionSlapGate(perf, { perfect: true }).perfectMult, 2.2);
+  const exec_ = conditionById('executioner').mods;
+  assert.equal(conditionSlapGate(exec_, { enemyHpFrac: 0.31 }).dmgMult, 0.70);
+  assert.equal(conditionSlapGate(exec_, { enemyHpFrac: 0.30 }).dmgMult, 2.2);
+  const nth = conditionById('five_palm_seal').mods;
+  assert.equal(conditionSlapGate(nth, { slapIndex: 3 }).dmgMult, 0.60);
+  assert.equal(conditionSlapGate(nth, { slapIndex: 4 }).dmgMult, 2.6);
+  const open = conditionById('opening_burst').mods;
+  assert.equal(conditionSlapGate(open, { slapIndex: 5 }).dmgMult, 1.8);
+  assert.equal(conditionSlapGate(open, { slapIndex: 6 }).dmgMult, 0.75);
+  // Engine wiring for the new context + >1 multipliers
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('prevHand:G._lastCondHand'), 'engine passes prev hand');
+  assert.ok(eng.includes('_condGate.dmgMult!==1'), 'engine applies bonus multipliers too');
+  assert.ok(eng.includes('rhythm:"Alternate left-right'), 'rhythm tip present');
+});
+
+test('every daily condition has rotating fight tips', () => {
+  for (const c of CHALLENGE_CONDITIONS) {
+    const tips = tipsForCondition(c);
+    assert.ok(tips.length >= 2, `${c.id} needs >=2 tips, got ${tips.length}`);
+    for (const t of tips) assert.ok(typeof t === 'string' && t.length > 15, `${c.id} tip too thin`);
+  }
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('tipsForCondition(dc.cond)'), 'daily screen shows per-condition tips');
+  assert.ok(eng.includes('tap for more'), 'tips rotate on tap');
 });
 
 test('Slap Mines: combinatorial math, cashout/bust/full-clear & hand slap anim', () => {

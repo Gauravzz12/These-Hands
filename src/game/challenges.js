@@ -2,6 +2,13 @@
 import { hashString32, isForwardKey } from './retention.js';
 
 export const ALLOWED_MOD_KEYS = [
+  'alternateHands',
+  'comboGate',
+  'nonPerfectDmgMult',
+  'nthSlap',
+  'openingSlaps',
+  'phaseDmg',
+  'slapBudget',
   'bonusCritChance',
   'bonusCritMult',
   'comboGainMult',
@@ -116,7 +123,120 @@ export const CHALLENGE_CONDITIONS = [
   { id: 'combo_king', name: 'RHYTHM TEST', icon: '🥁', tier: 'normal', gems: 20, category: 'chaos', desc: 'Base slap damage −35%, combo builds 2.5× faster.', mods: { playerDmgMult: 0.65, comboGainMult: 2.5 } },
   { id: 'sudden_death', name: 'ECLIPSE DUEL', icon: '☄️', tier: 'brutal', gems: 35, category: 'chaos', desc: 'Both sides deal ×3.0 damage, no Second Wind!', mods: { playerDmgMult: 3.0, enemyAtkMult: 3.0, disableSecondWind: true } },
   { id: 'double_curse', name: 'SHACKLED MASTER', icon: '⛓️', tier: 'brutal', gems: 35, category: 'chaos', desc: '1 hand only, stunned 1.2s every 6s, foe +25% faster.', mods: { forceOneHand: true, periodicPlayerStun: { every: 6, dur: 1.2 }, enemyIntervalMult: 0.75 } },
+  // --- 2026-12-18 expansion: new gate mechanics (alternate hands, combo
+  // gate, slap budget, perfect-only, phase damage, nth-slap, opening) ---
+  { id: 'alternate_hands', name: 'LEFT-RIGHT RHYTHM', icon: '🔁', tier: 'normal', gems: 20, category: 'rhythm', desc: 'Same hand twice in a row deals −70%, −10% damage overall. Alternate!', mods: { alternateHands: { sameMult: 0.30 }, playerDmgMult: 0.90 } },
+  { id: 'combo_gate', name: 'COMBO GATE', icon: '🧗', tier: 'normal', gems: 20, category: 'combo', desc: 'Below 8 combo −60% damage; at 8+ combo +5%. Combo builds 1.6× faster.', mods: { comboGate: { stacks: 8, belowMult: 0.40, aboveMult: 1.05 }, comboGainMult: 1.6 } },
+  { id: 'opening_burst', name: 'FIRST STRIKE', icon: '🌅', tier: 'normal', gems: 20, category: 'tempo', desc: 'First 6 slaps deal ×1.8, then −25% damage.', mods: { openingSlaps: { count: 6, mult: 1.8, afterMult: 0.75 } } },
+  { id: 'five_palm_seal', name: 'FIVE-PALM SEAL', icon: '🖐️', tier: 'normal', gems: 20, category: 'rhythm', desc: 'Every 5th slap deals ×2.6; other slaps −40%.', mods: { nthSlap: { every: 5, mult: 2.6, baseMult: 0.60 } } },
+  { id: 'sniper_palms', name: 'SNIPER PALMS', icon: '🔭', tier: 'normal', gems: 20, category: 'precision', desc: 'Slaps −55%, Weak Spots every 2.2s at ×4.0!', mods: { playerDmgMult: 0.45, forceWeakSpotEvery: 2.2, weakSpotMult: 4.0 } },
+  { id: 'finishers_oath', name: "FINISHER'S OATH", icon: '🏁', tier: 'normal', gems: 20, category: 'chaos', desc: 'Slaps −50%, Specials recharge 1.6× faster & deal ×2.2.', mods: { playerDmgMult: 0.50, specialCdSpeedMult: 1.6, specialDmgMult: 2.2 } },
+  { id: 'armor_crack', name: 'ARMOR CRACK', icon: '🥚', tier: 'normal', gems: 20, category: 'phase', desc: 'Above 60% HP foe takes −35%; below 60% takes +35%.', mods: { phaseDmg: { at: 0.60, aboveMult: 0.65, belowMult: 1.35 } } },
+  { id: 'slap_budget', name: 'SLAP BUDGET', icon: '🎟️', tier: 'hard', gems: 25, category: 'budget', desc: 'Only 26 full-power slaps; after that −75% damage.', mods: { slapBudget: { slaps: 26, afterMult: 0.25 } } },
+  { id: 'perfect_discipline', name: 'PERFECT DISCIPLINE', icon: '⏰', tier: 'hard', gems: 25, category: 'precision', desc: 'Non-Perfect slaps −65%; Perfect slaps deal ×2.2.', mods: { nonPerfectDmgMult: 0.35, perfectDmgMult: 2.2 } },
+  { id: 'executioner', name: 'EXECUTIONER', icon: '🪓', tier: 'hard', gems: 25, category: 'phase', desc: 'Above 30% HP foe takes −30%; below 30% takes ×2.2!', mods: { phaseDmg: { at: 0.30, aboveMult: 0.70, belowMult: 2.2 } } },
+  { id: 'rhythm_tyrant', name: 'RHYTHM TYRANT', icon: '👑', tier: 'hard', gems: 25, category: 'combo', desc: 'Below 15 combo −70%; at 15+ +25%. Combo resets every 9s, builds 2× faster.', mods: { comboGate: { stacks: 15, belowMult: 0.30, aboveMult: 1.25 }, comboGainMult: 2.0, periodicComboReset: 9 } },
+  { id: 'twin_tempest', name: 'TWIN TEMPEST', icon: '🌪️', tier: 'hard', gems: 25, category: 'rhythm', desc: 'Slaps 15% faster, −15% damage, same hand twice deals −85%.', mods: { alternateHands: { sameMult: 0.15 }, playerIntervalMult: 0.87, playerDmgMult: 0.85 } },
+  { id: 'blitz_decay', name: 'BLITZ DECAY', icon: '📉', tier: 'hard', gems: 25, category: 'tempo', desc: 'First 8 slaps ×1.6, then damage decays −3%/s to −50%.', mods: { openingSlaps: { count: 8, mult: 1.6, afterMult: 1.0 }, playerDecayPerSec: 0.03, playerDecayCap: 0.50 } },
+  { id: 'budget_clock', name: 'COUNTDOWN PALMS', icon: '🧮', tier: 'hard', gems: 25, category: 'budget', desc: '22-second limit and only 24 full-power slaps.', mods: { timeLimitSec: 22, slapBudget: { slaps: 24, afterMult: 0.25 } } },
+  { id: 'dark_sniper', name: 'DARK SNIPER', icon: '🦉', tier: 'hard', gems: 25, category: 'precision', desc: 'Arena dark, slaps −45%, Weak Spots every 1.8s at ×3.5.', mods: { darkArena: true, hideAtkBar: true, playerDmgMult: 0.55, forceWeakSpotEvery: 1.8, weakSpotMult: 3.5 } },
+  { id: 'phase_enrage', name: 'WOUNDED BEAST', icon: '🐗', tier: 'hard', gems: 25, category: 'phase', desc: 'Below 50% HP foe takes +35% but enrages: +40% ATK, +30% speed.', mods: { phaseDmg: { at: 0.50, aboveMult: 0.80, belowMult: 1.35 }, enemyEnrageAt: 0.50, enemyEnrageAtk: 1.40, enemyEnrageSpd: 0.77 } },
+  { id: 'crit_rhythm', name: 'CRIT RHYTHM', icon: '🎼', tier: 'hard', gems: 25, category: 'combo', desc: 'Below 10 combo −50%; at 10+ Crit Chance +25%. Combo builds 1.8× faster.', mods: { comboGate: { stacks: 10, belowMult: 0.50, aboveMult: 1.0 }, bonusCritChance: 0.25, comboGainMult: 1.8 } },
+  { id: 'one_hand_perfect', name: 'LONE PERFECTIONIST', icon: '☝️', tier: 'hard', gems: 25, category: 'precision', desc: '1 hand only; non-Perfect −50%, Perfect ×2.0.', mods: { forceOneHand: true, nonPerfectDmgMult: 0.50, perfectDmgMult: 2.0 } },
+  { id: 'perfect_master', name: 'PERFECT MASTER', icon: '🏆', tier: 'brutal', gems: 35, category: 'precision', desc: 'Non-Perfect slaps −80%; Perfect ×2.5. Foe +10% ATK.', mods: { nonPerfectDmgMult: 0.20, perfectDmgMult: 2.5, enemyAtkMult: 1.10 } },
+  { id: 'twenty_palms', name: 'TWENTY PALMS', icon: '👐', tier: 'brutal', gems: 35, category: 'budget', desc: 'Only 20 full-power slaps (foe −15% HP); after that −85%.', mods: { slapBudget: { slaps: 20, afterMult: 0.15 }, enemyHpMult: 0.85 } },
+  { id: 'sealed_rhythm', name: 'SEALED RHYTHM', icon: '🎭', tier: 'brutal', gems: 35, category: 'rhythm', desc: 'Alternate hands or −80%; Specials sealed, foe 20% faster.', mods: { alternateHands: { sameMult: 0.20 }, disableSpecials: true, enemyIntervalMult: 0.83 } },
+  { id: 'phase_colossus', name: 'CRACKING COLOSSUS', icon: '🗽', tier: 'brutal', gems: 35, category: 'phase', desc: 'Foe +10% HP; above 50% takes −50%, below 50% takes +60%.', mods: { enemyHpMult: 1.10, phaseDmg: { at: 0.50, aboveMult: 0.50, belowMult: 1.60 } } },
 ];
+
+// Per-condition fight tips shown on the Daily screen. 2-3 each; the
+// modal rotates them (daily offset + tap the tip to cycle).
+export const CONDITION_TIPS = {
+  one_hand: ['One hand means half the slap rate — perfect timing matters twice as much.', 'Save specials for his wind-up; you cannot out-tap him today.'],
+  left_hand_only: ['Left hand only and −15%: lean on weak spots and specials.', 'Tap in a steady rhythm — panic tapping wastes your one hand.'],
+  heavy_gloves: ['Slow but +30% harder: every slap must be a perfect or weak-spot slap.', 'Specials ignore slap speed — fire them on cooldown.'],
+  feather_palms: ['−35% slap damage: weak spots and specials carry this fight.', 'Do not trade hits. Guard his wind-up, then answer.'],
+  glass_slapper: ['Both sides ×2: whoever lands first usually wins. Open with specials.', 'Guard is worth double today — block his first swing.'],
+  weak_arms: ['Your damage decays every second — front-load specials and frenzy.', 'If the first 10 seconds go badly, the retry is cheaper than the slog.'],
+  slippery_palms: ['+25% misses: slow down, clean slaps beat wild tapping.', 'Specials cannot miss — they are your reliable damage.'],
+  shock_5s: ['Stunned 1.5s every 5s: Guard right before each shock lands.', 'Burst between shocks; do not start a combo you cannot finish.'],
+  tremor_4s: ['Shock every 4s plus +15% ATK: play around the tremor timer.', 'Hold Guard for the stun window, specials for right after.'],
+  frozen_joints: ['Slaps 30% slower: perfects and specials ignore the chill.', 'Weak spots are worth more when each slap is precious.'],
+  blind_fog: ['No weak spots, +20% misses: specials are your sure damage.', 'Steady rhythm beats speed — misses also break combo.'],
+  static_field: ['Every 6th slap shocks you: count slaps, Guard before the 6th.', 'Use specials as your 6th hit when you can.'],
+  exhaustion: ['Slaps slow down as you go — finish fast or reset with specials.', 'Perfect slaps early, before the fatigue stacks up.'],
+  disoriented: ['Combo resets every 6s: burst hard inside each window.', 'Do not save specials for a combo that is about to vanish.'],
+  blackout: ['No attack timer: watch his wind-up animation, not the bar.', 'Dark arena, +12% ATK — Guard on reaction, not on schedule.'],
+  no_skills: ['No skill passives: your raw Power and perfects must carry.', 'Weak spots and specials still work — use both.'],
+  no_specials: ['Specials sealed: combo and perfects are your whole kit.', 'Alternate hands cleanly to keep combo climbing.'],
+  no_frenzy: ['No frenzy or skin power: steady slaps, no burst windows.', 'Save Guard for his biggest wind-up.'],
+  no_crits: ['No crits today: perfect slaps (×1.5) are your crits now.', 'Weak spots still multiply — hunt every one.'],
+  no_stuns: ['He cannot be stunned: do not waste stun specials early.', 'Guard his wind-up instead of trying to interrupt it.'],
+  no_heal: ['No healing or shields: every hit taken is permanent.', 'Play patient — Guard more, trade less.'],
+  no_guard: ['No Guard: dodge by ending the fight fast.', 'Stuns are your only defence today — time them on wind-ups.'],
+  no_combo: ['Combo locked at 0: raw slap damage only, so perfects matter most.', 'Specials and weak spots ignore combo — lean on them.'],
+  purist_duel: ['No skills, specials, frenzy or skin: pure slapping.', 'Perfect timing and weak spots are the whole strategy.'],
+  turbo_foe: ['He attacks 35% faster: Guard earlier than feels natural.', 'Short bursts between his swings, never greedy.'],
+  blitz_duel: ['Both sides 35% faster: rhythm over power.', 'Perfects come quicker too — tap on the flash.'],
+  short_clock: ['18 seconds: open with everything, no warm-up.', 'Ignore defence unless a hit would end you.'],
+  speed_trial: ['15-second sprint, foe −10% HP: all-out from second one.', 'Specials first, questions later.'],
+  accelerating_foe: ['He speeds up every swing: the longer it lasts, the worse it gets.', 'Burst early while his interval is still slow.'],
+  slow_motion: ['Both slow, foe +25% ATK: each of his hits hurts — Guard them.', 'Perfect slaps land harder relative to the slow pace.'],
+  long_cds: ['Special cooldowns at half speed: pick one moment and commit.', 'Your slaps must do the work between specials.'],
+  hot_ground: ['Lava drains 2.5%/s: this is a race, not a duel.', 'Ignore perfect setups — raw speed wins.'],
+  poison_air: ['Poison plus halved healing: finish before the drain does.', 'Do not rely on lifesteal today.'],
+  half_hp: ['Start at 55% HP: Guard his first two swings no matter what.', 'Healing is worth double — use it early, not late.'],
+  cursed_blood: ['Every slap costs HP: fewer, bigger slaps win.', 'Specials do not toll you — they are free damage today.'],
+  vampiric_foe: ['He heals on every hit: Guard denies him health, not just damage.', 'Burst him down; a long fight feeds him.'],
+  regen_foe: ['He regenerates 2.2%/s: never let up pressure.', 'Save burst for when he drops below half.'],
+  reversing_tide: ['Start hurt, hit +35% below 40% HP: embrace the low HP.', 'Do not heal above 40% unless you are about to die.'],
+  no_second_wind: ['No safety net and foe +20% ATK: one mistake ends it.', 'Guard like your run depends on it — it does.'],
+  fragile_armor: ['Zero defence: his hits land full. Guard or stun every wind-up.', 'End it fast; you cannot tank this one.'],
+  thorns_ring: ['He reflects 12%: big single hits reflect big damage back.', 'Specials and weak spots still reflect — watch your HP bar.'],
+  iron_skin: ['Plain slaps −50%: perfects, crits and specials hit full.', 'Wait for the white flash — timing beats tapping.'],
+  crit_only: ['Non-crits −75%, perfects hit normal, crits are king (+20% chance).', 'Tap perfects to stay alive, pray for crits to kill.', 'Weak spots multiply crits — save them for crit fishing.'],
+  phantom_dodge: ['Every 3rd slap dodged — perfects, crits and stuns always land.', 'Make the 3rd slap a perfect or a special.'],
+  mirror_guard: ['Every 2nd slap blocked: alternate plain and perfect slaps.', 'Specials bypass the mirror — fire on cooldown.'],
+  juggernaut: ['+45% HP and stun-immune: a marathon, pace your Guard.', 'Combo and weak spots grind him down.'],
+  berserker_foe: ['Below 50% he enrages: save Guard and burst for the second half.', 'Do not enter his enrage at low HP yourself.'],
+  opening_shield: ['First 10 slaps are shielded −60%: burn them fast with plain taps.', 'Save specials until the shield cracks.'],
+  unblockable_foe: ['His hits pierce Guard: stuns and speed are your defence.', 'Do not waste Guard charges today.'],
+  crits_heal_foe: ['Crits heal him: perfect slaps are your big hits instead.', 'If your crit chance is high, lean on specials.'],
+  weakspot_hunt: ['Weak spots every 1.6s at ×3.5: slap the glow, ignore the rest.', 'Plain slaps are filler between weak spots.'],
+  special_surge: ['Specials recharge 2× and hit +50%: rotate them constantly.', 'Slaps are just filler while cooldowns spin.'],
+  combo_king: ['Combo builds 2.5× faster: never let it drop.', 'Alternate hands cleanly — one miss costs a fortune.'],
+  sudden_death: ['Both ×3 damage, no Second Wind: first clean combo wins.', 'Guard his first swing or the fight is already over.'],
+  double_curse: ['One hand, periodic stuns, faster foe: patience is everything.', 'Specials between stuns, Guard through them.'],
+  alternate_hands: ['Left, right, left, right — same hand twice deals −70%.', 'Slow is smooth: a steady alternation beats fast mashing.', 'Auto-slap alternates for you, but perfects need manual taps.'],
+  combo_gate: ['Below 8 combo you hit like a feather — build combo first.', 'Once past 8, protect the combo: one miss drops your damage.'],
+  opening_burst: ['First 6 slaps ×1.8: make them perfects and weak spots.', 'After the burst you fade — specials cover the late fight.'],
+  five_palm_seal: ['Every 5th slap ×2.6: count to five, make it a perfect.', 'Plain slaps are just charging the seal.'],
+  sniper_palms: ['Weak spots ×4 every 2.2s: wait for the glow, then strike.', 'Do not waste perfect timing on plain slaps.'],
+  finishers_oath: ['Specials ×2.2 and recharge fast: rotate, do not hoard.', 'Slaps −50% are filler — the oath is won by specials.'],
+  armor_crack: ['Above 60% he shrugs you off; below 60% he cracks (+35%).', 'Save burst for after the crack.'],
+  slap_budget: ['26 full-power slaps only: perfects stretch the budget.', 'Specials do not spend budget — fire every one.', 'Weak-spot slaps count once but hit triple — hunt them.'],
+  perfect_discipline: ['Non-perfect −65%, perfect ×2.2: wait for the white flash.', 'Crits do not rescue sloppy timing today.', 'Slower tapping, perfect every time, beats mashing.'],
+  executioner: ['Below 30% HP he takes ×2.2: save everything for the execution.', 'Grind him to 30%, then unload specials and perfects.'],
+  rhythm_tyrant: ['15 combo or feather damage — and combo resets every 9s.', 'Sprint to 15, burst, repeat each window.'],
+  twin_tempest: ['Fast slaps but same hand twice −85%: alternate at speed.', 'Find the tempo and lock in — do not chase.'],
+  blitz_decay: ['First 8 slaps ×1.6, then decay: win it in the opening.', 'Specials and frenzy immediately, no setup.'],
+  budget_clock: ['22 seconds and 24 slaps: every tap must count double.', 'Perfects and specials only — no filler slaps.'],
+  dark_sniper: ['Dark arena, weak spots ×3.5: slap the glow in the dark.', 'His timer is hidden — watch the wind-up.'],
+  phase_enrage: ['Below 50% he takes +35% but enrages: Guard ready before you push him over.', 'Burst through the enrage, do not trade with it.'],
+  crit_rhythm: ['10+ combo unlocks +25% crit: build rhythm, then crits rain.', 'Protect the combo — dropping below 10 loses the crits.'],
+  one_hand_perfect: ['One hand, perfects ×2: slow, deliberate, perfect.', 'Every non-perfect is half damage — wait for the flash.'],
+  perfect_master: ['Non-perfect −80%, perfect ×2.5: only perfects exist today.', 'Tap less. Perfect more. That is the whole fight.', 'Specials still hit full — use them between perfects.'],
+  twenty_palms: ['20 slaps, then −85%: specials and weak spots are mandatory.', 'Count your slaps. Make each one a perfect.'],
+  sealed_rhythm: ['Alternate hands, no specials, faster foe: pure rhythm.', 'Guard his swings; your hands never stop alternating.'],
+  phase_colossus: ['Above 50% he takes −50%: grind patiently to the crack.', 'Below 50% +60% damage taken — unload everything then.'],
+};
+
+export function tipsForCondition(cond) {
+  if (!cond) return [];
+  const own = CONDITION_TIPS[cond.id];
+  if (own && own.length) return own;
+  return [];
+}
 
 const BY_ID = new Map(CHALLENGE_CONDITIONS.map((c) => [c.id, c]));
 
@@ -154,12 +274,41 @@ export function conditionById(id) {
 // −75% non-crit penalty (perfectFullDmg) but earns no ×1.5 bonus
 // (perfectDmgMult: 1 overrides the usual perfect multiplier), so crits
 // stay king there. perfectMult is null when no override applies.
-export function conditionSlapGate(mods, { crit = false, perfect = false, stunned = false, slapIndex = 0 } = {}) {
+export function conditionSlapGate(mods, { crit = false, perfect = false, stunned = false, slapIndex = 0, hand = null, prevHand = null, combo = 0, enemyHpFrac = 1 } = {}) {
   const m = mods || {};
   const dodgeN = typeof m.dodgeEveryN === 'number' ? m.dodgeEveryN : 0;
   const dodged = dodgeN > 0 && (slapIndex % dodgeN === dodgeN - 1) && !crit && !perfect && !stunned;
   const nonCritMult = typeof m.nonCritDmgMult === 'number' ? m.nonCritDmgMult : 1;
-  const dmgMult = !crit && nonCritMult < 1 && !(perfect && m.perfectFullDmg) ? nonCritMult : 1;
+  let dmgMult = !crit && nonCritMult < 1 && !(perfect && m.perfectFullDmg) ? nonCritMult : 1;
+  // Perfect-only: crits do not rescue a non-perfect slap here — timing is
+  // the whole test. Perfect bonus rides perfectDmgMult as usual.
+  if (typeof m.nonPerfectDmgMult === 'number' && !perfect) dmgMult *= m.nonPerfectDmgMult;
+  if (m.alternateHands && hand && prevHand && hand === prevHand) {
+    dmgMult *= typeof m.alternateHands.sameMult === 'number' ? m.alternateHands.sameMult : 0.3;
+  }
+  if (m.comboGate) {
+    dmgMult *= combo >= (m.comboGate.stacks || 0)
+      ? (typeof m.comboGate.aboveMult === 'number' ? m.comboGate.aboveMult : 1)
+      : (typeof m.comboGate.belowMult === 'number' ? m.comboGate.belowMult : 1);
+  }
+  if (m.slapBudget && slapIndex >= (m.slapBudget.slaps || 0)) {
+    dmgMult *= typeof m.slapBudget.afterMult === 'number' ? m.slapBudget.afterMult : 0.25;
+  }
+  if (m.phaseDmg) {
+    dmgMult *= enemyHpFrac > (typeof m.phaseDmg.at === 'number' ? m.phaseDmg.at : 0.5)
+      ? (typeof m.phaseDmg.aboveMult === 'number' ? m.phaseDmg.aboveMult : 1)
+      : (typeof m.phaseDmg.belowMult === 'number' ? m.phaseDmg.belowMult : 1);
+  }
+  if (m.nthSlap && m.nthSlap.every > 0) {
+    dmgMult *= (slapIndex % m.nthSlap.every === m.nthSlap.every - 1)
+      ? (typeof m.nthSlap.mult === 'number' ? m.nthSlap.mult : 1)
+      : (typeof m.nthSlap.baseMult === 'number' ? m.nthSlap.baseMult : 1);
+  }
+  if (m.openingSlaps) {
+    dmgMult *= slapIndex < (m.openingSlaps.count || 0)
+      ? (typeof m.openingSlaps.mult === 'number' ? m.openingSlaps.mult : 1)
+      : (typeof m.openingSlaps.afterMult === 'number' ? m.openingSlaps.afterMult : 1);
+  }
   const perfectMult = perfect && !crit && typeof m.perfectDmgMult === 'number' ? m.perfectDmgMult : null;
   return { dodged, dmgMult, perfectMult };
 }

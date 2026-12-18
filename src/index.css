@@ -10703,3 +10703,59 @@ html, body { overflow-x: clip; }
 }
 @media (min-height:701px){#challengeOverlay #chSpr{width:min(48vw,192px);height:min(48vw,192px)}}
 @media (max-height:700px){#challengeOverlay .ch-card{padding-top:8px;padding-bottom:8px}#challengeOverlay .ch-cond-box{padding:7px 11px}}
+
+/* Prize Fight contract screen rework (2026-12-18, his screenshot):
+   full arena background (no dark-to-cream split), risk-coloured contract
+   cards with art scrim, NEXT pill never clipped, modifier/boon/heal on
+   separate lines, all text wraps inside the card at 360 + 412. */
+#prizeOverlay{padding:10px}
+#prizeOverlay .pz-card{width:min(96vw,430px);max-height:96dvh;overflow-y:auto;box-sizing:border-box;
+  background:linear-gradient(180deg,rgba(18,8,34,.78) 0%,rgba(18,8,34,.62) 45%,rgba(18,8,34,.82) 100%),url("/mode-cards/prize.webp") center/cover no-repeat,#180a26!important;
+  border:3px solid #221407;border-radius:22px;box-shadow:0 6px 0 #221407;padding:14px 14px 12px}
+#prizeOverlay .pz-head-row{display:flex;align-items:center;gap:8px;min-width:0}
+#prizeOverlay .pz-card .si-name{flex:1 1 auto;min-width:0;font-size:17px;line-height:1.15;white-space:normal;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.55)}
+#prizeOverlay .pz-mult-badge{flex:0 0 auto;background:#ffd60a;color:#221407;border:2px solid #221407;box-shadow:0 2px 0 #221407}
+#prizeOverlay .pz-hp-lbl{color:#ffeecf}
+#prizeOverlay .pz-hp-track{background:rgba(255,247,224,.25)}
+#prizeOverlay .pz-pot-bar{gap:8px}
+#prizeOverlay .pz-pot-item{background:rgba(18,8,34,.55);border:2px solid rgba(255,214,10,.55);border-radius:14px;padding:6px 8px}
+#prizeOverlay .pz-pot-item span{color:#ffe9a8}
+#prizeOverlay .pz-pot-item b{color:#fff}
+#prizeOverlay .pz-pick-label{color:#ffe9a8;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+#prizeOverlay .pz-contracts{gap:10px}
+#prizeOverlay .pz-contract{align-items:center;gap:10px;padding:10px 12px;border:2.5px solid #221407;border-radius:16px;
+  box-shadow:0 4px 0 #221407;color:#fff7e0;min-width:0;overflow:hidden;position:relative}
+#prizeOverlay .pz-contract.safe{background:linear-gradient(100deg,rgba(6,60,38,.94) 0%,rgba(8,90,55,.82) 55%,rgba(8,90,55,.55) 100%),url("/mode-cards/prize.webp") right center/cover no-repeat,#063c26}
+#prizeOverlay .pz-contract.risky{background:linear-gradient(100deg,rgba(80,40,4,.94) 0%,rgba(146,64,14,.82) 55%,rgba(146,64,14,.55) 100%),url("/mode-cards/prize.webp") right center/cover no-repeat,#502804}
+#prizeOverlay .pz-contract.brutal{background:linear-gradient(100deg,rgba(74,10,18,.95) 0%,rgba(153,27,27,.84) 55%,rgba(153,27,27,.55) 100%),url("/mode-cards/prize.webp") right center/cover no-repeat,#4a0a12}
+#prizeOverlay .pz-contract:active{transform:translateY(2px);box-shadow:0 2px 0 #221407}
+#prizeOverlay .pz-c-spr{width:76px!important;height:76px!important;flex:0 0 auto}
+#prizeOverlay .pz-c-main{flex:1 1 auto;min-width:0;gap:3px}
+#prizeOverlay .pz-c-top{display:flex;align-items:center;gap:6px;min-width:0}
+#prizeOverlay .pz-c-pay{margin-left:auto;flex:0 0 auto}
+#prizeOverlay .pz-c-name{color:#fff;font-size:15px;line-height:1.15;white-space:normal;overflow-wrap:anywhere;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+#prizeOverlay .pz-c-line{display:flex;align-items:center;gap:6px;min-width:0;color:#ffeecf;font-size:11.5px;line-height:1.3}
+#prizeOverlay .pz-c-cond{flex-wrap:wrap}
+#prizeOverlay .pz-c-cond-txt{font-weight:900;overflow-wrap:anywhere}
+#prizeOverlay .pz-c-heal{flex:0 0 auto;margin-left:auto;background:#14532d;color:#bbf7d0;border:1.5px solid #221407;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:900;white-space:nowrap}
+#prizeOverlay .pz-c-boon{align-items:center;background:rgba(18,8,34,.45);border-radius:10px;padding:4px 7px}
+#prizeOverlay .pz-boon-txt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+#prizeOverlay .pz-c-boon b{color:#ffd60a;font-size:10.5px;white-space:normal;overflow-wrap:anywhere}
+#prizeOverlay .pz-c-boon .pz-boon-txt span{color:#fff7e0;white-space:normal;overflow-wrap:anywhere}
+#prizeOverlay .pz-boon-chip{background:rgba(18,8,34,.6);color:#ffe9a8;border-color:#ffd60a}
+#prizeOverlay .pz-card .ctl-btn{color:#ffeecf;border-color:#ffeecf;background:rgba(18,8,34,.45)}
+#prizeOverlay .pz-cashout-btn{background:#059669!important;color:#fff!important;border-color:#221407}
+@media (max-width:380px){
+  #prizeOverlay .pz-card{padding:11px 10px 10px}
+  #prizeOverlay .pz-card .si-name{font-size:15px}
+  #prizeOverlay .pz-c-spr{width:60px!important;height:60px!important}
+  #prizeOverlay .pz-contract{gap:8px;padding:9px 10px}
+  #prizeOverlay .pz-c-name{font-size:13.5px}
+  #prizeOverlay .pz-c-line{font-size:11px}
+}
+#prizeOverlay .pz-contract{align-items:stretch}
+#prizeOverlay .pz-c-spr{align-self:center}
+#prizeOverlay .pz-pot-bar{background:transparent;border:none;padding:0}
+@media (max-width:380px){#prizeOverlay .pz-card .si-name{font-size:13.5px;white-space:nowrap}}
+#prizeOverlay .pz-contract{flex:0 0 auto}
+#prizeOverlay .pz-card>*{flex-shrink:0}
