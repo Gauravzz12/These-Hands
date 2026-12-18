@@ -89,7 +89,14 @@ export const MINES_GRID = 4;
 export const MINES_TILES = MINES_GRID * MINES_GRID;
 export const MINES_BOMB_OPTIONS = [3, 5, 7, 10];
 export const MINES_MIN_BET = VAULT_LIMITS.minBet;
-export const MINES_HOUSE_EDGE = 0.88;
+// RTP by bomb count: low-bomb boards win often at small multipliers,
+// which felt like steady earning at a flat 88% — trim those hardest.
+// High-bomb boards keep a slightly kinder edge; the 400x clear cap is
+// untouched so the big payoff stays attractive.
+export const MINES_HOUSE_EDGES = { 3: 0.82, 5: 0.83, 7: 0.84, 10: 0.85 };
+export function minesHouseEdge(bombs) {
+  return MINES_HOUSE_EDGES[Number(bombs)] ?? 0.83;
+}
 export const MINES_MAX_MULT = VAULT_LIMITS.maxMinesMult;
 export const MINES_CLEAR_GEMS = 2;
 export const MINES_W = 460;
@@ -156,7 +163,9 @@ export function minesMultiplier(safeOpened, bombs) {
     p *= (safeTotal - i) / (MINES_TILES - i);
   }
   if (p <= 0) return MINES_MAX_MULT;
-  return Math.min(MINES_MAX_MULT, Math.max(1.05, Math.round((MINES_HOUSE_EDGE / p) * 100) / 100));
+  // Round down so display rounding never pushes EV above the edge;
+  // 1.01 floor (not 1.05) so the first 3-bomb tile stays in band.
+  return Math.min(MINES_MAX_MULT, Math.max(1.01, Math.floor((minesHouseEdge(b) / p) * 100) / 100));
 }
 
 export function minesMultiplierLadder(bombs, currentSafe = 0, count = 4) {

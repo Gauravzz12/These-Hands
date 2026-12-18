@@ -66,7 +66,8 @@ import {
   MINES_TILES,
   MINES_BOMB_OPTIONS,
   MINES_MIN_BET,
-  MINES_HOUSE_EDGE,
+  MINES_HOUSE_EDGES,
+  minesHouseEdge,
   MINES_MAX_MULT,
   MINES_CLEAR_GEMS,
   minesTileRect,
@@ -847,8 +848,8 @@ test('Slap Mines: combinatorial math, cashout/bust/full-clear & hand slap anim',
   }
   assert.equal(minesTileAtPoint(5, 5), -1, 'outside board returns -1');
 
-  // Combinatorial multiplier monotonicity & 88% house-edge EV at every depth (max 400x)
-  assert.equal(MINES_HOUSE_EDGE, 0.88);
+  // Combinatorial multiplier monotonicity & per-bomb-count RTP EV at every depth (max 400x)
+  assert.deepEqual(MINES_HOUSE_EDGES, { 3: 0.82, 5: 0.83, 7: 0.84, 10: 0.85 });
   assert.equal(MINES_MAX_MULT, 400);
   for (const bombs of MINES_BOMB_OPTIONS) {
     const maxSafe = MINES_TILES - bombs;
@@ -863,7 +864,7 @@ test('Slap Mines: combinatorial math, cashout/bust/full-clear & hand slap anim',
       assert.ok(!/\.\d{3,}/.test(String(m)), `max 2 decimal places: ${m}`);
       if (m < MINES_MAX_MULT) {
         const ev = surviveP * m;
-        assert.ok(Math.abs(ev - MINES_HOUSE_EDGE) < 0.03, `${bombs} traps depth ${s} EV=${ev.toFixed(3)}`);
+        assert.ok(ev <= minesHouseEdge(bombs) + 0.001 && ev > minesHouseEdge(bombs) - 0.02, `${bombs} traps depth ${s} EV=${ev.toFixed(3)}`);
       }
       prev = m;
     }
