@@ -86,22 +86,8 @@ export function resetVaultVfx(vfx, game = null) {
   }
 }
 
-export function emitPlinkoPeg(vfx, x, y, intensity = 1, color = '#ffb224') {
-  if (!vfx || !Number.isFinite(x) || !Number.isFinite(y)) return;
-  const pow = Math.max(0.4, Math.min(1.6, Number(intensity) || 1));
-  const rm = vfx.reducedMotion;
-
-  pushCapped(vfx.rings, MAX_RINGS, {
-    game: 'plinko',
-    x,
-    y,
-    r: 4,
-    maxR: 11 + pow * 5,
-    color,
-    lineWidth: 1.4 + pow * 0.45,
-    life: rm ? 0.14 : 0.22,
-    maxLife: rm ? 0.14 : 0.22,
-  });
+export function emitPlinkoPeg(_vfx, _x, _y, _intensity = 1, _color = '#ffb224') {
+  // Intentionally a clean no-op: calm peg hit feedback is rendered directly by plinkoRenderer.js.
 }
 
 export function emitPlinkoTrail(_vfx, _x, _y, _vx = 0, _vy = 0, _color = '#ff6b5b') {
@@ -119,11 +105,11 @@ export function emitPlinkoBucket(vfx, x, y = PLINKO_BUCKET_Y, mult = 1, isJackpo
     x,
     y,
     r: 7,
-    maxR: big ? (isJackpot ? 54 : 38) : 20,
-    color: isJackpot ? '#ffd60a' : color,
-    lineWidth: big ? 3 : 1.6,
-    life: rm ? 0.18 : big ? 0.48 : 0.24,
-    maxLife: rm ? 0.18 : big ? 0.48 : 0.24,
+    maxR: big ? (isJackpot ? 54 : 38) : 15,
+    color: big ? (isJackpot ? '#ffd60a' : color) : '#f6ecd6',
+    lineWidth: big ? 3 : 1.2,
+    life: rm ? 0.18 : big ? 0.48 : 0.2,
+    maxLife: rm ? 0.18 : big ? 0.48 : 0.2,
   });
 
   if (rm || !big) return;

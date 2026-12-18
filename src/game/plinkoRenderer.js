@@ -398,7 +398,7 @@ function drawPlinkoChuteRimClean(c, run, disp, rrect) {
   const recoil = flick * 3.4;
   c.save();
   if (flick > 0.04) {
-    c.fillStyle = `rgba(255, 198, 66, ${(flick * 0.24).toFixed(2)})`;
+    c.fillStyle = `rgba(255, 250, 240, ${(flick * 0.12).toFixed(2)})`;
     c.beginPath();
     c.arc(disp.mouthX, disp.mouthY, disp.mouthW * 0.62, 0, Math.PI * 2);
     c.fill();
@@ -550,15 +550,16 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
     c.stroke();
   }
 
-  // 4. Pearl-ivory pegs with single tight warm hit pulse ring
+  // 4. Pearl-ivory pegs with calm cream-ivory hit ripple
   const pegR = g.pegR;
   for (const peg of run.pegs) {
-    const hit = peg.hitT > 0;
-    const pr = hit ? pegR * (1 + peg.hitT * 0.32) : pegR;
+    const t = peg.hitT > 0 ? Math.min(1, peg.hitT) : 0;
+    const hit = t > 0;
+    const pr = hit ? pegR * (1 + t * 0.14) : pegR;
     if (hit) {
-      const ringR = pegR + (1 - peg.hitT) * 6.5 + 1.2;
-      c.strokeStyle = `rgba(255, 178, 36, ${(peg.hitT * 0.58).toFixed(2)})`;
-      c.lineWidth = 1.5;
+      const ringR = pegR + (1 - t) * 4.8 + 0.8;
+      c.strokeStyle = `rgba(255, 250, 238, ${(t * 0.26).toFixed(2)})`;
+      c.lineWidth = 1.05;
       c.beginPath();
       c.arc(peg.x, peg.y, ringR, 0, Math.PI * 2);
       c.stroke();
@@ -569,16 +570,24 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
     c.arc(peg.x, peg.y + 1.5, pr, 0, Math.PI * 2);
     c.fill();
 
-    c.fillStyle = hit ? '#ffb224' : '#ead9c2';
+    // Gently interpolate pearl-ivory (#ead9c2) toward luminous cream-white (#fff8ec)
+    c.fillStyle = hit
+      ? `rgb(${Math.round(234 + 21 * t)},${Math.round(217 + 31 * t)},${Math.round(194 + 42 * t)})`
+      : '#ead9c2';
     c.beginPath();
     c.arc(peg.x, peg.y, pr, 0, Math.PI * 2);
     c.fill();
 
-    c.strokeStyle = hit ? '#d97706' : '#c9ab7c';
+    // Soft warm sand rim (#d2b88f -> #e8d9be)
+    c.strokeStyle = hit
+      ? `rgb(${Math.round(210 + 22 * t)},${Math.round(184 + 33 * t)},${Math.round(143 + 47 * t)})`
+      : '#d2b88f';
     c.lineWidth = 1;
     c.stroke();
 
-    c.fillStyle = hit ? 'rgba(255,255,255,0.82)' : 'rgba(255,255,255,0.62)';
+    c.fillStyle = hit
+      ? `rgba(255,255,255,${(0.62 + t * 0.20).toFixed(2)})`
+      : 'rgba(255,255,255,0.62)';
     c.beginPath();
     c.arc(peg.x - pr * 0.28, peg.y - pr * 0.32, Math.max(0.8, pr * 0.26), 0, Math.PI * 2);
     c.fill();
@@ -667,11 +676,11 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
       }
     }
 
-    // Gold edge anticipation ONLY in final 2 rows near edge buckets
+    // Whisper-soft pearl shimmer ONLY in final 2 rows near edge buckets
     if (b.y >= final2Y && Math.abs(b.x - PLINKO_W / 2) > plinkoWallHalfAtY(b.y, g.rows) * 0.65) {
-      const halo = 0.34 + 0.22 * Math.sin(run.elapsed * 13 + b.id);
-      c.strokeStyle = `rgba(255, 198, 66, ${halo.toFixed(2)})`;
-      c.lineWidth = 2.0;
+      const halo = 0.18 + 0.08 * Math.sin(run.elapsed * 13 + b.id);
+      c.strokeStyle = `rgba(255, 248, 232, ${halo.toFixed(2)})`;
+      c.lineWidth = 1.2;
       c.beginPath();
       c.arc(b.x, b.y, br + 3.0, 0, Math.PI * 2);
       c.stroke();
