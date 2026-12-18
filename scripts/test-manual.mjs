@@ -59,7 +59,9 @@ test('manual UI: invisible tap zones, indication + lunge on sprite, short miner 
   assert.match(eng, /_manualAnim/);
   assert.match(eng, /_manualPending/);
   assert.match(eng, /lockedManual/);
-  assert.match(eng, /saturate\(/);
+  // ready/perfect indication is the pulsing ring + alpha (no per-frame ctx.filter — perf)
+  assert.match(eng, /perfWin\?"#ffffff":"#ffd23e"/);
+  assert.doesNotMatch(eng, /mFilter="brightness|mFilter="grayscale/);
   // tutorial/help copy is manual-first
   assert.doesNotMatch(app, /attack automatically/);
   assert.match(app, /Tap a hand to slap/);
