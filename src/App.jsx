@@ -167,7 +167,7 @@ export default function App() {
             </button>
           </div>
 
-          <button type="button" className="hub-card ascend-card" id="hubAscendCard" style={{ display: 'none' }}>
+          <button type="button" className="hub-card ascend-card mode-card mode-ascension" id="hubAscendCard" style={{ display: 'none' }}>
             <span className="hc-ico gold">🐉</span>
             <span className="hc-main">
               <span className="hc-tag">PRESTIGE</span><span className="hc-title" id="hubAscendTitle">DRAGON ASCENSION</span>
@@ -241,7 +241,7 @@ export default function App() {
             </button>
           </div>
 
-          <button className="hub-card feature" id="hubFinishersCard" type="button" data-goto="finishers">
+          <button className="hub-card feature mode-card mode-finisher" id="hubFinishersCard" type="button" data-goto="finishers">
             <img className="hc-img" src="/fx/finisher-icon.webp" alt=""/>
             <span className="hc-main">
               <span className="hub-mode-badge mode-new-badge" id="hubFinishersBadge" style={{'display': 'none'}}>NEW</span>

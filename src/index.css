@@ -10613,3 +10613,51 @@ html, body { overflow-x: clip; }
 @media (max-width:380px){
   #hubBlitzCard .hc-title{font-size:11px;white-space:nowrap}
 }
+
+/* Finisher + Ascension hub cards: same chunky pixel art treatment */
+.hub-card.mode-finisher{background-color:#2a0605!important;background-image:linear-gradient(90deg,rgba(42,6,5,.92) 0%,rgba(124,20,10,.45) 46%,rgba(124,20,10,.05) 82%),url("/mode-cards/finisher.webp")!important;background-size:cover!important;background-position:right center!important}
+.hub-card.mode-finisher .hc-title{color:#ffd9a0!important}
+.hub-card.mode-ascension{background-color:#170a2e!important;background-image:linear-gradient(90deg,rgba(23,10,46,.92) 0%,rgba(76,29,149,.45) 46%,rgba(76,29,149,.05) 82%),url("/mode-cards/ascension.webp")!important;background-size:cover!important;background-position:right center!important}
+.hub-card.mode-ascension .hc-title{color:#ffe98a!important}
+.hub-card.mode-finisher .hc-img,.hub-card.mode-ascension .hc-ico{border:2px solid #221407!important;border-radius:12px;background:rgba(255,247,224,.92)}
+
+/* Daily Challenge: dawn arena scene, enemy showcase stage */
+#challengeOverlay .ch-card{background:linear-gradient(180deg,rgba(43,16,32,.25) 0%,rgba(43,16,32,0) 34%,#fff7e0 58%),url("/mode-cards/daily.webp") top center/cover no-repeat,#fff7e0!important}
+#challengeOverlay #chSpr{width:min(58vw,240px);height:min(58vw,240px);margin:26px auto 4px;filter:drop-shadow(0 14px 10px rgba(43,16,32,.45))}
+#challengeOverlay .ch-head-row{position:relative;z-index:1}
+#challengeOverlay .ch-cond-box{background:rgba(255,251,235,.94);border:2px solid #221407;box-shadow:0 4px 0 #221407}
+#challengeOverlay .ch-rules-note{background:rgba(255,251,235,.9);border-radius:12px;padding:8px 10px}
+
+/* Prize Fight: arena backdrop, bigger contract foes */
+#prizeOverlay .pz-card{background:linear-gradient(180deg,rgba(18,8,34,.55) 0%,rgba(18,8,34,.08) 30%,#fff7e0 52%),url("/mode-cards/prize.webp") top center/cover no-repeat,#fff7e0!important}
+#prizeOverlay .pz-card .si-name{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+#prizeOverlay .pz-hp-lbl{color:#ffeecf;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+#prizeOverlay .pz-contract{box-shadow:0 4px 0 #221407}
+
+/* Ascension modal: dragon art header */
+#ascendOverlay .mr-card{background:linear-gradient(180deg,rgba(23,10,46,.35) 0%,rgba(23,10,46,0) 30%,#fffaf0 46%),url("/mode-cards/ascension.webp") top center/cover no-repeat,#fffaf0}
+#ascendOverlay .mr-head{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.55);margin-top:64px}
+#ascendOverlay .mr-sub{color:#3b2a12;font-weight:800}
+
+/* Page header art bands (quests/awards/help/settings/shop/grow/stages/worlds/sanctuary/skills/ranks) */
+.page .sel-head{border-radius:16px;padding:10px 12px;margin-bottom:10px;border:2.5px solid #221407;box-shadow:0 4px 0 #221407;background-size:cover;background-position:right center}
+.page .sel-head .sel-title{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.55)}
+.page .sel-head .sel-sub{color:#ffeecf;font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.55)}
+#pageQuests .sel-head{background-image:linear-gradient(90deg,rgba(43,16,32,.9),rgba(124,45,18,.35)),url("/mode-cards/daily.webp")!important}
+#pageAwards .sel-head{background-image:linear-gradient(90deg,rgba(40,18,2,.9),rgba(146,64,14,.35)),url("/mode-cards/blitz.webp")!important}
+#pageHelp .sel-head{background-image:linear-gradient(90deg,rgba(8,8,34,.9),rgba(20,16,64,.35)),url("/mode-cards/vault.webp")!important}
+#pageSettings .sel-head{background-image:linear-gradient(90deg,rgba(16,8,42,.9),rgba(46,16,101,.35)),url("/mode-cards/worlds.webp")!important}
+#pageShop .sel-head{background-image:linear-gradient(90deg,rgba(40,18,2,.9),rgba(146,64,14,.35)),url("/mode-cards/blitz.webp")!important}
+#pageAttrs .sel-head{background-image:linear-gradient(90deg,rgba(42,6,5,.9),rgba(124,20,10,.35)),url("/mode-cards/finisher.webp")!important}
+#pageLevels .sel-head{background-image:linear-gradient(90deg,rgba(18,8,34,.9),rgba(59,20,84,.35)),url("/mode-cards/prize.webp")!important}
+#pageWorlds .sel-head{background-image:linear-gradient(90deg,rgba(16,8,42,.9),rgba(46,16,101,.35)),url("/mode-cards/worlds.webp")!important}
+#pageSanctuary .sel-head{background-image:linear-gradient(90deg,rgba(23,10,46,.9),rgba(76,29,149,.35)),url("/mode-cards/ascension.webp")!important}
+#pageSkills .sel-head{background-image:linear-gradient(90deg,rgba(42,6,5,.9),rgba(124,20,10,.35)),url("/mode-cards/finisher.webp")!important}
+#pageRanks .sel-head{background-image:linear-gradient(90deg,rgba(40,18,2,.9),rgba(146,64,14,.35)),url("/mode-cards/blitz.webp")!important}
+@media (max-height:700px){#challengeOverlay #chSpr{width:150px;height:150px;margin-top:12px}#ascendOverlay .mr-head{margin-top:34px}}
+#challengeOverlay .ch-card .si-name{color:#fff;text-shadow:0 3px 0 rgba(43,16,32,.75)}
+#challengeOverlay .si-meta{color:#ffeecf;font-weight:900;text-shadow:0 2px 0 rgba(43,16,32,.75)}
+#prizeOverlay .pz-c-spr{width:84px!important;height:84px!important;object-fit:contain;filter:drop-shadow(0 6px 5px rgba(34,20,7,.35))}
+#prizeOverlay .pz-boon-ico{width:26px!important;height:26px!important;object-fit:contain;vertical-align:middle}
+
+#ascendOverlay .mr-sub{color:#ffeecf;text-shadow:0 2px 0 rgba(23,10,46,.8)}
