@@ -1505,12 +1505,12 @@ display: flex; justify-content: space-between; gap: 8px; align-items: center;
 .sel-trio-bar .stb-t{font-weight:900;font-size:14.5px;letter-spacing:.04em;line-height:1.25}
 .sel-trio-bar .stb-s{font-size:11.5px;font-weight:700;color:#e8d5f5;line-height:1.35;margin-top:2px}
 .sel-trio-bar.req{border:2px solid #ffcc00;background:linear-gradient(135deg,#8e44ad,#6c3483);animation:gauntletShine 1.5s ease-in-out infinite alternate}
-.sel-trio-bar.req::after{content:"";position:absolute;top:-60%;left:-70%;width:45%;height:220%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:rotate(25deg);animation:gauntletSweep 2.2s infinite ease-in-out;pointer-events:none}
+.sel-trio-bar.req::after{content:"";position:absolute;top:-60%;left:0;width:45%;height:220%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:translate3d(-160%,0,0) rotate(25deg);animation:gauntletSweep 2.2s infinite ease-in-out;pointer-events:none}
 .sel-trio-bar.req .stb-t{color:#ffea78;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .sel-trio-bar.done{background:#4a3566;border-color:#37284e}
 .sel-trio-bar.done .stb-s{color:#c9b8e8}
 @keyframes gauntletShine{0%{box-shadow:0 0 4px rgba(255,204,0,.4),inset 0 0 4px rgba(255,255,255,.2);border-color:#f1b31c}100%{box-shadow:0 0 18px 4px rgba(255,215,0,.85),0 0 28px rgba(255,140,0,.45),inset 0 0 10px rgba(255,235,150,.45);border-color:#fff37a}}
-@keyframes gauntletSweep{0%{left:-70%}35%{left:140%}100%{left:140%}}
+@keyframes gauntletSweep{0%{transform:translate3d(-160%,0,0) rotate(25deg)}35%,100%{transform:translate3d(380%,0,0) rotate(25deg)}}
 .sel-trio-bar:active{transform:scale(.98)}
 
 .set-slider-row{flex-direction:column;align-items:stretch;gap:8px}
@@ -3469,17 +3469,17 @@ margin-top: 7px;
   content: "";
   position: absolute;
   top: 0;
-  left: -120%;
-  width: 70%;
+  left: 0;
+  width: 65%;
   height: 100%;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  transform: skewX(-25deg);
+  transform: translate3d(-160%, 0, 0) skewX(-25deg);
   animation: ctaSheen 3.4s ease-in-out infinite;
   pointer-events: none;
 }
 @keyframes ctaSheen {
-  0%, 75% { left: -120%; }
-  100% { left: 220%; }
+  0%, 72% { transform: translate3d(-160%, 0, 0) skewX(-25deg); }
+  100% { transform: translate3d(340%, 0, 0) skewX(-25deg); }
 }
 
 /* ─── Universal Global Toast ─── */
@@ -4264,17 +4264,18 @@ margin-top: 7px;
   content: "";
   position: absolute;
   top: -50%;
-  left: -60%;
+  left: 0;
   width: 40%;
   height: 200%;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  transform: rotate(25deg);
+  transform: translate3d(-160%, 0, 0) rotate(25deg);
   animation: adShimmer 2.4s infinite;
+  pointer-events: none;
 }
 
 @keyframes adShimmer {
-  0% { left: -60%; }
-  100% { left: 160%; }
+  0% { transform: translate3d(-160%, 0, 0) rotate(25deg); }
+  100% { transform: translate3d(400%, 0, 0) rotate(25deg); }
 }
 
 .ead-icon {
@@ -5465,20 +5466,22 @@ margin-top: 7px;
 #endOverlay #endSprite { width: 64px !important; height: 64px !important; }
 #endOverlay.win #endSprite { width: 60px !important; height: 60px !important; }
 #endOverlay .end-btns {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
 }
-#endOverlay.win #nextBtn { grid-column: 1 / -1; }
-#endOverlay.lose .end-btns { grid-template-columns: 1fr 1fr; }
-#endOverlay.lose #againBtn { grid-column: 1 / -1; }
 #endOverlay .end-btns .ctl-btn {
+  width: auto;
+  flex: 1 1 0;
+  min-width: 0;
   padding: 11px 6px;
   font-size: 12px;
 }
 #endOverlay.win #nextBtn,
 #endOverlay.lose #againBtn {
+  flex: 1 1 100%;
+  width: 100%;
   font-size: 15px;
   padding: 13px 12px;
 }
@@ -6550,7 +6553,7 @@ margin-top: 7px;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  width: min(368px, calc(100vw - 28px));
+  width: min(360px, calc(100% - 36px));
 }
 #finPrompt::before {
   content: "";
@@ -9230,8 +9233,8 @@ html, body { overflow-x: clip; }
 .mn-step.next{background:#fef3c7;border-color:#f59e0b;color:#78350f}
 #plinkoOverlay .va-board-wrap{flex:1 1 auto;min-height:180px;width:100%;display:flex;justify-content:center;align-items:center;margin:2px auto 6px}
 #plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{
-  aspect-ratio:460 / 440!important;height:100%;width:auto!important;max-width:100%!important;max-height:100%!important;
-  object-fit:contain;border:1.5px solid #dfd0b3;border-radius:20px;background:#fdf8ee;
+  aspect-ratio:460 / 440;max-width:100%;max-height:100%;
+  border:1.5px solid #dfd0b3;border-radius:20px;background:#fdf8ee;
   box-shadow:0 4px 16px rgba(92,67,36,0.08);touch-action:none
 }
 #plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{cursor:pointer}
@@ -9922,7 +9925,9 @@ html, body { overflow-x: clip; }
   width: 100%;
   margin: 0 auto 8px;
 }
-#plinkoOverlay #plinkoCanvas {
+#plinkoOverlay #plinkoCanvas,
+#plinkoOverlay #minesCanvas,
+#plinkoOverlay #wheelCanvas {
   width: min(100cqw, calc(100cqh * 460 / 440));
   height: min(100cqh, calc(100cqw * 440 / 460));
   max-width: 100%;
@@ -9932,8 +9937,14 @@ html, body { overflow-x: clip; }
   border: 1.5px solid #dfc8a0;
   border-radius: 20px;
   box-shadow: 0 10px 26px rgba(92, 67, 36, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  cursor: ew-resize;
   touch-action: none;
+}
+#plinkoOverlay #plinkoCanvas {
+  cursor: ew-resize;
+}
+#plinkoOverlay #minesCanvas,
+#plinkoOverlay #wheelCanvas {
+  cursor: pointer;
 }
 #plinkoOverlay .pk-config {
   flex: none;
@@ -10825,3 +10836,741 @@ html, body { overflow-x: clip; }
 #eventOverlay .p4-modal-card { max-height: 88vh; overflow-y: auto; }
 
 .ev-earn-box:empty, .ev-stages-box:empty, .ev-missions-list:empty { display: none; }
+
+/* ═══════════════════════════════════════════════════════════════
+   UI MOTION, JUICE & MOBILE POLISH (GPU-Accelerated: transform/opacity)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── 1. Overflow, Containment & Toast Z-Index Fixes ── */
+#app,
+.page {
+  overflow-x: hidden;
+}
+#attrsScroll,
+#skillsScroll,
+#specialsScroll,
+#finishersScroll,
+#buildPerksScroll,
+#awardsScroll,
+#questsScroll,
+#ranksScroll,
+#helpScroll,
+#settingsBody,
+#shopScroll,
+#selList,
+#worldsList,
+#sanctuaryList {
+  overflow-x: hidden;
+}
+#shopToast {
+  z-index: 910;
+}
+#achToast {
+  z-index: 105;
+}
+@media (max-width: 390px) {
+  .build-seg-bar,
+  .shop-filter-bar {
+    gap: 4px;
+  }
+  .build-seg-btn,
+  .shop-filter-btn {
+    font-size: 8.2px;
+    padding: 6px 2px;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* ── 2. Tactile Arcade Button Squash / Spring & CTA Sheen Sweeps ── */
+.ctl-btn,
+.up-btn,
+.ar-btn,
+.home-btn,
+.icon-btn,
+.bnav-btn,
+.subtab-btn,
+.shop-filter-btn,
+.build-seg-btn,
+.sanc-tab,
+.set-toggle,
+.skin-btn,
+.ecard-fight,
+.ecard-blitz,
+.hub-p4-btn,
+.hub-remove-ads-pill,
+.hub-goal-banner,
+.hc-refill-btn,
+.ranks-act-btn,
+.ach-claim-btn,
+.claim-all-btn,
+.ev-stage-btn,
+.afc-buy,
+.rail-circle,
+.booster-circle-btn,
+#levelUpBtn,
+#attrsLevelUpBtn,
+.more-row,
+.draft-card,
+.pz-contract,
+.rt-tier-btn,
+.qty-bar button,
+.aw-ms-btn.ready {
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.14s ease;
+}
+
+.bnav-btn:active,
+.subtab-btn:active,
+.build-seg-btn:active,
+.sanc-tab:active,
+.set-toggle:active:not(:disabled),
+.ecard-fight:active:not(:disabled),
+.ecard-blitz:active:not(:disabled),
+.hub-p4-btn:active,
+.hub-remove-ads-pill:active,
+.ranks-act-btn:active:not(:disabled),
+.ev-stage-btn:active:not(:disabled),
+.aw-ms-btn.ready:active {
+  transform: translate3d(0, 2px, 0) scale(0.965);
+}
+
+#startMenu .play-btn-arcade {
+  position: relative;
+  overflow: hidden;
+}
+#startMenu .play-btn-arcade::after,
+#endOverlay.win #nextBtn::after,
+#attrsLevelUpBtn.afford-glow::after,
+#levelUpBtn.afford-glow::after,
+.claim-all-btn::after,
+.ach-claim-btn::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  left: 0;
+  width: 46%;
+  height: 160%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  transform: translate3d(-170%, 0, 0) skewX(-24deg);
+  animation: arcadeSheenSweep 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+#endOverlay.win #nextBtn,
+#attrsLevelUpBtn.afford-glow,
+#levelUpBtn.afford-glow,
+.claim-all-btn,
+.ach-claim-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+@keyframes arcadeSheenSweep {
+  0%, 68% {
+    transform: translate3d(-170%, 0, 0) skewX(-24deg);
+  }
+  100% {
+    transform: translate3d(380%, 0, 0) skewX(-24deg);
+  }
+}
+
+/* ── 3. Kinetic Tab / Panel Entrances & Crisp Modal Slam / Pop-In ── */
+@keyframes pageSlideFadeIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes paneSnapIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.988);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+#attrsMainPane,
+#perksMainPane,
+#specialsScroll,
+#finishersScroll,
+#buildPerksScroll,
+#achTabPane,
+#statsTabPane,
+#attrPanel.open #attrList,
+.perks-accordion.open .perks-collapse {
+  animation: paneSnapIn 0.2s cubic-bezier(0.22, 1.15, 0.36, 1) backwards;
+}
+
+@keyframes navIconPop {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.88);
+  }
+  55% {
+    transform: translate3d(0, -3px, 0) scale(1.14);
+  }
+  100% {
+    transform: translate3d(0, -1px, 0) scale(1);
+  }
+}
+.bnav-btn.active svg {
+  animation: navIconPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes arcadeModalSlam {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.9);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -2px, 0) scale(1.018);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.sig-intel.open .si-card,
+#chestModalOverlay .chest-modal-card,
+#pauseOverlay .po-card,
+#awayCard.open .away-inner,
+#introOverlay.open .intro-card,
+#adModal .ad-card,
+#mockCheckout.open .mock-card,
+#debugOverlay .dbg-modal,
+#eventOverlay .p4-modal-card,
+#ascendOverlay .p4-modal-card,
+#phase2OfferOverlay .phase2-offer-card {
+  animation: arcadeModalSlam 0.25s cubic-bezier(0.22, 1.28, 0.36, 1) backwards;
+}
+
+@keyframes emblemPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotate(-8deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1) rotate(3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+#levelUpOverlay.open .lu-icon,
+#skillRewardOverlay .sr-icon,
+#specialUnlockOverlay .sr-icon,
+#modeUnlockOverlay .sr-icon,
+#modeResultOverlay .mr-emblem-wrap,
+#finaleVictoryOverlay .fv-crest {
+  animation: emblemPop 0.38s cubic-bezier(0.22, 1.4, 0.36, 1) 0.06s both;
+}
+
+/* ── 4. Upgrade / Purchase Card Shine-Sweep & Coin/Gem/Level HUD Pop ── */
+.up-btn,
+.ar-btn,
+.art-forge-card.ready,
+.skin-btn.equip {
+  position: relative;
+  overflow: hidden;
+}
+
+.up-btn:not(:disabled):not(.max)::after,
+.ar-btn:not(:disabled):not(.max)::after,
+.art-forge-card.ready::after,
+.skin-btn.equip::after {
+  content: "";
+  position: absolute;
+  top: -25%;
+  left: 0;
+  width: 44%;
+  height: 150%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
+  transform: translate3d(-180%, 0, 0) skewX(-24deg);
+  animation: arcadeSheenSweep 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .attr-row,
+  .attr-tile,
+  .art-forge-card,
+  .relic-tile,
+  .spec-row,
+  .fin-card,
+  .quest-row,
+  .ach-row {
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .attr-row:hover,
+  .attr-tile:hover,
+  .art-forge-card:hover,
+  .relic-tile:hover,
+  .spec-row:hover,
+  .fin-card:hover,
+  .quest-row:hover,
+  .ach-row:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+#coinCount,
+#gemCount,
+#hudEmbersCount,
+#levelVal {
+  display: inline-block;
+  transform-origin: center center;
+}
+
+@keyframes hudPillPop {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.pill.hud-pop {
+  animation: hudPillPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ── 5. Mode-Card Subtle Idle Energy (Daily, Prize, Vault, Blitz, Worlds, Ascension, Finishers, Events) ── */
+.hub-card.mode-card:not(.locked)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.22;
+  animation: modeAuraPulse 3.4s ease-in-out infinite;
+}
+.hub-card.mode-daily:not(.locked)::before {
+  background: radial-gradient(circle at 82% 50%, rgba(251, 146, 60, 0.42), transparent 65%);
+  animation-delay: 0s;
+}
+.hub-card.mode-prize:not(.locked)::before {
+  background: radial-gradient(circle at 82% 50%, rgba(96, 165, 250, 0.42), transparent 65%);
+  animation-delay: -0.6s;
+}
+.hub-card.mode-blitz:not(.locked)::before {
+  background: radial-gradient(circle at 82% 50%, rgba(250, 204, 21, 0.45), transparent 65%);
+  animation-delay: -1.2s;
+}
+.hub-card.mode-vault:not(.locked)::before {
+  background: radial-gradient(circle at 82% 50%, rgba(52, 211, 153, 0.38), transparent 65%);
+  animation-delay: -1.8s;
+}
+.hub-card.mode-worlds:not(.locked)::before {
+  background: radial-gradient(circle at 82% 50%, rgba(167, 139, 250, 0.44), transparent 65%);
+  animation-delay: -2.4s;
+}
+.hub-card.mode-finisher:not(.locked)::before {
+  background: radial-gradient(circle at 82% 50%, rgba(248, 113, 113, 0.4), transparent 65%);
+  animation-delay: -1s;
+}
+.hub-card.mode-ascension:not(.locked)::before {
+  background: radial-gradient(circle at 82% 50%, rgba(253, 224, 71, 0.45), transparent 65%);
+  animation-delay: -1.5s;
+}
+.hub-card.mode-card.locked::before {
+  display: none;
+}
+
+@keyframes modeAuraPulse {
+  0%, 100% {
+    opacity: 0.18;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+@keyframes modeIconFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0) rotate(1.5deg);
+  }
+}
+
+.hub-card.mode-card:not(.locked) .hc-ico,
+.hub-card.mode-card:not(.locked) .hc-img {
+  animation: modeIconFloat 3.2s ease-in-out infinite;
+}
+.hub-card.mode-prize:not(.locked) .hc-ico { animation-delay: -0.7s; }
+.hub-card.mode-blitz:not(.locked) .hc-img { animation-delay: -1.4s; }
+.hub-card.mode-vault:not(.locked) .hc-ico { animation-delay: -2.1s; }
+.hub-card.mode-worlds:not(.locked) .hc-ico { animation-delay: -2.7s; }
+.hub-card.mode-finisher:not(.locked) .hc-img { animation-delay: -0.9s; }
+.hub-card.mode-ascension:not(.locked) .hc-ico { animation-delay: -1.6s; }
+.hub-card.mode-card.locked .hc-ico,
+.hub-card.mode-card.locked .hc-img {
+  animation: none;
+}
+
+@keyframes vaultChipBob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -1.5px, 0);
+  }
+}
+.hub-card.mode-vault:not(.locked) .hc-vault-chip {
+  animation: vaultChipBob 2.6s ease-in-out infinite;
+}
+.hub-card.mode-vault:not(.locked) .hc-vault-chip.mines { animation-delay: -0.85s; }
+.hub-card.mode-vault:not(.locked) .hc-vault-chip.wheel { animation-delay: -1.7s; }
+
+.hub-p4-btn.event {
+  position: relative;
+  overflow: hidden;
+}
+.hub-p4-btn.event::after {
+  content: "";
+  position: absolute;
+  top: -25%;
+  left: 0;
+  width: 45%;
+  height: 150%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: translate3d(-180%, 0, 0) skewX(-24deg);
+  animation: arcadeSheenSweep 4s ease-in-out infinite;
+  pointer-events: none;
+}
+.hub-p4-btn.event .hp4-ico {
+  display: inline-block;
+  animation: modeIconFloat 2.8s ease-in-out infinite;
+}
+
+/* Upgrade modeNewGlow to GPU opacity pulse on ::before instead of expensive filter animation */
+.hub-card.mode-card.mode-new {
+  animation: none;
+}
+.hub-card.mode-card.mode-new::before {
+  opacity: 0.7;
+  background: radial-gradient(circle at 80% 35%, rgba(253, 224, 71, 0.55), transparent 68%);
+  animation: modeAuraPulse 1.6s ease-in-out infinite;
+}
+
+/* ── 6. Combat HUD Juice (HP Sheen, Combo Heat, Frenzy, Special, Finisher) ── */
+#hpFill,
+#playerFill {
+  position: relative;
+  overflow: hidden;
+}
+#hpFill::after,
+#playerFill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+  transform: translate3d(-150%, 0, 0) skewX(-22deg);
+  animation: barSheenSweep 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes barSheenSweep {
+  0%, 55% {
+    transform: translate3d(-150%, 0, 0) skewX(-22deg);
+  }
+  100% {
+    transform: translate3d(320%, 0, 0) skewX(-22deg);
+  }
+}
+
+@keyframes bossCrownPulse {
+  0%, 100% {
+    transform: translateY(-50%) scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(-50%) scale(1.18);
+    opacity: 1;
+  }
+}
+#hpTrack.boss #bossMark {
+  animation: bossCrownPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes lowHpWarn {
+  0%, 100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+#playerFill.low {
+  animation: lowHpWarn 0.55s ease-in-out infinite;
+}
+
+@keyframes comboHeatPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+@keyframes comboHitPop {
+  0% {
+    transform: scale(1.24) rotate(-2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+#comboTag {
+  animation: comboHeatPulse 1.2s ease-in-out infinite;
+}
+#comboTag.combo-pop {
+  animation: comboHitPop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rail-circle.spec.ready::after,
+#frenzyCircle.ready::after,
+#frenzyCircle.active::after,
+#procCircle.armed::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid rgba(253, 224, 71, 0.85);
+  pointer-events: none;
+  animation: railReadyRing 1.15s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+#frenzyCircle.active::after {
+  border-color: rgba(255, 115, 29, 0.95);
+  animation-duration: 0.65s;
+}
+#frenzyCircle.active .rc-ico {
+  animation: frenzyPulse 0.35s ease-in-out infinite alternate;
+}
+@keyframes railReadyRing {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.28);
+    opacity: 0;
+  }
+}
+
+#finBtn::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 45%;
+  height: 140%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: translate3d(-160%, 0, 0) skewX(-24deg);
+  animation: arcadeSheenSweep 1.3s linear infinite;
+  pointer-events: none;
+}
+
+/* ── 7. Strict Reduced-Motion Fallbacks ── */
+@media (prefers-reduced-motion: reduce) {
+  .page:not(#pageBattle).active,
+  #pageBattle.active,
+  #attrsMainPane,
+  #perksMainPane,
+  #specialsScroll,
+  #finishersScroll,
+  #buildPerksScroll,
+  #achTabPane,
+  #statsTabPane,
+  #attrPanel.open #attrList,
+  .perks-accordion.open .perks-collapse,
+  .bnav-btn.active svg,
+  .sig-intel.open .si-card,
+  #chestModalOverlay .chest-modal-card,
+  #pauseOverlay .po-card,
+  #awayCard.open .away-inner,
+  #introOverlay.open .intro-card,
+  #adModal .ad-card,
+  #mockCheckout.open .mock-card,
+  #debugOverlay .dbg-modal,
+  #eventOverlay .p4-modal-card,
+  #ascendOverlay .p4-modal-card,
+  #phase2OfferOverlay .phase2-offer-card,
+  #levelUpOverlay.open .lu-icon,
+  #skillRewardOverlay .sr-icon,
+  #specialUnlockOverlay .sr-icon,
+  #modeUnlockOverlay .sr-icon,
+  #modeResultOverlay .mr-emblem-wrap,
+  #finaleVictoryOverlay .fv-crest,
+  .pill.hud-pop,
+  #coinCount.bump,
+  .pill.dps.pulse,
+  .coin-pop,
+  .bnav-badge,
+  .hsc-claim-pill,
+  .ach-claim-btn,
+  .claim-all-btn,
+  .end-trio,
+  #playBtn,
+  #startMenu .play-btn-arcade,
+  #hubBattleCta::after,
+  #startMenu .play-btn-arcade::after,
+  #endOverlay.win #nextBtn::after,
+  #attrsLevelUpBtn.afford-glow,
+  #levelUpBtn.afford-glow,
+  #attrsLevelUpBtn.afford-glow::after,
+  #levelUpBtn.afford-glow::after,
+  .claim-all-btn::after,
+  .ach-claim-btn::after,
+  .up-btn::after,
+  .ar-btn::after,
+  .art-forge-card.ready::after,
+  .skin-btn.equip::after,
+  .end-ad-double-btn::after,
+  .sel-trio-bar.req,
+  .sel-trio-bar.req::after,
+  .hub-card.mode-card::before,
+  .hub-card.mode-card .hc-ico,
+  .hub-card.mode-card .hc-img,
+  .hub-card.mode-vault .hc-vault-chip,
+  .hub-card.mode-new,
+  .hub-card.mode-new .hub-mode-badge,
+  .hub-p4-btn.event::after,
+  .hub-p4-btn.event .hp4-ico,
+  .hc-status.ready,
+  .hc-banner,
+  .hc-banner-play,
+  .booster-circle-btn.active,
+  .ele-flame,
+  .fl-dots span,
+  #hpFill::after,
+  #playerFill::after,
+  #hpTrack.boss #bossMark,
+  #playerFill.low,
+  #comboTag,
+  #comboTag.combo-pop,
+  .rail-circle.ready,
+  .rail-circle.spec.ready::after,
+  .rail-circle.parry.hot,
+  .rail-circle.parry.imminent,
+  #frenzyCircle.ready,
+  #frenzyCircle.ready::after,
+  #frenzyCircle.active::after,
+  #frenzyCircle.active .rc-ico,
+  #procCircle.armed,
+  #procCircle.armed::after,
+  #procChip.armed,
+  #parryItem.parried #parryBtn,
+  #parryItem.missed #parryBtn,
+  #parryItem.denied #parryBtn,
+  #parryCallout.show,
+  #procCircle.denied,
+  #bossWarn.show,
+  #stageBanner,
+  #finPrompt::before,
+  #finBtn,
+  #finBtn::before,
+  #finBtn::after,
+  #finBonusTag,
+  #fightTimer.critical,
+  #endOverlay .end-revive-btn.rec,
+  #endOverlay .end-boss-dmg-btn.rec,
+  #skinNotice.celebrate,
+  .set-toggle.danger-btn.armed,
+  .fx-chip.weak,
+  .fx-chip.exposed,
+  .fx-chip.deflect.hot,
+  #tutRing,
+  #menuMusicBtn.playing svg,
+  .hub-guest-wrap.wobble img,
+  .hub-burst.pop,
+  .hub-hand-wrap.lunge-l,
+  .hub-hand-wrap.lunge-r,
+  #hubHandL,
+  #hubHandR {
+    animation: none !important;
+  }
+
+  #hubBattleCta::after,
+  #startMenu .play-btn-arcade::after,
+  #endOverlay.win #nextBtn::after,
+  #attrsLevelUpBtn.afford-glow::after,
+  #levelUpBtn.afford-glow::after,
+  .claim-all-btn::after,
+  .ach-claim-btn::after,
+  .up-btn::after,
+  .ar-btn::after,
+  .art-forge-card.ready::after,
+  .skin-btn.equip::after,
+  .end-ad-double-btn::after,
+  .sel-trio-bar.req::after,
+  .hub-p4-btn.event::after,
+  #hpFill::after,
+  #playerFill::after,
+  #finBtn::after {
+    display: none !important;
+  }
+
+  .ctl-btn,
+  .up-btn,
+  .ar-btn,
+  .home-btn,
+  .icon-btn,
+  .bnav-btn,
+  .subtab-btn,
+  .shop-filter-btn,
+  .build-seg-btn,
+  .sanc-tab,
+  .set-toggle,
+  .skin-btn,
+  .ecard-fight,
+  .ecard-blitz,
+  .hub-p4-btn,
+  .hub-remove-ads-pill,
+  .hub-goal-banner,
+  .hc-refill-btn,
+  .ranks-act-btn,
+  .ach-claim-btn,
+  .claim-all-btn,
+  .ev-stage-btn,
+  .afc-buy,
+  .rail-circle,
+  .booster-circle-btn,
+  #levelUpBtn,
+  #attrsLevelUpBtn,
+  .more-row,
+  .draft-card,
+  .pz-contract,
+  .rt-tier-btn,
+  .qty-bar button,
+  .aw-ms-btn.ready,
+  .attr-row,
+  .attr-tile,
+  .art-forge-card,
+  .relic-tile,
+  .spec-row,
+  .fin-card,
+  .quest-row,
+  .ach-row {
+    transition: none !important;
+  }
+}

@@ -5,6 +5,56 @@ import { HAND_URI } from './game/handArt.js';
 export default function App() {
   useEffect(() => {
     initGameEngine();
+
+    if (typeof MutationObserver === 'undefined') return undefined;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return undefined;
+
+    const rafIds = new Map();
+    const triggerPop = (el, cls) => {
+      if (!el) return;
+      const prevRaf = rafIds.get(el);
+      if (prevRaf) cancelAnimationFrame(prevRaf);
+      el.classList.remove(cls);
+      const id = requestAnimationFrame(() => {
+        rafIds.delete(el);
+        el.classList.add(cls);
+      });
+      rafIds.set(el, id);
+    };
+
+    const targets = [
+      { id: 'gemCount', targetId: 'gemPill', cls: 'hud-pop' },
+      { id: 'hudEmbersCount', targetId: 'hudEmbersPill', cls: 'hud-pop' },
+      { id: 'levelVal', targetId: 'levelPill', cls: 'hud-pop' },
+      { id: 'comboTag', targetId: 'comboTag', cls: 'combo-pop' },
+    ];
+
+    const observers = [];
+    for (const item of targets) {
+      const src = document.getElementById(item.id);
+      if (!src) continue;
+      let lastVal = src.textContent || '';
+      const obs = new MutationObserver(() => {
+        const nextVal = src.textContent || '';
+        if (nextVal === lastVal) return;
+        lastVal = nextVal;
+        if (!nextVal) return;
+        const target = item.targetId === item.id ? src : document.getElementById(item.targetId);
+        triggerPop(target, item.cls);
+      });
+      obs.observe(src, { childList: true, characterData: true, subtree: true });
+      observers.push(obs);
+    }
+
+    return () => {
+      observers.forEach((obs) => obs.disconnect());
+      rafIds.forEach((id) => cancelAnimationFrame(id));
+      rafIds.clear();
+    };
   }, []);
 
   return (
@@ -681,7 +731,7 @@ export default function App() {
           <div id="shopFooter">
             <button className="skin-btn restore-btn" id="restoreBtn">RESTORE PURCHASES</button>
             <div className="pack-note">Re-applies any one-time bundle, VIP pass, or permanent feature previously acquired.</div>
-            <div className="shop-sandbox-tag">🛡️ GOOGLE PLAY & REVENUECAT SECURE</div>
+            <div className="shop-sandbox-tag">🛡️ GOOGLE PLAY &amp; REVENUECAT SECURE</div>
           </div>
         </div>
       </section>
@@ -1016,7 +1066,7 @@ export default function App() {
         <div className="mock-card">
           <div className="mock-badge">🛡️ SECURE CHECKOUT</div>
           <div className="mock-head">CONFIRM ORDER</div>
-          <div className="mock-note" id="mockNote">Official Google Play & RevenueCat billing. Fast and secure 1-tap checkout.</div>
+          <div className="mock-note" id="mockNote">Official Google Play &amp; RevenueCat billing. Fast and secure 1-tap checkout.</div>
           <div className="mock-item" id="mockItemName"></div>
           <div className="mock-lines" id="mockLines"></div>
           <div className="mock-total" id="mockTotal"></div>
