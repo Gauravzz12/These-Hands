@@ -1268,8 +1268,9 @@ export const CONFIG = {
       "interstitialId": "ca-app-pub-4838625298188198/4210303088",
       "bannerId": "ca-app-pub-4838625298188198/9493052378"
     },
-    "interstitialMinGapSec": 90,
-    "interstitialEveryWins": 4,
+    "interstitialMinGapSec": 300,
+    "interstitialEveryWins": 3,
+    "interstitialEveryLosses": 5,
     "interstitialRewardedGraceSec": 120,
     "interstitialMinPlayTimeSec": 0
   },
@@ -1957,27 +1958,54 @@ export function cappedBossDamageMult(rawMult) {
   return Math.min(cap, Math.max(1, raw));
 }
 
-// Interstitial gate (2026-12-16, owner rules): campaign cadence is
-// every N campaign fights (win OR loss — losses used to never count,
-// and a 180s early-playtime block ate the first matches, so no ad
-// appeared after 3 wins / 5 losses). Shown at a natural break
-// (Next / Again / hub return), 90s min gap + 120s rewarded grace
-// respected. EXCEPTION: after any game-mode battle/run ends the ad
-// is 100% guaranteed regardless of every timer (modeEnd /
-// pendingModeInterstitial) — only ads-removed / disabled stop it.
-// Counter/pending are consumed only when an ad actually shows, so a
-// no-fill failure retries at the next break instead of eating it.
+// Interstitial gate: campaign cadence triggers every 3 wins OR 5 losses
+// (both exempt from the 5-min timed gap). Mode-exit interstitials
+// (modeEnd / pendingModeInterstitial) are also 100% guaranteed regardless
+// of timers — only ads-removed / disabled stop them. Rewarded-grace
+// suppresses campaign & timed ads for 120s. Vault arcade mid-session ads
+// and timed checks enforce the strict 300s (5-min) minimum gap via
+// canShowTimedInterstitial / timedCheck.
 export function interstitialEligibility(state, now = Date.now(), adsCfg = CONFIG.ads || {}) {
   const s = state || {};
-  const threshold = adsCfg.interstitialEveryFights || adsCfg.interstitialEveryWins || 4;
-  if (adsCfg.enabled === false) return { ok: false, reason: 'disabled', threshold };
-  if (s.adsRemoved) return { ok: false, reason: 'ads-removed', threshold };
-  if (s.modeEnd || s.pendingModeInterstitial) return { ok: true, reason: 'mode-guaranteed', threshold };
-  if ((s.adRewardedGraceUntil || 0) > now) return { ok: false, reason: 'rewarded-grace', threshold };
-  if ((s.adFights || 0) < threshold) return { ok: false, reason: 'fights', threshold };
-  const minGap = (adsCfg.interstitialMinGapSec || 90) * 1000;
-  if (now - (s.adLastShown || 0) < minGap) return { ok: false, reason: 'min-gap', threshold };
-  return { ok: true, reason: 'eligible', threshold };
+  const winThresh = adsCfg.interstitialEveryWins || 3;
+  const lossThresh = adsCfg.interstitialEveryLosses || 5;
+  const threshold = winThresh;
+  if (adsCfg.enabled === false) return { ok: false, reason: 'disabled', threshold, winThresh, lossThresh };
+  if (s.adsRemoved) return { ok: false, reason: 'ads-removed', threshold, winThresh, lossThresh };
+  if (s.modeEnd || s.pendingModeInterstitial) {
+    return { ok: true, reason: 'mode-guaranteed', threshold, winThresh, lossThresh };
+  }
+  if ((s.adRewardedGraceUntil || 0) > now) {
+    return { ok: false, reason: 'rewarded-grace', threshold, winThresh, lossThresh };
+  }
+  if ((s.adWins || 0) >= winThresh || (s.adLosses || 0) >= lossThresh) {
+    return { ok: true, reason: 'campaign-cadence', threshold, winThresh, lossThresh };
+  }
+  if (s.timedCheck) {
+    const minGap = (adsCfg.interstitialMinGapSec || 300) * 1000;
+    const last = Number(s.adLastShown) || 0;
+    const elapsed = last > 0 ? Math.max(0, now - last) : minGap;
+    if (last > 0 && elapsed < minGap) {
+      return { ok: false, reason: 'min-gap', waitMs: minGap - elapsed, threshold, winThresh, lossThresh };
+    }
+    return { ok: true, reason: 'eligible', threshold, winThresh, lossThresh };
+  }
+  return { ok: false, reason: 'fights', threshold, winThresh, lossThresh };
+}
+
+export function canShowTimedInterstitial(adLastShown, now = Date.now(), adsCfg = CONFIG.ads || {}) {
+  const minGapMs = Math.max(0, (adsCfg.interstitialMinGapSec || 300) * 1000);
+  if (adsCfg.enabled === false) {
+    return { ok: false, reason: 'disabled', waitMs: 0, minGapMs };
+  }
+  const last = Number(adLastShown) || 0;
+  if (last > 0) {
+    const elapsed = Math.max(0, now - last);
+    if (elapsed < minGapMs) {
+      return { ok: false, reason: 'min-gap', waitMs: minGapMs - elapsed, minGapMs };
+    }
+  }
+  return { ok: true, reason: 'eligible', waitMs: 0, minGapMs };
 }
 
 export function canLevelUp(state) {

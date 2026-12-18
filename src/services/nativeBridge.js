@@ -73,6 +73,7 @@ export const NativeBridge = {
   _purchasesInitPromise: null,
   _productsLoadPromise: null,
   _onlineBillingBound: false,
+  _pendingUserId: null,
 
   settleReward(ok) {
     if (this.activeRewardDismissTimer) { clearTimeout(this.activeRewardDismissTimer); this.activeRewardDismissTimer = null; }
@@ -717,6 +718,16 @@ export const NativeBridge = {
           await Purchases.configure({ apiKey: revenueCatApiKey });
           this.purchasesInitialized = true;
           console.log('[RevenueCat] Google Play Purchases bridge initialized via RevenueCat.');
+          if (this._pendingUserId) {
+            const pendingUid = this._pendingUserId;
+            this._pendingUserId = null;
+            try {
+              await Purchases.logIn({ appUserID: pendingUid });
+              console.log('[RevenueCat] Applied pending user identity:', pendingUid);
+            } catch (loginErr) {
+              console.warn('[RevenueCat] Pending logIn error:', loginErr);
+            }
+          }
         }
         await this.loadProducts();
         return true;
@@ -990,5 +1001,48 @@ export const NativeBridge = {
       console.warn('[RevenueCat] getCustomerInfo error:', err);
       return null;
     }
+  },
+
+  async identifyUser(uid) {
+    if (!uid) return false;
+    const appUserID = String(uid);
+    this._pendingUserId = appUserID;
+    if (!this.isNative || !this.purchasesInitialized) {
+      return false;
+    }
+    try {
+      await Purchases.logIn({ appUserID });
+      this._pendingUserId = null;
+      return true;
+    } catch (err) {
+      console.warn('[RevenueCat] identifyUser error:', err);
+      return false;
+    }
+  },
+
+  async logoutUser() {
+    this._pendingUserId = null;
+    if (!this.isNative || !this.purchasesInitialized) return false;
+    try {
+      const anon = await Purchases.isAnonymous().catch(() => ({ isAnonymous: false }));
+      if (anon && anon.isAnonymous) return true;
+      await Purchases.logOut();
+      return true;
+    } catch (err) {
+      console.warn('[RevenueCat] logoutUser error:', err);
+      return false;
+    }
+  },
+
+  haptic(pattern = 12) {
+    try {
+      if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return false;
+      }
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        return !!navigator.vibrate(pattern);
+      }
+    } catch {}
+    return false;
   }
 };

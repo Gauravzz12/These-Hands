@@ -24,6 +24,43 @@ let pushTimer = 0;
 let pendingCloudApplyRaw = null;
 let lastPushedRaw = null;
 let lastSyncLabel = '';
+let lastAccountKey = null;
+
+function isNativePlatform() {
+  return !!(typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+}
+
+function userFields(u) {
+  if (!u) {
+    return {
+      uid: null,
+      isAnonymous: true,
+      displayName: null,
+      email: null,
+      photoURL: null,
+    };
+  }
+  return {
+    uid: u.uid || null,
+    isAnonymous: !!u.isAnonymous,
+    displayName: u.displayName || null,
+    email: u.email || null,
+    photoURL: u.photoURL || null,
+  };
+}
+
+function notifyAccountChange(u) {
+  const key = u
+    ? `${u.uid || ''}:${!!u.isAnonymous}:${u.email || ''}:${u.displayName || ''}`
+    : 'null';
+  if (key === lastAccountKey) return;
+  lastAccountKey = key;
+  if (hooks && typeof hooks.onAccountChange === 'function') {
+    try {
+      hooks.onAccountChange(u ? userFields(u) : null);
+    } catch {}
+  }
+}
 
 function resetSessionState() {
   if (pushTimer) { clearTimeout(pushTimer); pushTimer = 0; }
@@ -40,11 +77,18 @@ let status = {
   text: '',
   canGoogle: false,
   canSync: false,
-  canSignOut: false
+  canSignOut: false,
+  displayName: null,
+  email: null,
+  photoURL: null,
+  uid: null,
+  isAnonymous: true,
+  lastSyncAt: 0,
+  isNative: isNativePlatform(),
 };
 
 function setStatus(patch) {
-  status = Object.assign({}, status, patch);
+  status = Object.assign({}, status, { isNative: isNativePlatform() }, patch);
   if (hooks && hooks.onStatus) { try { hooks.onStatus(status); } catch {} }
 }
 
@@ -142,10 +186,11 @@ function readyStatus() {
     state: 'ready',
     text: lastSyncLabel || (user.isAnonymous
       ? 'Cloud save on (guest). Link Google to keep progress across devices.'
-      : 'Cloud save on · ' + (user.email || 'signed in')),
+      : 'Cloud save on · ' + (user.email || user.displayName || 'signed in')),
     canSync: true,
     canGoogle: !!user.isAnonymous,
-    canSignOut: !user.isAnonymous
+    canSignOut: !user.isAnonymous,
+    ...userFields(user),
   });
 }
 
@@ -165,7 +210,7 @@ async function pushNow() {
   if (!raw) return false;
   if (raw === lastPushedRaw) { readyStatus(); return true; }
   try {
-    setStatus({ state: 'syncing', text: 'Syncing cloud save…' });
+    setStatus({ state: 'syncing', text: 'Syncing cloud save…', ...userFields(user) });
     // Compare before writing: fetch the current cloud doc and refuse to
     // overwrite a save that ranks ahead of this device's local state.
     const ref = fb.fsM.doc(db, 'saves', user.uid);
@@ -182,26 +227,41 @@ async function pushNow() {
           text: 'Cloud save is further ahead — this device will load it instead of overwriting.',
           canSync: true,
           canGoogle: !!user.isAnonymous,
-          canSignOut: !user.isAnonymous
+          canSignOut: !user.isAnonymous,
+          ...userFields(user),
         });
         return false;
       }
-      if (cloudObj && data.save === raw) { lastPushedRaw = raw; readyStatus(); return true; }
+      if (cloudObj && data.save === raw) {
+        lastPushedRaw = raw;
+        readyStatus();
+        return true;
+      }
     }
-    await fb.fsM.setDoc(ref, { save: raw, updatedAt: Date.now(), v: 1 });
+    const now = Date.now();
+    await fb.fsM.setDoc(ref, { save: raw, updatedAt: now, v: 1 });
     lastPushedRaw = raw;
-    lastSyncLabel = (user.isAnonymous ? 'Cloud save on (guest)' : 'Cloud save on · ' + (user.email || 'signed in')) +
-      ' · synced ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    lastSyncLabel = (user.isAnonymous ? 'Cloud save on (guest)' : 'Cloud save on · ' + (user.email || user.displayName || 'signed in')) +
+      ' · synced ' + new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     setStatus({
       state: 'synced',
       text: lastSyncLabel,
       canSync: true,
       canGoogle: !!user.isAnonymous,
-      canSignOut: !user.isAnonymous
+      canSignOut: !user.isAnonymous,
+      lastSyncAt: now,
+      ...userFields(user),
     });
     return true;
   } catch (e) {
-    setStatus({ state: 'error', text: 'Cloud sync failed (' + shortErr(e) + ') — will retry.', canSync: true, canGoogle: !!(user && user.isAnonymous), canSignOut: !!(user && !user.isAnonymous) });
+    setStatus({
+      state: 'error',
+      text: 'Cloud sync failed (' + shortErr(e) + ') — will retry.',
+      canSync: true,
+      canGoogle: !!(user && user.isAnonymous),
+      canSignOut: !!(user && !user.isAnonymous),
+      ...userFields(user),
+    });
     return false;
   }
 }
@@ -227,7 +287,7 @@ export function cloudFlushPendingApply() {
   if (!canApply) return false;
   const raw = pendingCloudApplyRaw;
   pendingCloudApplyRaw = null;
-  setStatus({ state: 'syncing', text: 'Applying cloud save…' });
+  setStatus({ state: 'syncing', text: 'Applying cloud save…', ...userFields(user) });
   hooks.applyCloudRaw(raw);
   return true;
 }
@@ -247,19 +307,26 @@ async function reconcile() {
         const mergedCloudRaw = (hooks.mergeIapRaw && localObj) ? hooks.mergeIapRaw(data.save, localObj) : data.save;
         const rawToApply = mergedCloudRaw || data.save;
         if (canApply) {
-          setStatus({ state: 'syncing', text: 'Found a further-ahead cloud save — loading it…' });
+          setStatus({ state: 'syncing', text: 'Found a further-ahead cloud save — loading it…', ...userFields(user) });
           hooks.applyCloudRaw(rawToApply);
           return; // page reloads with the cloud save as local
         }
         pendingCloudApplyRaw = rawToApply;
-        setStatus({ state: 'ready', text: 'Cloud save ready — will sync when leaving battle.', canSync: true, canGoogle: !!user.isAnonymous, canSignOut: !user.isAnonymous });
+        setStatus({
+          state: 'ready',
+          text: 'Cloud save ready — will sync when leaving battle.',
+          canSync: true,
+          canGoogle: !!user.isAnonymous,
+          canSignOut: !user.isAnonymous,
+          ...userFields(user),
+        });
         return;
       }
       if (cloudObj && hooks.mergeIapRaw && canApply) {
         const localRaw = hooks.getRaw();
         const mergedLocalRaw = localRaw ? hooks.mergeIapRaw(localRaw, cloudObj) : null;
         if (mergedLocalRaw && mergedLocalRaw !== localRaw) {
-          setStatus({ state: 'syncing', text: 'Restoring cloud purchases into save…' });
+          setStatus({ state: 'syncing', text: 'Restoring cloud purchases into save…', ...userFields(user) });
           hooks.applyCloudRaw(mergedLocalRaw);
           return;
         }
@@ -271,7 +338,12 @@ async function reconcile() {
     await pushNow();
   } catch (e) {
     reconciled = false;
-    setStatus({ state: 'error', text: 'Cloud check failed (' + shortErr(e) + ') — playing offline.', canSync: true });
+    setStatus({
+      state: 'error',
+      text: 'Cloud check failed (' + shortErr(e) + ') — playing offline.',
+      canSync: true,
+      ...userFields(user),
+    });
   } finally {
     reconciling = false;
   }
@@ -280,7 +352,12 @@ async function reconcile() {
 export async function cloudBoot(h) {
   hooks = h;
   if (!FIREBASE_CONFIG) {
-    setStatus({ configured: false, state: 'off', text: 'Cloud save is not set up yet — progress lives on this device only.' });
+    setStatus({
+      configured: false,
+      state: 'off',
+      text: 'Cloud save is not set up yet — progress lives on this device only.',
+      ...userFields(null),
+    });
     return;
   }
   if (booted) return;
@@ -294,11 +371,14 @@ export async function cloudBoot(h) {
     fb.authM.onAuthStateChanged(auth, async (u) => {
       user = u;
       if (!u) {
+        if (lastAccountKey !== null) notifyAccountChange(null);
+        setStatus({ ...userFields(null), canGoogle: false, canSync: false, canSignOut: false });
         try { await fb.authM.signInAnonymously(auth); }
         catch (e) { setStatus({ state: 'error', text: 'Cloud sign-in failed (' + shortErr(e) + ') — playing offline.' }); }
         return;
       }
       readyStatus();
+      notifyAccountChange(u);
       reconcile();
     });
     document.addEventListener('visibilitychange', () => {
@@ -328,6 +408,7 @@ export async function cloudSyncNow() {
       setStatus({ state: 'booting', text: 'Signing in to cloud save…' });
       const res = await fb.authM.signInAnonymously(auth);
       user = (res && res.user) || auth.currentUser || user;
+      if (user) notifyAccountChange(user);
     } catch (e) {
       setStatus({ state: 'error', text: 'Cloud sign-in failed (' + shortErr(e) + ') — check connection.', canSync: true });
       return;
@@ -339,14 +420,41 @@ export async function cloudSyncNow() {
   if (user) await pushNow();
 }
 
+function isLinkConflictError(e) {
+  const code = e && e.code;
+  return code === 'auth/credential-already-in-use' ||
+    code === 'auth/account-exists-with-different-credential' ||
+    code === 'auth/email-already-in-use';
+}
+
+function isSignInCancelled(e) {
+  if (!e) return false;
+  const code = String(e.code || '');
+  const msg = String(e.message || '');
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return true;
+  return /cancel|dismiss|12501/i.test(code + ' ' + msg);
+}
+
 export async function cloudGoogle() {
-  if (!FIREBASE_CONFIG) return;
+  if (!FIREBASE_CONFIG) {
+    return { ok: false, cancelled: false, user: null, error: 'not-configured' };
+  }
   if (!booted || !fb || !auth) {
     if (hooks) await cloudBoot(hooks);
-    else return;
+    else return { ok: false, cancelled: false, user: null, error: 'not-booted' };
   }
-  if (!auth || !fb) return;
-  const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if (!auth || !fb) {
+    return { ok: false, cancelled: false, user: null, error: 'not-ready' };
+  }
+  const isNative = isNativePlatform();
+  setStatus({
+    state: 'signing-in',
+    text: 'Signing in with Google…',
+    canGoogle: false,
+    canSync: false,
+    canSignOut: false,
+  });
+
   if (isNative) {
     // Google blocks OAuth inside embedded WebViews, so the account picker is
     // the native plugin's (configured skipNativeAuth: it only fetches the
@@ -359,12 +467,10 @@ export async function cloudGoogle() {
       if (!idToken) throw new Error('Google sign-in returned no credential.');
       const cred = fb.authM.GoogleAuthProvider.credential(idToken);
       if (user && user.isAnonymous) {
-        try { user = (await fb.authM.linkWithCredential(user, cred)).user; }
-        catch (le) {
-          if (!le || le.code !== 'auth/credential-already-in-use') throw le;
-          // Google account already has its own cloud identity: switch to it.
-          // Local progress is preserved — reconcile loads cloud only when it
-          // is strictly further ahead, otherwise local is pushed up.
+        try {
+          user = (await fb.authM.linkWithCredential(user, cred)).user;
+        } catch (le) {
+          if (!isLinkConflictError(le)) throw le;
           user = (await fb.authM.signInWithCredential(auth, cred)).user;
         }
       } else {
@@ -372,38 +478,88 @@ export async function cloudGoogle() {
       }
       resetSessionState();
       readyStatus();
+      notifyAccountChange(user);
       await reconcile();
+      return { ok: true, cancelled: false, user: userFields(user), error: null };
     } catch (e) {
-      if (e && /cancel/i.test(String(e.code || '') + ' ' + String(e.message || ''))) { readyStatus(); return; }
-      setStatus({ state: 'error', text: 'Google sign-in failed (' + shortErr(e) + ').', canGoogle: !!(user && user.isAnonymous), canSync: !!user });
+      if (isSignInCancelled(e)) {
+        readyStatus();
+        return { ok: false, cancelled: true, user: null, error: null };
+      }
+      const err = shortErr(e);
+      setStatus({
+        state: 'error',
+        text: 'Google sign-in failed (' + err + ').',
+        canGoogle: !!(user && user.isAnonymous),
+        canSync: !!user,
+        canSignOut: !!(user && !user.isAnonymous),
+        ...userFields(user),
+      });
+      return { ok: false, cancelled: false, user: null, error: err };
     }
-    return;
   }
+
   try {
     const provider = new fb.authM.GoogleAuthProvider();
     let cred;
-    if (user && user.isAnonymous) cred = await fb.authM.linkWithPopup(user, provider);
-    else cred = await fb.authM.signInWithPopup(auth, provider);
+    if (user && user.isAnonymous) {
+      cred = await fb.authM.linkWithPopup(user, provider);
+    } else {
+      cred = await fb.authM.signInWithPopup(auth, provider);
+    }
     user = cred.user;
     resetSessionState();
     readyStatus();
+    notifyAccountChange(user);
     await reconcile();
+    return { ok: true, cancelled: false, user: userFields(user), error: null };
   } catch (e) {
-    if (e && e.code === 'auth/credential-already-in-use' && user && user.isAnonymous) {
-      // The Google account already has its own cloud identity: switch to it.
-      // Local progress is preserved — reconcile only loads cloud when it is
-      // strictly further ahead, otherwise local is pushed to that account.
+    if (isLinkConflictError(e) && user && user.isAnonymous) {
       try {
         const provider = new fb.authM.GoogleAuthProvider();
-        const cred = await fb.authM.signInWithPopup(auth, provider);
+        const errCred = fb.authM.GoogleAuthProvider.credentialFromError
+          ? fb.authM.GoogleAuthProvider.credentialFromError(e)
+          : e.credential;
+        const cred = errCred
+          ? await fb.authM.signInWithCredential(auth, errCred)
+          : await fb.authM.signInWithPopup(auth, provider);
         user = cred.user;
         resetSessionState();
         readyStatus();
+        notifyAccountChange(user);
         await reconcile();
-        return;
-      } catch { /* fall through to error below */ }
+        return { ok: true, cancelled: false, user: userFields(user), error: null };
+      } catch (e2) {
+        if (isSignInCancelled(e2)) {
+          readyStatus();
+          return { ok: false, cancelled: true, user: null, error: null };
+        }
+        const err2 = shortErr(e2);
+        setStatus({
+          state: 'error',
+          text: 'Google sign-in failed (' + err2 + ').',
+          canGoogle: !!(user && user.isAnonymous),
+          canSync: !!user,
+          canSignOut: !!(user && !user.isAnonymous),
+          ...userFields(user),
+        });
+        return { ok: false, cancelled: false, user: null, error: err2 };
+      }
     }
-    setStatus({ state: 'error', text: 'Google sign-in failed (' + shortErr(e) + ').', canGoogle: !!(user && user.isAnonymous), canSync: !!user });
+    if (isSignInCancelled(e)) {
+      readyStatus();
+      return { ok: false, cancelled: true, user: null, error: null };
+    }
+    const err = shortErr(e);
+    setStatus({
+      state: 'error',
+      text: 'Google sign-in failed (' + err + ').',
+      canGoogle: !!(user && user.isAnonymous),
+      canSync: !!user,
+      canSignOut: !!(user && !user.isAnonymous),
+      ...userFields(user),
+    });
+    return { ok: false, cancelled: false, user: null, error: err };
   }
 }
 
@@ -413,7 +569,7 @@ export async function cloudSignOut() {
   try {
     // Also clear the native plugin's Google session so the next LINK GOOGLE
     // shows the account picker again instead of silently reusing the account.
-    if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) {
+    if (isNativePlatform()) {
       const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
       await FirebaseAuthentication.signOut();
     }

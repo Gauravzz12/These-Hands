@@ -23,6 +23,9 @@
       "providers": [
         "google.com"
       ]
+    },
+    "LocalNotifications": {
+      "iconColor": "#ffb224"
     }
   }
 }
