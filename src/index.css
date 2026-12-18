@@ -12591,3 +12591,6 @@ html, body { overflow-x: clip; }
   .ranks-pod-card.first .rp-step::after { display: none; }
   #lbBoardTabs.ranks-tabs .subtab-btn, .ranks-qual-bar i { transition: none; }
 }
+
+/* perf: battle bars animate via transform (compositor) not width (layout) */
+#hpFill,#playerFill,#atkFill{width:100%;transform-origin:left center;will-change:transform}
