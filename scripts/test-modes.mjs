@@ -1202,3 +1202,20 @@ test('Daily Challenge win record: streak, best, once per day, survives rollover'
   assert.equal(rolled.totalWins, 3, 'record survives day rollover');
   assert.equal(rolled.bestStreak, 2);
 });
+
+test('reset wipes Plinko runs; impossible pre-Sumo runs migrated out (achievement bug)', () => {
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const reset = eng.slice(eng.indexOf('function doReset()'), eng.indexOf('const healHandArt'));
+  // Every achievement stat source must be zeroed by reset, else 1 fight
+  // re-unlocks tiers from retained counters (Plinko runs was the bug).
+  for (const frag of ['G.plinko={runs:0', 'G.prizeRuns=0', 'G.dailyChallenge=defaultDailyChallengeState()',
+    'G.ownedFinishers=[]', 'G.autoSlap=false', 'G.groupRewards=[]', 'G.achievements=[]', 'G.stats=defaultStats()']) {
+    assert.ok(reset.includes(frag), 'doReset missing ' + frag);
+  }
+  // Load migration: runs>0 before Sumo (#15) defeated and no prestige is
+  // impossible legitimately -> clear runs + unclaimed Plinko achievements.
+  assert.ok(eng.includes('G.plinko.runs>0&&!G.defeated.has(14)&&!(saved.prestigeCount>0)'));
+  assert.ok(eng.includes('id.indexOf("L_bossRush_")!==0||G.claimedAchievements.indexOf(id)>=0'));
+  // Plinko ladder reads the runs counter at 1/5/15.
+  assert.ok(eng.includes('["bossRush","Bosses & Elites",()=>((G.plinko&&G.plinko.runs)||0)'));
+});
