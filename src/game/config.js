@@ -1453,6 +1453,15 @@ export const CONFIG = {
         "amt": 32000
       },
       "sprite": "/fx/skin-gauntlet.webp"
+    },
+    {
+      "id": "event_test",
+      "name": "Test Glove",
+      "rarity": "EVENT",
+      "desc": "Framework test event skin. Cosmetic only.",
+      "price": null,
+      "sprite": null,
+      "eventOnly": true
     }
   ],
   "specials": [
@@ -2969,6 +2978,16 @@ export function mergeKeptProgress(winner, loser) {
         if (typeof v !== 'number' || have.has(v)) continue;
         have.add(v); winner[k][w].push(v); changed = true;
       }
+    }
+  }
+  // Special-event permanents (emblems / granted skins) union across saves.
+  for (const k of ['emblems', 'grantedSkins']) {
+    const lv = loser.event && Array.isArray(loser.event[k]) ? loser.event[k] : null;
+    if (!lv) continue;
+    if (!winner.event || typeof winner.event !== 'object') { winner.event = {}; changed = true; }
+    if (!Array.isArray(winner.event[k])) { winner.event[k] = []; changed = true; }
+    for (const v of lv) {
+      if (typeof v === 'string' && winner.event[k].indexOf(v) < 0) { winner.event[k].push(v); changed = true; }
     }
   }
   const _gf = Math.max(winner.beltGrandfatherLv || 0, loser.beltGrandfatherLv || 0);

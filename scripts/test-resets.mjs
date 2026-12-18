@@ -47,9 +47,7 @@ import {
   claimableStarMilestones,
   codexCompletionStats,
   prestigeBonusMults,
-  eventThemeForWeek,
-  eligibleEventAnomalies,
-  ensureEventWeek,
+  eligibleAnomalies,
   ensureWeeklyBoards,
   GEM_COIN_BOOST_COST,
   queueWeeklySubmission,
@@ -351,14 +349,6 @@ test('Phase 4 prestige cloudSave comparison, rotating event week, and weekly boa
   assert.equal(pMult.dmgMult, 1.7);
   assert.equal(pMult.coinMult, 1.5);
 
-  const t1 = eventThemeForWeek('2026-12-07');
-  const t2 = eventThemeForWeek('2026-12-14');
-  assert.notEqual(t1.id, t2.id);
-
-  const evW1 = ensureEventWeek({ weekKey: '2026-12-07', tokens: 12, shopClaims: { ev_gems: 1 }, emblems: [t1.emblemId] }, '2026-12-14');
-  assert.equal(evW1.weekKey, '2026-12-14');
-  assert.equal(evW1.tokens, 0);
-  assert.deepEqual(evW1.emblems, [t1.emblemId]);
 
   const wb = ensureWeeklyBoards({ weekKey: '2026-12-07', endlessWave: 12, blitzDmg: 50000, blitzTier: 5, playerName: 'Tester', claimedWeeks: [], badges: [] }, '2026-12-14');
   assert.equal(wb.endlessWave, 0);
@@ -371,15 +361,6 @@ test('P1: monotonic calendar guard — clock toggled backward never resets', () 
   assert.equal(isForwardKey('2026-12-07', '2026-12-14'), false);
   assert.equal(isForwardKey('2026-12-14', '2026-12-14'), false);
   assert.equal(isForwardKey('2026-12-14', ''), true);
-  // Event week: backward toggle keeps tokens/shop claims (no refarm)
-  const ev = ensureEventWeek(
-    { weekKey: '2026-12-14', tokens: 3, shopClaims: { ev_gems: 2 }, emblems: [] },
-    '2026-12-07'
-  );
-  assert.equal(ev.weekKey, '2026-12-14');
-  assert.equal(ev.tokens, 3);
-  assert.equal(ev.shopClaims.ev_gems, 2);
-  assert.equal(ev.rotated, false);
   // Weekly boards: backward toggle does not rotate or re-issue reward
   const wb = ensureWeeklyBoards(
     { weekKey: '2026-12-14', endlessWave: 9, blitzTier: 4, claimedWeeks: ['2026-12-07'], badges: [] },
@@ -587,18 +568,18 @@ test('P3: offline-cap push only for Miner owners without a full stash', () => {
 
 test('Hard mode / Street Brawl excludes storm anomaly until Precision Instinct is unlocked', () => {
   const thunderPool = ['storm', 'storm', 'pinata', 'berserk'];
-  const noPrec = eligibleEventAnomalies(thunderPool, { needsStun: false, hasPrecision: false });
+  const noPrec = eligibleAnomalies(thunderPool, { needsStun: false, hasPrecision: false });
   assert.deepEqual(noPrec, ['pinata', 'berserk']);
   assert.equal(noPrec.includes('storm'), false);
 
-  const noPrecNeedsStun = eligibleEventAnomalies(thunderPool, { needsStun: true, hasPrecision: false });
+  const noPrecNeedsStun = eligibleAnomalies(thunderPool, { needsStun: true, hasPrecision: false });
   assert.deepEqual(noPrecNeedsStun, ['pinata']);
 
   // Fallback to pinata if every entry in a custom pool is filtered out.
-  assert.deepEqual(eligibleEventAnomalies(['storm', 'berserk'], { needsStun: true, hasPrecision: false }), ['pinata']);
+  assert.deepEqual(eligibleAnomalies(['storm', 'berserk'], { needsStun: true, hasPrecision: false }), ['pinata']);
 
   // Owned Precision Instinct keeps storm in the anomaly pool.
-  const withPrec = eligibleEventAnomalies(thunderPool, { needsStun: false, hasPrecision: true });
+  const withPrec = eligibleAnomalies(thunderPool, { needsStun: false, hasPrecision: true });
   assert.equal(withPrec.includes('storm'), true);
 });
 

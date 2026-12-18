@@ -99,7 +99,7 @@ test('Debug tools: resource, level, prestige, mastery, attributes, skills & spec
   assert.equal(G.shownCoins, 5_000_000);
   assert.equal(G.gems, 0);
   assert.equal(G.embers, 42);
-  assert.equal(G.event.tokens, 99);
+  assert.equal(G.event.active.tokens, 99);
 
   dbgSetLevel(G, 120, 50);
   assert.equal(G.level, 50);

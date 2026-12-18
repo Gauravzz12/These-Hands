@@ -38,8 +38,9 @@ export function dbgSetResource(G, key, value) {
   } else if (key === 'embers') {
     G.embers = v;
   } else if (key === 'eventTokens') {
-    G.event = G.event && typeof G.event === 'object' ? G.event : { tokens: 0, shopClaims: {}, emblems: [] };
-    G.event.tokens = v;
+    G.event = G.event && typeof G.event === 'object' ? G.event : { emblems: [], grantedSkins: [], active: null, archive: {}, legacyMigrated: true };
+    if (!G.event.active) G.event.active = { eventId: 'debug', tokens: 0, earnedTotal: 0, counters: {}, missionsClaimed: {}, shopClaims: {}, dailyEarned: { dateKey: '', amount: 0 }, startedAt: 0 };
+    G.event.active.tokens = v;
   }
 }
 

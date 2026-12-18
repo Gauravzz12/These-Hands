@@ -10801,3 +10801,27 @@ html, body { overflow-x: clip; }
 .page .sel-head{background-position:center 32%!important}
 .spec-locked-ico .spec-img{filter:grayscale(1) brightness(.45);opacity:.85}
 .spec-row.locked{opacity:1;background:linear-gradient(90deg,rgba(74,58,38,.14),var(--chrome) 55%)}
+
+/* ── SPECIAL EVENTS (occasional; banner only teaser/active) ── */
+.hub-p4-strip.no-event { grid-template-columns: 1fr; }
+.ev-banner-box.has-art .ev-badge, .ev-banner-box.has-art .ev-tagline { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.ev-stages-box, .ev-missions-list { margin-bottom: 8px; }
+.ev-stage-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ev-stage-btn {
+  flex: 1 1 auto; padding: 9px 10px; border-radius: 11px; border: 2px solid #221407;
+  background: #fef3c7; color: #221407; font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 11px; box-shadow: 0 2px 0 #221407; cursor: pointer;
+}
+.ev-stage-btn.boss { background: #fecaca; }
+.ev-stage-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #221407; }
+.ev-mission-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 9px; margin-bottom: 7px; border-radius: 11px;
+  border: 2px solid #221407; background: #fffdf4;
+}
+.ev-mission-row.claimed { opacity: .65; }
+.ev-prog { height: 8px; border-radius: 5px; background: #e7ddc8; border: 1.5px solid #221407; overflow: hidden; margin: 4px 0 3px; }
+.ev-prog-fill { height: 100%; background: #22c55e; border-radius: 4px; transition: width .3s ease; }
+#eventOverlay .p4-modal-card { max-height: 88vh; overflow-y: auto; }
+
+.ev-earn-box:empty, .ev-stages-box:empty, .ev-missions-list:empty { display: none; }

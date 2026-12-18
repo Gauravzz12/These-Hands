@@ -151,10 +151,10 @@ export default function App() {
           <div id="chestCard" className="chest-card-wrap chest-banner" style={{'display': 'none'}} role="region" aria-label="Daily rewards banner"></div>
 
           <div className="hub-p4-strip" id="hubEventsRow">
-            <button type="button" className="hub-p4-btn event" id="hubEventBtn">
+            <button type="button" className="hub-p4-btn event" id="hubEventBtn" style={{ display: 'none' }}>
               <span className="hp4-ico" id="hubEventIco">🎉</span>
               <span className="hp4-txt">
-                <span className="hp4-title" id="hubEventTitle">SEASONAL EVENT</span>
+                <span className="hp4-title" id="hubEventTitle">SPECIAL EVENT</span>
                 <span className="hp4-sub" id="hubEventSub">🎟️ 0 TOKENS</span>
               </span>
             </button>
@@ -1399,18 +1399,20 @@ export default function App() {
           <button className="ctl-btn mr-home" id="ascCloseBtn" type="button">NOT YET</button>
         </div>
       </div>
-      <div id="eventOverlay" className="sheet-overlay" role="dialog" aria-label="Seasonal Event Week" style={{ display: 'none' }}>
+      <div id="eventOverlay" className="sheet-overlay" role="dialog" aria-label="Special Event" style={{ display: 'none' }}>
         <div className="mr-card p4-modal-card">
           <div className="chest-modal-head">
-            <span className="cm-title" id="evHeadTitle">🎉 SEASONAL EVENT</span>
+            <span className="cm-title" id="evHeadTitle">🎉 SPECIAL EVENT</span>
             <button type="button" className="cm-close" id="evCloseBtn" aria-label="Close">✕</button>
           </div>
           <div className="ev-banner-box">
-            <div className="ev-badge" id="evBadge">WEEKLY EVENT</div>
+            <div className="ev-badge" id="evBadge">LIMITED EVENT</div>
             <div className="ev-tagline" id="evTagline"></div>
             <div className="ev-wallet" id="evTokensVal">🎟️ 0 EVENT TOKENS</div>
           </div>
           <div className="ev-earn-box" id="evEarnBox"></div>
+          <div className="ev-stages-box" id="evStagesBox"></div>
+          <div className="ev-missions-list" id="evMissionsList"></div>
           <div className="ev-emblems" id="evEmblemsRow"></div>
           <div className="ev-shop-list" id="evShopList"></div>
         </div>

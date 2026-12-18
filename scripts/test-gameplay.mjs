@@ -295,7 +295,7 @@ test('asset optimization: dead files removed, skins externalized, and all sprite
     'dead src/game/artData.js must stay removed');
 
   // 2. All 6 premium skins use /fx/skin-*.webp external files, not inline base64
-  const premSkins = CONFIG.skins.filter((s) => s.id !== 'classic');
+  const premSkins = CONFIG.skins.filter((s) => s.id !== 'classic' && !s.eventOnly);
   assert.equal(premSkins.length, 6);
   for (const sk of premSkins) {
     assert.equal(sk.sprite, `/fx/skin-${sk.id}.webp`, `skin ${sk.id} must use external WebP path`);

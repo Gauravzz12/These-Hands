@@ -10,6 +10,7 @@ export const EMBLEM_ICONS = {
   emblem_pinata_26: '🪅',
   emblem_storm_26: '⚡',
   emblem_infernal_26: '🔥',
+  emblem_event_test: '🧪',
 };
 
 export function sanitizeEmblem(raw) {
