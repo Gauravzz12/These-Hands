@@ -176,7 +176,7 @@ export default function App() {
           </button>
 
           <div className="hub-sec-label">SPECIAL MODES</div>
-          <button className="hub-card challenge-featured" id="hubChallengeCard" type="button">
+          <button className="hub-card challenge-featured mode-card mode-daily" id="hubChallengeCard" type="button">
             <span className="hc-ico crimson"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 2.5 19 7l-9.8 9.8 2.1 2.1-1.4 1.4-2.8-2.8-3.6 3.6-1.4-1.4 3.6-3.6-2.8-2.8 1.4-1.4 2.1 2.1L14.5 2.5zM9.5 6.8 6 3.3 3.3 6l3.5 3.5 2.7-2.7zm7.7 7.7L20.7 18 18 20.7l-3.5-3.5 2.7-2.7z" fill="currentColor"/></svg></span>
             <span className="hc-main">
               <span className="hub-mode-badge mode-new-badge" id="hubChallengeBadge" style={{'display': 'none'}}>DAILY</span>
@@ -189,7 +189,7 @@ export default function App() {
           </button>
 
           <div className="hub-grid hub-modes-grid">
-            <button className="hub-card" id="hubPrizeCard" type="button">
+            <button className="hub-card mode-card mode-prize" id="hubPrizeCard" type="button">
               <span className="hc-ico blue"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2 4 6.5v5.5c0 5.1 3.4 9.7 8 11 4.6-1.3 8-5.9 8-11V6.5L12 2zm0 4.2 3.2 4.6-3.2 4.7-3.2-4.7L12 6.2z" fill="currentColor"/></svg></span>
               <span className="hc-main">
                 <span className="hub-mode-badge mode-new-badge" id="hubPrizeBadge" style={{'display': 'none'}}>NEW</span>
@@ -201,7 +201,7 @@ export default function App() {
               <span className="hc-banner" id="hubPrizeBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
-            <button className="hub-card feature gold" id="hubBlitzCard" type="button">
+            <button className="hub-card feature gold mode-card mode-blitz" id="hubBlitzCard" type="button">
               <img className="hc-img" src="/fx/mode-blitz.webp" alt=""/>
               <span className="hc-main">
                 <span className="hub-mode-badge" id="hubBlitzBadge">NEW</span>
@@ -213,7 +213,7 @@ export default function App() {
               <span className="hc-banner" id="hubBlitzBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
-            <button className="hub-card" id="hubPlinkoCard" type="button">
+            <button className="hub-card mode-card mode-vault" id="hubPlinkoCard" type="button">
               <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5.5" r="2.6" fill="currentColor"/><circle cx="7.5" cy="11.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="11.5" r="1.4" fill="currentColor"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/><rect x="4" y="18.5" width="4.5" height="3.5" rx="1" fill="currentColor"/><rect x="9.75" y="18.5" width="4.5" height="3.5" rx="1" fill="currentColor"/><rect x="15.5" y="18.5" width="4.5" height="3.5" rx="1" fill="currentColor"/></svg></span>
               <span className="hc-main">
                 <span className="hub-mode-badge mode-new-badge" id="hubPlinkoBadge" style={{'display': 'none'}}>NEW</span>
@@ -230,7 +230,7 @@ export default function App() {
               <span className="hc-banner" id="hubPlinkoBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
-            <button className="hub-card worlds-card" id="hubWorldsCard" type="button">
+            <button className="hub-card worlds-card mode-card mode-worlds" id="hubWorldsCard" type="button">
               <span className="hc-ico purple"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.9 4.1a8 8 0 0 1 1 3.4h-3.1a13.6 13.6 0 0 0-1.3-3.9c.5-.3 1.1-.5 1.7-.7.6.3 1.2.7 1.7 1.2zM12 4.1c.7 1 1.3 2.4 1.6 4h-3.2c.3-1.6.9-3 1.6-4zM7.1 6.1c.5-.5 1.1-.9 1.7-1.2.6.2 1.2.4 1.7.7A13.6 13.6 0 0 0 9.2 9.5H6.1a8 8 0 0 1 1-3.4zM4.3 11.5h4.5c0 1.7.2 3.3.7 4.7a8.1 8.1 0 0 1-5.2-4.7zm0 2h5.2a8.1 8.1 0 0 1-2.4 3.4 10.6 10.6 0 0 1-.8-3.4H4.3zm7.7 6.4c-.7-1-1.3-2.4-1.6-4h3.2c-.3 1.6-.9 3-1.6 4zm-1.9-6.4h3.8c-.1 1.4-.3 2.6-.6 3.6h-2.6c-.3-1-.5-2.2-.6-3.6zm1.9-1.9h-3.8c.1-1.4.3-2.6.6-3.6h2.6c.3 1 .5 2.2.6 3.6zm4.9 5.3a8.1 8.1 0 0 1-2.4-3.4h5.2a8.1 8.1 0 0 1-2.8 3.4zm.9-3.4a10.6 10.6 0 0 1-.8 3.4h-2c.5-1.4.7-3 .7-4.7h4.5a8 8 0 0 1-2.4 2.1z" fill="currentColor" transform="scale(0.92) translate(1,1)"/></svg></span>
               <span className="hc-main">
                 <span className="hc-tag">✦ REALMS</span><span className="hc-title">WORLDS</span>
