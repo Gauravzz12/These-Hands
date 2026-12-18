@@ -690,7 +690,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
     }
 
     b.trail.push({ x: b.x, y: b.y });
-    if (b.trail.length > 6) b.trail.shift();
+    if (b.trail.length > 10) b.trail.shift(); // longer motion trail (draw caps per ball count)
 
     if (b.y >= PLINKO_BUCKET_Y - br * 0.25) {
       const bucketIdx = plinkoBucketIndexForX(b.x, g.rows);

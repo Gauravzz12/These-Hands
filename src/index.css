@@ -10445,3 +10445,116 @@ html, body { overflow-x: clip; }
   background:#3b2a12;border-color:#92600f;color:#fcd34d;opacity:.85}
 #plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{
   background:#10392a;border:2px solid #34d399;box-shadow:0 0 26px rgba(52,211,153,.45),inset 0 0 30px rgba(0,0,0,.35)}
+
+/* === Vault Arcade clarity + juice pass ===
+   3-games chips/pill, bigger labelled tabs, first-open hint,
+   button squash, PLAY pulse, pane slide, coin fly, balance pop.
+   Flat solid colours only; reduced-motion turns the motion off. */
+
+/* Hub card: 3 GAMES pill + per-game chips row */
+.va-3games-pill{display:inline-block;vertical-align:2px;margin-left:7px;background:#f59e0b;color:#451a03;
+  border:1.5px solid #b45309;border-radius:999px;font-family:"Nunito",sans-serif;font-size:8.5px;
+  font-weight:900;letter-spacing:.6px;padding:2px 7px;white-space:nowrap}
+.va-3games-pill.hub{font-size:7px;padding:1px 4px;margin-left:4px;vertical-align:1px}
+#hubPlinkoCard .hc-title{font-size:11px;letter-spacing:0;white-space:nowrap}
+.hc-vault-chips{display:flex;gap:2px;flex-wrap:nowrap;min-width:0}
+.hc-vault-chip{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;
+  font-size:6.9px;font-weight:900;letter-spacing:0;border-radius:999px;padding:2px 0;border:1.5px solid}
+.hc-vault-chip.plinko{background:#ffe4de;border-color:#ff6b5b;color:#9a2a1c}
+.hc-vault-chip.mines{background:#fef0cd;border-color:#f59e0b;color:#7c4a03}
+.hc-vault-chip.wheel{background:#e9e2ff;border-color:#8b5cf6;color:#4c2a8f}
+
+/* Arcade header pill sits on the dark felt */
+#plinkoOverlay .va-3games-pill{background:#ffb224;border-color:#f59e0b;color:#451a03;
+  box-shadow:0 0 10px rgba(255,178,36,.55);font-size:9px;padding:2px 8px}
+
+/* Bigger labelled game tabs: icon + name + what-you-do sub-label */
+#plinkoOverlay .va-tabs{gap:6px;padding:6px;border-radius:16px;margin:8px 0 6px}
+#plinkoOverlay .va-tabs button{display:flex;flex-direction:column;align-items:center;gap:0;
+  padding:8px 2px 7px;border-radius:12px;border:1.5px solid transparent;line-height:1.15;
+  transition:background .15s,color .15s,box-shadow .15s,transform .08s}
+#plinkoOverlay .va-tab-ico{font-size:19px;line-height:1.1}
+#plinkoOverlay .va-tab-name{font-size:12px;font-weight:900;letter-spacing:.3px;white-space:nowrap}
+#plinkoOverlay .va-tab-sub{font-size:7.5px;font-weight:900;letter-spacing:1px;opacity:.72;white-space:nowrap}
+#plinkoOverlay .va-tabs button[data-vgame="plinko"].active{background:#ff6b5b;color:#fff;
+  box-shadow:0 3px 0 #c2432f,0 0 14px rgba(255,107,91,.5)}
+#plinkoOverlay .va-tabs button[data-vgame="mines"].active{background:#f59e0b;color:#451a03;
+  box-shadow:0 3px 0 #b45309,0 0 14px rgba(245,158,11,.5)}
+#plinkoOverlay .va-tabs button[data-vgame="wheel"].active{background:#8b5cf6;color:#fff;
+  box-shadow:0 3px 0 #5b21b6,0 0 14px rgba(139,92,246,.55)}
+
+/* First-open hint banner (once, dismiss on tap / tab switch / play) */
+#plinkoOverlay .va-hint{flex:none;display:flex;align-items:center;gap:8px;margin:0 0 6px;
+  background:#ffb224;color:#451a03;border:2px solid #b45309;border-radius:13px;
+  padding:8px 11px;font-size:11.5px;font-weight:800;line-height:1.3;cursor:pointer;
+  box-shadow:0 3px 0 #b45309;animation:vaHintIn .35s cubic-bezier(.2,1.4,.4,1)}
+#plinkoOverlay .va-hint-txt{flex:1;min-width:0}
+#plinkoOverlay .va-hint-ok{flex:none;background:#451a03;color:#ffd60a;border-radius:999px;
+  font-size:9.5px;font-weight:900;letter-spacing:.5px;padding:4px 9px;white-space:nowrap}
+@keyframes vaHintIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
+
+/* Button squash on every vault button (press sound is global) */
+#plinkoOverlay button{transition:transform .07s ease,box-shadow .07s ease}
+#plinkoOverlay .va-tabs button:active:not(:disabled),
+#plinkoOverlay .pk-mini:active:not(:disabled),
+#plinkoOverlay .pk-seg button:active:not(:disabled),
+#plinkoOverlay .pk-exit:active:not(:disabled){transform:scale(.92)}
+#plinkoOverlay .pk-card .pk-play:active:not(:disabled){transform:scale(.96) translateY(2px)}
+
+/* PLAY pulse when ready to play */
+#plinkoOverlay .pk-card .pk-play.va-ready{animation:vaPlayPulse 1.5s ease-in-out infinite}
+@keyframes vaPlayPulse{
+  0%,100%{box-shadow:0 4px 0 #1e8f72,0 0 0 0 rgba(47,191,155,.55)}
+  50%{box-shadow:0 4px 0 #1e8f72,0 0 0 9px rgba(47,191,155,0)}}
+#plinkoOverlay .pk-card .pk-cash.va-ready{animation:vaCashPulse 1.5s ease-in-out infinite}
+@keyframes vaCashPulse{
+  0%,100%{box-shadow:0 4px 0 #92400e,0 0 0 0 rgba(217,119,6,.55)}
+  50%{box-shadow:0 4px 0 #92400e,0 0 0 9px rgba(217,119,6,0)}}
+
+/* Slide/fade between game panes */
+#plinkoOverlay .va-pane.va-enter-right{animation:vaPaneRight .3s cubic-bezier(.25,.9,.35,1)}
+#plinkoOverlay .va-pane.va-enter-left{animation:vaPaneLeft .3s cubic-bezier(.25,.9,.35,1)}
+@keyframes vaPaneRight{from{opacity:0;transform:translateX(34px)}to{opacity:1;transform:none}}
+@keyframes vaPaneLeft{from{opacity:0;transform:translateX(-34px)}to{opacity:1;transform:none}}
+
+/* Balance pop when coins land */
+#plinkoOverlay .pk-stat.va-pop{animation:vaStatPop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes vaStatPop{0%{transform:scale(1)}35%{transform:scale(1.13)}100%{transform:scale(1)}}
+#plinkoOverlay #pkBallsVal.va-pop{display:inline-block;animation:vaStatPop .4s cubic-bezier(.2,1.6,.4,1)}
+
+/* Coins flying to the balance counter */
+#plinkoOverlay .pk-card{position:relative}
+.va-coin-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:30}
+.va-fly-coin{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;font-size:19px;
+  line-height:22px;text-align:center;will-change:transform,opacity;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+
+@media (max-height:740px){
+  #plinkoOverlay .va-tabs{padding:4px;gap:4px;margin:6px 0 4px}
+  #plinkoOverlay .va-tabs button{padding:5px 2px 4px}
+  #plinkoOverlay .va-tab-ico{font-size:15px}
+  #plinkoOverlay .va-tab-name{font-size:10.5px}
+  #plinkoOverlay .va-tab-sub{display:none}
+  #plinkoOverlay .va-hint{font-size:10.5px;padding:6px 9px;margin-bottom:4px}
+}
+@media (max-width:380px){
+  #plinkoOverlay .va-tab-name{font-size:10.5px}
+  /* Narrow hub card: chips carry the icons, drop the side icon so
+     title + 3 GAMES pill + chips all fit without clipping */
+  #hubPlinkoCard .hc-ico{display:none}
+  #hubPlinkoCard .hc-title{font-size:10.5px}
+  .hc-vault-chip{font-size:7px}
+}
+@media (prefers-reduced-motion:reduce){
+  #plinkoOverlay .va-hint,
+  #plinkoOverlay .va-pane.va-enter-right,
+  #plinkoOverlay .va-pane.va-enter-left,
+  #plinkoOverlay .pk-card .pk-play.va-ready,
+  #plinkoOverlay .pk-card .pk-cash.va-ready,
+  #plinkoOverlay .pk-stat.va-pop,
+  #plinkoOverlay #pkBallsVal.va-pop{animation:none}
+  #plinkoOverlay button{transition:none}
+}
+
+/* Cash Out reads amber (distinct from teal PLAY) */
+#plinkoOverlay .pk-card .pk-cash{background:#d97706;border-color:#b45309;color:#fff;box-shadow:0 4px 0 #92400e}

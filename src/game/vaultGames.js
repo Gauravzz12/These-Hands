@@ -196,6 +196,7 @@ export function createMinesRun(cfg = {}) {
     particles: [],
     popups: [],
     shakeT: 0,
+    bustT: 99,
     elapsed: 0,
     unlockedWorlds: !!cfg.unlockedWorlds,
     startedAt: Date.now(),
@@ -226,6 +227,7 @@ export function startMinesRun(run, rng = Math.random) {
   run.particles = [];
   run.popups = [];
   run.shakeT = 0;
+  run.bustT = 99;
   run.startedAt = Date.now();
   return true;
 }
@@ -248,10 +250,15 @@ function spawnMinesSparks(run, cx, cy, count, palette, speedBase, rng) {
 }
 
 function revealRemainingBombs(run) {
+  // Staggered 3D flips (flipT > 1 waits covered, then flips 1 -> 0)
+  // so the remaining traps ripple open instead of popping at once.
+  let order = 0;
   for (const bIdx of run.bombSet) {
     if (run.tiles[bIdx] && run.tiles[bIdx].state === 'covered') {
       run.tiles[bIdx].state = 'bombMissed';
-      run.tiles[bIdx].flipT = 1;
+      run.tiles[bIdx].flipT = 1 + order * 0.22;
+      run.tiles[bIdx].glowT = 0.55;
+      order += 1;
     }
   }
 }
@@ -279,6 +286,7 @@ export function slapMinesTile(run, idx, rng = Math.random) {
     tile.glowT = 1;
     revealRemainingBombs(run);
     run.status = 'bust';
+    run.bustT = 0;
     run.coinsWon = 0;
     run.currentPayout = 0;
     run.shakeT = 0.38;
@@ -357,6 +365,7 @@ export function stepMinesRun(run, dtRaw) {
   const dt = Math.max(0.001, Math.min(0.05, Number(dtRaw) || 0.016));
   run.elapsed += dt;
   if (run.shakeT > 0) run.shakeT = Math.max(0, run.shakeT - dt);
+  if (run.bustT < 99) run.bustT += dt;
   if (run.celebration) {
     run.celebration.t += dt;
     if (run.celebration.t >= run.celebration.dur) run.celebration = null;
@@ -367,7 +376,7 @@ export function stepMinesRun(run, dtRaw) {
     if (run.slapAnim.t >= run.slapAnim.dur) run.slapAnim = null;
   }
   for (const t of run.tiles) {
-    if (t.flipT > 0) t.flipT = Math.max(0, t.flipT - dt * 5.2);
+    if (t.flipT > 0) t.flipT = Math.max(0, t.flipT - dt * 3.4);
     if (t.glowT > 0) t.glowT = Math.max(0, t.glowT - dt * 2.2);
   }
   for (let i = run.particles.length - 1; i >= 0; i--) {
@@ -472,6 +481,7 @@ export function createWheelRun(cfg = {}) {
     spinning: false,
     slapAnim: null,
     pointerFlick: 0,
+    winT: 99,
     lastSegIdx: 0,
     lastResult: null,
     history: [],
@@ -503,6 +513,7 @@ export function startWheelSpin(run, rng = Math.random) {
   run.spinT = 0;
   run.spinDur = 3.5 + rng() * 0.6;
   run.spinning = true;
+  run.winT = 99;
   run.slapAnim = { t: 0, dur: 0.42, impacted: false };
   run.lastResult = null;
   run.startedAt = Date.now();
@@ -520,6 +531,7 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
     if (run.celebration.t >= run.celebration.dur) run.celebration = null;
   }
   if (run.pointerFlick > 0) run.pointerFlick = Math.max(0, run.pointerFlick - dt * 9);
+  if (run.winT < 99) run.winT += dt;
 
   if (run.slapAnim) {
     run.slapAnim.t += dt;
@@ -589,6 +601,7 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
         const embersWon = 0;
         const result = { seg, coinsWon, gemsWon, embersWon, jackpot: seg.jackpot };
         run.lastResult = result;
+        run.winT = 0;
         run.history.push({ label: seg.label, mult: seg.mult, tier: seg.tier, jackpot: seg.jackpot });
         if (run.history.length > 8) run.history.shift();
         if (seg.mult >= 2 || seg.jackpot) {

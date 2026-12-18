@@ -217,7 +217,12 @@ export default function App() {
               <span className="hc-ico gold"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5.5" r="2.6" fill="currentColor"/><circle cx="7.5" cy="11.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="11.5" r="1.4" fill="currentColor"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/><rect x="4" y="18.5" width="4.5" height="3.5" rx="1" fill="currentColor"/><rect x="9.75" y="18.5" width="4.5" height="3.5" rx="1" fill="currentColor"/><rect x="15.5" y="18.5" width="4.5" height="3.5" rx="1" fill="currentColor"/></svg></span>
               <span className="hc-main">
                 <span className="hub-mode-badge mode-new-badge" id="hubPlinkoBadge" style={{'display': 'none'}}>NEW</span>
-                <span className="hc-title">VAULT ARCADE</span>
+                <span className="hc-title">VAULT ARCADE<span className="va-3games-pill hub">3 GAMES</span></span>
+                <span className="hc-vault-chips" aria-label="Plinko, Slap Mines and Slap Wheel">
+                  <span className="hc-vault-chip plinko">🪙 PLINKO</span>
+                  <span className="hc-vault-chip mines">💣 MINES</span>
+                  <span className="hc-vault-chip wheel">🎡 WHEEL</span>
+                </span>
                 <span className="hc-sub" id="hubPlinkoSub">DEFEAT THE SUMO (#15) TO UNLOCK</span>
                 <span className="hc-status" id="hubPlinkoStatus" style={{ display: 'none' }}></span>
                 <span role="button" tabIndex={0} className="hc-refill-btn" id="hubPlinkoRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
@@ -1123,7 +1128,7 @@ export default function App() {
           <div className="pk-head">
             <button id="pkBackBtn" className="pk-exit" type="button" aria-label="Exit Vault Arcade">✕</button>
             <div className="pk-title-wrap">
-              <div className="si-name" id="pkTitle">🎰 VAULT ARCADE</div>
+              <div className="si-name" id="pkTitle">🎰 VAULT ARCADE<span className="va-3games-pill">3 GAMES</span></div>
               <div className="pk-subtitle" id="pkSubtitle">Centre drop · tap PLAY</div>
             </div>
             <div className="pk-head-badges">
@@ -1132,11 +1137,17 @@ export default function App() {
             </div>
           </div>
 
-          <div className="va-tabs" id="vaGameTabs" role="tablist" aria-label="Vault Arcade Games">
-            <button type="button" className="active" data-vgame="plinko" role="tab" aria-selected="true">🪙 PLINKO</button>
-            <button type="button" data-vgame="mines" role="tab" aria-selected="false">💣 SLAP MINES</button>
-            <button type="button" data-vgame="wheel" role="tab" aria-selected="false">🎡 SLAP WHEEL</button>
+          <div className="va-tabs" id="vaGameTabs" role="tablist" aria-label="Vault Arcade Games — 3 games">
+            <button type="button" className="active" data-vgame="plinko" role="tab" aria-selected="true"><span className="va-tab-ico">🪙</span><span className="va-tab-name">PLINKO</span><span className="va-tab-sub">DROP BALLS</span></button>
+            <button type="button" data-vgame="mines" role="tab" aria-selected="false"><span className="va-tab-ico">💣</span><span className="va-tab-name">SLAP MINES</span><span className="va-tab-sub">SLAP TILES</span></button>
+            <button type="button" data-vgame="wheel" role="tab" aria-selected="false"><span className="va-tab-ico">🎡</span><span className="va-tab-name">SLAP WHEEL</span><span className="va-tab-sub">SPIN &amp; WIN</span></button>
           </div>
+
+          <div className="va-hint" id="vaHint" role="note" style={{ display: 'none' }}>
+            <span className="va-hint-txt">👆 <b>3 games in here!</b> Tap a tab above to switch — 🪙 Plinko · 💣 Mines · 🎡 Wheel</span>
+            <span className="va-hint-ok">GOT IT ✓</span>
+          </div>
+          <div className="va-coin-layer" id="vaCoinLayer" aria-hidden="true"></div>
 
           <div className="pk-hud">
             <div className="pk-stat"><span>BALANCE</span><b id="pkBalanceVal">0 🪙</b></div>

@@ -88,7 +88,7 @@ suspend(){
 resume(){
   try{if(this.ctx&&this.ctx.state==="suspended"&&!this.muted)this.ctx.resume();}catch{}
 },
-tone(freqA,freqB,dur,type,vol,when){if(!this.ctx||this.muted)return;const t0=this.ctx.currentTime+(when||0);const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=type;o.frequency.setValueAtTime(freqA,t0);o.frequency.exponentialRampToValueAtTime(Math.max(freqB,1),t0+dur);g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.001,t0+dur);o.connect(g);g.connect(this.master);o.start(t0);o.stop(t0+dur+0.02)},slap(kind){if(!this.ctx||this.muted)return;const crit=kind==="crit",heavy=kind==="heavy",ult=kind==="ultimate";const t=this.ctx.currentTime;const len=Math.floor(this.ctx.sampleRate*(ult?0.16:heavy?0.13:0.09));const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const src=this.ctx.createBufferSource();src.buffer=buf;const bp=this.ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=ult?700:heavy?950:crit?2600:1800;bp.Q.value=0.8;const g=this.ctx.createGain();g.gain.value=ult?1:heavy?0.95:crit?0.9:0.65;src.connect(bp);bp.connect(g);g.connect(this.master);src.start(t);this.tone(ult?140:heavy?130:crit?220:170,36,ult?0.24:0.14,"sine",ult?0.95:heavy?0.9:0.75,0);if(crit)this.tone(1200,2400,0.1,"square",0.12,0);if(ult){this.tone(300,1400,0.18,"sawtooth",0.16,0);this.tone(90,40,0.3,"sine",0.7,0.02)}},noiseBurst(dur,type,freqA,freqB,q,vol,when){if(!this.ctx||this.muted)return;const t=this.ctx.currentTime+(when||0);const len=Math.max(1,Math.floor(this.ctx.sampleRate*dur));const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const src=this.ctx.createBufferSource();src.buffer=buf;const fl=this.ctx.createBiquadFilter();fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(freqA,t);fl.frequency.exponentialRampToValueAtTime(Math.max(freqB,20),t+dur);const g=this.ctx.createGain();g.gain.value=vol;src.connect(fl);fl.connect(g);g.connect(this.master);src.start(t)},bossWarn(){if(!this.ctx||this.muted)return;for(let i=0;i<2;i++){this.tone(520,880,0.11,"square",0.13,i*0.24);this.tone(880,520,0.11,"square",0.13,i*0.24+0.12)}this.tone(82,41,0.42,"sine",0.42,0)},bossIntro(){if(!this.ctx||this.muted)return;this.tone(96,30,0.55,"sine",0.55,0);this.tone(110,220,0.5,"sawtooth",0.1,0.04);this.roar()},bossKo(){if(!this.ctx||this.muted)return;this.tone(150,26,0.85,"sawtooth",0.5,0);this.tone(72,24,1.0,"sine",0.6,0);this.noiseBurst(0.65,"lowpass",1000,110,0.7,0.5,0);this.tone(55,28,0.5,"sine",0.4,0.12)},bossVictory(){if(!this.ctx||this.muted)return;const seq=[587,740,880];for(let i=0;i<seq.length;i++)this.tone(seq[i],seq[i],0.15,"square",0.1,i*0.1);this.tone(1175,1175,0.42,"square",0.1,0.3);this.tone(587,587,0.42,"triangle",0.16,0.3);this.tone(740,740,0.42,"triangle",0.12,0.3);this.tone(880,880,0.42,"triangle",0.13,0.3);this.noiseBurst(0.3,"highpass",4000,6000,0.7,0.06,0.3)},bossFx(kind,idx){if(!this.ctx||this.muted)return;if(kind==="acc"||(kind==="slow"&&idx===69))this.whoosh();else if(kind==="slow")this.roar();else if(kind==="stun"&&idx===19){this.whoosh();this.noiseBurst(0.2,"lowpass",700,300,0.8,0.3,0.1)}else if(kind==="stun"){this.noiseBurst(0.18,"highpass",3200,5200,0.7,0.22,0);this.tone(880,1760,0.16,"sawtooth",0.1,0)}else if(kind==="burn"||kind==="overheat"){this.roar();this.noiseBurst(0.5,"bandpass",300,2400,1,0.4,0)}else if(kind==="shield"){this.tone(660,990,0.12,"square",0.1,0);this.tone(990,1320,0.14,"square",0.08,0.08)}else if(kind==="lock"){this.tone(1250,240,0.34,"square",0.12,0)}else if(kind==="heavy"||kind==="godhand"){this.tone(220,36,0.5,"sawtooth",0.3,0);this.whoosh()}},bossHit(kind){if(!this.ctx||this.muted)return;if(kind==="stun"){this.noiseBurst(0.22,"lowpass",480,110,0.8,0.65,0);this.tone(96,34,0.3,"sine",0.8,0)}else if(kind==="acc"){this.noiseBurst(0.16,"lowpass",900,300,0.8,0.4,0);this.tone(520,180,0.14,"triangle",0.2,0)}else if(kind==="burn"||kind==="overheat"){this.noiseBurst(0.4,"bandpass",500,1800,1,0.4,0)}else if(kind==="heavy"||kind==="godhand"){this.noiseBurst(0.34,"lowpass",600,90,0.8,0.8,0);this.tone(72,26,0.42,"sine",0.95,0)}else if(kind==="lock"){this.tone(340,170,0.2,"square",0.14,0)}},finSlamWhoosh(){if(!this.ctx||this.muted)return;this.noiseBurst(0.16,"bandpass",2600,240,1.1,0.4,0)},finSlamBoom(){if(!this.ctx||this.muted)return;this.tone(118,26,0.5,"sine",1,0);this.tone(64,22,0.72,"sine",0.85,0.02);this.noiseBurst(0.42,"lowpass",850,85,0.7,0.7,0)},finSlapCrack(){if(!this.ctx||this.muted)return;this.noiseBurst(0.07,"bandpass",3300,1700,0.9,0.95,0);this.tone(210,48,0.11,"sine",0.85,0);this.noiseBurst(0.05,"highpass",4000,6000,0.7,0.3,0)},finFlyWhistle(){if(!this.ctx||this.muted)return;this.tone(620,2350,0.34,"sine",0.16,0);this.tone(2350,880,0.16,"sine",0.11,0.33)},finFallWhistle(){if(!this.ctx||this.muted)return;this.tone(1900,320,0.42,"sine",0.13,0);this.tone(1500,260,0.40,"triangle",0.05,0.02)},finTwinkle(){if(!this.ctx||this.muted)return;this.tone(2093,2093,0.12,"sine",0.12,0);this.tone(2637,2637,0.2,"sine",0.09,0.07);this.tone(3136,3136,0.26,"sine",0.06,0.15)},finPinDing(i){if(!this.ctx||this.muted)return;const f=620*Math.pow(1.26,i||0);this.tone(f,f*1.01,0.10,"triangle",0.22,0);this.tone(f*2,f*2,0.07,"sine",0.10,0);this.noiseBurst(0.03,"highpass",5000,7000,0.7,0.10,0)},finClap(){if(!this.ctx||this.muted)return;this.noiseBurst(0.08,"bandpass",2500,1100,0.7,1.0,0);this.tone(185,38,0.24,"sine",1.0,0);this.tone(320,90,0.10,"triangle",0.30,0);this.noiseBurst(0.18,"lowpass",950,180,0.7,0.65,0.012);this.noiseBurst(0.05,"bandpass",3200,1900,0.8,0.5,0.02)},finThud(){if(!this.ctx||this.muted)return;this.tone(115,42,0.15,"sine",0.5,0);this.noiseBurst(0.09,"lowpass",520,140,0.7,0.32,0)},finFlutter(){if(!this.ctx||this.muted)return;for(let i=0;i<3;i++)this.noiseBurst(0.10,"bandpass",1000-i*160,600-i*80,1.6,0.10,i*0.20)},whoosh(){if(!this.ctx||this.muted)return;const t=this.ctx.currentTime;const len=Math.floor(this.ctx.sampleRate*0.13);const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len);const src=this.ctx.createBufferSource();src.buffer=buf;const bp=this.ctx.createBiquadFilter();bp.type="bandpass";bp.Q.value=1.1;bp.frequency.setValueAtTime(1100,t);bp.frequency.exponentialRampToValueAtTime(320,t+0.13);const g=this.ctx.createGain();g.gain.value=0.16;src.connect(bp);bp.connect(g);g.connect(this.master);src.start(t)},whiff(){if(!this.ctx||this.muted)return;const t=this.ctx.currentTime;const len=Math.floor(this.ctx.sampleRate*0.09);const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len);const src=this.ctx.createBufferSource();src.buffer=buf;const bp=this.ctx.createBiquadFilter();bp.type="bandpass";bp.Q.value=1.4;bp.frequency.setValueAtTime(1500,t);bp.frequency.exponentialRampToValueAtTime(500,t+0.09);const g=this.ctx.createGain();g.gain.value=0.09;src.connect(bp);bp.connect(g);g.connect(this.master);src.start(t)},coin(i){this.tone(1240+i*60,1240+i*60,0.07,"square",0.1,0);this.tone(1860+i*60,1860+i*60,0.12,"square",0.08,0.05)},plinkoPeg(rowFrac){if(!this.ctx||this.muted)return;const scale=[0,2,4,7,9,12,14,16,19,21,24];const idx=Math.max(0,Math.min(scale.length-1,Math.round((rowFrac||0)*(scale.length-1))));const f=523.25*Math.pow(2,scale[idx]/12)*(1+(Math.random()-0.5)*0.012);this.tone(f,f*0.98,0.09,"triangle",0.11,0);this.tone(f*2,f*2,0.05,"sine",0.035,0)},plinkoLand(mult){if(!this.ctx||this.muted)return;const m=mult||0;this.tone(180,70,0.1,"sine",0.16,0);if(m>=1){const seq=m>=5?[659,784,988,1319]:m>=2?[659,880,1175]:[784,1047];for(let i=0;i<seq.length;i++)this.tone(seq[i],seq[i],0.12,"triangle",0.11,i*0.055)}else if(m>=0.5){this.tone(587,587,0.09,"triangle",0.07,0.02)}},plinkoJackpot(mult){if(!this.ctx||this.muted)return;const big=(mult||0)>=100;const seq=big?[523,659,784,1047,1319,1568,2093]:[523,659,784,1047,1319];for(let i=0;i<seq.length;i++){this.tone(seq[i],seq[i],0.16,"square",0.09,i*0.085);this.tone(seq[i]/2,seq[i]/2,0.16,"triangle",0.1,i*0.085)}const t=seq.length*0.085;this.tone(1047,1047,0.5,"square",0.1,t);this.tone(1319,1319,0.5,"triangle",0.12,t);this.tone(1568,1568,0.5,"triangle",0.1,t);this.tone(523,523,0.5,"triangle",0.12,t);if(this.noiseBurst)this.noiseBurst(0.45,"highpass",5200,7600,0.7,0.05,t);for(let i=0;i<(big?14:8);i++)this.tone(1568+Math.random()*1568,0,0.07,"sine",0.05,t+0.05+i*0.055)},pop(){this.tone(280,640,0.1,"sine",0.25,0)},ko(){this.tone(500,70,0.35,"sawtooth",0.18,0);this.tone(900,120,0.3,"sine",0.2,0.02)},hurt(){this.tone(150,55,0.2,"sawtooth",0.26,0);this.tone(95,45,0.26,"sine",0.3,0)},win(){const seq=[523,659,784,1046];for(let i=0;i<seq.length;i++)this.tone(seq[i],seq[i],0.13,"square",0.12,i*0.09)},lose(){this.tone(392,392,0.16,"square",0.13,0);this.tone(330,330,0.16,"square",0.13,0.15);this.tone(262,185,0.32,"square",0.13,0.3)},victory(){if(!this.ctx||this.muted)return;const seq=[523,659,784,1046];for(let i=0;i<seq.length;i++)this.tone(seq[i],seq[i],0.14,"triangle",0.16,i*0.085);this.tone(1318,1318,0.22,"square",0.07,0.36);this.tone(523,523,0.34,"triangle",0.11,0.36);this.tone(659,659,0.34,"triangle",0.11,0.36);this.tone(784,784,0.34,"triangle",0.11,0.36);this.tone(1568,1568,0.1,"sine",0.1,0.44);this.tone(2093,2093,0.16,"sine",0.08,0.52)},defeat(){if(!this.ctx||this.muted)return;this.tone(220,55,0.55,"sawtooth",0.14,0);this.tone(146,146,0.18,"square",0.13,0.05);this.tone(110,110,0.2,"square",0.13,0.26);this.tone(98,49,0.5,"triangle",0.16,0.44)},roar(){if(!this.ctx||this.muted)return;this.tone(150,38,0.75,"sawtooth",0.5,0);this.tone(105,32,0.85,"square",0.3,0.06);const t=this.ctx.currentTime;const len=Math.floor(this.ctx.sampleRate*0.6);const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const src=this.ctx.createBufferSource();src.buffer=buf;const lp=this.ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=300;const g=this.ctx.createGain();g.gain.value=0.5;src.connect(lp);lp.connect(g);g.connect(this.master);src.start(t)},buy(){this.tone(660,990,0.09,"square",0.12,0);this.tone(990,1320,0.1,"square",0.1,0.07)},levelup(){this.tone(523,523,0.1,"square",0.14,0);this.tone(659,659,0.1,"square",0.14,0.09);this.tone(784,1046,0.16,"square",0.14,0.18)},levelUp(){this.levelup()}};const SAVE_KEY="theseHands.phase3.save.v2";const SAVE_SALT="th·sig·v3·9f2·slap";function saveSig(str){const s=SAVE_SALT+"|"+str+"|"+SAVE_SALT;let h1=2166136261,h2=2654435769;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,16777619);h2=Math.imul(h2^c+i,2246822507);h2=h2<<5|h2>>>27}return(h1>>>0).toString(16).padStart(8,"0")+(h2>>>0).toString(16).padStart(8,"0")}function wrapSave(json){return"TH3."+btoa(unescape(encodeURIComponent(json)))+"."+saveSig(json)}function unwrapSave(raw){if(typeof raw!=="string"||raw.indexOf("TH3.")!==0)return null;const rest=raw.slice(4),dot=rest.lastIndexOf(".");if(dot<0)return null;let json=null;try{json=decodeURIComponent(escape(atob(rest.slice(0,dot))))}catch{return null}return saveSig(json)===rest.slice(dot+1)?json:null}const OLD_SAVE_KEY="theseHands.phase1.save.v1";const BACKUP_KEY="theseHands_backup";function defaultAttrs(){return{power:0,speed:0,critChance:0,critDamage:0,defense:0,stun:0,combo:0,coinMult:0,accuracy:0,bossDamage:0,vampirism:0,luck:0}}function defaultStats(){return{damage:0,slaps:0,crits:0,heavies:0,ultimates:0,coinsEarned:0,fightsWon:0,fightsLost:0,bestCombo:0,fastestWin:0,playTime:0,giantKills:0,untouchableWins:0,offlineCoins:0,luckyHits:0,hardKills:0,frenzies:0,gemsEarned:0,bossKills:0,eliteKills:0,questsDone:0,chestsClaimed:0,chestBestDay:0,chestCycles:0,offlineClaims:0,precision:0,dragonKills:0,perfectSlaps:0,pacifistWins:0,oneHandWins:0}}function defaultDaily(){return{date:"",counters:{defeats:0,battleCoins:0,crits:0,slaps:0,hardClear:0,frenzies:0,buys:0,watchAds:0,bossKills:0,specials:0,weakHits:0,stuns:0,parries:0,heavies:0,starClears:0,luckyHits:0,worldKills:0,adRevives:0,dragonGemKills:0,refillBlitz:0,refillRush:0,refillEndless:0,needCoinsAds:0,needGemsAds:0,chestDoubled:0,questDoubled:0,skinTrial:0,finisherTrial:0,stageGems:0,plinkoGems:0},quests:[],claimed:[]}}function defaultChest(){return{lastClaim:"",cycleDay:0,freezeWeek:"",freeFreezeUsed:false}}let lastStampMs=0;
+tone(freqA,freqB,dur,type,vol,when){if(!this.ctx||this.muted)return;const t0=this.ctx.currentTime+(when||0);const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=type;o.frequency.setValueAtTime(freqA,t0);o.frequency.exponentialRampToValueAtTime(Math.max(freqB,1),t0+dur);g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.001,t0+dur);o.connect(g);g.connect(this.master);o.start(t0);o.stop(t0+dur+0.02)},slap(kind){if(!this.ctx||this.muted)return;const crit=kind==="crit",heavy=kind==="heavy",ult=kind==="ultimate";const t=this.ctx.currentTime;const len=Math.floor(this.ctx.sampleRate*(ult?0.16:heavy?0.13:0.09));const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const src=this.ctx.createBufferSource();src.buffer=buf;const bp=this.ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=ult?700:heavy?950:crit?2600:1800;bp.Q.value=0.8;const g=this.ctx.createGain();g.gain.value=ult?1:heavy?0.95:crit?0.9:0.65;src.connect(bp);bp.connect(g);g.connect(this.master);src.start(t);this.tone(ult?140:heavy?130:crit?220:170,36,ult?0.24:0.14,"sine",ult?0.95:heavy?0.9:0.75,0);if(crit)this.tone(1200,2400,0.1,"square",0.12,0);if(ult){this.tone(300,1400,0.18,"sawtooth",0.16,0);this.tone(90,40,0.3,"sine",0.7,0.02)}},noiseBurst(dur,type,freqA,freqB,q,vol,when){if(!this.ctx||this.muted)return;const t=this.ctx.currentTime+(when||0);const len=Math.max(1,Math.floor(this.ctx.sampleRate*dur));const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const src=this.ctx.createBufferSource();src.buffer=buf;const fl=this.ctx.createBiquadFilter();fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(freqA,t);fl.frequency.exponentialRampToValueAtTime(Math.max(freqB,20),t+dur);const g=this.ctx.createGain();g.gain.value=vol;src.connect(fl);fl.connect(g);g.connect(this.master);src.start(t)},bossWarn(){if(!this.ctx||this.muted)return;for(let i=0;i<2;i++){this.tone(520,880,0.11,"square",0.13,i*0.24);this.tone(880,520,0.11,"square",0.13,i*0.24+0.12)}this.tone(82,41,0.42,"sine",0.42,0)},bossIntro(){if(!this.ctx||this.muted)return;this.tone(96,30,0.55,"sine",0.55,0);this.tone(110,220,0.5,"sawtooth",0.1,0.04);this.roar()},bossKo(){if(!this.ctx||this.muted)return;this.tone(150,26,0.85,"sawtooth",0.5,0);this.tone(72,24,1.0,"sine",0.6,0);this.noiseBurst(0.65,"lowpass",1000,110,0.7,0.5,0);this.tone(55,28,0.5,"sine",0.4,0.12)},bossVictory(){if(!this.ctx||this.muted)return;const seq=[587,740,880];for(let i=0;i<seq.length;i++)this.tone(seq[i],seq[i],0.15,"square",0.1,i*0.1);this.tone(1175,1175,0.42,"square",0.1,0.3);this.tone(587,587,0.42,"triangle",0.16,0.3);this.tone(740,740,0.42,"triangle",0.12,0.3);this.tone(880,880,0.42,"triangle",0.13,0.3);this.noiseBurst(0.3,"highpass",4000,6000,0.7,0.06,0.3)},bossFx(kind,idx){if(!this.ctx||this.muted)return;if(kind==="acc"||(kind==="slow"&&idx===69))this.whoosh();else if(kind==="slow")this.roar();else if(kind==="stun"&&idx===19){this.whoosh();this.noiseBurst(0.2,"lowpass",700,300,0.8,0.3,0.1)}else if(kind==="stun"){this.noiseBurst(0.18,"highpass",3200,5200,0.7,0.22,0);this.tone(880,1760,0.16,"sawtooth",0.1,0)}else if(kind==="burn"||kind==="overheat"){this.roar();this.noiseBurst(0.5,"bandpass",300,2400,1,0.4,0)}else if(kind==="shield"){this.tone(660,990,0.12,"square",0.1,0);this.tone(990,1320,0.14,"square",0.08,0.08)}else if(kind==="lock"){this.tone(1250,240,0.34,"square",0.12,0)}else if(kind==="heavy"||kind==="godhand"){this.tone(220,36,0.5,"sawtooth",0.3,0);this.whoosh()}},bossHit(kind){if(!this.ctx||this.muted)return;if(kind==="stun"){this.noiseBurst(0.22,"lowpass",480,110,0.8,0.65,0);this.tone(96,34,0.3,"sine",0.8,0)}else if(kind==="acc"){this.noiseBurst(0.16,"lowpass",900,300,0.8,0.4,0);this.tone(520,180,0.14,"triangle",0.2,0)}else if(kind==="burn"||kind==="overheat"){this.noiseBurst(0.4,"bandpass",500,1800,1,0.4,0)}else if(kind==="heavy"||kind==="godhand"){this.noiseBurst(0.34,"lowpass",600,90,0.8,0.8,0);this.tone(72,26,0.42,"sine",0.95,0)}else if(kind==="lock"){this.tone(340,170,0.2,"square",0.14,0)}},finSlamWhoosh(){if(!this.ctx||this.muted)return;this.noiseBurst(0.16,"bandpass",2600,240,1.1,0.4,0)},finSlamBoom(){if(!this.ctx||this.muted)return;this.tone(118,26,0.5,"sine",1,0);this.tone(64,22,0.72,"sine",0.85,0.02);this.noiseBurst(0.42,"lowpass",850,85,0.7,0.7,0)},finSlapCrack(){if(!this.ctx||this.muted)return;this.noiseBurst(0.07,"bandpass",3300,1700,0.9,0.95,0);this.tone(210,48,0.11,"sine",0.85,0);this.noiseBurst(0.05,"highpass",4000,6000,0.7,0.3,0)},finFlyWhistle(){if(!this.ctx||this.muted)return;this.tone(620,2350,0.34,"sine",0.16,0);this.tone(2350,880,0.16,"sine",0.11,0.33)},finFallWhistle(){if(!this.ctx||this.muted)return;this.tone(1900,320,0.42,"sine",0.13,0);this.tone(1500,260,0.40,"triangle",0.05,0.02)},finTwinkle(){if(!this.ctx||this.muted)return;this.tone(2093,2093,0.12,"sine",0.12,0);this.tone(2637,2637,0.2,"sine",0.09,0.07);this.tone(3136,3136,0.26,"sine",0.06,0.15)},finPinDing(i){if(!this.ctx||this.muted)return;const f=620*Math.pow(1.26,i||0);this.tone(f,f*1.01,0.10,"triangle",0.22,0);this.tone(f*2,f*2,0.07,"sine",0.10,0);this.noiseBurst(0.03,"highpass",5000,7000,0.7,0.10,0)},finClap(){if(!this.ctx||this.muted)return;this.noiseBurst(0.08,"bandpass",2500,1100,0.7,1.0,0);this.tone(185,38,0.24,"sine",1.0,0);this.tone(320,90,0.10,"triangle",0.30,0);this.noiseBurst(0.18,"lowpass",950,180,0.7,0.65,0.012);this.noiseBurst(0.05,"bandpass",3200,1900,0.8,0.5,0.02)},finThud(){if(!this.ctx||this.muted)return;this.tone(115,42,0.15,"sine",0.5,0);this.noiseBurst(0.09,"lowpass",520,140,0.7,0.32,0)},finFlutter(){if(!this.ctx||this.muted)return;for(let i=0;i<3;i++)this.noiseBurst(0.10,"bandpass",1000-i*160,600-i*80,1.6,0.10,i*0.20)},whoosh(){if(!this.ctx||this.muted)return;const t=this.ctx.currentTime;const len=Math.floor(this.ctx.sampleRate*0.13);const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len);const src=this.ctx.createBufferSource();src.buffer=buf;const bp=this.ctx.createBiquadFilter();bp.type="bandpass";bp.Q.value=1.1;bp.frequency.setValueAtTime(1100,t);bp.frequency.exponentialRampToValueAtTime(320,t+0.13);const g=this.ctx.createGain();g.gain.value=0.16;src.connect(bp);bp.connect(g);g.connect(this.master);src.start(t)},whiff(){if(!this.ctx||this.muted)return;const t=this.ctx.currentTime;const len=Math.floor(this.ctx.sampleRate*0.09);const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len);const src=this.ctx.createBufferSource();src.buffer=buf;const bp=this.ctx.createBiquadFilter();bp.type="bandpass";bp.Q.value=1.4;bp.frequency.setValueAtTime(1500,t);bp.frequency.exponentialRampToValueAtTime(500,t+0.09);const g=this.ctx.createGain();g.gain.value=0.09;src.connect(bp);bp.connect(g);g.connect(this.master);src.start(t)},coin(i){this.tone(1240+i*60,1240+i*60,0.07,"square",0.1,0);this.tone(1860+i*60,1860+i*60,0.12,"square",0.08,0.05)},plinkoPeg(rowFrac,streak){if(!this.ctx||this.muted)return;const scale=[0,2,4,7,9,12,14,16,19,21,24];const idx=Math.max(0,Math.min(scale.length-1,Math.round((rowFrac||0)*(scale.length-1))));const lift=Math.pow(2,Math.min(12,streak||0)/24);const f=523.25*Math.pow(2,scale[idx]/12)*lift*(1+(Math.random()-0.5)*0.012);this.tone(f,f*0.98,0.09,"triangle",0.11,0);this.tone(f*2,f*2,0.05,"sine",0.035,0)},plinkoLand(mult){if(!this.ctx||this.muted)return;const m=mult||0;this.tone(180,70,0.1,"sine",0.16,0);if(m>=1){const seq=m>=5?[659,784,988,1319]:m>=2?[659,880,1175]:[784,1047];for(let i=0;i<seq.length;i++)this.tone(seq[i],seq[i],0.12,"triangle",0.11,i*0.055)}else if(m>=0.5){this.tone(587,587,0.09,"triangle",0.07,0.02)}},plinkoJackpot(mult){if(!this.ctx||this.muted)return;const big=(mult||0)>=100;const seq=big?[523,659,784,1047,1319,1568,2093]:[523,659,784,1047,1319];for(let i=0;i<seq.length;i++){this.tone(seq[i],seq[i],0.16,"square",0.09,i*0.085);this.tone(seq[i]/2,seq[i]/2,0.16,"triangle",0.1,i*0.085)}const t=seq.length*0.085;this.tone(1047,1047,0.5,"square",0.1,t);this.tone(1319,1319,0.5,"triangle",0.12,t);this.tone(1568,1568,0.5,"triangle",0.1,t);this.tone(523,523,0.5,"triangle",0.12,t);if(this.noiseBurst)this.noiseBurst(0.45,"highpass",5200,7600,0.7,0.05,t);for(let i=0;i<(big?14:8);i++)this.tone(1568+Math.random()*1568,0,0.07,"sine",0.05,t+0.05+i*0.055)},vaultTick(f){if(!this.ctx||this.muted)return;const fr=1550-Math.max(0,Math.min(1,f||0))*880;this.noiseBurst(0.03,"highpass",fr,fr*1.4,0.7,0.09,0);this.tone(fr*0.62,fr*0.5,0.035,"triangle",0.045,0)},pop(){this.tone(280,640,0.1,"sine",0.25,0)},ko(){this.tone(500,70,0.35,"sawtooth",0.18,0);this.tone(900,120,0.3,"sine",0.2,0.02)},hurt(){this.tone(150,55,0.2,"sawtooth",0.26,0);this.tone(95,45,0.26,"sine",0.3,0)},win(){const seq=[523,659,784,1046];for(let i=0;i<seq.length;i++)this.tone(seq[i],seq[i],0.13,"square",0.12,i*0.09)},lose(){this.tone(392,392,0.16,"square",0.13,0);this.tone(330,330,0.16,"square",0.13,0.15);this.tone(262,185,0.32,"square",0.13,0.3)},victory(){if(!this.ctx||this.muted)return;const seq=[523,659,784,1046];for(let i=0;i<seq.length;i++)this.tone(seq[i],seq[i],0.14,"triangle",0.16,i*0.085);this.tone(1318,1318,0.22,"square",0.07,0.36);this.tone(523,523,0.34,"triangle",0.11,0.36);this.tone(659,659,0.34,"triangle",0.11,0.36);this.tone(784,784,0.34,"triangle",0.11,0.36);this.tone(1568,1568,0.1,"sine",0.1,0.44);this.tone(2093,2093,0.16,"sine",0.08,0.52)},defeat(){if(!this.ctx||this.muted)return;this.tone(220,55,0.55,"sawtooth",0.14,0);this.tone(146,146,0.18,"square",0.13,0.05);this.tone(110,110,0.2,"square",0.13,0.26);this.tone(98,49,0.5,"triangle",0.16,0.44)},roar(){if(!this.ctx||this.muted)return;this.tone(150,38,0.75,"sawtooth",0.5,0);this.tone(105,32,0.85,"square",0.3,0.06);const t=this.ctx.currentTime;const len=Math.floor(this.ctx.sampleRate*0.6);const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const src=this.ctx.createBufferSource();src.buffer=buf;const lp=this.ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=300;const g=this.ctx.createGain();g.gain.value=0.5;src.connect(lp);lp.connect(g);g.connect(this.master);src.start(t)},buy(){this.tone(660,990,0.09,"square",0.12,0);this.tone(990,1320,0.1,"square",0.1,0.07)},levelup(){this.tone(523,523,0.1,"square",0.14,0);this.tone(659,659,0.1,"square",0.14,0.09);this.tone(784,1046,0.16,"square",0.14,0.18)},levelUp(){this.levelup()}};const SAVE_KEY="theseHands.phase3.save.v2";const SAVE_SALT="th·sig·v3·9f2·slap";function saveSig(str){const s=SAVE_SALT+"|"+str+"|"+SAVE_SALT;let h1=2166136261,h2=2654435769;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,16777619);h2=Math.imul(h2^c+i,2246822507);h2=h2<<5|h2>>>27}return(h1>>>0).toString(16).padStart(8,"0")+(h2>>>0).toString(16).padStart(8,"0")}function wrapSave(json){return"TH3."+btoa(unescape(encodeURIComponent(json)))+"."+saveSig(json)}function unwrapSave(raw){if(typeof raw!=="string"||raw.indexOf("TH3.")!==0)return null;const rest=raw.slice(4),dot=rest.lastIndexOf(".");if(dot<0)return null;let json=null;try{json=decodeURIComponent(escape(atob(rest.slice(0,dot))))}catch{return null}return saveSig(json)===rest.slice(dot+1)?json:null}const OLD_SAVE_KEY="theseHands.phase1.save.v1";const BACKUP_KEY="theseHands_backup";function defaultAttrs(){return{power:0,speed:0,critChance:0,critDamage:0,defense:0,stun:0,combo:0,coinMult:0,accuracy:0,bossDamage:0,vampirism:0,luck:0}}function defaultStats(){return{damage:0,slaps:0,crits:0,heavies:0,ultimates:0,coinsEarned:0,fightsWon:0,fightsLost:0,bestCombo:0,fastestWin:0,playTime:0,giantKills:0,untouchableWins:0,offlineCoins:0,luckyHits:0,hardKills:0,frenzies:0,gemsEarned:0,bossKills:0,eliteKills:0,questsDone:0,chestsClaimed:0,chestBestDay:0,chestCycles:0,offlineClaims:0,precision:0,dragonKills:0,perfectSlaps:0,pacifistWins:0,oneHandWins:0}}function defaultDaily(){return{date:"",counters:{defeats:0,battleCoins:0,crits:0,slaps:0,hardClear:0,frenzies:0,buys:0,watchAds:0,bossKills:0,specials:0,weakHits:0,stuns:0,parries:0,heavies:0,starClears:0,luckyHits:0,worldKills:0,adRevives:0,dragonGemKills:0,refillBlitz:0,refillRush:0,refillEndless:0,needCoinsAds:0,needGemsAds:0,chestDoubled:0,questDoubled:0,skinTrial:0,finisherTrial:0,stageGems:0,plinkoGems:0},quests:[],claimed:[]}}function defaultChest(){return{lastClaim:"",cycleDay:0,freezeWeek:"",freeFreezeUsed:false}}let lastStampMs=0;
 let _clockAnchorMs=0,_clockAnchorPerf=0;
 function trustedNowMs(){
   const perf=(typeof performance!=="undefined"&&performance.now)?performance.now():0;
@@ -104,7 +104,7 @@ function anchorTrustedClock(savedHighWater,savedLastSeen){
   G.clockHighWaterMs=_clockAnchorMs;
   return _clockAnchorMs;
 }
-const SafeStore={ok:null,mem:Object.create(null),probe(){if(this.ok!==null)return this.ok;try{const k="__th_probe";localStorage.setItem(k,"1");localStorage.removeItem(k);this.ok=true}catch{this.ok=false}return this.ok},get(k){if(k==="__proto__"||k==="constructor"||k==="prototype")return null;if(this.probe()){try{return localStorage.getItem(k)}catch{this.ok=false}}return(k in this.mem)?this.mem[k]:null},set(k,v){if(k==="__proto__"||k==="constructor"||k==="prototype")return;if(this.probe()){try{localStorage.setItem(k,v);return}catch{this.ok=false}}this.mem[k]=String(v)},remove(k){if(this.probe()){try{localStorage.removeItem(k)}catch{this.ok=false}}delete this.mem[k]}};const Save={corrupted:false,load(){let raw=null;try{raw=SafeStore.get(SAVE_KEY)}catch{}if(raw){try{let json=raw;if(raw.indexOf("TH3.")===0){json=unwrapSave(raw);if(json==null)throw new Error("save signature invalid")}const s=JSON.parse(json);if(s&&typeof s.coins==="number"&&s.attrs&&typeof s.level==="number"){migrateCampaignInsertSave(s);return s}throw new Error("save shape invalid")}catch{this.corrupted=true}try{const rawB=SafeStore.get(BACKUP_KEY);if(rawB&&rawB!==raw){let jb=rawB;if(rawB.indexOf("TH3.")===0)jb=unwrapSave(rawB);if(jb){const sb=JSON.parse(jb);if(sb&&typeof sb.coins==="number"&&sb.attrs&&typeof sb.level==="number"){migrateCampaignInsertSave(sb);return sb}}}}catch{}}try{const rawOld=SafeStore.get(OLD_SAVE_KEY);if(rawOld){const o=JSON.parse(rawOld);if(typeof o.coins==="number"&&typeof o.kills==="number"){const defeated=[];for(let i=0;i<Math.min(o.kills,ENEMIES.length);i++)defeated.push(i);return{coins:o.coins,kills:o.kills,level:1,attrs:defaultAttrs(),unlocked:Math.min(ENEMIES.length,o.kills+1),defeated,current:Math.min(o.kills,ENEMIES.length-1)}}}}catch{}return null},store(keepStamp){if(typeof window!=="undefined"&&window.__thImportLock)return;try{try{const prevRaw=SafeStore.get(SAVE_KEY);if(prevRaw&&prevRaw.indexOf("TH3.")===0&&unwrapSave(prevRaw)!=null)SafeStore.set(BACKUP_KEY,prevRaw)}catch{}SafeStore.set(SAVE_KEY,wrapSave(JSON.stringify({version:3,campaignInsertV:1,coins:G.totalCoins,kills:G.kills,level:G.level,beltGrandfatherLv:G.beltGrandfatherLv||0,attrs:G.attrs,unlocked:G.unlocked,defeated:Array.from(G.defeated),current:G._perfectPractice?G._perfectPractice.prevCurrent:G.current,panelOpen:!!G.panelOpen,skills:G.skills,stats:G.stats,records:G.enemyRecords,achievements:G.achievements,claimedAchievements:G.claimedAchievements||[],worldsDefeated:G.worldsDefeated||[[],[]],worldsHardCleared:G.worldsHardCleared||[[],[]],worldsHardMastered:G.worldsHardMastered||[],embers:G.embers||0,arts:G.arts||[],relics:G.relics||{},relicClears:G.relicClears||{},reviveUsed:G.reviveUsed||{},relicsEquipped:G.relicsEquipped||[],bossRush:G.bossRush||{clears:0,best:0},plinko:G.plinko||{runs:0,bestCoins:0,jackpots:0},plinkoReadyAt:G.plinkoReadyAt||0,plinkoCfg:G.plinkoCfg||{bet:5000,balls:10,risk:"high",rows:8},minesCfg:G.minesCfg||{bet:5000,bombs:5},wheelCfg:G.wheelCfg||{bet:5000,risk:"medium"},prizeBestFloor:G.prizeBestFloor||0,prizeReadyAt:G.prizeReadyAt||0,prizeRuns:G.prizeRuns||0,dailyChallenge:G.dailyChallenge||defaultDailyChallengeState(),claimedSpecials:G.claimedSpecials||[],modeNotice:G.modeNotice||{},modeNoticeInit:!!G.modeNoticeInit,modeReturn:G.modeReturn!=null?G.modeReturn:null,modeRun:G.fightMode?{t:G.fightMode.type||"",w:G.fightMode.wave||G.fightMode.floor||0,fc:G.fightMode.floorsCleared||0,s:G.fightMode.step||G.fightMode.round||0,e:G.fightMode.earned||0}:null,endlessBest:G.endlessBest||0,stageStars:G.stageStars||{},worldStars:G.worldStars||[[],[]],worldRewards:G.worldRewards||[],chestGemsClaimed:G.chestGemsClaimed||[],chestCoinsClaimed:G.chestCoinsClaimed||[],clockHighWaterMs:trustedNowMs(),worldGemsClaimed:G.worldGemsClaimed||[[],[]],dragonMilestoneGemsClaimed:!!G.dragonMilestoneGemsClaimed,blitzBest:G.blitzBest||0,blitzBestTier:G.blitzBestTier||0,blitzReadyAt:G.blitzReadyAt||0,blitzCharges:G.blitzCharges!=null?G.blitzCharges:2,blitzChargeAt:G.blitzChargeAt||0,endlessReadyAt:G.endlessReadyAt||0,blitzGemsClaimed:G.blitzGemsClaimed||[],rushReadyAt:G.rushReadyAt||0,weakHintDone:!!G.weakHintDone,tutorialDone:!!G.tutorialDone,gems:G.gems,skin:G.skin,ownedSkins:G.ownedSkins,groupRewards:G.groupRewards,collectionReward:!!G.collectionReward,bundlesOwned:G.bundlesOwned,hardCleared:Array.from(G.hardCleared),hardMastered:G.hardMastered||[],gameCompleted:!!G.gameCompleted,dragonMilestone:!!G.dragonMilestone,dragonMastery:G.dragonMastery||0,prestigeCount:G.prestigeCount||0,wipedAt:G.wipedAt||0,lastDayKey:G.lastDayKey||"",offlineUnlocked:!!G.offlineUnlocked,vipUnlocked:!!G.vipUnlocked,adsRemoved:!!G.adsRemoved,adFights:G.adFights||0,adWins:G.adWins||0,pendingModeInterstitial:!!G.pendingModeInterstitial,plinkoExitAdPending:!!G.plinkoExitAdPending,adLastShown:G.adLastShown||0,adRewardedGraceUntil:G.adRewardedGraceUntil||0,adSessions:G.adSessions||0,frenzyBoostUnlocked:!!G.frenzyBoostUnlocked,settings:G.settings,daily:G.daily,weekly:G.weekly,chest:G.chest,finisherTrial:G.finisherTrial||null,skinTrial:G.skinTrial||null,starMilestonesClaimed:Array.isArray(G.starMilestonesClaimed)?G.starMilestonesClaimed:[],gemCoinBoostUntil:G.gemCoinBoostUntil||0,event:G.event||defaultEventState(),weeklyBoards:G.weeklyBoards||defaultWeeklyBoards(),starterSpotlightShown:!!G.starterSpotlightShown,seenIntro:!!G.seenIntro,seenRewardNotices:Array.isArray(G.seenRewardNotices)?G.seenRewardNotices:[],purchases:G.purchases,specials:G.specials,finisher:G.finisher||"sky",ownedFinishers:Array.isArray(G.ownedFinishers)?G.ownedFinishers:[],autoAdvance:!!G.autoAdvance,autoSlap:G._perfectPractice?!!G._perfectPractice.prevAuto:!!G.autoSlap,autoGuideShown:!!G.autoGuideShown,perfectDemoDone:!!G.perfectDemoDone,adCoinBoostUntil:G.adCoinBoostUntil||0,adDmgBoostUntil:G.adDmgBoostUntil||0,adDmgWins:G.adDmgWins||0,adDmgAttempts:G.adDmgAttempts||0,frenzyMeter:Math.round(G.frenzyMeter),lastSeen:keepStamp&&lastStampMs?lastStampMs:lastStampMs=trustedNowMs(),pendingOffline:G.pendingOffline||null})))}catch{}},clear(){try{SafeStore.remove(SAVE_KEY);SafeStore.remove(OLD_SAVE_KEY);SafeStore.remove(BACKUP_KEY)}catch{}}};
+const SafeStore={ok:null,mem:Object.create(null),probe(){if(this.ok!==null)return this.ok;try{const k="__th_probe";localStorage.setItem(k,"1");localStorage.removeItem(k);this.ok=true}catch{this.ok=false}return this.ok},get(k){if(k==="__proto__"||k==="constructor"||k==="prototype")return null;if(this.probe()){try{return localStorage.getItem(k)}catch{this.ok=false}}return(k in this.mem)?this.mem[k]:null},set(k,v){if(k==="__proto__"||k==="constructor"||k==="prototype")return;if(this.probe()){try{localStorage.setItem(k,v);return}catch{this.ok=false}}this.mem[k]=String(v)},remove(k){if(this.probe()){try{localStorage.removeItem(k)}catch{this.ok=false}}delete this.mem[k]}};const Save={corrupted:false,load(){let raw=null;try{raw=SafeStore.get(SAVE_KEY)}catch{}if(raw){try{let json=raw;if(raw.indexOf("TH3.")===0){json=unwrapSave(raw);if(json==null)throw new Error("save signature invalid")}const s=JSON.parse(json);if(s&&typeof s.coins==="number"&&s.attrs&&typeof s.level==="number"){migrateCampaignInsertSave(s);return s}throw new Error("save shape invalid")}catch{this.corrupted=true}try{const rawB=SafeStore.get(BACKUP_KEY);if(rawB&&rawB!==raw){let jb=rawB;if(rawB.indexOf("TH3.")===0)jb=unwrapSave(rawB);if(jb){const sb=JSON.parse(jb);if(sb&&typeof sb.coins==="number"&&sb.attrs&&typeof sb.level==="number"){migrateCampaignInsertSave(sb);return sb}}}}catch{}}try{const rawOld=SafeStore.get(OLD_SAVE_KEY);if(rawOld){const o=JSON.parse(rawOld);if(typeof o.coins==="number"&&typeof o.kills==="number"){const defeated=[];for(let i=0;i<Math.min(o.kills,ENEMIES.length);i++)defeated.push(i);return{coins:o.coins,kills:o.kills,level:1,attrs:defaultAttrs(),unlocked:Math.min(ENEMIES.length,o.kills+1),defeated,current:Math.min(o.kills,ENEMIES.length-1)}}}}catch{}return null},store(keepStamp){if(typeof window!=="undefined"&&window.__thImportLock)return;try{try{const prevRaw=SafeStore.get(SAVE_KEY);if(prevRaw&&prevRaw.indexOf("TH3.")===0&&unwrapSave(prevRaw)!=null)SafeStore.set(BACKUP_KEY,prevRaw)}catch{}SafeStore.set(SAVE_KEY,wrapSave(JSON.stringify({version:3,campaignInsertV:1,coins:G.totalCoins,kills:G.kills,level:G.level,beltGrandfatherLv:G.beltGrandfatherLv||0,attrs:G.attrs,unlocked:G.unlocked,defeated:Array.from(G.defeated),current:G._perfectPractice?G._perfectPractice.prevCurrent:G.current,panelOpen:!!G.panelOpen,skills:G.skills,stats:G.stats,records:G.enemyRecords,achievements:G.achievements,claimedAchievements:G.claimedAchievements||[],worldsDefeated:G.worldsDefeated||[[],[]],worldsHardCleared:G.worldsHardCleared||[[],[]],worldsHardMastered:G.worldsHardMastered||[],embers:G.embers||0,arts:G.arts||[],relics:G.relics||{},relicClears:G.relicClears||{},reviveUsed:G.reviveUsed||{},relicsEquipped:G.relicsEquipped||[],bossRush:G.bossRush||{clears:0,best:0},plinko:G.plinko||{runs:0,bestCoins:0,jackpots:0},plinkoReadyAt:G.plinkoReadyAt||0,plinkoCfg:G.plinkoCfg||{bet:5000,balls:10,risk:"high",rows:8},minesCfg:G.minesCfg||{bet:5000,bombs:5},wheelCfg:G.wheelCfg||{bet:5000,risk:"medium"},vaultHintSeen:!!G.vaultHintSeen,prizeBestFloor:G.prizeBestFloor||0,prizeReadyAt:G.prizeReadyAt||0,prizeRuns:G.prizeRuns||0,dailyChallenge:G.dailyChallenge||defaultDailyChallengeState(),claimedSpecials:G.claimedSpecials||[],modeNotice:G.modeNotice||{},modeNoticeInit:!!G.modeNoticeInit,modeReturn:G.modeReturn!=null?G.modeReturn:null,modeRun:G.fightMode?{t:G.fightMode.type||"",w:G.fightMode.wave||G.fightMode.floor||0,fc:G.fightMode.floorsCleared||0,s:G.fightMode.step||G.fightMode.round||0,e:G.fightMode.earned||0}:null,endlessBest:G.endlessBest||0,stageStars:G.stageStars||{},worldStars:G.worldStars||[[],[]],worldRewards:G.worldRewards||[],chestGemsClaimed:G.chestGemsClaimed||[],chestCoinsClaimed:G.chestCoinsClaimed||[],clockHighWaterMs:trustedNowMs(),worldGemsClaimed:G.worldGemsClaimed||[[],[]],dragonMilestoneGemsClaimed:!!G.dragonMilestoneGemsClaimed,blitzBest:G.blitzBest||0,blitzBestTier:G.blitzBestTier||0,blitzReadyAt:G.blitzReadyAt||0,blitzCharges:G.blitzCharges!=null?G.blitzCharges:2,blitzChargeAt:G.blitzChargeAt||0,endlessReadyAt:G.endlessReadyAt||0,blitzGemsClaimed:G.blitzGemsClaimed||[],rushReadyAt:G.rushReadyAt||0,weakHintDone:!!G.weakHintDone,tutorialDone:!!G.tutorialDone,gems:G.gems,skin:G.skin,ownedSkins:G.ownedSkins,groupRewards:G.groupRewards,collectionReward:!!G.collectionReward,bundlesOwned:G.bundlesOwned,hardCleared:Array.from(G.hardCleared),hardMastered:G.hardMastered||[],gameCompleted:!!G.gameCompleted,dragonMilestone:!!G.dragonMilestone,dragonMastery:G.dragonMastery||0,prestigeCount:G.prestigeCount||0,wipedAt:G.wipedAt||0,lastDayKey:G.lastDayKey||"",offlineUnlocked:!!G.offlineUnlocked,vipUnlocked:!!G.vipUnlocked,adsRemoved:!!G.adsRemoved,adFights:G.adFights||0,adWins:G.adWins||0,pendingModeInterstitial:!!G.pendingModeInterstitial,plinkoExitAdPending:!!G.plinkoExitAdPending,adLastShown:G.adLastShown||0,adRewardedGraceUntil:G.adRewardedGraceUntil||0,adSessions:G.adSessions||0,frenzyBoostUnlocked:!!G.frenzyBoostUnlocked,settings:G.settings,daily:G.daily,weekly:G.weekly,chest:G.chest,finisherTrial:G.finisherTrial||null,skinTrial:G.skinTrial||null,starMilestonesClaimed:Array.isArray(G.starMilestonesClaimed)?G.starMilestonesClaimed:[],gemCoinBoostUntil:G.gemCoinBoostUntil||0,event:G.event||defaultEventState(),weeklyBoards:G.weeklyBoards||defaultWeeklyBoards(),starterSpotlightShown:!!G.starterSpotlightShown,seenIntro:!!G.seenIntro,seenRewardNotices:Array.isArray(G.seenRewardNotices)?G.seenRewardNotices:[],purchases:G.purchases,specials:G.specials,finisher:G.finisher||"sky",ownedFinishers:Array.isArray(G.ownedFinishers)?G.ownedFinishers:[],autoAdvance:!!G.autoAdvance,autoSlap:G._perfectPractice?!!G._perfectPractice.prevAuto:!!G.autoSlap,autoGuideShown:!!G.autoGuideShown,perfectDemoDone:!!G.perfectDemoDone,adCoinBoostUntil:G.adCoinBoostUntil||0,adDmgBoostUntil:G.adDmgBoostUntil||0,adDmgWins:G.adDmgWins||0,adDmgAttempts:G.adDmgAttempts||0,frenzyMeter:Math.round(G.frenzyMeter),lastSeen:keepStamp&&lastStampMs?lastStampMs:lastStampMs=trustedNowMs(),pendingOffline:G.pendingOffline||null})))}catch{}},clear(){try{SafeStore.remove(SAVE_KEY);SafeStore.remove(OLD_SAVE_KEY);SafeStore.remove(BACKUP_KEY)}catch{}}};
 const __saveStoreOrig=Save.store;Save.store=function(keepStamp){__saveStoreOrig(keepStamp);try{cloudNotifySaved()}catch{}};
 function initCloudSave(){let applied=null;try{applied=sessionStorage.getItem("thCloudApplied");if(applied)sessionStorage.removeItem("thCloudApplied")}catch{}
 const sb=$("cloudSyncBtn"),gb=$("cloudGoogleBtn"),ob=$("cloudOutBtn");
@@ -233,7 +233,7 @@ let sessionInterstitials=0;
 let removeAdsPromptedThisSession=false;
 let questTabMode="daily";
 let buildSubMode="tree";
-const G={finisher:"sky",ownedFinishers:[],finState:null,skinTrial:null,skinTrialPractice:null,finPromptDone:false,autoAdvance:false,adCoinBoostUntil:0,gemCoinBoostUntil:0,adDmgBoostUntil:0,adDmgWins:0,adDmgAttempts:0,adRewardClaimed:false,pendingAdDoubleCoins:0,running:true,phase:"fighting",phaseT:0,playerHp:100,enemyAtkT:0,fightTime:0,bestCombo:0,lastVictory:null,over:null,playerFlashT:0,pendingRespawn:false,totalCoins:0,shownCoins:0,kills:0,level:1,attrs:defaultAttrs(),skills:["basic"],slapHand:"R",slapCount:0,procCount:0,barrage:0,barrageT:0,ultCharge:0,ultReady:false,hitStop:0,lostLast:false,unlocked:1,defeated:new Set,current:0,enemy:null,comboStack:0,missStreak:0,slapT:0,damageDone:false,time:0,shake:0,tab:"home",menuOpen:true,gems:0,skin:"classic",ownedSkins:["classic"],groupRewards:[],bossRush:{clears:0,best:0},endlessBest:0,plinko:{runs:0,bestCoins:0,jackpots:0},plinkoReadyAt:0,plinkoCfg:{bet:5000,balls:10,risk:"high",rows:8},prizeBestFloor:0,prizeReadyAt:0,prizeRuns:0,dailyChallenge:defaultDailyChallengeState(),modeNotice:{},modeNoticeInit:false,stageStars:{},worldStars:[[],[]],worldRewards:[],chestGemsClaimed:[],chestCoinsClaimed:[],clockHighWaterMs:0,worldGemsClaimed:[[],[]],dragonMilestoneGemsClaimed:false,fightRevived:false,fightAdBoostUsed:false,combatLog:[],blitzBest:0,blitzBestTier:0,blitzReadyAt:0,blitzCharges:2,blitzChargeAt:0,endlessReadyAt:0,blitzGemsClaimed:[],rushReadyAt:0,anomaly:null,runBuffs:null,blitz:null,fightSpecialsUsed:0,fightParries:0,fightCrits:0,fightStuns:0,fightWeakHits:0,fightFrenzyUsed:false,fightMaxCombo:0,fightSlaps:0,fightMisses:0,fightHeavies:0,fightEnemyAttacks:0,draftOpen:false,worldsDefeated:[[],[]],worldFight:null,embers:0,arts:[],relics:{},relicClears:{},relicsEquipped:[],phoenixUsed:false,echoCount:0,debugGod:false,debugOpen:false,fightMode:null,carryHp:null,modeAdvance:false,weak:null,weakHintDone:false,tutorialDone:false,pendingTutorial:false,collectionReward:false,pendingGroupToast:null,bundlesOwned:[],hardCleared:new Set,hardMastered:[],hardMode:false,pendingOffline:null,offlineUnlocked:false,vipUnlocked:false,adsRemoved:false,adFights:0,adWins:0,adLastShown:0,pendingModeInterstitial:false,adSessions:0,frenzyBoostUnlocked:false,specials:{},frenzyMeter:0,frenzyT:0,frenzyFlashT:0,timeStopT:0,daily:defaultDaily(),weekly:defaultWeekly(),chest:defaultChest(),finisherTrial:null,starMilestonesClaimed:[],event:defaultEventState(),weeklyBoards:defaultWeeklyBoards(),starterSpotlightShown:false,seenIntro:false,seenRewardNotices:[],pendingRewardNotice:null,purchases:[],settings:{music:true,sfx:true,notifications:false,notificationsOptIn:false},freshOnReturn:false,gameCompleted:false,dragonMilestone:false,dragonMastery:0,prestigeCount:0,secondWindUsed:false,levelUpHold:false,fightFlashT:0,swFlashT:0,doubleFlashT:0,heals:[],selectedSkill:null,wikiDetail:null,stats:defaultStats(),enemyRecords:{},achievements:[],fightHitCoins:0,fightBonus:0,fightDamageTaken:0,coinsDirty:false,panelOpen:false,leftTwitchAt:3,leftTwitchT:-1,zzz:[],dmgNums:[],combatBanners:[],coinsFx:[],impacts:[],poofs:[],frags:[],bursts:[],claws:[],venomT:0,voidT:0,dmgLog:[],coinNums:[]};function hardUnlocked(idx){return groupComplete(Math.floor(idx/5))}function overLevelDmgMult(idx){const over=Math.max(0,effLevel()-(idx+1));return 1+Math.min(1.2,over*0.08)}
+const G={finisher:"sky",ownedFinishers:[],finState:null,skinTrial:null,skinTrialPractice:null,finPromptDone:false,autoAdvance:false,adCoinBoostUntil:0,gemCoinBoostUntil:0,adDmgBoostUntil:0,adDmgWins:0,adDmgAttempts:0,adRewardClaimed:false,pendingAdDoubleCoins:0,running:true,phase:"fighting",phaseT:0,playerHp:100,enemyAtkT:0,fightTime:0,bestCombo:0,lastVictory:null,over:null,playerFlashT:0,pendingRespawn:false,totalCoins:0,shownCoins:0,kills:0,level:1,attrs:defaultAttrs(),skills:["basic"],slapHand:"R",slapCount:0,procCount:0,barrage:0,barrageT:0,ultCharge:0,ultReady:false,hitStop:0,lostLast:false,unlocked:1,defeated:new Set,current:0,enemy:null,comboStack:0,missStreak:0,slapT:0,damageDone:false,time:0,shake:0,tab:"home",menuOpen:true,gems:0,skin:"classic",ownedSkins:["classic"],groupRewards:[],bossRush:{clears:0,best:0},endlessBest:0,plinko:{runs:0,bestCoins:0,jackpots:0},plinkoReadyAt:0,plinkoCfg:{bet:5000,balls:10,risk:"high",rows:8},vaultHintSeen:false,prizeBestFloor:0,prizeReadyAt:0,prizeRuns:0,dailyChallenge:defaultDailyChallengeState(),modeNotice:{},modeNoticeInit:false,stageStars:{},worldStars:[[],[]],worldRewards:[],chestGemsClaimed:[],chestCoinsClaimed:[],clockHighWaterMs:0,worldGemsClaimed:[[],[]],dragonMilestoneGemsClaimed:false,fightRevived:false,fightAdBoostUsed:false,combatLog:[],blitzBest:0,blitzBestTier:0,blitzReadyAt:0,blitzCharges:2,blitzChargeAt:0,endlessReadyAt:0,blitzGemsClaimed:[],rushReadyAt:0,anomaly:null,runBuffs:null,blitz:null,fightSpecialsUsed:0,fightParries:0,fightCrits:0,fightStuns:0,fightWeakHits:0,fightFrenzyUsed:false,fightMaxCombo:0,fightSlaps:0,fightMisses:0,fightHeavies:0,fightEnemyAttacks:0,draftOpen:false,worldsDefeated:[[],[]],worldFight:null,embers:0,arts:[],relics:{},relicClears:{},relicsEquipped:[],phoenixUsed:false,echoCount:0,debugGod:false,debugOpen:false,fightMode:null,carryHp:null,modeAdvance:false,weak:null,weakHintDone:false,tutorialDone:false,pendingTutorial:false,collectionReward:false,pendingGroupToast:null,bundlesOwned:[],hardCleared:new Set,hardMastered:[],hardMode:false,pendingOffline:null,offlineUnlocked:false,vipUnlocked:false,adsRemoved:false,adFights:0,adWins:0,adLastShown:0,pendingModeInterstitial:false,adSessions:0,frenzyBoostUnlocked:false,specials:{},frenzyMeter:0,frenzyT:0,frenzyFlashT:0,timeStopT:0,daily:defaultDaily(),weekly:defaultWeekly(),chest:defaultChest(),finisherTrial:null,starMilestonesClaimed:[],event:defaultEventState(),weeklyBoards:defaultWeeklyBoards(),starterSpotlightShown:false,seenIntro:false,seenRewardNotices:[],pendingRewardNotice:null,purchases:[],settings:{music:true,sfx:true,notifications:false,notificationsOptIn:false},freshOnReturn:false,gameCompleted:false,dragonMilestone:false,dragonMastery:0,prestigeCount:0,secondWindUsed:false,levelUpHold:false,fightFlashT:0,swFlashT:0,doubleFlashT:0,heals:[],selectedSkill:null,wikiDetail:null,stats:defaultStats(),enemyRecords:{},achievements:[],fightHitCoins:0,fightBonus:0,fightDamageTaken:0,coinsDirty:false,panelOpen:false,leftTwitchAt:3,leftTwitchT:-1,zzz:[],dmgNums:[],combatBanners:[],coinsFx:[],impacts:[],poofs:[],frags:[],bursts:[],claws:[],venomT:0,voidT:0,dmgLog:[],coinNums:[]};function hardUnlocked(idx){return groupComplete(Math.floor(idx/5))}function overLevelDmgMult(idx){const over=Math.max(0,effLevel()-(idx+1));return 1+Math.min(1.2,over*0.08)}
 let _sbCache=null,_sbDirty=true,_canvasNeedsDraw=true,_attrsDrawerDirty=true,_attrsPageDirty=true;
 function invalidateSafeBounds(){_sbDirty=true;}
 function requestDraw(){_canvasNeedsDraw=true;}
@@ -2016,7 +2016,126 @@ function cashOutPrizeFight(){
 }
 
 function plinkoUnlocked(){return G.testMode||G.defeated.has(14)}
-let _vaultGame="plinko",_plinkoRun=null,_minesRun=null,_wheelRun=null,_plinkoSession=null,_plinkoLastNet=null,_plinkoRaf=0,_plinkoLastTs=0,_plinkoSettleTimer=null,_plinkoLastPegSfx=0,_plinkoLastCoinSfx=0,_plinkoLastSaveMs=0,_minesHoverIdx=-1;
+let _vaultGame="plinko",_plinkoRun=null,_minesRun=null,_wheelRun=null,_plinkoSession=null,_plinkoLastNet=null,_plinkoRaf=0,_plinkoLastTs=0,_plinkoSettleTimer=null,_plinkoLastPegSfx=0,_plinkoPegStreak=0,_plinkoLastCoinSfx=0,_plinkoLastSaveMs=0,_minesHoverIdx=-1;
+// ---- Vault juice helpers (clarity + feel; no tuning/EV impact) ----
+let _vaReducedMotion=null;
+function vaultReducedMotion(){
+  if(_vaReducedMotion===null){
+    try{_vaReducedMotion=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)}catch{_vaReducedMotion=false}
+  }
+  return _vaReducedMotion;
+}
+function vaultBuzz(pattern){
+  try{if(navigator&&navigator.vibrate)navigator.vibrate(pattern)}catch{}
+}
+// Animated count-up/down for HUD numbers. Keyed by element id; a new
+// target mid-flight restarts from the currently displayed value, so
+// per-frame HUD refreshes (Plinko loop) stay smooth. First paint and
+// reduced-motion snap straight to the value.
+const _vaNumAnim={};
+let _vaNumRaf=0;
+function vaultAnimateNum(id,to,fmt){
+  const el=$(id);if(!el)return;
+  const target=Number(to)||0;
+  const cur=_vaNumAnim[id];
+  if(!cur||vaultReducedMotion()||cur.target===target&&cur.shown===target){
+    _vaNumAnim[id]={shown:target,target,from:target,start:0,fmt};
+    el.textContent=fmt(target);
+    return;
+  }
+  if(cur.target===target){cur.fmt=fmt;return}
+  cur.from=cur.shown;cur.target=target;cur.fmt=fmt;
+  cur.start=performance.now();
+  cur.dur=Math.min(650,260+Math.min(390,Math.abs(target-cur.from)/Math.max(1,Math.abs(target))*900));
+  if(!_vaNumRaf)_vaNumRaf=requestAnimationFrame(vaultNumTick);
+}
+function vaultNumTick(now){
+  _vaNumRaf=0;
+  let active=false;
+  for(const id of Object.keys(_vaNumAnim)){
+    const a=_vaNumAnim[id];
+    if(a.shown===a.target)continue;
+    const u=Math.min(1,(now-a.start)/Math.max(60,a.dur||450));
+    const e=1-Math.pow(1-u,3);
+    a.shown=u>=1?a.target:a.from+(a.target-a.from)*e;
+    const el=$(id);
+    if(el)el.textContent=a.fmt(a.shown);
+    if(u<1)active=true;
+  }
+  if(active)_vaNumRaf=requestAnimationFrame(vaultNumTick);
+}
+const _vaCoinFmt=(v)=>formatPlinkoSummaryCoins(Math.round(v))+" 🪙";
+function vaultSetBalance(){vaultAnimateNum("pkBalanceVal",G.totalCoins,_vaCoinFmt)}
+function vaultPopBalance(){
+  const el=$("pkBalanceVal");
+  const stat=el&&el.closest?el.closest(".pk-stat"):null;
+  if(!stat||vaultReducedMotion())return;
+  stat.classList.remove("va-pop");
+  void stat.offsetWidth;
+  stat.classList.add("va-pop");
+  setTimeout(()=>stat.classList.remove("va-pop"),480);
+}
+let _vaLastCoinFly=0;
+// Coins arc from a board element to the balance counter, then the
+// balance pops. Capped + throttled; reduced-motion = pop only.
+function vaultCoinFly(fromId,count,force){
+  const now=performance.now();
+  if(!force&&now-_vaLastCoinFly<340)return;
+  _vaLastCoinFly=now;
+  vaultPopBalance();
+  if(vaultReducedMotion())return;
+  const layer=$("vaCoinLayer"),card=$("pkCard"),bal=$("pkBalanceVal"),from=$(fromId);
+  if(!layer||!card||!bal||!from||!layer.animate&&!document.createElement)return;
+  const cr=card.getBoundingClientRect(),fr=from.getBoundingClientRect(),br=bal.getBoundingClientRect();
+  if(!cr.width||!fr.width)return;
+  const sx=fr.left+fr.width/2-cr.left,sy=fr.top+fr.height*0.62-cr.top;
+  const tx=br.left+br.width/2-cr.left,ty=br.top+br.height/2-cr.top;
+  const n=Math.max(3,Math.min(10,count||6));
+  for(let i=0;i<n;i++){
+    const coin=document.createElement("span");
+    coin.className="va-fly-coin";
+    coin.textContent="🪙";
+    coin.style.left=sx+"px";coin.style.top=sy+"px";
+    layer.appendChild(coin);
+    const jx=(Math.random()-0.5)*70,jy=(Math.random()-0.5)*26;
+    const dx=tx-sx,dy=ty-sy;
+    try{
+      const anim=coin.animate([
+        {transform:"translate("+jx+"px,"+jy+"px) scale(.6)",opacity:0},
+        {transform:"translate("+(jx+dx*0.25)+"px,"+(jy+dy*0.25-64)+"px) scale(1.15)",opacity:1,offset:0.35},
+        {transform:"translate("+dx+"px,"+dy+"px) scale(.55)",opacity:0.9},
+      ],{duration:620+Math.random()*180,delay:i*46,easing:"cubic-bezier(.3,.7,.4,1)",fill:"both"});
+      anim.onfinish=()=>{coin.remove();if(i===n-1)vaultPopBalance()};
+    }catch{coin.remove()}
+  }
+}
+function vaultSetPlayReady(el,ready){
+  if(el)el.classList.toggle("va-ready",!!ready&&!vaultReducedMotion());
+}
+// First-open hint: shown once ever (persisted), dismissed by tapping
+// it, switching tabs, or pressing PLAY. Never blocks the board.
+function vaultShowHintIfFirst(){
+  const hint=$("vaHint");
+  if(!hint)return;
+  hint.style.display=G.vaultHintSeen?"none":"flex";
+}
+function vaultDismissHint(){
+  const hint=$("vaHint");
+  if(hint)hint.style.display="none";
+  if(!G.vaultHintSeen){G.vaultHintSeen=true;try{Save.store()}catch{}}
+}
+const _VA_ORDER={plinko:0,mines:1,wheel:2};
+function vaultPaneEnter(game,fromGame){
+  const paneId=game==="mines"?"vaPaneMines":game==="wheel"?"vaPaneWheel":"vaPanePlinko";
+  const pane=$(paneId);
+  if(!pane||vaultReducedMotion())return;
+  const dir=fromGame==null||(_VA_ORDER[game]||0)>=(_VA_ORDER[fromGame]||0)?"va-enter-right":"va-enter-left";
+  pane.classList.remove("va-enter-right","va-enter-left");
+  void pane.offsetWidth;
+  pane.classList.add(dir);
+  setTimeout(()=>pane.classList.remove(dir),340);
+}
+
 function ensurePlinkoSession(){
   if(!_plinkoSession){
     _plinkoSession={runs:0,playsUsed:0,embersGranted:false,balls:0,totalCost:0,coinsWon:0,gemsWon:0,gemsDailyCapped:0,embersWon:0,jackpotsHit:0,bestBallCoins:0,lastOuterLabel:"850×",startedAt:Date.now(),...createPlinkoAdCadence(),...createVaultAdCadence()};
@@ -2407,7 +2526,7 @@ function refreshWheelPreview(preserveHistory){
 }
 function updateVaultHud(){
   const set=(id,txt)=>{const el=$(id);if(el)el.textContent=txt};
-  set("pkBalanceVal",formatPlinkoSummaryCoins(G.totalCoins)+" 🪙");
+  vaultSetBalance();
   const activeRun=isVaultRoundActive();
   const pkCard=$("pkCard");
   if(pkCard){
@@ -2443,13 +2562,15 @@ function updateVaultHud(){
 }
 function setVaultNetDisplay(net,gemsWon){
   const n=Math.round(net||0);
-  const netTxt=(n>0?"+":n<0?"-":"")+formatPlinkoSummaryCoins(Math.abs(n))+" 🪙"+(gemsWon?(" · +"+gemsWon+" 💎"):"");
   const netEl=$("pkNetVal");
   if(netEl){
-    netEl.textContent=netTxt;
     netEl.classList.toggle("profit",n>0);
     netEl.classList.toggle("loss",n<0);
   }
+  vaultAnimateNum("pkNetVal",n,(v)=>{
+    const r=Math.round(v);
+    return (r>0?"+":r<0?"-":"")+formatPlinkoSummaryCoins(Math.abs(r))+" 🪙"+(gemsWon?(" · +"+gemsWon+" 💎"):"");
+  });
 }
 function updatePlinkoHud(run){
   if(!run)return;
@@ -2457,15 +2578,16 @@ function updatePlinkoHud(run){
   const total=cfg.bet*cfg.balls;
   const canAfford=G.totalCoins>=total;
   const set=(id,txt)=>{const el=$(id);if(el)el.textContent=txt};
-  set("pkBalanceVal",formatPlinkoSummaryCoins(G.totalCoins)+" 🪙");
+  vaultSetBalance();
   const liveNet=(_plinkoSession&&_plinkoSession.runs>0)||run.playing||run.finished?computeLiveVaultNet():(_plinkoLastNet!==null?_plinkoLastNet:0);
   const sessGems=((_plinkoSession&&_plinkoSession.gemsWon)||0)+(run.playing&&!run._sessionRecorded?(run._gemsCredited||0):0);
   setVaultNetDisplay(liveNet,sessGems);
   set("pkThirdLbl","BALLS");
+  delete _vaNumAnim.pkBallsVal;
   set("pkBallsVal",String(run.ballsLeft+run.balls.length));
-  set("pkBetVal",formatPlinkoSummaryCoins(cfg.bet)+" 🪙");
+  vaultAnimateNum("pkBetVal",cfg.bet,_vaCoinFmt);
   set("pkBallsCfgVal",String(cfg.balls));
-  set("pkTotalVal",formatPlinkoSummaryCoins(total)+" 🪙");
+  vaultAnimateNum("pkTotalVal",total,_vaCoinFmt);
   const totEl=$("pkTotalVal");
   if(totEl)totEl.classList.toggle("insufficient",!canAfford&&!run.playing);
   const subEl=$("pkSubtitle");
@@ -2519,7 +2641,7 @@ function updatePlinkoHud(run){
       const landed=run.totalBalls-run.ballsLeft-run.balls.length;
       const pct=run.totalBalls?Math.round(landed/run.totalBalls*100):0;
       db.textContent="● DROPPING… "+pct+"%";
-      db.style.background="linear-gradient(90deg,#2f855a "+pct+"%,#b7dfc9 "+pct+"%)";
+      db.style.background="linear-gradient(90deg,#2f855a "+pct+"%,#b7dfc9 "+pct+"%)";db.style.color="#14532d";
     }else if(playsLeft<=0){
       db.disabled=false;
       db.style.background="";
@@ -2533,6 +2655,8 @@ function updatePlinkoHud(run){
       db.style.background="";
       db.textContent="▶ PLAY · "+formatPlinkoSummaryCoins(total)+" 🪙";
     }
+    if(!run.playing)db.style.color="";
+    vaultSetPlayReady(db,!db.disabled&&!run.playing&&playsLeft>0&&canAfford);
   }
   const bk=$("pkBackBtn");
   if(bk){bk.disabled=!!(_plinkoSession&&_plinkoSession.adShowing);bk.textContent="✕";bk.title=run.playing?"Exit (balls settle, winnings kept)":"Exit Vault Arcade"}
@@ -2544,13 +2668,18 @@ function updateMinesHud(run){
   const playing=run.status==="playing";
   const canAfford=G.totalCoins>=bet;
   const set=(id,txt)=>{const el=$(id);if(el)el.textContent=txt};
-  set("pkBalanceVal",formatPlinkoSummaryCoins(G.totalCoins)+" 🪙");
+  vaultSetBalance();
   const liveNet=(_plinkoSession&&_plinkoSession.runs>0)||playing?computeLiveVaultNet():(run.status==="cashed"||run.status==="cleared"?(run.coinsWon||0)-bet:run.status==="bust"?-bet:(_plinkoLastNet!==null?_plinkoLastNet:0));
   const sessGems=(_plinkoSession&&_plinkoSession.gemsWon)||0;
   setVaultNetDisplay(liveNet,sessGems);
 
   set("pkThirdLbl","MULTIPLIER");
-  set("pkBallsVal",playing?(run.safeOpened>0?(run.mult.toFixed(2).replace(/\.?0+$/,"")+"×"):"1×"):(run.status==="cashed"||run.status==="cleared"?(run.mult.toFixed(2).replace(/\.?0+$/,"")+"×"):(minesMultiplier(1,cfg.bombs)+"×+")));
+  if(playing||run.status==="cashed"||run.status==="cleared"){
+    vaultAnimateNum("pkBallsVal",playing&&run.safeOpened<=0?1:run.mult,(v)=>v.toFixed(2).replace(/\.?0+$/,"")+"×");
+  }else{
+    delete _vaNumAnim.pkBallsVal;
+    set("pkBallsVal",minesMultiplier(1,cfg.bombs)+"×+");
+  }
 
   const ladder=$("mnLadder");
   if(ladder){
@@ -2568,7 +2697,7 @@ function updateMinesHud(run){
     }
   }
 
-  set("mnBetVal",formatPlinkoSummaryCoins(bet)+" 🪙");
+  vaultAnimateNum("mnBetVal",bet,_vaCoinFmt);
   document.querySelectorAll("#mnBombsSeg button").forEach((b)=>b.classList.toggle("active",Number(b.dataset.bombs)===cfg.bombs));
   const safeMax=MINES_TILES-cfg.bombs;
   const nextM=minesMultiplier(Math.min(safeMax,run.safeOpened+1),cfg.bombs);
@@ -2599,7 +2728,7 @@ function updateMinesHud(run){
   set("mnPayoutLbl",playing?"CASH OUT VALUE":"TOTAL BET");
   const payEl=$("mnPayoutVal");
   if(payEl){
-    payEl.textContent=formatPlinkoSummaryCoins(playing?(run.safeOpened>0?run.currentPayout:bet):bet)+" 🪙";
+    vaultAnimateNum("mnPayoutVal",playing?(run.safeOpened>0?run.currentPayout:bet):bet,_vaCoinFmt);
     payEl.classList.toggle("insufficient",!playing&&!canAfford);
   }
   const playsLeft=vaultSessionPlaysLeft(_plinkoSession,G.testMode);
@@ -2632,6 +2761,8 @@ function updateMinesHud(run){
         pb.textContent="▶ PLAY · "+formatPlinkoSummaryCoins(bet)+" 🪙";
       }
     }
+    vaultSetPlayReady(pb,!playing&&!pb.disabled&&playsLeft>0&&canAfford);
+    vaultSetPlayReady(cb,playing&&run.safeOpened>0&&!cb.disabled);
   }
 }
 function updateWheelHud(run){
@@ -2641,16 +2772,17 @@ function updateWheelHud(run){
   const spinning=!!run.spinning;
   const canAfford=G.totalCoins>=bet;
   const set=(id,txt)=>{const el=$(id);if(el)el.textContent=txt};
-  set("pkBalanceVal",formatPlinkoSummaryCoins(G.totalCoins)+" 🪙");
+  vaultSetBalance();
   const liveNet=(_plinkoSession&&_plinkoSession.runs>0)||spinning?computeLiveVaultNet():(run.lastResult?(run.lastResult.coinsWon||0)-bet:(_plinkoLastNet!==null?_plinkoLastNet:0));
   const sessGems=(_plinkoSession&&_plinkoSession.gemsWon)||0;
   setVaultNetDisplay(liveNet,sessGems);
 
   const topMult=run.segments.reduce((m,s)=>Math.max(m,s.mult),0);
   set("pkThirdLbl","TOP PRIZE");
+  delete _vaNumAnim.pkBallsVal;
   set("pkBallsVal",topMult+"×");
-  set("whBetVal",formatPlinkoSummaryCoins(bet)+" 🪙");
-  set("whTotalVal",formatPlinkoSummaryCoins(bet)+" 🪙");
+  vaultAnimateNum("whBetVal",bet,_vaCoinFmt);
+  vaultAnimateNum("whTotalVal",bet,_vaCoinFmt);
   const totEl=$("whTotalVal");
   if(totEl)totEl.classList.toggle("insufficient",!spinning&&!canAfford);
   document.querySelectorAll("#whRiskSeg button").forEach((b)=>b.classList.toggle("active",b.dataset.wrisk===cfg.risk));
@@ -2700,6 +2832,7 @@ function updateWheelHud(run){
       sb.disabled=false;
       sb.textContent="🖐️ SLAP TO SPIN · "+formatPlinkoSummaryCoins(bet)+" 🪙";
     }
+    vaultSetPlayReady(sb,!spinning&&!sb.disabled&&playsLeft>0&&canAfford);
   }
 }
 function recordVaultRoundResult({ bet, coinsWon, gemsWon, jackpot, outerLabel, bestHitCoins }){
@@ -2732,7 +2865,9 @@ function recordVaultRoundResult({ bet, coinsWon, gemsWon, jackpot, outerLabel, b
 function switchVaultGame(game){
   if(game!=="plinko"&&game!=="mines"&&game!=="wheel")return;
   if(isVaultRoundActive()){toast("⏳ Finish the current round first");return}
+  const fromGame=_vaultGame;
   _vaultGame=game;
+  vaultDismissHint();
   _plinkoLastNet=null;
   if(!_plinkoRun||_plinkoRun.finished)refreshPlinkoPreview(true);
   if(!_minesRun)refreshMinesPreview();
@@ -2741,6 +2876,7 @@ function switchVaultGame(game){
   if(game==="plinko"){const c=prepPlinkoCanvas($("plinkoCanvas"));if(c&&_plinkoRun)drawPlinkoBoard(c,_plinkoRun)}
   else if(game==="mines"){const c=prepPlinkoCanvas($("minesCanvas"));if(c&&_minesRun)drawMinesBoard(c,_minesRun)}
   else if(game==="wheel"){const c=prepPlinkoCanvas($("wheelCanvas"));if(c&&_wheelRun)drawWheelBoard(c,_wheelRun)}
+  if(game!==fromGame)vaultPaneEnter(game,fromGame);
 }
 function setPlinkoCfg(patch){
   const run=_plinkoRun;
@@ -2765,6 +2901,7 @@ function setWheelCfg(patch){
   refreshWheelPreview(true);
 }
 function tryStartPlinko(){
+  vaultDismissHint();
   const run=_plinkoRun;
   if(!run||run.playing||run.finished)return false;
   if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // every-3rd-play ad first
@@ -2788,6 +2925,7 @@ function tryStartPlinko(){
   return true;
 }
 function tryStartMines(){
+  vaultDismissHint();
   if(_minesRun&&_minesRun.status==="playing")return false;
   if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // queued Mines ad first
   refreshMinesPreview();
@@ -2816,6 +2954,8 @@ function attachVaultCelebration(run,kind,mult,coins,cleared,x,y){
     if(cel.tier>=2)Sound.plinkoJackpot(mult);
     else Sound.plinkoLand(mult);
   }catch{}
+  vaultBuzz(cel.tier>=3?[70,50,90,50,120]:cel.tier===2?[60,40,80]:[45]);
+  vaultCoinFly(kind==="mines"?"minesCanvas":"wheelCanvas",4+cel.tier*2,true);
   return cel.tier;
 }
 function settleMinesCompletion(run){
@@ -2849,6 +2989,12 @@ function handleMinesCanvasTap(idx){
     else if(res.outcome==="cleared"){} // celebration sound in settle
     else{Sound.slap(1.02+run.safeOpened*0.03);Sound.coin(run.safeOpened)}
   }catch{}
+  if(res.outcome==="bust")vaultBuzz([90,50,110]);
+  else if(res.outcome==="safe"){
+    vaultCoinFly("minesCanvas",3);
+    const mv=$("pkBallsVal");
+    if(mv&&!vaultReducedMotion()){mv.classList.remove("va-pop");void mv.offsetWidth;mv.classList.add("va-pop");setTimeout(()=>mv.classList.remove("va-pop"),420)}
+  }
   if(res.outcome==="bust"||res.outcome==="cleared"){
     settleMinesCompletion(run);
   }else{
@@ -2860,10 +3006,14 @@ function cashOutMinesAction(){
   if(!run||run.status!=="playing"||run.safeOpened<=0)return;
   const res=cashOutMinesRun(run);
   if(!res.ok)return;
-  if(!vaultCelebrationFor(run.mult,"mines",false)){try{Sound.win()}catch{}}
+  if(!vaultCelebrationFor(run.mult,"mines",false)){
+    try{Sound.win()}catch{}
+    if(run.coinsWon>run.config.bet){vaultCoinFly("minesCanvas",6,true);vaultBuzz([50,40,70])}
+  }
   settleMinesCompletion(run);
 }
 function tryStartWheel(){
+  vaultDismissHint();
   const run=_wheelRun;
   if(!run||run.spinning)return false;
   if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // queued Wheel ad first
@@ -3033,24 +3183,32 @@ function drawPlinkoBoard(c,run){
   const pegR=g.pegR;
   for(const peg of run.pegs){
     const hit=peg.hitT>0;
+    const pr=hit?pegR*(1+peg.hitT*0.5):pegR;
     if(hit){
-      const ringR=pegR+(1-peg.hitT)*8+2;
-      c.strokeStyle="rgba(255,107,91,"+(peg.hitT*0.6).toFixed(2)+")";
-      c.lineWidth=1.6;
+      const ringR=pegR+(1-peg.hitT)*9+2;
+      c.strokeStyle="rgba(255,107,91,"+(peg.hitT*0.65).toFixed(2)+")";
+      c.lineWidth=1.8;
       c.beginPath();c.arc(peg.x,peg.y,ringR,0,Math.PI*2);c.stroke();
-      c.fillStyle="rgba(255,178,36,"+(peg.hitT*0.25).toFixed(2)+")";
-      c.beginPath();c.arc(peg.x,peg.y,pegR+3.5*peg.hitT,0,Math.PI*2);c.fill();
+      c.strokeStyle="rgba(255,213,79,"+(peg.hitT*0.45).toFixed(2)+")";
+      c.lineWidth=1.2;
+      c.beginPath();c.arc(peg.x,peg.y,ringR*0.62,0,Math.PI*2);c.stroke();
+      c.fillStyle="rgba(255,178,36,"+(peg.hitT*0.30).toFixed(2)+")";
+      c.beginPath();c.arc(peg.x,peg.y,pegR+4*peg.hitT,0,Math.PI*2);c.fill();
     }
-    // Flat peg disc with offset shadow (no gradient)
+    // Flat peg disc with offset shadow (no gradient); pops on hit
     c.fillStyle="rgba(160,120,70,0.20)";
-    c.beginPath();c.arc(peg.x,peg.y+1.6,pegR,0,Math.PI*2);c.fill();
+    c.beginPath();c.arc(peg.x,peg.y+1.6,pr,0,Math.PI*2);c.fill();
     c.fillStyle=hit?"#ffb224":"#ead9c2";
-    c.beginPath();c.arc(peg.x,peg.y,pegR,0,Math.PI*2);c.fill();
+    c.beginPath();c.arc(peg.x,peg.y,pr,0,Math.PI*2);c.fill();
     c.strokeStyle=hit?"#d97706":"#c9ab7c";
     c.lineWidth=1;
     c.stroke();
+    if(hit){
+      c.fillStyle="rgba(255,255,255,"+(0.35+peg.hitT*0.55).toFixed(2)+")";
+      c.beginPath();c.arc(peg.x,peg.y,pr*0.45,0,Math.PI*2);c.fill();
+    }
     c.fillStyle="rgba(255,255,255,0.65)";
-    c.beginPath();c.arc(peg.x-pegR*0.3,peg.y-pegR*0.34,Math.max(0.8,pegR*0.28),0,Math.PI*2);c.fill();
+    c.beginPath();c.arc(peg.x-pr*0.3,peg.y-pr*0.34,Math.max(0.8,pr*0.28),0,Math.PI*2);c.fill();
   }
 
   // 5. Stake-style multiplier tiles: rounded row directly under the board,
@@ -3063,26 +3221,28 @@ function drawPlinkoBoard(c,run){
   const rotated=run.buckets.length>13;
   for(let i=0;i<run.buckets.length;i++){
     const bk=run.buckets[i];
-    const pulse=bk.flashT>0?1+bk.flashT*0.10:1;
+    const squash=bk.flashT>0?bk.flashT:0;
+    const pulse=1+squash*0.13;
+    const tileH=(bh-4)*(1-squash*0.20);
     const bx=g.pad+i*bw+gap-(bw*pulse-bw)/2;
-    const by=PLINKO_BUCKET_Y+Math.round(bk.bounceY||0)-(bk.flashT>0?bk.flashT*3:0);
+    const by=PLINKO_BUCKET_Y+(bh-4-tileH)+Math.round(bk.bounceY||0);
     const w=Math.max(10,(bw-gap*2)*pulse);
-    // Flat solid tile, no gradient fill.
+    // Flat solid tile, no gradient fill. Squashes on landing.
     c.fillStyle=bk.bg;
-    rrect(c,bx,by,w,bh-4,rad);
+    rrect(c,bx,by,w,tileH,rad);
     c.fill();
     c.strokeStyle=bk.flashT>0?"#ffffff":"rgba(61,46,30,0.25)";
     c.lineWidth=bk.flashT>0?2.4:1;
     c.stroke();
     if(bk.flashT>0){
       c.fillStyle="rgba(255,255,255,"+(bk.flashT*0.45).toFixed(2)+")";
-      rrect(c,bx,by,w,bh-4,rad);
+      rrect(c,bx,by,w,tileH,rad);
       c.fill();
     }
 
     c.fillStyle=bk.color;
     c.textAlign="center";c.textBaseline="middle";
-    const cx=bx+w/2, cy=by+(bh-4)/2;
+    const cx=bx+w/2, cy=by+tileH/2;
     if(rotated){
       // Vertical label reading bottom-to-top, sized to the tile height.
       const lbl=bk.label;
@@ -3099,9 +3259,9 @@ function drawPlinkoBoard(c,run){
       }
     }else if(bw>=44&&bk.jackpot){
       c.font="900 13px Nunito, sans-serif";
-      c.fillText(bk.label,cx,by+(bh-4)*0.36,w-2);
+      c.fillText(bk.label,cx,by+tileH*0.36,w-2);
       c.font="800 9.5px Nunito, sans-serif";
-      c.fillText("+"+bk.gems+"💎",cx,by+(bh-4)*0.74,w-2);
+      c.fillText("+"+bk.gems+"💎",cx,by+tileH*0.74,w-2);
     }else{
       const lbl=bk.label;
       const fs=Math.min(13,(w-3)/Math.max(2.2,lbl.length*0.60));
@@ -3118,11 +3278,16 @@ function drawPlinkoBoard(c,run){
   for(const b of run.balls){
     const br=b.r||g.ballR;
     if(b.trail&&b.trail.length>1){
-      for(let ti=0;ti<b.trail.length-1;ti++){
+      const trailStep=run.balls.length>42?2:1;
+      for(let ti=0;ti<b.trail.length-1;ti+=trailStep){
         const tp=b.trail[ti];
         const frac=(ti+1)/b.trail.length;
-        c.fillStyle="rgba(255,107,91,"+(frac*0.20).toFixed(2)+")";
-        c.beginPath();c.arc(tp.x,tp.y,br*(0.35+0.48*frac),0,Math.PI*2);c.fill();
+        c.fillStyle="rgba(255,128,106,"+(frac*0.42).toFixed(2)+")";
+        c.beginPath();c.arc(tp.x,tp.y,br*(0.22+0.66*frac),0,Math.PI*2);c.fill();
+        if(frac>0.55){
+          c.fillStyle="rgba(255,213,79,"+((frac-0.55)*0.75).toFixed(2)+")";
+          c.beginPath();c.arc(tp.x,tp.y,br*(0.10+0.34*frac),0,Math.PI*2);c.fill();
+        }
       }
     }
     // Gold halo when a ball is heading for the outer tiles (anticipation)
@@ -3190,7 +3355,7 @@ function drawMinesBoard(c,run){
   if(!c||!run)return;
   c.save();
   if(run.shakeT>0){
-    const mag=run.shakeT*14;
+    const mag=run.shakeT*(run.status==="bust"?22:14);
     c.translate((Math.random()-0.5)*mag,(Math.random()-0.5)*mag);
   }
   const bg=c.createLinearGradient(0,0,0,MINES_H);
@@ -3214,7 +3379,7 @@ function drawMinesBoard(c,run){
   const safeTotal=MINES_TILES-run.config.bombs;
   c.font="900 12px Nunito, sans-serif";
   c.textAlign="center";c.textBaseline="middle";
-  c.fillStyle="#7c6a54";
+  c.fillStyle="#e7dcff";
   const hdrTxt=run.status==="playing"
     ? ("SLAP SAFE TILES ("+run.safeOpened+"/"+safeTotal+") · NEXT "+minesMultiplier(Math.min(safeTotal,run.safeOpened+1),run.config.bombs)+"×")
     : run.status==="bust"
@@ -3237,19 +3402,28 @@ function drawMinesBoard(c,run){
   for(let i=0;i<MINES_TILES;i++){
     const t=run.tiles[i];
     const r=minesTileRect(i);
-    const hovered=run.status==="playing"&&t.state==="covered"&&_minesHoverIdx===i;
+    const flipProg=t.flipT>1?0:t.flipT>0?1-t.flipT:1;
+    const flipping=t.flipT>0&&t.flipT<=1;
+    const faceState=(t.flipT>1||(flipping&&flipProg<0.5))?"covered":t.state;
+    const hovered=run.status==="playing"&&faceState==="covered"&&_minesHoverIdx===i;
     const bounce=(i===slapTileIdx&&run.slapAnim&&run.slapAnim.t<0.24)?Math.sin((run.slapAnim.t/0.24)*Math.PI)*3.5:0;
-    const ty=r.y+bounce;
+    const lift=flipping?Math.sin(flipProg*Math.PI)*5:0;
+    const ty=r.y+bounce-lift;
     const rad=12;
+    c.save();
+    if(flipping){
+      const sx=Math.max(0.06,Math.abs(Math.cos(flipProg*Math.PI)));
+      c.translate(r.cx,0);c.scale(sx,1);c.translate(-r.cx,0);
+    }
 
     let topCol="#fffdf7",botCol="#efe2cb",lipCol="#c9b28d",strokeCol="rgba(92,67,36,0.28)";
-    if(t.state==="covered"&&hovered){
+    if(faceState==="covered"&&hovered){
       topCol="#fff8dc";botCol="#fde68a";lipCol="#d97706";strokeCol="#b45309";
-    }else if(t.state==="safe"){
+    }else if(faceState==="safe"){
       topCol="#d1fae5";botCol="#6ee7b7";lipCol="#059669";strokeCol="#047857";
-    }else if(t.state==="bomb"){
+    }else if(faceState==="bomb"){
       topCol="#fecaca";botCol="#ef4444";lipCol="#991b1b";strokeCol="#7f1d1d";
-    }else if(t.state==="bombMissed"){
+    }else if(faceState==="bombMissed"){
       topCol="#f5e6df";botCol="#e2c9be";lipCol="#b09284";strokeCol="rgba(153,27,27,0.32)";
     }
 
@@ -3266,7 +3440,7 @@ function drawMinesBoard(c,run){
     c.stroke();
 
     c.textAlign="center";c.textBaseline="middle";
-    if(t.state==="covered"){
+    if(faceState==="covered"){
       // Corner rivets on closed vault tile
       c.fillStyle="rgba(164,126,74,0.35)";
       for(const [rvx,rvy] of [[r.x+8,ty+8],[r.x+r.w-8,ty+8],[r.x+8,ty+r.h-12],[r.x+r.w-8,ty+r.h-12]]){
@@ -3275,33 +3449,52 @@ function drawMinesBoard(c,run){
       c.fillStyle=hovered?"rgba(180,83,9,0.72)":"rgba(138,109,59,0.34)";
       c.font="900 22px Nunito, sans-serif";
       c.fillText(hovered?"🖐️":"✦",r.cx,ty+(r.h-4)/2);
-    }else if(t.state==="safe"){
+    }else if(faceState==="safe"){
       c.font="900 25px Nunito, sans-serif";
       c.fillText("🪙",r.cx,ty+(r.h-4)*0.42);
       c.fillStyle="#065f46";
       c.font="900 10px Nunito, sans-serif";
       c.fillText(run.mult+"×",r.cx,ty+(r.h-4)*0.78);
-    }else if(t.state==="bomb"){
+    }else if(faceState==="bomb"){
       c.font="900 28px Nunito, sans-serif";
       c.fillText("💣",r.cx,ty+(r.h-4)*0.48);
       c.fillStyle="#7f1d1d";
       c.font="900 10px Nunito, sans-serif";
       c.fillText("BOOM",r.cx,ty+(r.h-4)*0.80);
-    }else if(t.state==="bombMissed"){
+    }else if(faceState==="bombMissed"){
       c.globalAlpha=0.72;
       c.font="900 23px Nunito, sans-serif";
       c.fillText("💣",r.cx,ty+(r.h-4)/2);
       c.globalAlpha=1;
     }
 
-    if(t.glowT>0&&t.state!=="covered"){
+    if(faceState==="safe"&&t.glowT>0){
+      // Diagonal glow sweep across the freshly opened safe tile
       c.save();
-      c.strokeStyle=t.state==="bomb"?"rgba(239,68,68,"+(t.glowT*0.75).toFixed(2)+")":"rgba(245,158,11,"+(t.glowT*0.75).toFixed(2)+")";
+      rrect(c,r.x,ty,r.w,r.h-4,rad);
+      c.clip();
+      const sweepX=r.x-r.w+(1-t.glowT)*r.w*2.2;
+      c.fillStyle="rgba(255,255,255,"+(t.glowT*0.5).toFixed(2)+")";
+      c.beginPath();
+      c.moveTo(sweepX,ty+r.h);c.lineTo(sweepX+r.w*0.42,ty);
+      c.lineTo(sweepX+r.w*0.72,ty);c.lineTo(sweepX+r.w*0.30,ty+r.h);
+      c.closePath();c.fill();
+      c.restore();
+    }
+    if(t.glowT>0&&faceState!=="covered"){
+      c.save();
+      c.strokeStyle=faceState==="bomb"?"rgba(239,68,68,"+(t.glowT*0.75).toFixed(2)+")":"rgba(245,158,11,"+(t.glowT*0.75).toFixed(2)+")";
       c.lineWidth=3;
       rrect(c,r.x-3,ty-3,r.w+6,r.h+2,rad+2);
       c.stroke();
       c.restore();
     }
+    c.restore();
+  }
+  // Bomb red flash washing over the whole board
+  if(run.status==="bust"&&run.bustT<0.9){
+    c.fillStyle="rgba(220,38,38,"+(Math.max(0,0.42-run.bustT*0.5)).toFixed(2)+")";
+    c.fillRect(0,0,MINES_W,MINES_H);
   }
 
   for(const p of run.particles){
@@ -3425,9 +3618,25 @@ function drawWheelBoard(c,run){
     c.fillStyle=seg.bg;
     c.fill();
     if(i===landedIdx){
+      // Winning segment glows: bright pulse that settles to a
+      // steady highlight while the other slices dim back.
+      const winAge=run.winT==null?9:run.winT;
+      const pulse=winAge<1.4?0.34+0.26*Math.sin(winAge*16):0.16+0.07*Math.sin(run.elapsed*4);
       c.save();
-      c.strokeStyle="#f59e0b";
-      c.lineWidth=3.5;
+      c.fillStyle=seg.mult>0?"rgba(255,240,170,"+Math.max(0.08,pulse).toFixed(2)+")":"rgba(248,113,113,"+Math.max(0.08,pulse).toFixed(2)+")";
+      c.fill();
+      c.strokeStyle=seg.mult>0?"#ffb224":"#f87171";
+      c.lineWidth=4;
+      c.shadowColor=seg.mult>0?"rgba(255,178,36,0.9)":"rgba(248,113,113,0.9)";
+      c.shadowBlur=16;
+      c.stroke();
+      c.restore();
+    }else if(landedIdx>=0){
+      c.save();
+      c.fillStyle="rgba(20,8,38,0.28)";
+      c.fill();
+      c.strokeStyle="rgba(69,26,3,0.42)";
+      c.lineWidth=1.4;
       c.stroke();
       c.restore();
     }else{
@@ -3486,7 +3695,8 @@ function drawWheelBoard(c,run){
   // Spring-loaded top 12-o'clock pointer clacker
   c.save();
   c.translate(cx,cy-R-11);
-  c.rotate(-(run.pointerFlick||0)*0.34);
+  c.rotate(-(run.pointerFlick||0)*0.42);
+  c.scale(1+(run.pointerFlick||0)*0.10,1-(run.pointerFlick||0)*0.14);
   c.fillStyle="#e85d4a";
   c.strokeStyle="#451a03";
   c.lineWidth=2.2;
@@ -3712,10 +3922,15 @@ function startPlinkoLoop(){
     if(_vaultGame==="plinko"&&_plinkoRun){
       const run=_plinkoRun;
       const res=stepPlinkoRun(run,dt);
-      if(res.pegHits>0&&(now-_plinkoLastPegSfx)>42){
-        _plinkoLastPegSfx=now;
-        const row=res.hitRows&&res.hitRows.length?Math.max(...res.hitRows):0;
-        try{Sound.plinkoPeg(row/Math.max(1,run.config.rows-1))}catch{}
+      if(res.pegHits>0){
+        _plinkoPegStreak=Math.min(14,_plinkoPegStreak+res.pegHits);
+        if((now-_plinkoLastPegSfx)>42){
+          _plinkoLastPegSfx=now;
+          const row=res.hitRows&&res.hitRows.length?Math.max(...res.hitRows):0;
+          try{Sound.plinkoPeg(row/Math.max(1,run.config.rows-1),_plinkoPegStreak)}catch{}
+        }
+      }else if(_plinkoPegStreak>0&&(now-_plinkoLastPegSfx)>260){
+        _plinkoPegStreak=0;
       }
       if(res.landings.length>0){
         creditPlinkoRunDelta(run);
@@ -3729,6 +3944,9 @@ function startPlinkoLoop(){
             Sound.plinkoLand(ld.mult);
           }
         }catch{}
+        if(ld.jackpot||ld.mult>=20){vaultBuzz([70,50,90,50,120]);vaultCoinFly("plinkoCanvas",10,true)}
+        else if(ld.mult>=4){vaultBuzz([50,40,70]);vaultCoinFly("plinkoCanvas",7)}
+        else if(ld.mult>=2){vaultCoinFly("plinkoCanvas",5)}
       }
       maybeShowPlinkoPlayAd(run); // no-op while playing; fires between plays
       const pctx=prepPlinkoCanvas($("plinkoCanvas"));
@@ -3751,9 +3969,10 @@ function startPlinkoLoop(){
       if(wres.slapImpact){
         try{Sound.slap(1.12)}catch{}
       }
-      if(wres.pegTicks>0&&(now-_plinkoLastPegSfx)>35){
+      if(wres.pegTicks>0&&(now-_plinkoLastPegSfx)>30){
         _plinkoLastPegSfx=now;
-        try{Sound.tap(1.18)}catch{}
+        const spinFrac=wrun.spinDur>0?Math.min(1,wrun.spinT/wrun.spinDur):1;
+        try{Sound.vaultTick(spinFrac)}catch{}
       }
       if(wres.justFinished&&wres.result&&!wrun._recorded){
         wrun._recorded=true;
@@ -3763,6 +3982,8 @@ function startPlinkoLoop(){
           if(!celTier&&r.coinsWon>0)Sound.win();
           else if(!celTier)Sound.defeat();
         }catch{}
+        if(!celTier&&r.coinsWon>wrun.config.bet){vaultCoinFly("wheelCanvas",6,true);vaultBuzz([50,40,70])}
+        else if(!celTier&&r.coinsWon>0)vaultCoinFly("wheelCanvas",4,true);
         recordVaultRoundResult({
           bet:wrun.config.bet,
           coinsWon:r.coinsWon,
@@ -3803,12 +4024,14 @@ function openPlinkoModal(){
   ensurePlinkoSession();
   const bb=$("pkBestBadge");if(bb)bb.textContent="BEST "+formatPlinkoSummaryCoins((G.plinko&&G.plinko.bestCoins)||0)+" 🪙";
   updateVaultHud();
+  vaultShowHintIfFirst();
   if(!ov.dataset.w){
     ov.dataset.w="1";
     document.querySelectorAll("#vaGameTabs button").forEach((b)=>b.addEventListener("click",()=>{
       Sound.unlock();
       switchVaultGame(b.dataset.vgame);
     }));
+    $("vaHint")?.addEventListener("click",()=>{Sound.unlock();vaultDismissHint()});
     // Plinko controls
     $("pkDropBtn")?.addEventListener("click",()=>{Sound.unlock();if(vaultSessionPlaysLeft(_plinkoSession,G.testMode)<=0&&!isVaultRoundActive()){settlePlinkoAndExit();return}tryStartPlinko()});
     $("pkBetHalf")?.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({bet:Math.max(PLINKO_MIN_BET,Math.floor(plinkoCfg().bet/2))})});
@@ -3880,6 +4103,7 @@ function openPlinkoModal(){
     });
   }
   ov.classList.add("open");
+  vaultPaneEnter(_vaultGame,null);
   startPlinkoLoop();
 }
 function skillCostOf(def){return Math.round(def.cost*(CONFIG.fx.skillCostMult||1))} function skillDef(id){if(id==="ironWill")id="aegisBulwark";if(id==="parry"||id==="retaliation")id="thunderclap";return CONFIG.skills.find((s)=>s.id===id)||null}function skillState(def){if(hasSkill(def.id))return"owned";if(def.prereq&&!hasSkill(def.prereq))return"locked";if(def.reqBoss!=null&&!G.defeated.has(def.reqBoss))return"locked";if(G.totalCoins<skillCostOf(def))return"poor";return"ready"}let growTabMode="power";
@@ -3976,7 +4200,7 @@ return null}
 function updateModeStatusPills(){try{tickCharges()}catch{}const set=(id,bid,key)=>{const el=$(id),bn=$(bid);const s=modeStatusFor(key);if(!s){if(el)el.style.display="none";if(bn)bn.style.display="none";return}if(s.state==="ready"){if(el)el.style.display="none";if(bn)bn.style.display="";return}if(bn)bn.style.display="none";if(!el)return;el.textContent=s.text;el.className="hc-status "+s.state;el.style.display=""};set("hubChallengeStatus","hubChallengeBanner","challenge");set("hubPlinkoStatus","hubPlinkoBanner","plinko");set("hubBlitzStatus","hubBlitzBanner","blitz");set("hubPrizeStatus","hubPrizeBanner","prize");set("hubWorldsStatus","hubWorldsBanner","worlds")}
 function renderHub(){tickCharges();updateAdBoostersUi();updateCoinHud();updateGemHud();updateMoreBadge();const stN=$("storageNotice");if(stN)stN.style.display=(typeof SafeStore!=="undefined"&&SafeStore.ok===false)?"":"none";const _setTxt=(id,val)=>{const el=$(id);if(el)el.textContent=val};_setTxt("hubCoinCount",fmtNum(G.totalCoins));_setTxt("hubGemCount",fmtNum(G.gems));_setTxt("hubLevelVal",G.level);const _tgt=currentTarget();if(_tgt.kind==="world"){const _wd=worldEnemyDef(_tgt.world,_tgt.slot);_setTxt("hubBattleSub",WORLDS[_tgt.world].name.toUpperCase()+" · FOE "+(_tgt.slot+1)+" / 6 · VS "+_wd.name.toUpperCase())}else{const _ce=ENEMIES[_tgt.idx];_setTxt("hubBattleSub",(_tgt.idx===59&&G.defeated.has(59))?"🏆 ALL CLEARED — REPLAY VS "+_ce.name.toUpperCase():("STAGE "+(_tgt.idx+1)+" · VS "+_ce.name.toUpperCase()))}const hubCta=document.querySelector(".hub-battle-cta");if(hubCta)hubCta.setAttribute("data-goto","battle");_setTxt("hubAttrsSub","LEVEL "+G.level+" · DPS "+fmtDPS(DamageCalculator.theoreticalDPS()));_setTxt("hubLevelsSub",G.unlocked+" / 60 UNLOCKED · ★ "+totalCampaignStars()+" / 180");_setTxt("hubRecordsSub","PRIZE BEST FLOOR "+(G.prizeBestFloor||0)+" · BLITZ TIER "+(G.blitzBestTier||0)+"/20");updateHubGoalBanner();
 const chCard=$("hubChallengeCard");if(chCard){const chSub=$("hubChallengeSub"),chBdg=$("hubChallengeBadge"),chRef=$("hubChallengeRefill");const chOpen=challengeUnlocked();const dc=currentDailyChallenge();if(!chOpen){if(chSub)chSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";chCard.style.opacity="0.55";chCard.classList.add("locked");if(chRef)chRef.style.display="none";if(chBdg)chBdg.textContent="🔒 #10"}else{chCard.style.opacity="";chCard.classList.remove("locked");const cLeft=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);if(dc.won&&!G.testMode){if(chSub)chSub.textContent=dc.cond.icon+" "+dc.cond.name+" · COMPLETED (+"+dc.gems+" 💎 CLAIMED)";if(chRef)chRef.style.display="none";if(chBdg)chBdg.textContent="WON ✓"}else if(dc.attempted&&!dc.won&&!G.testMode){if(chSub)chSub.textContent=dc.cond.icon+" "+dc.cond.name+" · +"+dc.gems+" 💎";if(chRef){chRef.style.display=cLeft>0?"inline-flex":"none";chRef.textContent="🎬 RETRY · AD ("+cLeft+"/"+DAILY_CAPS.challengeRetry+")"}if(chBdg)chBdg.textContent="RETRY · AD"}else{if(chSub)chSub.textContent=dc.cond.icon+" "+dc.cond.name+" · +"+dc.gems+" 💎 · LV "+G.level+" SCALED";if(chRef)chRef.style.display="none";if(chBdg)chBdg.textContent="+"+dc.gems+" 💎"}}if(!chCard.dataset.w){chCard.dataset.w="1";chCard.addEventListener("click",()=>{Sound.unlock();openDailyChallengeModal()})}}
-const pkCard=$("hubPlinkoCard");if(pkCard){const pkSub=$("hubPlinkoSub");const pkCool=!G.testMode&&plinkoUnlocked()&&Date.now()<(G.plinkoReadyAt||0);if(!plinkoUnlocked()){pkSub.textContent="DEFEAT THE SUMO (#15) TO UNLOCK";pkCard.style.opacity="0.55"}else if(pkCool){pkSub.textContent="READY IN "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-Date.now())/1000));pkCard.style.opacity=""}else{pkSub.textContent="PLINKO (850×) · MINES · WHEEL"+((G.plinko&&G.plinko.bestCoins)?(" · BEST "+formatPlinkoSummaryCoins(G.plinko.bestCoins)+" 🪙"):"");pkCard.style.opacity=""}const pkRef=$("hubPlinkoRefill");if(pkRef){const pkLeft=dailyCounterLeft(ensureDaily().counters,"refillPlinko",DAILY_CAPS.refillPlinko);pkRef.style.display=(pkCool&&pkLeft>0)?"inline-flex":"none";pkRef.textContent="🎬 REFILL · AD ("+pkLeft+"/3)";if(!pkRef.dataset.w){pkRef.dataset.w="1";pkRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("plinko")})}}if(!pkCard.dataset.w){pkCard.dataset.w="1";pkCard.addEventListener("click",()=>{Sound.unlock();openPlinkoModal()})}}
+const pkCard=$("hubPlinkoCard");if(pkCard){const pkSub=$("hubPlinkoSub");const pkCool=!G.testMode&&plinkoUnlocked()&&Date.now()<(G.plinkoReadyAt||0);if(!plinkoUnlocked()){pkSub.textContent="DEFEAT THE SUMO (#15) TO UNLOCK";pkCard.style.opacity="0.55"}else if(pkCool){pkSub.textContent="READY IN "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-Date.now())/1000));pkCard.style.opacity=""}else{pkSub.textContent=(G.plinko&&G.plinko.bestCoins)?("MAX 850× · BEST "+formatPlinkoSummaryCoins(G.plinko.bestCoins)):"MAX 850× JACKPOT";pkCard.style.opacity=""}const pkRef=$("hubPlinkoRefill");if(pkRef){const pkLeft=dailyCounterLeft(ensureDaily().counters,"refillPlinko",DAILY_CAPS.refillPlinko);pkRef.style.display=(pkCool&&pkLeft>0)?"inline-flex":"none";pkRef.textContent="🎬 REFILL · AD ("+pkLeft+"/3)";if(!pkRef.dataset.w){pkRef.dataset.w="1";pkRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("plinko")})}}if(!pkCard.dataset.w){pkCard.dataset.w="1";pkCard.addEventListener("click",()=>{Sound.unlock();openPlinkoModal()})}}
 const bCard=$("hubBlitzCard");if(bCard){const bSub=$("hubBlitzSub");const bOpen=G.testMode||G.defeated.size>=10;const bBadge=$("hubBlitzBadge");const bCool=bOpen&&!G.testMode&&(G.blitzCharges||0)<=0;if(!bOpen){bSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";bCard.style.opacity="0.55";bCard.classList.add("locked");if(bBadge)bBadge.textContent="\u{1F512} 10 KOS"}else if(bCool){bSub.textContent="NEXT CHARGE IN "+fmtTime(Math.ceil(((G.blitzChargeAt||0)-Date.now())/1000));bCard.style.opacity="0.55";bCard.classList.remove("locked");if(bBadge)bBadge.textContent="\u23F3 NO CHARGES"}else{bSub.textContent=(G.blitzBest?"BEST "+fmtNum(G.blitzBest)+" DMG · ":"")+"20S SCORE ATTACK \u00B7 "+(G.testMode?"\u221E":(G.blitzCharges||0)+"/2")+" CHARGES";bCard.style.opacity="";bCard.classList.remove("locked");if(bBadge)bBadge.textContent=G.blitzBest?("BEST "+fmtNum(G.blitzBest)):"NEW"}const bRef=$("hubBlitzRefill");if(bRef){const bLeft=dailyCounterLeft(ensureDaily().counters,"refillBlitz",3);bRef.style.display=(bCool&&bLeft>0)?"inline-flex":"none";bRef.textContent="🎬 +1 CHARGE · AD ("+bLeft+"/3)";if(!bRef.dataset.w){bRef.dataset.w="1";bRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("blitz")})}}if(!bCard.dataset.w){bCard.dataset.w="1";bCard.addEventListener("click",()=>{Sound.unlock();startBlitz()})}}
 const pCard=$("hubPrizeCard");if(pCard){const pSub=$("hubPrizeSub");const pOpen=prizeUnlocked();const pCool=pOpen&&!G.testMode&&G.prizeReadyAt&&Date.now()<G.prizeReadyAt;if(!pOpen){pSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";pCard.style.opacity="0.55";pCard.classList.add("locked")}else if(pCool){pSub.textContent="READY IN "+fmtTime(Math.ceil((G.prizeReadyAt-Date.now())/1000));pCard.style.opacity="0.55";pCard.classList.remove("locked")}else{pSub.textContent=(G.prizeBestFloor?("BEST FLOOR "+G.prizeBestFloor+" · "):"")+"PICK RISK · CASH OUT OR BUST";pCard.style.opacity="";pCard.classList.remove("locked")}const pRef=$("hubPrizeRefill");if(pRef){const pLeft=dailyCounterLeft(ensureDaily().counters,"refillPrize",DAILY_CAPS.refillPrize);pRef.style.display=(pCool&&pLeft>0)?"inline-flex":"none";pRef.textContent="🎬 REFILL · AD ("+pLeft+"/3)";if(!pRef.dataset.w){pRef.dataset.w="1";pRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("prize")})}}if(!pCard.dataset.w){pCard.dataset.w="1";pCard.addEventListener("click",()=>{Sound.unlock();openPrizeFightModal()})}}
 {/* MODE UNLOCK NOTICE: pulsing NEW badge + glow on any unlocked-but-unplayed mode card */
@@ -5514,7 +5738,7 @@ setInterval(updateAdBoostersUi, 500);
  // Hub countdown labels (Boss Rush recharge / Blitz charges) were one-shot
  // strings from renderHub and froze while the player idled on Home; refresh
  // just those labels once a second while Home is on screen.
- function refreshHubCountdowns(){if(G.tab!=="home"||G.menuOpen)return;try{tickCharges()}catch{}const pkCard=$("hubPlinkoCard");if(pkCard){const pkSub=$("hubPlinkoSub");if(pkSub){if(!plinkoUnlocked()){pkSub.textContent="DEFEAT THE SUMO (#15) TO UNLOCK";pkCard.style.opacity="0.55"}else if(!G.testMode&&Date.now()<(G.plinkoReadyAt||0)){pkSub.textContent="READY IN "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-Date.now())/1000));pkCard.style.opacity=""}else{pkSub.textContent="PLINKO (850×) · MINES · WHEEL"+((G.plinko&&G.plinko.bestCoins)?(" · BEST "+formatPlinkoSummaryCoins(G.plinko.bestCoins)+" 🪙"):"");pkCard.style.opacity=""}}}const bCard=$("hubBlitzCard");if(bCard){const bSub=$("hubBlitzSub");const bOpen=G.testMode||G.defeated.size>=10;const bBadge=$("hubBlitzBadge");if(bSub){if(!bOpen){bSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";bCard.style.opacity="0.55";bCard.classList.add("locked");if(bBadge)bBadge.textContent="\u{1F512} 10 KOS"}else if(!G.testMode&&(G.blitzCharges||0)<=0){bSub.textContent="NEXT CHARGE IN "+fmtTime(Math.ceil(((G.blitzChargeAt||0)-Date.now())/1000));bCard.style.opacity="0.55";bCard.classList.remove("locked");if(bBadge)bBadge.textContent="\u23F3 NO CHARGES"}else{bSub.textContent=(G.blitzBest?"BEST "+fmtNum(G.blitzBest)+" DMG \u00B7 ":"")+"20S SCORE ATTACK \u00B7 "+(G.testMode?"\u221E":(G.blitzCharges||0)+"/2")+" CHARGES";bCard.style.opacity="";bCard.classList.remove("locked");if(bBadge)bBadge.textContent=G.blitzBest?("BEST "+fmtNum(G.blitzBest)):"NEW"}}const pCard=$("hubPrizeCard");if(pCard){const pSub=$("hubPrizeSub");const pOpen=prizeUnlocked();if(pSub){if(!pOpen){pSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";pCard.style.opacity="0.55";pCard.classList.add("locked")}else if(!G.testMode&&G.prizeReadyAt&&Date.now()<G.prizeReadyAt){pSub.textContent="READY IN "+fmtTime(Math.ceil((G.prizeReadyAt-Date.now())/1000));pCard.style.opacity="0.55";pCard.classList.remove("locked")}else{pSub.textContent=(G.prizeBestFloor?("BEST FLOOR "+G.prizeBestFloor+" \u00B7 "):"")+"PICK RISK \u00B7 CASH OUT OR BUST";pCard.style.opacity="";pCard.classList.remove("locked")}}}updateModeStatusPills()}}
+ function refreshHubCountdowns(){if(G.tab!=="home"||G.menuOpen)return;try{tickCharges()}catch{}const pkCard=$("hubPlinkoCard");if(pkCard){const pkSub=$("hubPlinkoSub");if(pkSub){if(!plinkoUnlocked()){pkSub.textContent="DEFEAT THE SUMO (#15) TO UNLOCK";pkCard.style.opacity="0.55"}else if(!G.testMode&&Date.now()<(G.plinkoReadyAt||0)){pkSub.textContent="READY IN "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-Date.now())/1000));pkCard.style.opacity=""}else{pkSub.textContent=(G.plinko&&G.plinko.bestCoins)?("MAX 850× · BEST "+formatPlinkoSummaryCoins(G.plinko.bestCoins)):"MAX 850× JACKPOT";pkCard.style.opacity=""}}}const bCard=$("hubBlitzCard");if(bCard){const bSub=$("hubBlitzSub");const bOpen=G.testMode||G.defeated.size>=10;const bBadge=$("hubBlitzBadge");if(bSub){if(!bOpen){bSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";bCard.style.opacity="0.55";bCard.classList.add("locked");if(bBadge)bBadge.textContent="\u{1F512} 10 KOS"}else if(!G.testMode&&(G.blitzCharges||0)<=0){bSub.textContent="NEXT CHARGE IN "+fmtTime(Math.ceil(((G.blitzChargeAt||0)-Date.now())/1000));bCard.style.opacity="0.55";bCard.classList.remove("locked");if(bBadge)bBadge.textContent="\u23F3 NO CHARGES"}else{bSub.textContent=(G.blitzBest?"BEST "+fmtNum(G.blitzBest)+" DMG \u00B7 ":"")+"20S SCORE ATTACK \u00B7 "+(G.testMode?"\u221E":(G.blitzCharges||0)+"/2")+" CHARGES";bCard.style.opacity="";bCard.classList.remove("locked");if(bBadge)bBadge.textContent=G.blitzBest?("BEST "+fmtNum(G.blitzBest)):"NEW"}}const pCard=$("hubPrizeCard");if(pCard){const pSub=$("hubPrizeSub");const pOpen=prizeUnlocked();if(pSub){if(!pOpen){pSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";pCard.style.opacity="0.55";pCard.classList.add("locked")}else if(!G.testMode&&G.prizeReadyAt&&Date.now()<G.prizeReadyAt){pSub.textContent="READY IN "+fmtTime(Math.ceil((G.prizeReadyAt-Date.now())/1000));pCard.style.opacity="0.55";pCard.classList.remove("locked")}else{pSub.textContent=(G.prizeBestFloor?("BEST FLOOR "+G.prizeBestFloor+" \u00B7 "):"")+"PICK RISK \u00B7 CASH OUT OR BUST";pCard.style.opacity="";pCard.classList.remove("locked")}}}updateModeStatusPills()}}
 setInterval(refreshHubCountdowns, 1000);
 
 function todayKey(offsetDays){const d=new Date;if(offsetDays)d.setDate(d.getDate()+offsetDays);const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(!offsetDays){if(G.lastDayKey&&k<G.lastDayKey)return G.lastDayKey;if(!G.lastDayKey||k>G.lastDayKey)G.lastDayKey=k}return k}function dailyStage(){return Math.max(1,Math.min(10,Math.floor(((G.unlocked||1)-1)/5)+1))}function dailyTier(){const n=G.defeated.size;return n<10?0:n<20?1:n<35?2:3}function highestDefeatedBounty(){let best=-1;for(const idx of G.defeated)if(idx>best)best=idx;return ENEMIES[Math.max(0,best)].bounty}function seededPick(seedStr,pool,count){let h=2166136261;for(let i=0;i<seedStr.length;i++){h^=seedStr.charCodeAt(i);h=Math.imul(h,16777619)}const rnd=()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296};const arr=pool.slice();for(let i=arr.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=arr[i];arr[i]=arr[j];arr[j]=t}return arr.slice(0,count)}
@@ -8865,7 +9089,7 @@ G.finisher=FIN_TYPES[saved.finisher]?saved.finisher:"sky";G.ownedFinishers=Array
 if(G.settings.notificationsOptIn!==true){G.settings.notifications=false;G.settings.notificationsOptIn=false;}
 G.finisherTrial=(saved.finisherTrial&&typeof saved.finisherTrial==="object"&&FIN_TYPES[saved.finisherTrial.id])?{id:saved.finisherTrial.id,started:saved.finisherTrial.started===true,expiresAt:typeof saved.finisherTrial.expiresAt==="number"?saved.finisherTrial.expiresAt:trustedNowMs()+24*3600*1000}:null;if(G.finisherTrial&&!trialSurvivesLoad(G.finisherTrial,trustedNowMs()))G.finisherTrial=null;
 G.starterSpotlightShown=saved.starterSpotlightShown===true;G.gems=typeof saved.gems==="number"&&saved.gems>=0?Math.floor(saved.gems):0;if(Array.isArray(saved.ownedSkins)){const RET={hulk:{cur:"coins",amt:15000},lightning:{cur:"gems",amt:55},cyber:{cur:"gems",amt:75},cosmic:{cur:"gems",amt:110},stone:{cur:"gems",amt:50},void:{cur:"gems",amt:90},venom:{cur:"gems",amt:140},flaming:{cur:"gems",amt:200},dragon:{cur:"gems",amt:300}};let rc=0,rg=0;for(const rid of saved.ownedSkins){if(CONFIG.skins.some((s)=>s.id===rid))continue;const rr=RET[rid];if(rr){if(rr.cur==="coins")rc+=rr.amt;else rg+=rr.amt}}if(rc>0||rg>0){G.skinRefund={coins:rc,gems:rg};G.totalCoins+=rc;G.gems+=rg}}if(Array.isArray(saved.ownedSkins)||saved.skin){const SEV={golden:"spidey",frost:"spidey",stone:"spidey",void:"spidey",venom:"spidey",flaming:"spidey",dragon:"spidey"};const evl=[];if(Array.isArray(saved.ownedSkins))saved.ownedSkins=saved.ownedSkins.map((id)=>{if(SEV[id]){if(evl.indexOf(id)<0)evl.push(id);return SEV[id]}return id});if(saved.skin&&SEV[saved.skin]){if(evl.indexOf(saved.skin)<0)evl.push(saved.skin);saved.skin=SEV[saved.skin]}if(evl.length)window.__skinEvolve=evl}
-G.ownedSkins=Array.isArray(saved.ownedSkins)?saved.ownedSkins.filter((id,ix)=>CONFIG.skins.some((s)=>s.id===id)&&saved.ownedSkins.indexOf(id)===ix):["classic"];if(G.ownedSkins.indexOf("classic")<0)G.ownedSkins.unshift("classic");G.bundlesOwned=Array.isArray(saved.bundlesOwned)?saved.bundlesOwned.filter((id)=>CONFIG.bundles.some((bd)=>bd.id===id)):[];if(saved.daily&&typeof saved.daily==="object"&&saved.daily.counters){G.daily=Object.assign(defaultDaily(),saved.daily);G.daily.counters=Object.assign(defaultDaily().counters,saved.daily.counters||{});if(!Array.isArray(G.daily.quests))G.daily.quests=[];if(!Array.isArray(G.daily.claimed))G.daily.claimed=[]}if(saved.weekly&&typeof saved.weekly==="object"&&saved.weekly.counters){G.weekly=Object.assign(defaultWeekly(),saved.weekly);G.weekly.counters=Object.assign(defaultWeeklyCounters(),saved.weekly.counters||{});if(!Array.isArray(G.weekly.quests))G.weekly.quests=[];if(!Array.isArray(G.weekly.claimed))G.weekly.claimed=[]}else{G.weekly=defaultWeekly()}if(saved.chest&&typeof saved.chest==="object")G.chest=Object.assign(defaultChest(),saved.chest);if(saved.chest&&typeof saved.chest.streak==="number"&&typeof saved.chest.cycleDay!=="number"){G.chest.cycleDay=saved.chest.streak>0?(saved.chest.streak-1)%7+1:0}G.seenIntro=saved.seenIntro===true;G.seenRewardNotices=Array.isArray(saved.seenRewardNotices)?saved.seenRewardNotices.filter((x)=>typeof x==="string"):[];G.purchases=Array.isArray(saved.purchases)?saved.purchases.filter((p)=>p&&typeof p.productId==="string"&&typeof p.txId==="string"):[];G.hardCleared=new Set(Array.isArray(saved.hardCleared)?saved.hardCleared.filter((n)=>typeof n==="number"&&n>=0&&n<ENEMIES.length):[]);G.hardMastered=Array.isArray(saved.hardMastered)?saved.hardMastered.filter((n)=>typeof n==="number"&&n>=0&&n<20):[];for(const _hg of G.hardMastered){if(_hg<GROUPS.length)for(let _k=0;_k<5;_k++)G.hardCleared.add(_hg*5+_k)}G.groupRewards=Array.isArray(saved.groupRewards)?saved.groupRewards.filter((n)=>typeof n==="number"&&n>=0&&n<GROUPS.length):[];G.collectionReward=saved.collectionReward===true;G.skin=CONFIG.skins.some((s)=>s.id===saved.skin)&&G.ownedSkins.indexOf(saved.skin)>=0?saved.skin:"classic";if(G.specials){for(const k of Object.keys(G.specials)){if(!CONFIG.specials.some(sp=>sp.id===k))delete G.specials[k];}}savedLastSeen=typeof saved.lastSeen==="number"?saved.lastSeen:0;lastStampMs=savedLastSeen;savedPending=saved.pendingOffline&&typeof saved.pendingOffline.coins==="number"?saved.pendingOffline:null}if(G.dragonMilestone)checkAchievements();G.shownCoins=G.totalCoins;setPanel(G.panelOpen,true);resize();spawnEnemy(true);G.phase="fighting";coinCountEl.textContent=fmtNum(G.shownCoins);if(dpsEl)dpsEl.textContent=fmtDPS(DamageCalculator.theoreticalDPS());updateKills();updateGemHud();renderAttrs();renderStartShowcase();buildSkinArt();applySkinVisuals();if(G.offlineUnlocked||G.defeated.size>=1){
+G.ownedSkins=Array.isArray(saved.ownedSkins)?saved.ownedSkins.filter((id,ix)=>CONFIG.skins.some((s)=>s.id===id)&&saved.ownedSkins.indexOf(id)===ix):["classic"];if(G.ownedSkins.indexOf("classic")<0)G.ownedSkins.unshift("classic");G.bundlesOwned=Array.isArray(saved.bundlesOwned)?saved.bundlesOwned.filter((id)=>CONFIG.bundles.some((bd)=>bd.id===id)):[];if(saved.daily&&typeof saved.daily==="object"&&saved.daily.counters){G.daily=Object.assign(defaultDaily(),saved.daily);G.daily.counters=Object.assign(defaultDaily().counters,saved.daily.counters||{});if(!Array.isArray(G.daily.quests))G.daily.quests=[];if(!Array.isArray(G.daily.claimed))G.daily.claimed=[]}if(saved.weekly&&typeof saved.weekly==="object"&&saved.weekly.counters){G.weekly=Object.assign(defaultWeekly(),saved.weekly);G.weekly.counters=Object.assign(defaultWeeklyCounters(),saved.weekly.counters||{});if(!Array.isArray(G.weekly.quests))G.weekly.quests=[];if(!Array.isArray(G.weekly.claimed))G.weekly.claimed=[]}else{G.weekly=defaultWeekly()}if(saved.chest&&typeof saved.chest==="object")G.chest=Object.assign(defaultChest(),saved.chest);if(saved.chest&&typeof saved.chest.streak==="number"&&typeof saved.chest.cycleDay!=="number"){G.chest.cycleDay=saved.chest.streak>0?(saved.chest.streak-1)%7+1:0}G.seenIntro=saved.seenIntro===true;G.vaultHintSeen=saved.vaultHintSeen===true;G.seenRewardNotices=Array.isArray(saved.seenRewardNotices)?saved.seenRewardNotices.filter((x)=>typeof x==="string"):[];G.purchases=Array.isArray(saved.purchases)?saved.purchases.filter((p)=>p&&typeof p.productId==="string"&&typeof p.txId==="string"):[];G.hardCleared=new Set(Array.isArray(saved.hardCleared)?saved.hardCleared.filter((n)=>typeof n==="number"&&n>=0&&n<ENEMIES.length):[]);G.hardMastered=Array.isArray(saved.hardMastered)?saved.hardMastered.filter((n)=>typeof n==="number"&&n>=0&&n<20):[];for(const _hg of G.hardMastered){if(_hg<GROUPS.length)for(let _k=0;_k<5;_k++)G.hardCleared.add(_hg*5+_k)}G.groupRewards=Array.isArray(saved.groupRewards)?saved.groupRewards.filter((n)=>typeof n==="number"&&n>=0&&n<GROUPS.length):[];G.collectionReward=saved.collectionReward===true;G.skin=CONFIG.skins.some((s)=>s.id===saved.skin)&&G.ownedSkins.indexOf(saved.skin)>=0?saved.skin:"classic";if(G.specials){for(const k of Object.keys(G.specials)){if(!CONFIG.specials.some(sp=>sp.id===k))delete G.specials[k];}}savedLastSeen=typeof saved.lastSeen==="number"?saved.lastSeen:0;lastStampMs=savedLastSeen;savedPending=saved.pendingOffline&&typeof saved.pendingOffline.coins==="number"?saved.pendingOffline:null}if(G.dragonMilestone)checkAchievements();G.shownCoins=G.totalCoins;setPanel(G.panelOpen,true);resize();spawnEnemy(true);G.phase="fighting";coinCountEl.textContent=fmtNum(G.shownCoins);if(dpsEl)dpsEl.textContent=fmtDPS(DamageCalculator.theoreticalDPS());updateKills();updateGemHud();renderAttrs();renderStartShowcase();buildSkinArt();applySkinVisuals();if(G.offlineUnlocked||G.defeated.size>=1){
   const isTeaser=!G.offlineUnlocked;
   if(savedPending&&savedPending.coins>0&&!(isTeaser&&savedPending.teaserClaimed)){
     const _sc=Math.floor(savedPending.coins);
