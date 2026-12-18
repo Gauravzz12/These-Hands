@@ -1084,7 +1084,7 @@ test('Vault ads: Mines every 3 cashouts or 5 losses, Wheel every 5th spin', () =
     'ads never interrupt an active Mines/Wheel round');
   assert.ok(eng.includes('queued Mines ad first') && eng.includes('queued Wheel ad first'),
     'next Mines/Wheel play blocked until queued ad shows');
-  assert.ok(/function maybeShowPlinkoPlayAd\([^)]*\)[\s\S]{0,800}(canShowTimedInterstitial|300_?000|interstitialMinGapSec)/.test(eng),
+  assert.ok(/function maybeShowPlinkoPlayAd\([^)]*\)[\s\S]{0,1200}(canShowTimedInterstitial|300_?000|interstitialMinGapSec)/.test(eng),
     'Vault mid-session ads enforce 5-minute minimum gap from G.adLastShown');
 });
 

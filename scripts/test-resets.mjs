@@ -598,7 +598,7 @@ test('notifications: quiet-hours clamping, category toggles, event & comeback pa
     offlineUnlocked: true,
     offlineCapFull: false,
     offlineCapSec: 28800,
-    eventEndsAt: now + 20 * 3600 * 1000,
+    eventEndsAt: now + 14 * 3600 * 1000,
     dailyChallengeUnlocked: true,
     defeatedCount: 15,
   };
