@@ -337,11 +337,13 @@ export function buyEventShopItem(state, def, itemId, nowMs, opts = {}) {
 
 export function shopItemState(state, def, opts = {}) {
   const a = state && state.active;
+  const grantedSkins = (state && Array.isArray(state.grantedSkins)) ? state.grantedSkins : [];
+  const emblems = (state && Array.isArray(state.emblems)) ? state.emblems : [];
   const ownedSkins = opts.ownedSkins || [];
   return (def && def.shop || []).map((it) => {
     const bought = a && a.eventId === def.id ? (a.shopClaims[it.id] || 0) : 0;
-    const owned = (it.kind === 'skin' && (state.grantedSkins.includes(it.skinId) || ownedSkins.includes(it.skinId))) ||
-      (it.kind === 'emblem' && state.emblems.includes(it.emblemId));
+    const owned = (it.kind === 'skin' && (grantedSkins.includes(it.skinId) || ownedSkins.includes(it.skinId))) ||
+      (it.kind === 'emblem' && emblems.includes(it.emblemId));
     const capped = owned || bought >= (it.limit || 1);
     const tokens = a && a.eventId === def.id ? a.tokens : 0;
     return { ...it, bought, owned, capped, affordable: !capped && tokens >= it.cost };

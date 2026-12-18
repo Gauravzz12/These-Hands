@@ -182,7 +182,7 @@ export function minesMultiplierLadder(bombs, currentSafe = 0, count = 4) {
 function freshMinesTiles() {
   const tiles = [];
   for (let idx = 0; idx < MINES_TILES; idx++) {
-    tiles.push({ idx, state: 'covered', flipT: 0, glowT: 0 });
+    tiles.push({ idx, state: 'covered', flipT: 0, glowT: 0, revealT: 0, hitAt: -1 });
   }
   return tiles;
 }
@@ -206,6 +206,8 @@ export function createMinesRun(cfg = {}) {
     popups: [],
     shakeT: 0,
     bustT: 99,
+    cashoutT: 0,
+    lastEvent: null,
     elapsed: 0,
     unlockedWorlds: !!cfg.unlockedWorlds,
     startedAt: Date.now(),
@@ -237,6 +239,8 @@ export function startMinesRun(run, rng = Math.random) {
   run.popups = [];
   run.shakeT = 0;
   run.bustT = 99;
+  run.cashoutT = 0;
+  run.lastEvent = null;
   run.startedAt = Date.now();
   return true;
 }
@@ -293,12 +297,15 @@ export function slapMinesTile(run, idx, rng = Math.random) {
     tile.state = 'bomb';
     tile.flipT = 1;
     tile.glowT = 1;
+    tile.revealT = 1;
+    tile.hitAt = run.elapsed;
     revealRemainingBombs(run);
     run.status = 'bust';
     run.bustT = 0;
     run.coinsWon = 0;
     run.currentPayout = 0;
     run.shakeT = 0.38;
+    run.lastEvent = { type: 'boom', tileIdx: i, x: rect.cx, y: rect.cy, t: run.elapsed };
     spawnMinesSparks(run, rect.cx, rect.cy, 22, ['#ef4444', '#f97316', '#fde047', '#451a03'], 155, rng);
     run.popups.push({
       x: rect.cx,
@@ -309,12 +316,14 @@ export function slapMinesTile(run, idx, rng = Math.random) {
       life: 1.05,
       maxLife: 1.05,
     });
-    return { ok: true, outcome: 'bust', tileIdx: i, coinsWon: 0 };
+    return { ok: true, outcome: 'bust', tileIdx: i, x: rect.cx, y: rect.cy, coinsWon: 0 };
   }
 
   tile.state = 'safe';
   tile.flipT = 1;
   tile.glowT = 1;
+  tile.revealT = 1;
+  tile.hitAt = run.elapsed;
   run.safeOpened += 1;
   run.mult = minesMultiplier(run.safeOpened, run.config.bombs);
   run.currentPayout = Math.round(run.config.bet * run.mult);
@@ -337,22 +346,29 @@ export function slapMinesTile(run, idx, rng = Math.random) {
     run.gemsWon = MINES_CLEAR_GEMS;
     run.embersWon = 0;
     run.shakeT = 0.30;
+    run.cashoutT = 1;
+    run.lastEvent = { type: 'cleared', tileIdx: i, x: rect.cx, y: rect.cy, mult: run.mult, safeOpened: run.safeOpened, t: run.elapsed };
     revealRemainingBombs(run);
     spawnMinesSparks(run, rect.cx, rect.cy, 26, ['#f59e0b', '#fde047', '#38bdf8', '#10b981'], 165, rng);
     return {
       ok: true,
       outcome: 'cleared',
       tileIdx: i,
+      x: rect.cx,
+      y: rect.cy,
       mult: run.mult,
       coinsWon: run.coinsWon,
       gemsWon: run.gemsWon,
     };
   }
 
+  run.lastEvent = { type: 'safe', tileIdx: i, x: rect.cx, y: rect.cy, mult: run.mult, safeOpened: run.safeOpened, t: run.elapsed };
   return {
     ok: true,
     outcome: 'safe',
     tileIdx: i,
+    x: rect.cx,
+    y: rect.cy,
     mult: run.mult,
     currentPayout: run.currentPayout,
   };
@@ -365,8 +381,10 @@ export function cashOutMinesRun(run) {
   run.status = 'cashed';
   run.coinsWon = run.currentPayout;
   run.embersWon = 0;
+  run.cashoutT = 1;
+  run.lastEvent = { type: 'cashout', x: MINES_W / 2, y: MINES_H / 2, mult: run.mult, coinsWon: run.coinsWon, t: run.elapsed };
   revealRemainingBombs(run);
-  return { ok: true, coinsWon: run.coinsWon, mult: run.mult };
+  return { ok: true, coinsWon: run.coinsWon, mult: run.mult, x: MINES_W / 2, y: MINES_H / 2 };
 }
 
 export function stepMinesRun(run, dtRaw) {
@@ -374,6 +392,7 @@ export function stepMinesRun(run, dtRaw) {
   const dt = Math.max(0.001, Math.min(0.05, Number(dtRaw) || 0.016));
   run.elapsed += dt;
   if (run.shakeT > 0) run.shakeT = Math.max(0, run.shakeT - dt);
+  if (run.cashoutT > 0) run.cashoutT = Math.max(0, run.cashoutT - dt * 1.4);
   if (run.bustT < 99) run.bustT += dt;
   if (run.celebration) {
     run.celebration.t += dt;
@@ -387,6 +406,7 @@ export function stepMinesRun(run, dtRaw) {
   for (const t of run.tiles) {
     if (t.flipT > 0) t.flipT = Math.max(0, t.flipT - dt * 3.4);
     if (t.glowT > 0) t.glowT = Math.max(0, t.glowT - dt * 2.2);
+    if (t.revealT > 0 && t.flipT <= 1) t.revealT = Math.max(0, t.revealT - dt * 1.8);
   }
   for (let i = run.particles.length - 1; i >= 0; i--) {
     const p = run.particles[i];
@@ -487,9 +507,13 @@ export function createWheelRun(cfg = {}) {
     targetIdx: 0,
     spinT: 0,
     spinDur: 0,
+    spinSpeed: 0,
+    spinU: 0,
     spinning: false,
     slapAnim: null,
     pointerFlick: 0,
+    tickImpulse: 0,
+    lastTickAt: -1,
     winT: 99,
     lastSegIdx: 0,
     lastResult: null,
@@ -521,6 +545,9 @@ export function startWheelSpin(run, rng = Math.random) {
   run.targetAngle = run.angle + extraSpins + deltaMod;
   run.spinT = 0;
   run.spinDur = 3.5 + rng() * 0.6;
+  run.spinSpeed = 0;
+  run.spinU = 0;
+  run.tickImpulse = 0;
   run.spinning = true;
   run.winT = 99;
   run.slapAnim = { t: 0, dur: 0.42, impacted: false };
@@ -530,7 +557,7 @@ export function startWheelSpin(run, rng = Math.random) {
 }
 
 export function stepWheelRun(run, dtRaw, rng = Math.random) {
-  const out = { pegTicks: 0, slapImpact: false, justFinished: false, result: null };
+  const out = { pegTicks: 0, tickEvents: [], slapImpact: false, justFinished: false, result: null, popup: null };
   if (!run) return out;
   const dt = Math.max(0.001, Math.min(0.05, Number(dtRaw) || 0.016));
   run.elapsed += dt;
@@ -540,6 +567,7 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
     if (run.celebration.t >= run.celebration.dur) run.celebration = null;
   }
   if (run.pointerFlick > 0) run.pointerFlick = Math.max(0, run.pointerFlick - dt * 9);
+  if (run.tickImpulse > 0) run.tickImpulse = Math.max(0, run.tickImpulse - dt * 7);
   if (run.winT < 99) run.winT += dt;
 
   if (run.slapAnim) {
@@ -590,13 +618,23 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
       const spinElapsed = run.spinT - impactDelay;
       const u = Math.min(1, spinElapsed / Math.max(0.5, run.spinDur - impactDelay));
       const eased = 1 - Math.pow(1 - u, 4);
+      const prevAngle = run.angle;
       run.angle = run.startAngle + (run.targetAngle - run.startAngle) * eased;
+      run.spinU = u;
+      run.spinSpeed = Math.max(0, (run.angle - prevAngle) / dt);
 
       const curSeg = wheelSegmentAtAngle(run.angle, run.segments);
       if (curSeg && curSeg.idx !== run.lastSegIdx) {
         if (run.lastSegIdx >= 0) {
           out.pegTicks += 1;
           run.pointerFlick = 1;
+          run.tickImpulse = 1;
+          run.lastTickAt = run.elapsed;
+          out.tickEvents.push({
+            x: 210,
+            y: 58,
+            speedFrac: Math.max(0.2, Math.min(1.5, run.spinSpeed / 18)),
+          });
         }
         run.lastSegIdx = curSeg.idx;
       }
@@ -604,6 +642,8 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
       if (u >= 1) {
         run.angle = run.targetAngle;
         run.spinning = false;
+        run.spinSpeed = 0;
+        run.spinU = 1;
         const seg = wheelSegmentAtAngle(run.angle, run.segments);
         const coinsWon = Math.round(run.config.bet * seg.mult);
         const gemsWon = seg.jackpot ? WHEEL_JACKPOT_GEMS : 0;
@@ -631,15 +671,18 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
             });
           }
         }
-        run.popups.push({
+        const winPop = {
           x: 210,
           y: 62,
           vy: -36,
-          text: seg.jackpot ? `🎰 ${seg.label}${gemsWon ? ` +${gemsWon}💎` : ''}` : seg.mult > 0 ? `${seg.label}` : '💀 MISS',
+          text: seg.jackpot ? `🎰 ${seg.label}` : seg.mult > 0 ? `${seg.label}` : '💀 MISS',
           color: seg.jackpot ? '#b45309' : seg.mult > 1 ? '#15803d' : seg.mult === 1 ? '#047857' : '#b91c1c',
           life: 1.05,
           maxLife: 1.05,
-        });
+        };
+        run.popups.push(winPop);
+        result.popup = winPop;
+        out.popup = winPop;
         out.justFinished = true;
         out.result = result;
       }

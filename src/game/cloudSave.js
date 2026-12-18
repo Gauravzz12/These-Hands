@@ -19,6 +19,7 @@ let db = null;
 let user = null;
 let booted = false;
 let reconciled = false;
+let reconciling = false;
 let pushTimer = 0;
 let pendingCloudApplyRaw = null;
 let lastPushedRaw = null;
@@ -27,6 +28,7 @@ let lastSyncLabel = '';
 function resetSessionState() {
   if (pushTimer) { clearTimeout(pushTimer); pushTimer = 0; }
   reconciled = false;
+  reconciling = false;
   pendingCloudApplyRaw = null;
   lastPushedRaw = null;
   lastSyncLabel = '';
@@ -231,10 +233,11 @@ export function cloudFlushPendingApply() {
 }
 
 async function reconcile() {
-  if (reconciled || !user || !db || !fb) return;
-  reconciled = true;
+  if (reconciled || reconciling || !user || !db || !fb) return;
+  reconciling = true;
   try {
     const snap = await fb.fsM.getDoc(fb.fsM.doc(db, 'saves', user.uid));
+    reconciled = true;
     if (snap.exists()) {
       const data = snap.data();
       const cloudObj = hooks.parseRaw(data.save);
@@ -267,7 +270,10 @@ async function reconcile() {
     }
     await pushNow();
   } catch (e) {
+    reconciled = false;
     setStatus({ state: 'error', text: 'Cloud check failed (' + shortErr(e) + ') — playing offline.', canSync: true });
+  } finally {
+    reconciling = false;
   }
 }
 
@@ -299,8 +305,11 @@ export async function cloudBoot(h) {
       if (document.visibilityState === 'hidden') pushNow();
     });
     window.addEventListener('online', () => {
-      if (FIREBASE_CONFIG && fb && auth && !user) {
+      if (!FIREBASE_CONFIG || !fb || !auth) return;
+      if (!user) {
         fb.authM.signInAnonymously(auth).catch(() => {});
+      } else if (!reconciled) {
+        reconcile();
       }
     });
   } catch (e) {

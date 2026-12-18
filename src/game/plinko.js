@@ -247,6 +247,8 @@ export function plinkoBuckets(risk = 'medium', rows = 12) {
       bg: style.bg,
       flashT: 0,
       bounceY: 0,
+      anticipation: 0,
+      lastHitAt: -1,
     };
   });
 }
@@ -348,6 +350,8 @@ export function buildPlinkoPegs(rows = 12) {
         y: g.topY + row * g.dy,
         row,
         hitT: 0,
+        hitIntensity: 0,
+        lastHitAt: -1,
       });
     }
   }
@@ -452,6 +456,7 @@ export function dropPlinkoBall(run, rng = Math.random) {
     anchorY: g.dropY,
     anchorT: 0,
     lastPegRow: -1,
+    speed: 0,
     trail: [],
   };
   run.balls.push(ball);
@@ -459,7 +464,7 @@ export function dropPlinkoBall(run, rng = Math.random) {
 }
 
 export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
-  const out = { pegHits: 0, hitRows: [], landings: [], justFinished: false };
+  const out = { pegHits: 0, hitRows: [], pegHitEvents: [], landings: [], justFinished: false };
   if (!run || run.finished) return out;
   const dt = Math.max(0.001, Math.min(0.05, Number(dtRaw) || 0.016));
   const g = run.geom || plinkoGeometry(run.config.rows);
@@ -500,6 +505,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
   for (const bk of run.buckets) {
     if (bk.flashT > 0) bk.flashT = Math.max(0, bk.flashT - dt * 3);
     if (bk.bounceY > 0) bk.bounceY = Math.max(0, bk.bounceY - dt * 28);
+    if (bk.anticipation > 0) bk.anticipation = Math.max(0, bk.anticipation - dt * 4.5);
   }
   for (let i = run.particles.length - 1; i >= 0; i--) {
     const p = run.particles[i];
@@ -607,9 +613,13 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
           if (b.vx < -maxVx) b.vx = -maxVx;
 
           if (peg.hitT < 0.7 && -vn > g.vUnit * 0.10) {
+            const intensity = Math.max(0.4, Math.min(1.5, (-vn) / Math.max(1, g.vUnit * 0.45)));
             peg.hitT = 1;
+            peg.hitIntensity = intensity;
+            peg.lastHitAt = run.elapsed;
             out.pegHits += 1;
             out.hitRows.push(peg.row);
+            out.pegHitEvents.push({ x: peg.x, y: peg.y, row: peg.row, intensity, nx, ny });
             if (run.balls.length <= 18 && run.particles.length < 140) {
               run.particles.push({
                 x: peg.x + nx * g.pegR,
@@ -689,8 +699,18 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
       b.vy += Math.max(0, ty) * accel * dt;
     }
 
-    b.trail.push({ x: b.x, y: b.y });
-    if (b.trail.length > 10) b.trail.shift(); // longer motion trail (draw caps per ball count)
+    b.speed = Math.hypot(b.vx, b.vy);
+    b.trail.push({ x: b.x, y: b.y, vx: b.vx, vy: b.vy, t: b.age });
+    if (b.trail.length > 12) b.trail.shift(); // longer motion trail (draw caps per ball count)
+
+    // Anticipation pulse for high-multiplier / jackpot buckets when a ball enters the lower half
+    if (b.y > g.topY + (g.botY - g.topY) * 0.48) {
+      const predIdx = plinkoBucketIndexForX(b.x + b.vx * 0.12, g.rows);
+      const predBk = run.buckets[predIdx];
+      if (predBk && (predBk.jackpot || predBk.mult >= 4)) {
+        predBk.anticipation = Math.min(1, (predBk.anticipation || 0) + dt * 8);
+      }
+    }
 
     if (b.y >= PLINKO_BUCKET_Y - br * 0.25) {
       const bucketIdx = plinkoBucketIndexForX(b.x, g.rows);
@@ -718,6 +738,8 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
 
       bucket.flashT = 1;
       bucket.bounceY = 6;
+      bucket.lastHitAt = run.elapsed;
+      bucket.anticipation = 0;
       const celeb = plinkoCelebrationFor(bucket.mult, bucket.jackpot);
       const pCount = celeb ? 26 + celeb.tier * 22 : bucket.mult >= 4 ? 10 : bucket.mult >= 1 ? 4 : 2;
       for (let p = 0; p < pCount; p++) {
@@ -767,7 +789,17 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
           maxLife: celeb ? 1.15 : 0.9,
         });
       }
-      out.landings.push({ bucketIdx, jackpot: bucket.jackpot, coins, gems, mult: bucket.mult });
+      const landX = g.pad + (bucketIdx + 0.5) * g.bw;
+      out.landings.push({
+        bucketIdx,
+        jackpot: bucket.jackpot,
+        coins,
+        gems,
+        mult: bucket.mult,
+        x: landX,
+        y: PLINKO_BUCKET_Y,
+        color: bucket.bg,
+      });
       run.balls.splice(i, 1);
     }
   }
@@ -880,7 +912,18 @@ export function plinkoSummary(sess = {}) {
   if (sess.gemsWon) stats.push(['JACKPOT GEMS', `+${sess.gemsWon} 💎`]);
   // A jackpot paid fewer/no gems because today's cap ran out: say so
   // plainly instead of leaving the missing gems unexplained.
-  if (sess.gemsDailyCapped) stats.push(['JACKPOT GEMS TODAY', `${PLINKO_MAX_DAILY_GEMS}/${PLINKO_MAX_DAILY_GEMS} 💎 MAX`]);
+  if (sess.gemsDailyCapped) {
+    const vaultMaxed = Number.isFinite(sess.vaultDailyGemsUsed) && sess.vaultDailyGemsUsed >= VAULT_MAX_DAILY_GEMS;
+    const sessionMaxed = Number.isFinite(sess.plinkoDailyGemsUsed)
+      && sess.plinkoDailyGemsUsed < PLINKO_MAX_DAILY_GEMS
+      && (sess.gemsWon || 0) >= PLINKO_MAX_RUN_GEMS;
+    const capLbl = vaultMaxed
+      ? `${VAULT_MAX_DAILY_GEMS}/${VAULT_MAX_DAILY_GEMS} 💎 MAX`
+      : sessionMaxed
+        ? `${sess.gemsWon}/${PLINKO_MAX_RUN_GEMS} SESSION 💎 MAX`
+        : `${PLINKO_MAX_DAILY_GEMS}/${PLINKO_MAX_DAILY_GEMS} 💎 MAX`;
+    stats.push(['JACKPOT GEMS TODAY', capLbl]);
+  }
   if (sess.gemsWagerGated) stats.push(['JACKPOT GEMS', 'BET TOO SMALL 💎']);
   if (sess.embersWon) stats.push(['EMBER BONUS', `+${sess.embersWon} 🔥`]);
   return { coins, cost, net, sub, stats };
