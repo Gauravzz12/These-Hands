@@ -1084,6 +1084,8 @@ test('Vault ads: Mines every 3 cashouts or 5 losses, Wheel every 5th spin', () =
     'ads never interrupt an active Mines/Wheel round');
   assert.ok(eng.includes('queued Mines ad first') && eng.includes('queued Wheel ad first'),
     'next Mines/Wheel play blocked until queued ad shows');
+  assert.ok(/function maybeShowPlinkoPlayAd\([^)]*\)[\s\S]{0,800}(canShowTimedInterstitial|300_?000|interstitialMinGapSec)/.test(eng),
+    'Vault mid-session ads enforce 5-minute minimum gap from G.adLastShown');
 });
 
 test('Vault Plinko dispenser box: crank releases balls from the chute', () => {
@@ -1093,22 +1095,28 @@ test('Vault Plinko dispenser box: crank releases balls from the chute', () => {
   assert.equal(run.crankAngle, 0, 'preview crank does not turn (idle sway is draw-side)');
   assert.equal(run.totalBallsDropped, 0, 'no balls leave the box before PLAY');
   startPlinkoRun(run);
-  // Release sync: a ball leaves the chute only when cumulative crank
-  // rotation crosses an eighth-turn boundary — never ahead of it.
+  assert.ok(run.crankSpeed > 0, 'startPlinkoRun pre-tensions crankSpeed for snappy release');
+  // Release sync: a ball leaves the chute when cumulative crank rotation
+  // crosses each eighth-turn step (pre-tensioned at +0.22*step for first ball).
   let guard = 0;
+  let droppedFromSteps = 0;
   while (run.ballsLeft > 0 && guard++ < 2000) {
     const before = run.totalBallsDropped;
-    stepPlinkoRun(run, 1 / 60);
+    const res = stepPlinkoRun(run, 1 / 60);
+    assert.equal(typeof res.droppedCount, 'number', 'stepPlinkoRun reports droppedCount');
+    assert.equal(res.droppedCount, run.totalBallsDropped - before, 'droppedCount matches balls released this step');
+    droppedFromSteps += res.droppedCount;
     if (run.totalBallsDropped > before) {
-      assert.ok(run.crankTurns >= run.totalBallsDropped * PLINKO_CRANK_RELEASE_STEP - 1e-9,
-        'ball ' + run.totalBallsDropped + ' released only after its eighth-turn');
-      assert.ok(run.crankTurns < (run.totalBallsDropped + 1) * PLINKO_CRANK_RELEASE_STEP + 0.2,
+      assert.ok(run.crankTurns >= (run.totalBallsDropped - 0.78) * PLINKO_CRANK_RELEASE_STEP - 1e-9,
+        'ball ' + run.totalBallsDropped + ' released only after its pre-tensioned eighth-turn');
+      assert.ok(run.crankTurns < (run.totalBallsDropped + 0.22) * PLINKO_CRANK_RELEASE_STEP + 0.2,
         'release not delayed past the next boundary');
     }
   }
   assert.equal(run.totalBallsDropped, 10);
+  assert.equal(droppedFromSteps, 10);
   assert.ok(run.crankSpeed > 0, 'crank spinning while balls drop');
-  assert.ok(run.crankTurns >= 10 * PLINKO_CRANK_RELEASE_STEP, '10 balls = 10 eighth-turns of crank');
+  assert.ok(run.crankTurns >= (10 - 0.78) * PLINKO_CRANK_RELEASE_STEP - 1e-9, '10 balls match pre-tensioned crank turns');
   guard = 0;
   while (!run.finished && guard++ < 4000) stepPlinkoRun(run, 1 / 60);
   assert.ok(run.finished, 'run finishes');
@@ -1125,10 +1133,19 @@ test('Vault Plinko dispenser box: crank releases balls from the chute', () => {
     assert.ok(d.boxY >= 0 && d.chuteTopY > d.boxY, 'box above chute');
   }
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
-  assert.ok(eng.includes('drawPlinkoDispenser(c,run,g,disp)'), 'dispenser box drawn on Plinko board');
-  assert.ok(eng.includes('drawPlinkoChuteRim(c,run,disp)'), 'chute rim drawn in front of balls');
+  assert.ok(eng.includes('drawPlinkoBoardClean'), 'modular clean Plinko renderer wired on board');
   assert.ok(eng.includes('CRANK_HAND_URI'), 'crank sprite embedded');
   assert.ok(!eng.includes('drawPlinkoCrank'), 'floating crank replaced by connected dispenser');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  for (const id of [
+    'menuGoogleRow', 'menuGoogleBtn', 'menuGoogleLabel', 'menuAccountStatus',
+    'googleWelcomeOverlay', 'gwSignInBtn', 'gwGuestBtn', 'gwCloseBtn',
+    'hubAccountPill', 'notifCatRow', 'setNotifRewards', 'setNotifModes',
+    'setNotifEvents', 'setNotifTestBtn', 'notifPreviewText', 'setHapticsBtn',
+    'notifPromptBanner', 'notifPromptYes', 'notifPromptNo', 'cloudAccountBadge',
+  ]) {
+    assert.ok(app.includes(`id="${id}"`), `App.jsx missing required id="${id}"`);
+  }
 });
 
 test('Vault loophole audit: unified gem cap, wager gates, bet cap, celebrations', () => {

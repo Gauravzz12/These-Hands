@@ -11570,7 +11570,541 @@ html, body { overflow-x: clip; }
   .spec-row,
   .fin-card,
   .quest-row,
-  .ach-row {
+  .ach-row,
+  .menu-google-btn,
+  .hub-account-pill,
+  .notif-cat-pill,
+  .notif-test-btn,
+  .npb-btn,
+  .gw-signin-btn,
+  .gw-guest-btn {
     transition: none !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   GOOGLE PLAY ENTRY, NOTIFICATIONS, HAPTICS & MOBILE POLISH
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Start Menu Google Play Integration ── */
+#startMenu .menu-google-row {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+#startMenu .menu-google-btn {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 210, 62, 0.55);
+  background: rgba(20, 8, 4, 0.78);
+  color: #fdf3d8;
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  box-shadow: 0 4px 0 rgba(12, 4, 2, 0.75), 0 8px 18px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  min-width: 0;
+  transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+}
+#startMenu .menu-google-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgba(12, 4, 2, 0.75);
+}
+#startMenu .menu-google-btn.linked {
+  background: rgba(16, 48, 28, 0.88);
+  border-color: #4ade80;
+  color: #ecfdf5;
+}
+#startMenu .menu-google-btn .mgb-ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+#startMenu .menu-google-btn .mgb-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#startMenu .menu-google-btn .mgb-badge {
+  flex: none;
+  background: #22c55e;
+  color: #052e16;
+  border: 1.5px solid #052e16;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-family: "Nunito", sans-serif;
+  font-weight: 900;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+#startMenu .menu-account-status {
+  font-family: "Nunito", sans-serif;
+  font-weight: 800;
+  font-size: 11px;
+  color: rgba(253, 243, 216, 0.85);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  text-align: center;
+  line-height: 1.25;
+  max-width: 100%;
+  padding: 0 6px;
+}
+
+/* ── Google Welcome Overlay ── */
+#googleWelcomeOverlay.gw-overlay {
+  justify-content: center;
+  align-items: center;
+  padding: 18px;
+  z-index: 245;
+  background: rgba(18, 10, 4, 0.8);
+}
+.gw-card {
+  position: relative;
+  width: 100%;
+  max-width: 376px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--chrome);
+  border: 3.5px solid #221407;
+  border-radius: 22px;
+  box-shadow: 0 8px 0 #221407, 0 18px 40px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.8);
+  padding: 22px 18px 18px;
+  text-align: center;
+  box-sizing: border-box;
+  animation: eventCardIn 0.24s cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+.gw-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #221407;
+  background: #f5ebd7;
+  color: #221407;
+  font-weight: 900;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gw-emblem {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 8px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f5ebd7 100%);
+  border: 2.5px solid #221407;
+  box-shadow: 0 4px 0 #221407;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gw-kicker {
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--gold-dark);
+}
+.gw-title {
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 19px;
+  line-height: 1.15;
+  color: var(--ink);
+  margin: 4px 0 6px;
+}
+.gw-sub {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  line-height: 1.35;
+  margin: 0 0 12px;
+}
+.gw-bullets {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: #f7ecd6;
+  border: 2px solid var(--chrome-edge);
+  border-radius: 14px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gw-bullets li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.gw-bullets li span {
+  flex: none;
+  font-size: 15px;
+}
+.gw-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gw-signin-btn {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 2.5px solid #221407;
+  background: linear-gradient(180deg, #ffe066 0%, #f2b01e 100%);
+  color: #221407;
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 13px;
+  box-shadow: 0 4px 0 #221407;
+  cursor: pointer;
+}
+.gw-signin-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #221407;
+}
+.gw-g-ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  background: #fff;
+  border-radius: 50%;
+  padding: 2px;
+}
+.gw-guest-btn {
+  width: 100%;
+  min-height: 40px;
+  border-radius: 12px;
+  border: 2px solid var(--chrome-edge);
+  background: #f5ebd7;
+  color: var(--ink-soft);
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ── Hub Account Pill ── */
+.hub-account-pill {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11;
+  max-width: calc(100% - 144px);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 224, 130, 0.55);
+  background: rgba(24, 14, 6, 0.84);
+  color: #fef3c7;
+  font-family: "Nunito", sans-serif;
+  font-weight: 900;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: transform 0.08s ease, border-color 0.15s ease;
+}
+.hub-account-pill:active {
+  transform: translateX(-50%) scale(0.96);
+}
+.hub-account-pill .hap-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: #fbbf24;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.8);
+}
+.hub-account-pill.linked {
+  border-color: rgba(74, 222, 128, 0.75);
+  background: rgba(12, 42, 24, 0.88);
+  color: #dcfce7;
+}
+.hub-account-pill.linked .hap-dot {
+  background: #4ade80;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.9);
+}
+.hub-account-pill .hap-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Hub Notification Opt-In Banner ── */
+.notif-prompt-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 2.5px solid #221407;
+  background: linear-gradient(135deg, #fff8dc 0%, #fde68a 100%);
+  color: #221407;
+  box-shadow: 0 3px 0 #221407;
+  box-sizing: border-box;
+}
+.npb-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #221407;
+  color: #ffd23e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex: none;
+}
+.npb-text {
+  flex: 1;
+  min-width: 0;
+}
+.npb-title {
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 11px;
+  line-height: 1.15;
+  color: #221407;
+}
+.npb-sub {
+  font-size: 11px;
+  font-weight: 800;
+  color: #5c3a04;
+  line-height: 1.25;
+  margin-top: 2px;
+}
+.npb-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+}
+.npb-btn {
+  border-radius: 8px;
+  border: 2px solid #221407;
+  padding: 5px 10px;
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.npb-btn.yes {
+  background: #22c55e;
+  color: #052e16;
+  box-shadow: 0 2px 0 #14532d;
+}
+.npb-btn.no {
+  background: #fff8ea;
+  color: #5c472f;
+  border-color: var(--chrome-edge);
+}
+
+/* ── Settings: Notifications Card & Category Pills ── */
+.set-notif-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+}
+.set-notif-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+.notif-cat-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.notif-cat-row.disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.notif-cat-pill {
+  flex: 1 1 auto;
+  min-height: 32px;
+  border-radius: 999px;
+  border: 2px solid #8d8574;
+  background: #e9e2d4;
+  color: #5c5546;
+  font-family: "Nunito", sans-serif;
+  font-weight: 900;
+  font-size: 11px;
+  padding: 5px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.notif-cat-pill.active {
+  background: #fde68a;
+  border-color: var(--gold-dark);
+  color: #2b1c10;
+  box-shadow: 0 2px 0 rgba(185, 126, 8, 0.35);
+}
+.notif-test-btn {
+  flex: none;
+  min-height: 32px;
+  border-radius: 999px;
+  border: 2px solid #2b1c10;
+  background: #2b1c10;
+  color: #ffe9bd;
+  font-family: "Bungee", "Nunito", sans-serif;
+  font-size: 10px;
+  padding: 5px 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.notif-preview-text {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  line-height: 1.3;
+  background: #f5ebd7;
+  border: 1.5px solid var(--chrome-edge);
+  border-radius: 9px;
+  padding: 6px 9px;
+}
+
+/* ── Settings: Cloud Save Card (360px clean action wrapping) ── */
+.set-cloud-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+.set-cloud-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+}
+.set-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.cloud-account-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid #8d8574;
+  background: #e9e2d4;
+  color: #5c5546;
+  font-family: "Nunito", sans-serif;
+  font-weight: 900;
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.cloud-account-badge.linked {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #14532d;
+}
+.set-cloud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.set-cloud-actions:has(> button:not([style*="display: none"])) {
+  margin-top: 9px;
+}
+.set-cloud-actions .set-toggle {
+  flex: 1 1 92px;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.set-cloud-actions .cloud-google-btn {
+  background: #22c55e;
+  border-color: #15803d;
+  color: #052e16;
+}
+.set-cloud-actions .cloud-out-btn {
+  background: #f5ebd7;
+  border-color: #8d8574;
+  color: #4a351f;
+}
+
+/* ── Mobile Audit Fixes (360x780 & 430x932) ── */
+#plinkoOverlay .pk-card {
+  overflow-x: hidden;
+}
+#plinkoOverlay .va-pane {
+  min-width: 0;
+}
+#plinkoOverlay .pk-board-wrap {
+  min-height: 165px;
+}
+#plinkoOverlay .pk-cfg {
+  min-width: 0;
+}
+@media (max-width: 380px) {
+  #startMenu {
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  #startMenu .menu-actions {
+    gap: 9px;
+  }
+  #startMenu .menu-google-btn {
+    font-size: 11px;
+    padding: 7px 10px;
+    gap: 7px;
+  }
+  .dbg-row-btns {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 148px;
+  }
+  .dbg-row-btns .set-toggle {
+    font-size: 11px;
+    padding: 7px 9px;
+    min-width: 54px;
+  }
+  #plinkoOverlay .pk-seg button {
+    font-size: 10.5px;
+  }
+}
+@media (max-height: 790px) {
+  #startMenu .menu-logo-type .mlt-top {
+    font-size: 32px;
+  }
+  #startMenu .menu-logo-type .mlt-main {
+    font-size: 56px;
+  }
+  #startMenu .menu-actions {
+    gap: 10px;
+  }
+  #playBtn {
+    height: 56px;
   }
 }

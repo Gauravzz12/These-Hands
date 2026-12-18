@@ -37,7 +37,7 @@ import {
 } from '../src/game/retention.js';
 import fs from 'node:fs';
 import { sanitizeEmblem, emblemIcon, HANDLE_ADJS, HANDLE_NOUNS, DEFAULT_HANDLE, formatSlapHandle, isCuratedHandle, parseSlapHandle, randomSlapHandle, sanitizeName } from '../src/game/leaderboard.js';
-import { CONFIG, campaignAtkMult, effectiveHitsToKill, targetHitsToKill, hardCampaignTarget, ENEMIES, enemyTier, isBossTierEnemy, berserkAtFor, fightTimeLimitFor, SIG_FX, calcEnemyHp, calcEnemyDamage, calcEnemyInterval, calcEnemyBounty, interstitialEligibility, getLevelUpCost } from '../src/game/config.js';
+import { CONFIG, campaignAtkMult, effectiveHitsToKill, targetHitsToKill, hardCampaignTarget, ENEMIES, enemyTier, isBossTierEnemy, berserkAtFor, fightTimeLimitFor, SIG_FX, calcEnemyHp, calcEnemyDamage, calcEnemyInterval, calcEnemyBounty, interstitialEligibility, canShowTimedInterstitial, getLevelUpCost } from '../src/game/config.js';
 import {
   computeStageReadiness,
   computeNextGoal,
@@ -54,7 +54,7 @@ import {
   removeWeeklySubmission,
 } from '../src/game/events.js';
 import { assessSim, runSim } from './sim-f2p.mjs';
-import { buildNotificationPayloads } from '../src/services/notifications.js';
+import { buildNotificationPayloads, applyQuietHours } from '../src/services/notifications.js';
 import { compareSaveObjs, shouldPushSave } from '../src/game/cloudSave.js';
 
 test('localDateKey handles midnight, month-end, leap year, and year-end boundaries', () => {
@@ -556,14 +556,80 @@ test('campaign ATK: hits-to-kill normalization, floored at old x1.30, campaign-o
 });
 
 test('P3: offline-cap push only for Miner owners without a full stash', () => {
-  const base = { enabled: true, chestUnlocked: false, questsUnlocked: false, blitzChargeAt: 0, prizeReadyAt: 0, plinkoReadyAt: 0, defeatedCount: 30, offlineCapSec: 28800 };
-  const now = Date.now();
+  const base = { enabled: true, chestUnlocked: false, questsUnlocked: false, blitzChargeAt: 0, prizeReadyAt: 0, plinkoReadyAt: 0, defeatedCount: 0, offlineCapSec: 28800 };
+  const now = new Date(2026, 11, 18, 12, 0, 0).getTime();
   const noMiner = buildNotificationPayloads({ ...base, offlineUnlocked: false }, now);
   assert.equal(noMiner.some((n) => /offline/i.test(n.title + n.body)), false);
   const miner = buildNotificationPayloads({ ...base, offlineUnlocked: true, offlineCapFull: false }, now);
   assert.equal(miner.some((n) => /offline/i.test(n.title + n.body)), true);
+  assert.equal(miner.find((n) => n.id === 106)?.extra?.target, 'offline');
   const full = buildNotificationPayloads({ ...base, offlineUnlocked: true, offlineCapFull: true }, now);
   assert.equal(full.some((n) => /offline/i.test(n.title + n.body)), false);
+});
+
+test('notifications: quiet-hours clamping, category toggles, event & comeback payloads', () => {
+  // Quiet hours: 22:00-08:00 clamps to 08:30 (never buzz at 00:05 AM).
+  const midnight = new Date(2026, 11, 18, 0, 5, 0);
+  const clampedEarly = applyQuietHours(midnight);
+  assert.equal(clampedEarly.getFullYear(), 2026);
+  assert.equal(clampedEarly.getMonth(), 11);
+  assert.equal(clampedEarly.getDate(), 18);
+  assert.equal(clampedEarly.getHours(), 8);
+  assert.equal(clampedEarly.getMinutes(), 30);
+
+  const lateNight = new Date(2026, 11, 18, 22, 15, 0);
+  const clampedLate = applyQuietHours(lateNight);
+  assert.equal(clampedLate.getDate(), 19);
+  assert.equal(clampedLate.getHours(), 8);
+  assert.equal(clampedLate.getMinutes(), 30);
+
+  const daytime = new Date(2026, 11, 18, 14, 15, 0);
+  assert.equal(applyQuietHours(daytime).getTime(), daytime.getTime());
+
+  const now = new Date(2026, 11, 18, 10, 0, 0).getTime();
+  const fullState = {
+    enabled: true,
+    chestUnlocked: true,
+    chestClaimedToday: false,
+    questsUnlocked: true,
+    blitzChargeAt: now + 3 * 3600 * 1000,
+    prizeReadyAt: now + 2 * 3600 * 1000,
+    plinkoReadyAt: now + 4 * 3600 * 1000,
+    offlineUnlocked: true,
+    offlineCapFull: false,
+    offlineCapSec: 28800,
+    eventEndsAt: now + 20 * 3600 * 1000,
+    dailyChallengeUnlocked: true,
+    defeatedCount: 15,
+  };
+
+  const all = buildNotificationPayloads(fullState, now);
+  const ids = all.map((n) => n.id);
+  for (const id of [101, 102, 103, 104, 105, 106, 107, 108]) {
+    assert.ok(ids.includes(id), `expected notification id ${id}`);
+  }
+  for (const n of all) {
+    const h = n.schedule.at.getHours();
+    assert.ok(h >= 8 && h < 22, `notification ${n.id} scheduled during quiet hours (${h}:00)`);
+  }
+  const questNotif = all.find((n) => n.id === 102);
+  assert.equal(questNotif.schedule.at.getHours(), 9);
+  assert.equal(questNotif.schedule.at.getMinutes(), 30);
+  assert.equal(all.find((n) => n.id === 107)?.extra?.target, 'event');
+  assert.equal(all.find((n) => n.id === 108)?.extra?.target, 'home');
+
+  // Category toggles isolate rewards (101,102,106), modes (103,104,105), events (107,108).
+  const noRewards = buildNotificationPayloads({ ...fullState, categories: { rewards: false, modes: true, events: true } }, now);
+  assert.equal(noRewards.some((n) => [101, 102, 106].includes(n.id)), false);
+  assert.equal(noRewards.some((n) => [103, 104, 105, 107, 108].includes(n.id)), true);
+
+  const noModes = buildNotificationPayloads({ ...fullState, categories: { rewards: true, modes: false, events: true } }, now);
+  assert.equal(noModes.some((n) => [103, 104, 105].includes(n.id)), false);
+  assert.equal(noModes.some((n) => [101, 102, 106, 107, 108].includes(n.id)), true);
+
+  const noEvents = buildNotificationPayloads({ ...fullState, categories: { rewards: true, modes: true, events: false } }, now);
+  assert.equal(noEvents.some((n) => [107, 108].includes(n.id)), false);
+  assert.equal(noEvents.some((n) => [101, 102, 103, 104, 105, 106].includes(n.id)), true);
 });
 
 test('Hard mode / Street Brawl excludes storm anomaly until Precision Instinct is unlocked', () => {
@@ -853,30 +919,61 @@ test('miner tap never starts an undisclosed ad: offer / capped / confirm / owned
 });
 
 
-test('interstitial gate: 4 fights win/loss, timers, mode guarantee (2026-12-16)', () => {
+test('interstitial gate: 3 wins / 5 losses campaign cadence, 5m Vault gap, mode guarantee', () => {
   const now = 10_000_000;
-  const base = { adsRemoved: false, playTimeSec: 3600, adFights: 4, adLastShown: 0, adRewardedGraceUntil: 0 };
-  assert.equal(interstitialEligibility(base, now).ok, true);
-  // First matches: no early-playtime block anymore.
-  assert.equal(interstitialEligibility({ ...base, playTimeSec: 30 }, now).ok, true);
-  assert.equal(interstitialEligibility({ ...base, adFights: 3 }, now).reason, 'fights');
-  assert.equal(interstitialEligibility({ ...base, adFights: 0 }, now).reason, 'fights');
-  // Campaign timers still respected.
-  assert.equal(interstitialEligibility({ ...base, adLastShown: now - 30_000 }, now).reason, 'min-gap');
-  assert.equal(interstitialEligibility({ ...base, adLastShown: now - 91_000 }, now).ok, true);
-  assert.equal(interstitialEligibility({ ...base, adRewardedGraceUntil: now + 60_000 }, now).reason, 'rewarded-grace');
-  // Mode-end guarantee beats every timer + fight counter.
-  const modeBase = { ...base, adFights: 0, playTimeSec: 5, adLastShown: now - 1000, adRewardedGraceUntil: now + 999_000 };
-  assert.deepEqual(interstitialEligibility({ ...modeBase, modeEnd: true }, now), { ok: true, reason: 'mode-guaranteed', threshold: 4 });
+  const base = { adsRemoved: false, playTimeSec: 3600, adWins: 0, adLosses: 0, adLastShown: 0, adRewardedGraceUntil: 0 };
+
+  // 3 campaign wins -> eligible (campaign-cadence, exempt from 5m gap).
+  const threeWins = interstitialEligibility({ ...base, adWins: 3, adLastShown: now - 30_000 }, now);
+  assert.equal(threeWins.ok, true);
+  assert.equal(threeWins.reason, 'campaign-cadence');
+
+  // 5 campaign losses -> eligible (campaign-cadence, exempt from 5m gap).
+  const fiveLosses = interstitialEligibility({ ...base, adLosses: 5, adLastShown: now - 30_000 }, now);
+  assert.equal(fiveLosses.ok, true);
+  assert.equal(fiveLosses.reason, 'campaign-cadence');
+
+  // 2 wins + 4 losses -> still blocked ('fights').
+  const blocked = interstitialEligibility({ ...base, adWins: 2, adLosses: 4 }, now);
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.reason, 'fights');
+
+  // Rewarded-grace respected for campaign cadence.
+  assert.equal(interstitialEligibility({ ...base, adWins: 3, adRewardedGraceUntil: now + 60_000 }, now).reason, 'rewarded-grace');
+
+  // Mode-end guarantee beats rewarded-grace, 5m gap, and fight counters.
+  const modeBase = { ...base, adWins: 0, adLosses: 0, playTimeSec: 5, adLastShown: now - 1000, adRewardedGraceUntil: now + 999_000 };
+  const modeRes = interstitialEligibility({ ...modeBase, modeEnd: true }, now);
+  assert.equal(modeRes.ok, true);
+  assert.equal(modeRes.reason, 'mode-guaranteed');
   assert.equal(interstitialEligibility({ ...modeBase, pendingModeInterstitial: true }, now).ok, true);
+
   // Only ads-removed / disabled stop the guarantee.
   assert.equal(interstitialEligibility({ ...modeBase, modeEnd: true, adsRemoved: true }, now).reason, 'ads-removed');
   assert.equal(interstitialEligibility({ ...modeBase, modeEnd: true }, now, { ...CONFIG.ads, enabled: false }).reason, 'disabled');
-  assert.equal(CONFIG.ads.interstitialEveryWins, 4);
+
+  // Strict 5-minute (300s) minimum gap via timedCheck & canShowTimedInterstitial.
+  assert.equal(interstitialEligibility({ ...base, timedCheck: true, adLastShown: now - 299_000 }, now).reason, 'min-gap');
+  assert.equal(interstitialEligibility({ ...base, timedCheck: true, adLastShown: now - 301_000 }, now).ok, true);
+
+  assert.equal(canShowTimedInterstitial(0, now).ok, true);
+  assert.equal(canShowTimedInterstitial(now - 60_000, now).ok, false);
+  assert.equal(canShowTimedInterstitial(now - 60_000, now).reason, 'min-gap');
+  assert.equal(canShowTimedInterstitial(now - 60_000, now).waitMs, 240_000);
+  assert.equal(canShowTimedInterstitial(now - 299_999, now).ok, false);
+  assert.equal(canShowTimedInterstitial(now - 300_000, now).ok, true);
+  assert.equal(canShowTimedInterstitial(now - 300_000, now).minGapMs, 300_000);
+  assert.equal(canShowTimedInterstitial(0, now, { enabled: false }).reason, 'disabled');
+
+  assert.equal(CONFIG.ads.interstitialMinGapSec, 300);
+  assert.equal(CONFIG.ads.interstitialEveryWins, 3);
+  assert.equal(CONFIG.ads.interstitialEveryLosses, 5);
   assert.equal(CONFIG.ads.interstitialMinPlayTimeSec, 0);
-  // Engine wiring: losses count, Daily is a mode end, pending persists.
+
+  // Engine wiring: losses & wins tracked, Daily is a mode end, pending persists.
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
-  assert.ok(eng.includes('if(!G.adsRemoved&&!G.fightMode){'), 'campaign win or loss increments adFights');
+  assert.ok(/if\s*\(\s*!G\.adsRemoved\s*&&\s*!G\.fightMode\s*\)/.test(eng), 'campaign win or loss increments ad counters');
+  assert.ok(eng.includes('adLosses'), 'adLosses counter tracked in engine');
   assert.ok(eng.includes('const _runEnd=_fm&&!(_fm.type==="prize"&&win);'), 'daily/prize-bust mode ends trigger guaranteed ad');
   assert.ok(eng.includes('G.pendingModeInterstitial=true;'), 'mode end sets pending guarantee');
   assert.ok(eng.includes('pendingModeInterstitial:!!G.pendingModeInterstitial,'), 'pending guarantee saved');

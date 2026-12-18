@@ -98,6 +98,10 @@ export default function App() {
         <div id="storageNotice" style={{'display': 'none'}} role="status" title="Tap to dismiss">Saving unavailable in this browser context — progress won't persist here.<span className="sn-x" aria-hidden="true">✕</span></div>
         
         <div className="hub-stage" id="hubStage">
+          <button type="button" className="hub-account-pill" id="hubAccountPill" aria-label="Cloud save and Google account">
+            <span className="hap-dot" aria-hidden="true"></span>
+            <span className="hap-label" id="hubAccountLabel">GUEST · LOCAL</span>
+          </button>
           <div className="hub-wall"></div>
           <div className="hub-floor"></div>
           <div className="hub-rug"></div>
@@ -197,6 +201,18 @@ export default function App() {
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </span>
           </button>
+
+          <div className="notif-prompt-banner" id="notifPromptBanner" style={{ display: 'none' }} role="region" aria-label="Enable reminders">
+            <div className="npb-ico" aria-hidden="true">🔔</div>
+            <div className="npb-text">
+              <div className="npb-title">NEVER MISS REWARDS</div>
+              <div className="npb-sub" id="notifPromptSub">Get alerts when Daily Chest, Quests, or Vault charges refill.</div>
+            </div>
+            <div className="npb-actions">
+              <button type="button" className="npb-btn yes" id="notifPromptYes">ENABLE</button>
+              <button type="button" className="npb-btn no" id="notifPromptNo">LATER</button>
+            </div>
+          </div>
 
           <div id="chestCard" className="chest-card-wrap chest-banner" style={{'display': 'none'}} role="region" aria-label="Daily rewards banner"></div>
 
@@ -745,7 +761,7 @@ export default function App() {
           </div>
         </div>
         <div id="settingsBody">
-          <div className="set-sec-head">🔊 AUDIO</div>
+          <div className="set-sec-head">🔊 AUDIO &amp; FEEDBACK</div>
           <div className="set-row">
             <div className="set-main"><div className="set-name">MUSIC</div><div className="set-desc">Background arcade soundtrack loops.</div></div>
             <button className="set-toggle" id="setMusicBtn" aria-pressed="true">ON</button>
@@ -760,6 +776,10 @@ export default function App() {
           <div className="set-row">
             <div className="set-main"><div className="set-name">SOUND FX</div><div className="set-desc">Slaps, coins, roars and menu clicks.</div></div>
             <button className="set-toggle" id="setSfxBtn" aria-pressed="true">ON</button>
+          </div>
+          <div className="set-row">
+            <div className="set-main"><div className="set-name">HAPTICS</div><div className="set-desc">Tactile vibration on crits, KOs, finishers &amp; Vault drops.</div></div>
+            <button type="button" className="set-toggle" id="setHapticsBtn" aria-pressed="true">ON</button>
           </div>
 
           <div className="set-sec-head">📖 GUIDE &amp; WALKTHROUGH</div>
@@ -777,17 +797,36 @@ export default function App() {
           </div>
 
           <div className="set-sec-head">🔔 NOTIFICATIONS</div>
-          <div className="set-row">
-            <div className="set-main"><div className="set-name">REMINDERS</div><div className="set-desc">Daily chest, quest resets, full mode charges &amp; 8h offline stash.</div></div>
-            <button className="set-toggle" id="setNotifBtn" aria-pressed="true">ON</button>
+          <div className="set-row set-notif-card">
+            <div className="set-notif-top">
+              <div className="set-main"><div className="set-name">REMINDERS</div><div className="set-desc">Daily chest, quest resets, full mode charges &amp; 8h offline stash.</div></div>
+              <button type="button" className="set-toggle" id="setNotifBtn" aria-pressed="true">ON</button>
+            </div>
+            <div className="notif-cat-row" id="notifCatRow">
+              <button type="button" className="notif-cat-pill active" id="setNotifRewards" data-cat="rewards" aria-pressed="true">🎁 CHESTS</button>
+              <button type="button" className="notif-cat-pill active" id="setNotifModes" data-cat="modes" aria-pressed="true">⚡ MODES</button>
+              <button type="button" className="notif-cat-pill active" id="setNotifEvents" data-cat="events" aria-pressed="true">🎉 EVENTS</button>
+              <button type="button" className="notif-test-btn" id="setNotifTestBtn">TEST</button>
+            </div>
+            <div className="notif-preview-text" id="notifPreviewText">Quiet hours 22:00–08:00 · Reminders ready</div>
           </div>
 
           <div className="set-sec-head">☁️ ACCOUNT &amp; DATA</div>
-          <div className="set-row">
-            <div className="set-main"><div className="set-name">CLOUD SAVE</div><div className="set-desc" id="cloudStatus">Progress lives on this device only.</div></div>
-            <button className="set-toggle" id="cloudSyncBtn" style={{display: 'none'}}>SYNC</button>
-            <button className="set-toggle" id="cloudGoogleBtn" style={{display: 'none'}}>LINK GOOGLE</button>
-            <button className="set-toggle" id="cloudOutBtn" style={{display: 'none'}}>SIGN OUT</button>
+          <div className="set-row set-cloud-card">
+            <div className="set-cloud-head">
+              <div className="set-main">
+                <div className="set-name-row">
+                  <span className="set-name">CLOUD SAVE</span>
+                  <span className="cloud-account-badge" id="cloudAccountBadge">GUEST</span>
+                </div>
+                <div className="set-desc" id="cloudStatus">Progress lives on this device only.</div>
+              </div>
+            </div>
+            <div className="set-cloud-actions" id="cloudActionsRow">
+              <button type="button" className="set-toggle" id="cloudSyncBtn" style={{display: 'none'}}>SYNC</button>
+              <button type="button" className="set-toggle cloud-google-btn" id="cloudGoogleBtn" style={{display: 'none'}}>LINK GOOGLE</button>
+              <button type="button" className="set-toggle cloud-out-btn" id="cloudOutBtn" style={{display: 'none'}}>SIGN OUT</button>
+            </div>
           </div>
           <div className="set-row">
             <div className="set-main"><div className="set-name">🐞 DEBUG MODE</div><div className="set-desc">Full testing console — edit resources, build, stages, modes, combat &amp; saves.</div></div>
@@ -994,6 +1033,53 @@ export default function App() {
           <button id="playBtn" className="play-btn-arcade">
             <span className="pb-text">PLAY</span>
           </button>
+          <div className="menu-google-row" id="menuGoogleRow">
+            <button id="menuGoogleBtn" type="button" className="menu-google-btn">
+              <svg className="mgb-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4.2 2.8c-.4.4-.7 1-.7 1.8v14.8c0 .8.3 1.4.7 1.8l.1.1 8.3-8.3v-.2L4.3 2.7l-.1.1z" fill="#32bbff"/>
+                <path d="M15.4 15.8 12.6 13v-.2l2.8-2.8.1.1 3.3 1.9c.9.5.9 1.4 0 1.9l-3.4 1.9z" fill="#ffce00"/>
+                <path d="M15.5 15.7 12.6 12.8 4.2 21.2c.3.3.9.4 1.5 0l9.8-5.5" fill="#f04338"/>
+                <path d="M15.5 10.1 5.7 4.6c-.6-.4-1.2-.3-1.5 0l8.4 8.4 2.9-2.9z" fill="#00d863"/>
+              </svg>
+              <span className="mgb-label" id="menuGoogleLabel">SIGN IN WITH GOOGLE PLAY</span>
+              <span className="mgb-badge" id="menuGoogleBadge" style={{ display: 'none' }}>SYNCED</span>
+            </button>
+            <div className="menu-account-status" id="menuAccountStatus">Cloud Save ready — sign in to back up progress</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="googleWelcomeOverlay" className="sheet-overlay gw-overlay" role="dialog" aria-modal="true" aria-label="Google Play Cloud Save" style={{ display: 'none' }}>
+        <div className="gw-card">
+          <button type="button" className="gw-close" id="gwCloseBtn" aria-label="Close">✕</button>
+          <div className="gw-emblem" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="34" height="34">
+              <path d="M4.2 2.8c-.4.4-.7 1-.7 1.8v14.8c0 .8.3 1.4.7 1.8l.1.1 8.3-8.3v-.2L4.3 2.7l-.1.1z" fill="#32bbff"/>
+              <path d="M15.4 15.8 12.6 13v-.2l2.8-2.8.1.1 3.3 1.9c.9.5.9 1.4 0 1.9l-3.4 1.9z" fill="#ffce00"/>
+              <path d="M15.5 15.7 12.6 12.8 4.2 21.2c.3.3.9.4 1.5 0l9.8-5.5" fill="#f04338"/>
+              <path d="M15.5 10.1 5.7 4.6c-.6-.4-1.2-.3-1.5 0l8.4 8.4 2.9-2.9z" fill="#00d863"/>
+            </svg>
+          </div>
+          <div className="gw-kicker">CLOUD BACKUP</div>
+          <h2 className="gw-title">GOOGLE PLAY CLOUD SAVE</h2>
+          <p className="gw-sub">Keep your fighters, skins, and gems protected everywhere you play.</p>
+          <ul className="gw-bullets">
+            <li><span aria-hidden="true">☁️</span> Back up progress automatically across devices</li>
+            <li><span aria-hidden="true">🛡️</span> Protect purchases, skins &amp; gems</li>
+            <li><span aria-hidden="true">⚡</span> Instant sync when switching phones</li>
+          </ul>
+          <div className="gw-actions">
+            <button type="button" className="ctl-btn gw-signin-btn" id="gwSignInBtn">
+              <svg className="gw-g-ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.2-1 2.3-2 3v2.5h3.3c1.9-1.8 3-4.4 3-7.3z" fill="#4285F4"/>
+                <path d="M12 22c2.7 0 5-.9 6.7-2.5l-3.3-2.5c-.9.6-2.1 1-3.4 1-2.6 0-4.9-1.8-5.7-4.2H2.9v2.6C4.6 19.7 8 22 12 22z" fill="#34A853"/>
+                <path d="M6.3 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8V7.6H2.9C2.3 8.9 2 10.4 2 12s.3 3.1.9 4.4l3.4-2.6z" fill="#FBBC05"/>
+                <path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8C16.9 3.1 14.7 2 12 2 8 2 4.6 4.3 2.9 7.6l3.4 2.6C7.1 7.8 9.4 6 12 6z" fill="#EA4335"/>
+              </svg>
+              <span>CONTINUE WITH GOOGLE</span>
+            </button>
+            <button type="button" className="ctl-btn gw-guest-btn" id="gwGuestBtn">PLAY AS GUEST</button>
+          </div>
         </div>
       </div>
 
