@@ -10601,3 +10601,15 @@ html, body { overflow-x: clip; }
 .hub-card.mode-worlds .hc-title{color:#ffe98a!important}
 @media (prefers-reduced-motion:reduce){.hub-card.mode-card{transition:none!important}}
 .hub-card.mode-card .hc-tag{align-self:flex-start}
+/* Mode-card breathing room: badge/tag pills sat ~2px above the title, so
+   the NEW-badge pulse (scale 1.16) visually overlapped the title caps;
+   Vault title + 3 GAMES pill overflowed its column at 412px (pill pushed
+   into the card padding, crowding the chips row); Blitz title wrapped to
+   two lines at 360px. Flat colours only, art/copy unchanged. */
+.hub-card.mode-card .hc-main{gap:3px}
+.hub-card.mode-card .hub-mode-badge{margin-bottom:2px}
+#hubPlinkoCard .hc-title{font-size:10.5px}
+#hubPlinkoCard .va-3games-pill.hub{font-size:6.5px;padding:1px 3px;margin-left:2px}
+@media (max-width:380px){
+  #hubBlitzCard .hc-title{font-size:11px;white-space:nowrap}
+}
