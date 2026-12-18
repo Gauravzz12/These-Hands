@@ -429,6 +429,9 @@ export function startPlinkoRun(run) {
   if (!run || run.playing || run.finished) return false;
   run.playing = true;
   run.startedAt = Date.now();
+  const targetSpeed = PLINKO_CRANK_RELEASE_STEP / Math.max(0.05, run.spawnInterval || 0.15);
+  run.crankSpeed = targetSpeed * 0.68;
+  run.crankNextRelease = (run.crankTurns || 0) + PLINKO_CRANK_RELEASE_STEP * 0.22;
   return true;
 }
 
@@ -457,6 +460,10 @@ export function dropPlinkoBall(run, rng = Math.random) {
     anchorT: 0,
     lastPegRow: -1,
     speed: 0,
+    squashT: 0,
+    squashNx: 0,
+    squashNy: 1,
+    chuteT: 1,
     trail: [],
   };
   run.balls.push(ball);
@@ -464,7 +471,7 @@ export function dropPlinkoBall(run, rng = Math.random) {
 }
 
 export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
-  const out = { pegHits: 0, hitRows: [], pegHitEvents: [], landings: [], justFinished: false };
+  const out = { pegHits: 0, hitRows: [], pegHitEvents: [], landings: [], droppedCount: 0, justFinished: false };
   if (!run || run.finished) return out;
   const dt = Math.max(0.001, Math.min(0.05, Number(dtRaw) || 0.016));
   const g = run.geom || plinkoGeometry(run.config.rows);
@@ -493,7 +500,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
       run.crankNextRelease = (Math.floor(run.crankTurns / PLINKO_CRANK_RELEASE_STEP) + 1) * PLINKO_CRANK_RELEASE_STEP;
     }
     while (run.ballsLeft > 0 && run.crankTurns >= run.crankNextRelease) {
-      dropPlinkoBall(run, rng);
+      if (dropPlinkoBall(run, rng)) out.droppedCount += 1;
       run.crankNextRelease += PLINKO_CRANK_RELEASE_STEP;
     }
   }
@@ -504,7 +511,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
   for (const peg of run.pegs) if (peg.hitT > 0) peg.hitT = Math.max(0, peg.hitT - dt * 5);
   for (const bk of run.buckets) {
     if (bk.flashT > 0) bk.flashT = Math.max(0, bk.flashT - dt * 3);
-    if (bk.bounceY > 0) bk.bounceY = Math.max(0, bk.bounceY - dt * 28);
+    if (bk.bounceY > 0) bk.bounceY = Math.max(0, bk.bounceY - dt * 36);
     if (bk.anticipation > 0) bk.anticipation = Math.max(0, bk.anticipation - dt * 4.5);
   }
   for (let i = run.particles.length - 1; i >= 0; i--) {
@@ -543,6 +550,8 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
     const minDist = g.pegR + br;
     const minDist2 = minDist * minDist;
     b.age += dt;
+    if (b.squashT > 0) b.squashT = Math.max(0, b.squashT - dt * 6.5);
+    if (b.chuteT > 0) b.chuteT = Math.max(0, b.chuteT - dt * 5.5);
 
     for (let s = 0; s < substeps; s++) {
       b.vy += g.gravity * subDt;
@@ -617,21 +626,12 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
             peg.hitT = 1;
             peg.hitIntensity = intensity;
             peg.lastHitAt = run.elapsed;
+            b.squashT = Math.min(1, intensity * 0.85);
+            b.squashNx = nx;
+            b.squashNy = ny;
             out.pegHits += 1;
             out.hitRows.push(peg.row);
             out.pegHitEvents.push({ x: peg.x, y: peg.y, row: peg.row, intensity, nx, ny });
-            if (run.balls.length <= 18 && run.particles.length < 140) {
-              run.particles.push({
-                x: peg.x + nx * g.pegR,
-                y: peg.y + ny * g.pegR,
-                vx: nx * 38,
-                vy: ny * 38 - 18,
-                color: '#f59e0b',
-                r: 2.0,
-                life: 0.24,
-                maxLife: 0.24,
-              });
-            }
           }
         }
       }
@@ -701,7 +701,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
 
     b.speed = Math.hypot(b.vx, b.vy);
     b.trail.push({ x: b.x, y: b.y, vx: b.vx, vy: b.vy, t: b.age });
-    if (b.trail.length > 12) b.trail.shift(); // longer motion trail (draw caps per ball count)
+    if (b.trail.length > 5) b.trail.shift();
 
     // Anticipation pulse for high-multiplier / jackpot buckets when a ball enters the lower half
     if (b.y > g.topY + (g.botY - g.topY) * 0.48) {
@@ -737,7 +737,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
       if (run.history.length > 10) run.history.shift();
 
       bucket.flashT = 1;
-      bucket.bounceY = 6;
+      bucket.bounceY = Math.min(10, 5 + Math.log2(Math.max(1, bucket.mult)) * 1.1 + (bucket.jackpot ? 2 : 0));
       bucket.lastHitAt = run.elapsed;
       bucket.anticipation = 0;
       const celeb = plinkoCelebrationFor(bucket.mult, bucket.jackpot);

@@ -1,13 +1,12 @@
 // Pooled retro-arcade canvas VFX module for Vault Arcade (Plinko, Mines, Wheel).
 // Zero-DOM-safe, fixed-capacity pools (no unbounded arrays), reduced-motion aware.
 
-import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, plinkoGeometry, plinkoWallHalfAtY } from './plinko.js';
+import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, plinkoGeometry } from './plinko.js';
 import { MINES_W, MINES_H, MINES_TILES, minesTileRect, WHEEL_W, WHEEL_H } from './vaultGames.js';
 
 const MAX_PARTICLES = 160;
 const MAX_RINGS = 48;
 const MAX_BEAMS = 18;
-const MAX_POPS = 20;
 
 const CONFETTI_PALETTE = ['#ffb224', '#ff6b5b', '#3ecf9b', '#38bdf8', '#fde047', '#f472b6', '#ffffff'];
 const GEM_PALETTE = ['#3ecf9b', '#6ee7b7', '#fde047', '#ffffff', '#38bdf8'];
@@ -96,118 +95,82 @@ export function emitPlinkoPeg(vfx, x, y, intensity = 1, color = '#ffb224') {
     game: 'plinko',
     x,
     y,
-    r: 5,
-    maxR: 15 + pow * 9,
+    r: 4,
+    maxR: 11 + pow * 5,
     color,
-    lineWidth: 1.8 + pow * 0.8,
-    life: rm ? 0.16 : 0.28,
-    maxLife: rm ? 0.16 : 0.28,
+    lineWidth: 1.4 + pow * 0.45,
+    life: rm ? 0.14 : 0.22,
+    maxLife: rm ? 0.14 : 0.22,
   });
-
-  if (rm) return;
-  const count = vfx.particles.length > MAX_PARTICLES * 0.78 ? 2 : Math.round(3 + pow * 2);
-  for (let i = 0; i < count; i++) {
-    const ang = -Math.PI * 0.9 + Math.random() * Math.PI * 1.8;
-    const spd = 48 + Math.random() * (65 * pow);
-    pushCapped(vfx.particles, MAX_PARTICLES, {
-      game: 'plinko',
-      shape: 'spark',
-      x,
-      y,
-      vx: Math.cos(ang) * spd,
-      vy: Math.sin(ang) * spd - 14,
-      grav: 180,
-      drag: 4.5,
-      r: 1.8 + Math.random() * 1.4,
-      color: i % 2 === 0 ? color : '#fff7d6',
-      life: 0.20 + Math.random() * 0.14,
-      maxLife: 0.34,
-    });
-  }
 }
 
-export function emitPlinkoTrail(vfx, x, y, vx = 0, vy = 0, color = '#ff6b5b') {
-  if (!vfx || vfx.reducedMotion || !Number.isFinite(x) || !Number.isFinite(y)) return;
-  if (vfx.particles.length >= MAX_PARTICLES * 0.75) return;
-  pushCapped(vfx.particles, MAX_PARTICLES, {
-    game: 'plinko',
-    shape: 'spark',
-    x: x + (Math.random() - 0.5) * 3,
-    y: y + (Math.random() - 0.5) * 3,
-    vx: -vx * 0.08 + (Math.random() - 0.5) * 16,
-    vy: -vy * 0.08 - 10,
-    grav: 40,
-    drag: 5,
-    r: 1.6 + Math.random() * 1.2,
-    color,
-    life: 0.18 + Math.random() * 0.1,
-    maxLife: 0.28,
-  });
+export function emitPlinkoTrail(_vfx, _x, _y, _vx = 0, _vy = 0, _color = '#ff6b5b') {
+  // Intentionally a clean no-op: sleek ball trails are rendered directly by plinkoRenderer.js.
 }
 
 export function emitPlinkoBucket(vfx, x, y = PLINKO_BUCKET_Y, mult = 1, isJackpot = false, color = '#ffb224') {
   if (!vfx || !Number.isFinite(x) || !Number.isFinite(y)) return;
   const m = Number(mult) || 0;
   const rm = vfx.reducedMotion;
-  const big = isJackpot || m >= 5;
+  const big = Boolean(isJackpot || m >= 5);
 
   pushCapped(vfx.rings, MAX_RINGS, {
     game: 'plinko',
     x,
     y,
-    r: 8,
-    maxR: big ? 58 : 26,
+    r: 7,
+    maxR: big ? (isJackpot ? 54 : 38) : 20,
     color: isJackpot ? '#ffd60a' : color,
-    lineWidth: big ? 3.2 : 2,
-    life: rm ? 0.22 : big ? 0.52 : 0.30,
-    maxLife: rm ? 0.22 : big ? 0.52 : 0.30,
+    lineWidth: big ? 3 : 1.6,
+    life: rm ? 0.18 : big ? 0.48 : 0.24,
+    maxLife: rm ? 0.18 : big ? 0.48 : 0.24,
   });
 
-  if (rm) return;
+  if (rm || !big) return;
 
-  if (isJackpot || m >= 20) {
-    for (let b = 0; b < 3; b++) {
-      pushCapped(vfx.beams, MAX_BEAMS, {
-        game: 'plinko',
-        x,
-        y: y + 6,
-        angle: -Math.PI / 2 + (b - 1) * 0.24,
-        len: 155 + b * 14,
-        spread: 0.13,
-        color: b === 1 ? '#fff7d6' : '#ffb224',
-        life: 0.72,
-        maxLife: 0.72,
-      });
-    }
+  const beamCount = (isJackpot || m >= 20) ? 3 : 2;
+  for (let b = 0; b < beamCount; b++) {
+    const offset = beamCount === 1 ? 0 : b - (beamCount - 1) / 2;
+    pushCapped(vfx.beams, MAX_BEAMS, {
+      game: 'plinko',
+      x,
+      y: y + 6,
+      angle: -Math.PI / 2 + offset * 0.24,
+      len: (isJackpot || m >= 20) ? 155 + b * 14 : 115 + b * 10,
+      spread: 0.13,
+      color: Math.abs(offset) < 0.1 ? '#fff7d6' : '#ffb224',
+      life: isJackpot ? 0.72 : 0.56,
+      maxLife: isJackpot ? 0.72 : 0.56,
+    });
   }
 
-  const count = isJackpot ? 28 : m >= 5 ? 16 : m >= 1.5 ? 6 : 2;
+  const count = isJackpot ? 24 : 12;
   for (let i = 0; i < count; i++) {
     const ang = -Math.PI * (0.14 + 0.72 * Math.random());
-    const spd = (big ? 130 : 75) + Math.random() * (big ? 170 : 65);
-    const isCoin = isJackpot ? i % 2 === 0 : m >= 4 && i % 3 === 0;
+    const spd = 125 + Math.random() * (isJackpot ? 165 : 115);
+    const isCoin = isJackpot ? i % 2 === 0 : i % 3 === 0;
     pushCapped(vfx.particles, MAX_PARTICLES, {
       game: 'plinko',
-      shape: isCoin ? 'coin' : big ? 'rect' : 'spark',
+      shape: isCoin ? 'coin' : 'rect',
       x,
       y: y - 4,
       vx: Math.cos(ang) * spd,
       vy: Math.sin(ang) * spd,
       grav: isCoin ? 560 : 380,
       drag: isCoin ? 0.4 : 1.8,
-      r: isCoin ? 3.6 : 2.3,
+      r: isCoin ? 3.5 : 2.3,
       w: 4 + Math.random() * 3,
       h: 6 + Math.random() * 4,
       rot: Math.random() * Math.PI,
       vr: (Math.random() - 0.5) * 14,
       color: isCoin ? '#ffd60a' : CONFETTI_PALETTE[i % CONFETTI_PALETTE.length],
-      life: (big ? 0.75 : 0.36) + Math.random() * 0.35,
-      maxLife: big ? 1.1 : 0.71,
+      life: 0.65 + Math.random() * 0.35,
+      maxLife: 1.0,
     });
   }
 }
 
-export function emitMineTile(vfx, x, y, mult = 1, safeOpened = 1) {
+export function emitMineTile(vfx, x, y, _mult = 1, safeOpened = 1) {
   if (!vfx || !Number.isFinite(x) || !Number.isFinite(y)) return;
   const rm = vfx.reducedMotion;
   const tier = Math.min(3, Math.floor((Number(safeOpened) || 1) / 3) + 1);
@@ -217,46 +180,33 @@ export function emitMineTile(vfx, x, y, mult = 1, safeOpened = 1) {
     x,
     y,
     r: 10,
-    maxR: 46 + tier * 6,
+    maxR: 38 + tier * 5,
     color: '#3ecf9b',
-    lineWidth: 2.6,
-    life: rm ? 0.2 : 0.38,
-    maxLife: rm ? 0.2 : 0.38,
-  });
-
-  pushCapped(vfx.pops, MAX_POPS, {
-    game: 'mines',
-    x,
-    y: y - 16,
-    vy: rm ? -14 : -44,
-    text: `${Number(mult) || 1}×`,
-    color: '#065f46',
-    stroke: '#d1fae5',
-    size: 14 + tier,
-    life: 0.78,
-    maxLife: 0.78,
+    lineWidth: 2.2,
+    life: rm ? 0.18 : 0.34,
+    maxLife: rm ? 0.18 : 0.34,
   });
 
   if (rm) return;
-  const count = 10 + tier * 3;
+  const count = 8 + tier * 2;
   for (let i = 0; i < count; i++) {
-    const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-    const spd = 70 + Math.random() * 110;
+    const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+    const spd = 65 + Math.random() * 95;
     pushCapped(vfx.particles, MAX_PARTICLES, {
       game: 'mines',
       shape: i % 2 === 0 ? 'star' : 'spark',
       x,
       y,
       vx: Math.cos(ang) * spd,
-      vy: Math.sin(ang) * spd - 24,
-      grav: 220,
-      drag: 2.5,
-      r: 3 + Math.random() * 2.5,
+      vy: Math.sin(ang) * spd - 20,
+      grav: 210,
+      drag: 2.6,
+      r: 2.6 + Math.random() * 2.2,
       rot: Math.random() * Math.PI,
       vr: (Math.random() - 0.5) * 8,
       color: GEM_PALETTE[i % GEM_PALETTE.length],
-      life: 0.42 + Math.random() * 0.28,
-      maxLife: 0.70,
+      life: 0.38 + Math.random() * 0.24,
+      maxLife: 0.62,
     });
   }
 }
@@ -536,56 +486,24 @@ function drawPlinkoRunOverlays(ctx, vfx, run) {
   if (!run) return;
   const g = run.geom || plinkoGeometry(run.config?.rows);
 
-  // 1. High-multiplier bucket anticipation glow
-  if (Array.isArray(run.buckets) && Array.isArray(run.balls)) {
+  // Subtle high-multiplier bucket anticipation glow (clean, no duplicate ribbon trails)
+  if (Array.isArray(run.buckets)) {
     const bw = g.bw;
-    const pulse = vfx.reducedMotion ? 0.7 : 0.55 + 0.45 * Math.sin(vfx.elapsed * 11);
+    const pulse = vfx.reducedMotion ? 0.7 : 0.55 + 0.45 * Math.sin(vfx.elapsed * 10);
     for (let i = 0; i < run.buckets.length; i++) {
       const bk = run.buckets[i];
       const ant = bk.anticipation || 0;
-      if (ant > 0.05 && (bk.jackpot || bk.mult >= 4)) {
+      if (ant > 0.08 && (bk.jackpot || bk.mult >= 5)) {
         const bx = g.pad + i * bw;
         ctx.save();
-        ctx.globalAlpha = Math.min(0.65, ant * (0.45 + 0.35 * pulse));
-        const grad = ctx.createLinearGradient(0, PLINKO_BUCKET_Y - 44, 0, PLINKO_BUCKET_Y + 4);
+        ctx.globalAlpha = Math.min(0.45, ant * (0.35 + 0.25 * pulse));
+        const grad = ctx.createLinearGradient(0, PLINKO_BUCKET_Y - 34, 0, PLINKO_BUCKET_Y + 3);
         grad.addColorStop(0, 'rgba(255, 214, 10, 0)');
-        grad.addColorStop(0.75, bk.jackpot ? 'rgba(255, 178, 36, 0.52)' : 'rgba(255, 107, 91, 0.38)');
-        grad.addColorStop(1, 'rgba(255, 214, 10, 0.78)');
+        grad.addColorStop(1, bk.jackpot ? 'rgba(255, 214, 10, 0.72)' : 'rgba(255, 178, 36, 0.48)');
         ctx.fillStyle = grad;
-        ctx.fillRect(bx + 1, PLINKO_BUCKET_Y - 44, Math.max(8, bw - 2), 48);
-        ctx.fillStyle = '#fff7d6';
-        ctx.fillRect(bx + 2, PLINKO_BUCKET_Y - 1, Math.max(6, bw - 4), 2.5);
+        ctx.fillRect(bx + 1, PLINKO_BUCKET_Y - 34, Math.max(8, bw - 2), 37);
         ctx.restore();
       }
-    }
-
-    // 2. Velocity ribbon trails for active balls
-    if (!vfx.reducedMotion && run.balls.length > 0) {
-      const skip = run.balls.length > 48 ? 2 : 1;
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      for (let bi = 0; bi < run.balls.length; bi += skip) {
-        const b = run.balls[bi];
-        if (!b.trail || b.trail.length < 2) continue;
-        const outerBound = plinkoWallHalfAtY(b.y, g.rows) * 0.68;
-        const hot = Math.abs(b.x - PLINKO_W / 2) > outerBound;
-        const br = b.r || g.ballR;
-        for (let ti = 1; ti < b.trail.length; ti++) {
-          const p0 = b.trail[ti - 1];
-          const p1 = b.trail[ti];
-          const frac = ti / b.trail.length;
-          ctx.strokeStyle = hot
-            ? `rgba(255, 214, 10, ${(frac * 0.45).toFixed(2)})`
-            : `rgba(255, 107, 91, ${(frac * 0.30).toFixed(2)})`;
-          ctx.lineWidth = Math.max(1.2, br * (0.28 + 0.72 * frac));
-          ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
-          ctx.stroke();
-        }
-      }
-      ctx.restore();
     }
   }
 }
