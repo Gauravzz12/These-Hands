@@ -10,6 +10,7 @@ import {
   tipsForCondition,
   dailyChallengeForDate,
   computeScaledEnemyStats,
+  conditionDpsFactor,
   defaultDailyChallengeState,
   ensureDailyChallengeState,
   recordDailyChallengeWin,
@@ -708,18 +709,26 @@ test('Mode opponents: defeated-only pool for Daily & Prize Fight, tiny pool repe
   assert.ok([4, 6].includes(dailyChallengeForDate('2026-12-14', [4, 6]).challengerIdx));
 });
 
-test('Mode scaling: tougher than frontier (16/18/20s DPS, kills in 6/5.5/5 swings)', () => {
+test('Mode scaling: calibrated tiers (24/26/28s DPS, kills in 5.0/4.7/4.4 swings)', () => {
   const foe = { atkInterval: 1.8 };
   const n = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, playerDR: 0, difficulty: 'normal' });
   const h = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, playerDR: 0, difficulty: 'hard' });
   const b = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, playerDR: 0, difficulty: 'brutal' });
-  assert.equal(n.hp, 16000); assert.equal(h.hp, 18000); assert.equal(b.hp, 20000);
-  assert.equal(n.atkDmg, 100); assert.equal(h.atkDmg, 109); assert.equal(b.atkDmg, 120);
+  assert.equal(n.hp, 24000); assert.equal(h.hp, 26000); assert.equal(b.hp, 28000);
+  assert.equal(n.atkDmg, 120); assert.equal(h.atkDmg, 128); assert.equal(b.atkDmg, 136);
   assert.ok(n.atkInterval < 1.8 && b.atkInterval < h.atkInterval, 'mode foes swing faster');
-  // Contract multipliers escalate on top of base scaling.
+  // Condition counted in foe HP (clamped 0.6-1.2): penalty day, softer foe.
+  const pen = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, difficulty: 'normal', condFactor: 0.5 });
+  const buff = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, difficulty: 'normal', condFactor: 2 });
+  assert.equal(pen.hp, 14400); assert.equal(buff.hp, 28800);
+  assert.equal(conditionDpsFactor({}), 1);
+  assert.ok(conditionDpsFactor({ playerDmgMult: 0.65 }) < 0.7, 'damage penalty counted');
+  assert.ok(conditionDpsFactor({ playerDmgMult: 1.6 }) > 1.5, 'damage buff counted');
+  assert.ok(conditionDpsFactor({ disableSpecials: true }) < 1, 'disabled specials counted');
+  // Contract multipliers on top of base tiers (Safe ~85% floor 1 target).
   const cs = generatePrizeContracts({ floor: 1, frontierBounty: 100, opponentPool: [1, 2, 3], rng: mulberry32(3) });
-  assert.deepEqual(cs.map((c) => c.hpMult), [1, 1.18, 1.38]);
-  assert.deepEqual(cs.map((c) => c.atkMult), [1, 1.14, 1.26]);
+  assert.deepEqual(cs.map((c) => c.hpMult), [0.95, 1.02, 1.06]);
+  assert.deepEqual(cs.map((c) => c.atkMult), [0.95, 1.02, 1.04]);
 });
 
 test('Wiring guards: defeated pool, asset preload gate, Daily card wrap', () => {

@@ -247,6 +247,8 @@ export default function App() {
             <span className="hc-main">
               <span className="hub-mode-badge mode-new-badge" id="hubChallengeBadge" style={{'display': 'none'}}>DAILY</span>
               <span className="hc-title">DAILY CHALLENGE</span>
+              <span className="hc-identity">1 seeded foe + condition · win gems · 1 free try/day</span>
+              
               <span className="hc-sub" id="hubChallengeSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
               <span className="hc-status" id="hubChallengeStatus" style={{ display: 'none' }}></span>
               <span role="button" tabIndex={0} className="hc-refill-btn" id="hubChallengeRefill" style={{ display: 'none' }}>🎬 RETRY · AD</span>
@@ -260,6 +262,8 @@ export default function App() {
               <span className="hc-main">
                 <span className="hub-mode-badge mode-new-badge" id="hubPrizeBadge" style={{'display': 'none'}}>NEW</span>
                 <span className="hc-title">PRIZE FIGHT</span>
+                <span className="hc-identity">Climb floors, grow coin pot · cash out or bust</span>
+              
                 <span className="hc-sub" id="hubPrizeSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
                 <span className="hc-status" id="hubPrizeStatus" style={{ display: 'none' }}></span>
                 <span role="button" tabIndex={0} className="hc-refill-btn" id="hubPrizeRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
@@ -272,6 +276,8 @@ export default function App() {
               <span className="hc-main">
                 <span className="hub-mode-badge" id="hubBlitzBadge">NEW</span>
                 <span className="hc-title">GOLDEN BLITZ</span>
+                <span className="hc-identity">20s damage race · tier rewards, no foe</span>
+              
                 <span className="hc-sub" id="hubBlitzSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
                 <span className="hc-status" id="hubBlitzStatus" style={{ display: 'none' }}></span>
                 <span role="button" tabIndex={0} className="hc-refill-btn" id="hubBlitzRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
@@ -284,6 +290,8 @@ export default function App() {
               <span className="hc-main">
                 <span className="hub-mode-badge mode-new-badge" id="hubPlinkoBadge" style={{'display': 'none'}}>NEW</span>
                 <span className="hc-title">VAULT ARCADE<span className="va-3games-pill hub">3 GAMES</span></span>
+                <span className="hc-identity">Bet coins · Plinko / Mines / Wheel gamble</span>
+              
                 <span className="hc-vault-chips" aria-label="Plinko, Slap Mines and Slap Wheel">
                   <span className="hc-vault-chip plinko">🪙 PLINKO</span>
                   <span className="hc-vault-chip mines">💣 MINES</span>
@@ -1246,7 +1254,7 @@ export default function App() {
             <div className="ch-cond-head"><span id="chCondIcon">⚔️</span> <span id="chCondName">CONDITION</span></div>
             <div className="ch-cond-desc" id="chCondDesc"></div>
           </div>
-          <div className="ch-rules-note" id="chRulesNote">1 free attempt/day · Gems only · No revives or ad damage boosts · Ad required to retry after loss.</div>
+          <div className="ch-rules-note" id="chRulesNote">Daily duel: 1 seeded foe + condition · win gems · 1 free try/day. No revives/boosts · ad to retry.</div>
           <div className="ch-info-grid">
             <div className="ch-info-card ch-ready-card">
               <div className="ch-info-head">⚖️ READINESS <b id="chReadyVerdict">—</b></div>
@@ -1285,6 +1293,7 @@ export default function App() {
             <div className="si-name" id="pzFloorTitle">🎰 PRIZE FIGHT · FLOOR 1</div>
             <span className="pz-mult-badge" id="pzPotMult">×1.0</span>
           </div>
+          <div className="mode-identity">Climb floors, grow the coin pot · cash out or bust</div>
           <div className="pz-hp-wrap">
             <div className="pz-hp-lbl"><span>YOUR HP</span><b id="pzHpText">100 / 100</b></div>
             <div className="pz-hp-track"><i id="pzHpFill" style={{ width: '100%' }}></i></div>
@@ -1314,6 +1323,8 @@ export default function App() {
               <span className="pz-mult-badge" id="pkBestBadge">BEST 0 🪙</span>
             </div>
           </div>
+
+          <div className="mode-identity va-identity">Bet coins · Plinko / Mines / Wheel gamble</div>
 
           <div className="va-tabs" id="vaGameTabs" role="tablist" aria-label="Vault Arcade Games — 3 games">
             <button type="button" className="active" data-vgame="plinko" role="tab" aria-selected="true"><span className="va-tab-ico">🪙</span><span className="va-tab-name">PLINKO</span><span className="va-tab-sub">DROP BALLS</span></button>

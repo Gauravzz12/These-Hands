@@ -381,6 +381,72 @@ export function dailyChallengeForDate(dateKey, opponentPool) {
   };
 }
 
+// Net player-DPS factor of a condition's mods (1 = clean duel). Used by
+// BOTH foe scaling (HP counts the condition, so a -35% damage day does
+// not double-penalise on top of the tier) and the Daily readiness
+// estimate, so the two can never disagree. Survival mods (DoT, start HP,
+// enemy ATK) are not DPS and stay out; enemy regen/heal-on-hit act as
+// effective foe HP, so they fold in as a DPS cut.
+export function conditionDpsFactor(mods) {
+  const m = mods || {};
+  let f = typeof m.playerDmgMult === 'number' ? m.playerDmgMult : 1;
+  if (typeof m.playerIntervalMult === 'number' && m.playerIntervalMult > 0) f /= m.playerIntervalMult;
+  if (m.forceOneHand) f *= 0.55;
+  if (m.disableCombo) f *= 0.82;
+  if (m.disableSkills) f *= 0.72;
+  if (m.disableSpecials) f *= 0.80;
+  if (m.disableCrits) f *= 0.85;
+  if (m.disableFrenzy) f *= 0.90;
+  if (m.disableSkinPower) f *= 0.96;
+  if (m.noWeakSpots) f *= 0.88;
+  if (typeof m.extraMissChance === 'number') f *= Math.max(0.25, 1 - m.extraMissChance);
+  if (typeof m.dodgeEveryN === 'number' && m.dodgeEveryN > 1) f *= (m.dodgeEveryN - 0.5) / m.dodgeEveryN;
+  if (typeof m.nonCritDmgMult === 'number') f *= 0.45 + 0.55 * m.nonCritDmgMult;
+  if (typeof m.nonPerfectDmgMult === 'number') f *= 0.35 + 0.65 * m.nonPerfectDmgMult;
+  if (typeof m.perfectDmgMult === 'number' && m.perfectDmgMult > 1) f *= 1 + 0.18 * (m.perfectDmgMult - 1);
+  if (typeof m.comboGainMult === 'number' && m.comboGainMult > 1) f *= Math.min(1.18, 1 + 0.10 * Math.log2(m.comboGainMult));
+  if (m.comboGate) f *= 0.45 * (m.comboGate.belowMult ?? 1) + 0.55 * (m.comboGate.aboveMult ?? 1);
+  if (m.alternateHands) f *= 0.92;
+  if (m.nthSlap && m.nthSlap.every > 0) f *= ((m.nthSlap.every - 1) * (m.nthSlap.baseMult ?? 1) + (m.nthSlap.mult ?? 1)) / m.nthSlap.every;
+  if (m.openingSlaps) f *= 0.35 * (m.openingSlaps.mult ?? 1) + 0.65 * (m.openingSlaps.afterMult ?? 1);
+  if (m.phaseDmg) {
+    const at = typeof m.phaseDmg.at === 'number' ? m.phaseDmg.at : 0.5;
+    f *= 1 / ((1 - at) / Math.max(0.1, m.phaseDmg.aboveMult ?? 1) + at / Math.max(0.1, m.phaseDmg.belowMult ?? 1));
+  }
+  if (m.slapBudget) f *= 0.75 + 0.25 * (m.slapBudget.afterMult ?? 0.25);
+  if (m.playerDecayPerSec) f *= Math.max(0.5, 1 - (m.playerDecayCap || 0.5) * 0.55);
+  if (m.periodicPlayerStun) f *= Math.max(0.35, 1 - (m.periodicPlayerStun.dur || 1) / Math.max(2, m.periodicPlayerStun.every || 5));
+  if (m.selfStunEverySlaps) f *= Math.max(0.4, 1 - (m.selfStunEverySlaps.dur || 1) / Math.max(2, (m.selfStunEverySlaps.every || 6) * 0.5));
+  if (m.fatiguePer8Slaps) f *= 0.88;
+  if (m.periodicComboReset) f *= 0.94;
+  if (typeof m.specialCdSpeedMult === 'number' && m.specialCdSpeedMult > 0) f *= 1 + 0.12 * Math.log2(m.specialCdSpeedMult);
+  if (typeof m.specialDmgMult === 'number') f *= 1 + 0.15 * (m.specialDmgMult - 1);
+  if (m.forceWeakSpotEvery) f *= 1 + 0.10 * Math.max(0, (m.weakSpotMult || 3) - 1);
+  if (typeof m.bonusCritChance === 'number') f *= 1 + m.bonusCritChance * 0.8;
+  if (typeof m.bonusCritMult === 'number') f *= 1 + m.bonusCritMult * 0.2;
+  if (m.lowHpBonusDmg) f *= 1.12;
+  if (m.enemyStartShield) f *= 0.92;
+  if (m.critsHealEnemyFrac) f *= 0.94;
+  if (m.enemyRegenPctPerSec) f *= Math.max(0.6, 1 - m.enemyRegenPctPerSec * 8);
+  if (m.enemyHealPctOnHit) f *= Math.max(0.65, 1 - m.enemyHealPctOnHit * 3.5);
+  return Math.max(0.35, Math.min(2.2, f));
+}
+
+// Effective DPS in a real fight vs theoreticalDPS (combo build-up,
+// specials, weak spots, perfects, frenzy, skin power). Monte Carlo
+// calibration 2026-12-20 (eff factor median ~1.9, mitigation ~38%,
+// real condition-factor distribution): old 16/18/20s + 6/5.5/5 swings
+// gave Daily ~90/81/49% and Prize Safe floor 1 ~98% — always winnable.
+// New tiers + condition counted in HP land Daily ~73/54/34% (target
+// ~75/55/35) and, with the rebalanced Prize contract mults, Safe
+// floor 1 ~83% dropping per floor, Risky ~48%, Brutal ~22%.
+export const MODE_EFF_DPS_FACTOR = 1.85;
+export const MODE_SCALING = {
+  normal: { targetSec: 24, targetSwings: 5.0, diffIv: 0.94 },
+  hard: { targetSec: 26, targetSwings: 4.7, diffIv: 0.89 },
+  brutal: { targetSec: 28, targetSwings: 4.4, diffIv: 0.84 },
+};
+
 export function computeScaledEnemyStats({
   enemyDef,
   playerDps,
@@ -390,23 +456,23 @@ export function computeScaledEnemyStats({
   hpMult = 1,
   atkMult = 1,
   intervalMult = 1,
+  condFactor = 1,
   isBoss = false,
 } = {}) {
   const safeDps = Math.max(25, Number(playerDps) || 25);
   const safeHp = Math.max(100, Number(playerMaxHp) || 100);
   const effDr = Math.max(0, Math.min(0.45, Number(playerDR) || 0));
-  // Mode foes are deliberately slightly tougher than a frontier campaign
-  // fight (Gaurav 2026-12-14: "make them slightly tougher than us, don't
-  // make these easy"): HP = 16/18/20s of theoretical DPS and ATK kills in
-  // 6.0/5.5/5.0 landed swings. Specials/frenzy/weak-spots raise effective
-  // DPS above theoretical and Guard/stun/heal cut incoming damage, so a
-  // clean run wins with HP to spare while sloppy play loses. Provisional.
-  const targetSec = difficulty === 'brutal' ? 20.0 : difficulty === 'hard' ? 18.0 : 16.0;
-  const targetSwings = difficulty === 'brutal' ? 5.0 : difficulty === 'hard' ? 5.5 : 6.0;
-  const hp = Math.max(200, Math.round(safeDps * targetSec * (hpMult || 1)));
+  const tier = MODE_SCALING[difficulty] || MODE_SCALING.normal;
+  const targetSec = tier.targetSec;
+  const targetSwings = tier.targetSwings;
+  // Condition counted in HP (clamped): a damage-penalty condition gets a
+  // proportionally softer foe, a damage-buff condition a tougher one, so
+  // the tier win rate holds and the condition tests playstyle, not maths.
+  const condHp = Math.max(0.6, Math.min(1.2, Number(condFactor) || 1));
+  const hp = Math.max(200, Math.round(safeDps * targetSec * (hpMult || 1) * condHp));
   const atkDmg = Math.max(8, Math.round((safeHp / Math.max(0.55, 1 - effDr)) / targetSwings * (atkMult || 1)));
   const baseIv = (enemyDef && enemyDef.atkInterval) || 1.8;
-  const diffIv = difficulty === 'brutal' ? 0.84 : difficulty === 'hard' ? 0.89 : 0.94;
+  const diffIv = tier.diffIv;
   const atkInterval = Math.max(0.75, Math.min(2.45, Math.round(baseIv * diffIv * (intervalMult || 1) * 100) / 100));
   return { hp, atkDmg, atkInterval, isBoss: !!isBoss };
 }
