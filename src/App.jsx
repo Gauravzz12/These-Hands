@@ -247,7 +247,7 @@ export default function App() {
             <span className="hc-main">
               <span className="hub-mode-badge mode-new-badge" id="hubChallengeBadge" style={{'display': 'none'}}>DAILY</span>
               <span className="hc-title">DAILY CHALLENGE</span>
-              <span className="hc-identity">1 seeded foe + condition · win gems · 1 free try/day</span>
+              <span className="hc-identity">HOW you fight: 1 foe + condition · gems · 1 free/day</span>
               
               <span className="hc-sub" id="hubChallengeSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
               <span className="hc-status" id="hubChallengeStatus" style={{ display: 'none' }}></span>
@@ -262,13 +262,22 @@ export default function App() {
               <span className="hc-main">
                 <span className="hub-mode-badge mode-new-badge" id="hubPrizeBadge" style={{'display': 'none'}}>NEW</span>
                 <span className="hc-title">PRIZE FIGHT</span>
-                <span className="hc-identity">Climb floors, grow coin pot · cash out or bust</span>
+                <span className="hc-identity">HOW MUCH you risk: heal vs pot · cash out or bust</span>
               
                 <span className="hc-sub" id="hubPrizeSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
                 <span className="hc-status" id="hubPrizeStatus" style={{ display: 'none' }}></span>
                 <span role="button" tabIndex={0} className="hc-refill-btn" id="hubPrizeRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
               </span>
               <span className="hc-banner" id="hubPrizeBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
+            </button>
+
+            <button className="hub-card mode-card mode-trials" id="hubTrialsCard" type="button">
+              <span className="hc-ico gold">🏋️</span>
+              <span className="hc-main">
+                <span className="hc-title">ATTRIBUTE TRIALS</span>
+                <span className="hc-identity">Gated by attribute level · bracket-capped · gems</span>
+                <span className="hc-sub" id="hubTrialsSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
+              </span>
             </button>
 
             <button className="hub-card feature gold mode-card mode-blitz" id="hubBlitzCard" type="button">
@@ -726,7 +735,7 @@ export default function App() {
           <div className="help-card">
             <div className="help-h"><span>⚡</span> 4 · SPECIALS &amp; HAND SKINS</div>
             <ul className="help-bullets">
-              <li><b>Boss Specials:</b> Monkey (#10) drops Double Slap, Dark Knight (#20) drops Guard, Pharaoh (#40) drops Uppercut, completing the Campaign (#60) drops Coin Shower, and finishing Asura Realm drops the Referee's Whistle.</li>
+              <li><b>Boss Specials:</b> Monkey (#10) drops Double Slap, Dark Knight (#20) drops Guard, Pharaoh (#40) drops Uppercut, completing the Campaign (#60) drops Restore Health, and finishing Asura Realm drops the Referee's Whistle.</li>
               <li><b>Skins:</b> Visit <b>The Bazaar</b> to unlock hand skins with passive stats and a charged-slap special proc.</li>
             </ul>
           </div>
@@ -896,37 +905,12 @@ export default function App() {
           <span className="ranks-sync-pill local" id="ranksSyncPill">LOCAL</span>
         </div>
         <div className="subtab-bar ranks-tabs" id="lbBoardTabs" role="tablist" aria-label="Leaderboard mode">
-          <button type="button" className="subtab-btn active" data-lbtab="prize" role="tab" aria-selected="true">🎰 PRIZE FIGHT</button>
-          <button type="button" className="subtab-btn" data-lbtab="blitz" role="tab" aria-selected="false">⚡ GOLDEN BLITZ</button>
+          <button type="button" className="subtab-btn active" data-lbtab="prize" role="tab" aria-selected="true">🎰 PRIZE</button>
+          <button type="button" className="subtab-btn" data-lbtab="endless" role="tab" aria-selected="false">🌊 ENDLESS</button>
+          <button type="button" className="subtab-btn" data-lbtab="blitz" role="tab" aria-selected="false">⚡ BLITZ</button>
         </div>
         <div id="ranksScroll">
           <div id="lbPrevRewardBanner" className="lb-prev-reward" style={{ display: 'none' }}></div>
-          <div className="ranks-me-card" id="ranksMeCard">
-            <div className="ranks-me-label">YOUR STANDING</div>
-            <div className="ranks-me-top">
-              <div className="ranks-me-ident">
-                <span className="ranks-me-rank" id="ranksMeRank">#—</span>
-                <span className="ranks-me-avatar" id="ranksMeAvatar" aria-hidden="true">🖐️</span>
-                <div className="ranks-me-text">
-                  <div className="ranks-me-name" id="ranksMeName">Golden Slapper</div>
-                  <div className="ranks-me-sub" id="ranksMeSub">No run posted this week</div>
-                </div>
-              </div>
-              <div className="ranks-me-score" id="ranksMeScore">—</div>
-            </div>
-            <div className="ranks-qual-wrap">
-              <div className="ranks-qual-head">
-                <span className="ranks-qual-lbl" id="ranksQualLabel">WEEKLY QUALIFY · FLOOR 0 / 3</span>
-                <span className="ranks-qual-reward" id="ranksQualReward">+10 💎 NEXT WEEK</span>
-              </div>
-              <div className="ranks-qual-bar" id="ranksQualBar"><i id="ranksQualFill" style={{ width: '0%' }}></i></div>
-            </div>
-            <div className="ranks-me-actions">
-              <button type="button" className="ranks-act-btn secondary" id="ranksEditToggle" aria-expanded="false">✏️ TITLE</button>
-              <button type="button" className="ranks-act-btn primary" id="ranksPlayBtn">▶ PLAY PRIZE FIGHT</button>
-            </div>
-          </div>
-
           <div className="ranks-title-drawer" id="ranksTitleDrawer" style={{ display: 'none' }}>
             <div className="ranks-drawer-head">
               <span className="ranks-drawer-kicker">✏️ CUSTOMIZE YOUR IDENTITY</span>
@@ -954,6 +938,32 @@ export default function App() {
 
           <div className="ranks-podium" id="lbPodium" style={{ display: 'none' }}></div>
           <div className="lb-rows" id="lbRows"></div>
+          <div className="ranks-me-card" id="ranksMeCard">
+            <div className="ranks-me-label">YOUR STANDING</div>
+            <div className="ranks-me-top">
+              <div className="ranks-me-ident">
+                <span className="ranks-me-rank" id="ranksMeRank">#—</span>
+                <span className="ranks-me-avatar" id="ranksMeAvatar" aria-hidden="true">🖐️</span>
+                <div className="ranks-me-text">
+                  <div className="ranks-me-name" id="ranksMeName">Golden Slapper</div>
+                  <div className="ranks-me-sub" id="ranksMeSub">No run posted this week</div>
+                </div>
+              </div>
+              <div className="ranks-me-score" id="ranksMeScore">—</div>
+            </div>
+            <div className="ranks-qual-wrap">
+              <div className="ranks-qual-head">
+                <span className="ranks-qual-lbl" id="ranksQualLabel">WEEKLY QUALIFY · FLOOR 0 / 3</span>
+                <span className="ranks-qual-reward" id="ranksQualReward">+10 💎 NEXT WEEK</span>
+              </div>
+              <div className="ranks-qual-bar" id="ranksQualBar"><i id="ranksQualFill" style={{ width: '0%' }}></i></div>
+            </div>
+            <div className="ranks-me-actions">
+              <button type="button" className="ranks-act-btn secondary" id="ranksEditToggle" aria-expanded="false">✏️ TITLE</button>
+              <button type="button" className="ranks-act-btn primary" id="ranksPlayBtn">▶ PLAY PRIZE FIGHT</button>
+            </div>
+          </div>
+
           <div className="lb-meta" id="ranksFootNote">Flat weekly qualify reward (not rank-based): reach Prize Fight Floor 3 or Blitz Tier 3 to claim +10 💎 next week. Resets Monday 00:00 local.</div>
         </div>
       </section>
@@ -1293,7 +1303,7 @@ export default function App() {
             <div className="si-name" id="pzFloorTitle">🎰 PRIZE FIGHT · FLOOR 1</div>
             <span className="pz-mult-badge" id="pzPotMult">×1.0</span>
           </div>
-          <div className="mode-identity">Climb floors, grow the coin pot · cash out or bust</div>
+          <div className="mode-identity">No conditions — pure decisions: Safe heal 25% · 1.0× pot / Risky heal 15% · 2.2× + boon / Brutal no heal · 4.0× + boon</div>
           <div className="pz-hp-wrap">
             <div className="pz-hp-lbl"><span>YOUR HP</span><b id="pzHpText">100 / 100</b></div>
             <div className="pz-hp-track"><i id="pzHpFill" style={{ width: '100%' }}></i></div>
@@ -1307,6 +1317,15 @@ export default function App() {
           <div className="pz-pick-label">CHOOSE YOUR NEXT CONTRACT</div>
           <div className="pz-contracts" id="pzContracts"></div>
           <button className="ctl-btn rt-back-btn" id="pzBackBtn" type="button">← BACK TO HUB</button>
+        </div>
+      </div>
+
+      <div id="trialsOverlay" className="sig-intel" role="dialog" aria-label="Attribute Trials">
+        <div className="si-card tr-card">
+          <div className="si-name">🏋️ ATTRIBUTE TRIALS</div>
+          <div className="mode-identity" id="trSub">Entry needs the attribute level · bracket caps your level · first clear pays gems</div>
+          <div className="tr-list" id="trList"></div>
+          <button className="ctl-btn rt-back-btn" id="trBackBtn" type="button">← BACK TO HUB</button>
         </div>
       </div>
 

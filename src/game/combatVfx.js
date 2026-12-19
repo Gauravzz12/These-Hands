@@ -778,7 +778,7 @@ export function emitCombatSpecial(vfx, opts) {
   else if (id === 'curse') { col = '#c084fc'; col2 = '#f3e8ff'; }
   else if (id === 'laser') { col = '#22d3ee'; col2 = '#ecfeff'; }
   else if (id === 'uppercut' || id === 'meteor') { col = '#fb923c'; col2 = '#fef08a'; }
-  else if (id === 'goldHand') { col = '#facc15'; col2 = '#fef9c3'; }
+  else if (id === 'restoreHealth') { col = '#22c55e'; col2 = '#bbf7d0'; }
 
   // Energy gather ring + outward burst ring
   spawnRing(vfx, 'gather', cx, cy, w * 0.72, w * 0.72, 12, 12, 0, 0.24, col, col2, 3, 0);
@@ -794,7 +794,7 @@ export function emitCombatSpecial(vfx, opts) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
     const sp = 110 + Math.random() * 130;
-    spawnSpark(vfx, id === 'goldHand' ? 'coin' : 'star', cx, cy, Math.cos(a) * sp, Math.sin(a) * sp - 20, id === 'goldHand' ? 420 : 120, 2.2, 5.5, 1.5, 0.38, col, col2, 6, 1);
+    spawnSpark(vfx, 'star', cx, cy, Math.cos(a) * sp, Math.sin(a) * sp - 20, 120, 2.2, 5.5, 1.5, 0.38, col, col2, 6, 1);
   }
 }
 

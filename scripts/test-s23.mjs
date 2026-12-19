@@ -6,11 +6,13 @@ import { DAILY_CAPS, grantCappedStageGems } from '../src/game/retention.js';
 
 const engine = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
 
-test('S23 Coin Shower boosts slap coins only, never KO bounty', () => {
-  const kill = engine.slice(engine.indexOf('function killEnemy()'));
-  const payoutLine = kill.slice(0, kill.indexOf('G.fightBonus=payout'));
-  assert.ok(!/goldHand/.test(payoutLine), 'killEnemy payout must not read goldHand buff');
-  assert.match(engine, /goldHandT\|\|0\)>0\)fightCoinMult\*=1\+/, 'slap coin boost kept');
+test('Restore Health replaces Coin Shower: tiers, seal, migration', () => {
+  const sp = CONFIG.specials.find(x=>x.id==='restoreHealth');
+  assert.ok(sp); assert.deepEqual(sp.healPcts,[10,15,25,40]); assert.equal(sp.cdMax,45); assert.equal(sp.maxLevel,4);
+  assert.ok(!CONFIG.specials.some(x=>x.id==='goldHand'));
+  assert.match(engine,/SEALED IN DAILY/);
+  assert.match(engine,/Coin Shower became Restore Health/);
+  assert.ok(!/goldHandT/.test(engine));
 });
 
 test('S23 Titan Stature combo uses the real ability id', () => {

@@ -237,9 +237,8 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
     assert.ok(idx >= 1 && idx <= 59);
     assert.ok(![2, 10, 22].includes(idx), 'avoids recent enemies');
   }
-  assert.equal(contracts[0].condId, null, 'SAFE contract has no penalty modifier');
-  assert.ok(conditionById(contracts[1].condId), 'RISKY contract has valid condition');
-  assert.ok(conditionById(contracts[2].condId), 'BRUTAL contract has valid condition');
+  assert.ok(contracts.every(c=>c.condId===null), 'Prize is decisions only: no conditions on any contract');
+  assert.deepEqual(contracts.map(c=>c.healFrac),[0.25,0.15,0]);
   assert.ok(!['cornerShield', 'vampTape'].includes(contracts[1].boonId));
   assert.ok(!['cornerShield', 'vampTape'].includes(contracts[2].boonId));
   assert.ok(contracts[2].coinAdd > contracts[1].coinAdd && contracts[1].coinAdd > contracts[0].coinAdd);

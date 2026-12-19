@@ -1503,16 +1503,18 @@ export const CONFIG = {
       "desc": "Huge damage. Knocks the enemy dizzy."
     },
     {
-      "id": "goldHand",
-      "name": "Coin Shower",
+      "id": "restoreHealth",
+      "name": "Restore Health",
       "boss": 59,
-      "cd": 40,
-      "cdMax": 30,
-      "kind": "coinbuff",
-      "pcts": [75, 95, 115, 135, 150],
-      "durs": [12, 14, 16, 18, 20],
-      "upgCosts": [210000000, 650000000, 1900000000, 5700000000],
-      "desc": "+75% slap coins for 12s. KO bounties not boosted."
+      "cd": 45,
+      "cdMax": 45,
+      "kind": "heal",
+      "maxLevel": 4,
+      "healPcts": [10, 15, 25, 40],
+      "healUses": [1, 1, 2, 2],
+      "upgCosts": [400000000, 1500000000, 5000000000],
+      "gemCosts": [150, 400, 900],
+      "desc": "Restore 10% Max HP. 45s cooldown, 1 use per fight. Sealed in Daily Challenge."
     },
     {
       "id": "whistle",

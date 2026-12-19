@@ -1,5 +1,5 @@
 // Prize Fight: Push-Your-Luck Escalation Ladder (pure logic, zero DOM).
-import { PRIZE_MODIFIER_IDS, conditionById, normalizeOpponentPool } from './challenges.js';
+import { normalizeOpponentPool } from './challenges.js';
 
 export const PRIZE_BOONS = [
   { id: 'ironWraps', short: '+18% damage', icon: '🥊', img: '/icons/buff-loadedWraps.webp', name: 'IRON WRAPS', desc: '+18% slap damage for this run (stacks).', stack: true },
@@ -58,16 +58,6 @@ export function generatePrizeContracts({
     pickedIdxs.push(pickRandom(opts.length ? opts : pool, rng));
   }
 
-  const condPool = PRIZE_MODIFIER_IDS.map((id) => conditionById(id)).filter(Boolean);
-  const riskyConds = condPool.filter((c) => c.tier === 'normal' || c.tier === 'hard');
-  const brutalConds = condPool.filter((c) => c.tier === 'hard' || c.tier === 'brutal');
-  const condRisky = pickRandom(riskyConds.length ? riskyConds : condPool, rng) || null;
-  let condBrutal = pickRandom(brutalConds.length ? brutalConds : condPool, rng) || null;
-  if (condBrutal && condRisky && condBrutal.id === condRisky.id && brutalConds.length > 1) {
-    const alt = brutalConds.filter((c) => c.id !== condRisky.id);
-    condBrutal = pickRandom(alt, rng) || condBrutal;
-  }
-
   const ownedOnce = new Set(ownedOnceBoons || []);
   const boonPool = PRIZE_BOONS.filter((b) => !(b.once && ownedOnce.has(b.id)));
   const bPool = boonPool.length ? boonPool : PRIZE_BOONS;
@@ -109,7 +99,7 @@ export function generatePrizeContracts({
       atkMult: +(1.02 * atkRamp).toFixed(3),
       intervalMult: 0.97,
       difficulty: 'hard',
-      condId: condRisky ? condRisky.id : null,
+      condId: null,
       boonId: boonRisky ? boonRisky.id : null,
       coinAdd: Math.max(110, Math.round(baseBounty * 2.2 * bountyScale)),
       gemAdd: safeFloor % 2 === 0 ? 1 : 0,
@@ -125,7 +115,7 @@ export function generatePrizeContracts({
       atkMult: +(1.04 * atkRamp).toFixed(3),
       intervalMult: 0.96,
       difficulty: 'brutal',
-      condId: condBrutal ? condBrutal.id : null,
+      condId: null,
       boonId: boonBrutal ? boonBrutal.id : null,
       coinAdd: Math.max(200, Math.round(baseBounty * 4.0 * bountyScale)),
       gemAdd: 2,
