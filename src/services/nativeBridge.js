@@ -481,6 +481,9 @@ export const NativeBridge = {
         const h = (info && typeof info.height === 'number') ? info.height : 0;
         this.bannerHeight = h;
         this.syncBannerHeightCss(this.bannerVisible && this._wantBanner ? h : 0);
+        // Self-heal: a banner materialising while unwanted (e.g. late show
+        // completing after entering battle) gets hidden immediately.
+        if (h > 0 && !this._wantBanner) this.hideBanner();
       });
 
       AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => {
@@ -696,51 +699,75 @@ export const NativeBridge = {
     };
   },
 
-  // Banner: shown on all menu screens (every tab except Battle)
+  // Banner: shown on all menu screens (every tab except Battle/gameplay).
+  // Native show/hide are serialized through one promise chain and tagged
+  // with a generation counter: a slow showBanner() that completes after
+  // the player entered battle can never leave the banner up in gameplay,
+  // and hideBanner() ALWAYS reaches the native plugin (the old early
+  // return on bannerVisible===false made hide a no-op whenever JS state
+  // desynced from the native view, stranding the banner over the fight).
+  _queueBannerOp(op) {
+    this._bannerChain = (this._bannerChain || Promise.resolve()).then(op, op);
+    return this._bannerChain;
+  },
+
   async showBanner() {
     if (!this.isNative) return false;
     this._wantBanner = true;
+    const gen = (this._bannerGen = (this._bannerGen || 0) + 1);
     const margin = this.computeBannerMargin();
     if (this.bannerVisible && Math.abs(margin - (this._bannerMargin || 60)) <= 2) return true;
-    if (this._bannerPending) return true;
     const isDev = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
     const adId = BANNER_AD_UNIT_ID || (isDev ? TEST_BANNER_AD_UNIT_ID : '');
     if (!adId) return false;
-    this._bannerPending = true;
-    this._bannerMargin = margin;
-    try {
-      await AdMob.showBanner({ adId, adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin });
-      this._bannerPending = false;
-      this.bannerVisible = true;
-      this.syncBannerHeightCss(this.bannerHeight || 56);
-      if (!this._wantBanner) {
-        await AdMob.hideBanner().catch(() => {});
-        this.bannerVisible = false;
+    return this._queueBannerOp(async () => {
+      if (!this._wantBanner || gen !== this._bannerGen) return false; // superseded by hide/newer show
+      if (this.bannerVisible && Math.abs(margin - (this._bannerMargin || 60)) <= 2) return true;
+      this._bannerPending = true;
+      this._bannerMargin = margin;
+      try {
+        await AdMob.showBanner({ adId, adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin });
+        this.bannerVisible = true;
+        if (!this._wantBanner || gen !== this._bannerGen) {
+          await AdMob.hideBanner().catch(() => {});
+          this.bannerVisible = false;
+          this.syncBannerHeightCss(0);
+          return false;
+        }
+        this.syncBannerHeightCss(this.bannerHeight || 56);
+        return true;
+      } catch (err) {
         this.syncBannerHeightCss(0);
+        console.warn('Native AdMob banner error:', err);
         return false;
+      } finally {
+        this._bannerPending = false;
       }
-      return true;
-    } catch (err) {
-      this._bannerPending = false;
-      this.syncBannerHeightCss(0);
-      console.warn('Native AdMob banner error:', err);
-      return false;
-    }
+    });
   },
 
   async hideBanner() {
     if (!this.isNative) return false;
     this._wantBanner = false;
+    this._bannerGen = (this._bannerGen || 0) + 1;
     this.syncBannerHeightCss(0);
-    if (!this.bannerVisible && !this._bannerPending) return true;
-    if (this._bannerPending) return true;
-    try {
-      await AdMob.hideBanner();
-      this.bannerVisible = false;
-      return true;
-    } catch {
-      return false;
-    }
+    return this._queueBannerOp(async () => {
+      if (this._wantBanner) return false; // a newer show superseded this hide
+      try {
+        await AdMob.hideBanner();
+        this.bannerVisible = false;
+        return true;
+      } catch {
+        // One retry: a failed native hide must not strand the banner.
+        try {
+          await new Promise((r) => setTimeout(r, 400));
+          if (this._wantBanner) return false;
+          await AdMob.hideBanner();
+          this.bannerVisible = false;
+          return true;
+        } catch { return false; }
+      }
+    });
   },
 
   // RevenueCat / Google Play Billing

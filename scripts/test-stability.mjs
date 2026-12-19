@@ -27,3 +27,14 @@ test('canvas stability guards present', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('id="preBoot"'), 'inline loading screen, no white flash');
 });
+
+test('banner never strands in gameplay', () => {
+  const bridge = fs.readFileSync(new URL('../src/services/nativeBridge.js', import.meta.url), 'utf8');
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(bridge.includes('_queueBannerOp') && bridge.includes('_bannerGen'), 'serialized generation-guarded banner ops');
+  assert.ok(!bridge.includes('if (!this.bannerVisible && !this._bannerPending) return true;'), 'hide must always reach native (desync no-op stranded banner in battle)');
+  assert.ok(bridge.includes('if (h > 0 && !this._wantBanner) this.hideBanner();'), 'late show self-heals via SizeChanged');
+  assert.ok(eng.includes('Ads.refreshBanner(true);if(name==="home"'), 'switchTab force re-asserts banner state');
+  assert.ok(eng.includes('function spawnEnemy(initial){try{Ads.refreshBanner(true)}'), 'fight start force-hides banner');
+  assert.ok(eng.includes('_ovOpen("challengeOverlay")') && eng.includes('_ovOpen("prizeOverlay")'), 'mode config overlays are gameplay for banner');
+});
