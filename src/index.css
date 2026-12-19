@@ -337,7 +337,7 @@ background: var(--gold); color: #2b1c10; white-space: nowrap; margin-top: 2px;
   cursor: default;
   transform: none;
 }
-#attrsList { display: flex; flex-direction: column; gap: 7px; }
+#attrsList { display: flex; flex-direction: column; gap: 9px; }
 .attr-row { border: 2px solid var(--chrome-edge); border-radius: 12px; padding: 9px 10px; background: var(--chrome); display: flex; align-items: center; gap: 10px; box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 2px 0 rgba(43,28,16,.15); }
 .ar-main { flex: 1; min-width: 0; }
 .ar-name { font-weight: 800; font-size: 14.5px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
@@ -349,8 +349,9 @@ background: var(--gold); color: #2b1c10; white-space: nowrap; margin-top: 2px;
 .ar-ico svg, .at-ico svg, .ar-ico img, .at-ico img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .ar-label, .at-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ar-name .at-lv { font-size: 10.5px; color: var(--ink-soft); letter-spacing: .04em; white-space: nowrap; }
-.ar-desc { font-size: 11px; font-weight: 700; color: var(--ink-soft); margin-top: 1px; line-height: 1.3; }
-.ar-cur { font-size: 14px; font-weight: 700; color: var(--ink-soft); margin-top: 3px; }
+.ar-desc { font-size: 11px; font-weight: 700; color: var(--ink-soft); margin-top: 3px; line-height: 1.3; }
+.ar-cur { font-size: 14px; font-weight: 700; color: var(--ink-soft); margin-top: 6px; line-height: 1.3; }
+.ar-sub { display: block; font-size: 11px; font-weight: 700; color: var(--ink-soft); margin-top: 2px; }
 .ar-cur b { color: var(--ink); font-size: 17px; }
 .ar-btn { flex: none; width: auto; min-width: 118px; max-width: 48%; margin-top: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 9px; text-align: center; box-sizing: border-box; }
 .ar-btn .ar-up-label { font-family: "Bungee", system-ui, sans-serif; font-size: 11.5px; line-height: 1.1; letter-spacing: .02em; }
@@ -7466,8 +7467,8 @@ margin-top: 7px;
   letter-spacing: 0.02em;
   white-space: nowrap;
 }
-.attr-row { gap: 8px; padding: 9px 10px; }
-.ar-btn { min-width: 96px; padding: 7px 8px; }
+.attr-row { gap: 12px; padding: 11px 12px; }
+.ar-btn { min-width: 104px; padding: 9px 8px; gap: 4px; }
 .ar-btn.max { min-width: 64px; padding: 7px 9px; }
 .ar-name { gap: 8px; font-size: 13.5px; }
 .ar-name .at-lv { margin-left: auto; font-size: 10px; }
