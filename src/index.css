@@ -3239,6 +3239,11 @@ margin-top: 7px;
   border-radius: 20px;
   border-bottom: 3px solid var(--chrome-edge);
 }
+/* Same native-banner overlap: hang toast's RETRY button sits at bottom
+   18px, under nav+banner, so lift it clear when the banner is up. */
+#app.has-banner #hangToast {
+  bottom: calc(74px + max(var(--banner-h, 64px), 50px) + env(safe-area-inset-bottom, 0px));
+}
 
 /* ─── Hub Stats Card ─── */
 .hub-stats-card {
