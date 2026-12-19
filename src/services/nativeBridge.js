@@ -640,7 +640,10 @@ export const NativeBridge = {
       return;
     }
     try {
-      await AdMob.prepareInterstitial({ adId });
+      await Promise.race([
+        AdMob.prepareInterstitial({ adId }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('prepare timeout')), 8000)),
+      ]);
       this.interstitialPrepared = true;
       console.log('AdMob: Interstitial ad prepared successfully.');
     } catch (err) {

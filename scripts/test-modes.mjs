@@ -1084,8 +1084,11 @@ test('Vault ads: Mines every 3 cashouts or 5 losses, Wheel every 5th spin', () =
     'ads never interrupt an active Mines/Wheel round');
   assert.ok(eng.includes('queued Mines ad first') && eng.includes('queued Wheel ad first'),
     'next Mines/Wheel play blocked until queued ad shows');
-  assert.ok(/function maybeShowPlinkoPlayAd\([^)]*\)[\s\S]{0,1200}(canShowTimedInterstitial|300_?000|interstitialMinGapSec)/.test(eng),
-    'Vault mid-session ads enforce 5-minute minimum gap from G.adLastShown');
+  // Cadence ads are exempt from the 5-min timed gap: enforcing it left
+  // PLAY stuck on AD BREAK with no ad showing (owner 2026-12-19).
+  const maybeFn = eng.slice(eng.indexOf('function maybeShowPlinkoPlayAd'), eng.indexOf('function vaultFrontierBounty'));
+  assert.ok(!maybeFn.includes('canShowTimedInterstitial'), 'Vault cadence ad not blocked by timed gap');
+  assert.ok(maybeFn.includes('adStartedAt') && maybeFn.includes('25000'), 'Vault ad watchdog recovers PLAY button');
 });
 
 test('Vault Plinko dispenser box: crank releases balls from the chute', () => {
@@ -1299,4 +1302,21 @@ test('Audit regressions: back button overlays, Prize bust/revive, Daily stabilit
   assert.ok(!titles.includes('Plinko 30× Jackpot'));
   assert.ok(eng.includes('Special Modes (re-unlock at #10 / #15)'));
   assert.ok(eng.includes('if(G.tab!=="battle")return;G.__meAdBypass=true;'));
+});
+
+
+test('Hard repeat pays 0, displayed payout matches base, peg audio soft', () => {
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('const hardRepeatPayout=isHardPayout&&hardAlreadyCleared(e.idx,e.world,e.wslot)'));
+  assert.ok(eng.includes('let payout=hardRepeatPayout?0:'));
+  assert.ok(eng.includes('HARD \u2713 \u00b7 0'), 'hard button shows 0 coins after clear');
+  assert.ok(eng.includes('expectedFightCoins(e).total'), 'stage row shows expected payout not raw bounty');
+  assert.ok(!eng.includes("fmtNum(e.bounty)+'</span>'+specTag"), 'raw bounty no longer displayed');
+  assert.ok(eng.includes('function expectedFightCoins'), 'display helper exists');
+  assert.ok(eng.includes('slapCap=hard?0:'), 'hard display is KO only');
+  // Peg: soft attack envelope, lowpass, longer decay, lower base pitch.
+  const peg = eng.slice(eng.indexOf('plinkoPeg(rowFrac'), eng.indexOf('plinkoLand(mult)'));
+  assert.ok(peg.includes('exponentialRampToValueAtTime(v,t0+0.006)'), 'soft 6ms attack, no click');
+  assert.ok(peg.includes('lowpass') && peg.includes('0.22'), 'filtered, longer decay');
+  assert.ok(peg.includes('392*'), 'lower base pitch');
 });
