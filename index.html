@@ -8,8 +8,10 @@
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <link rel="icon" href="data:," />
     <title>Idle Slapper</title>
+    <style>html,body{background:#1a0f08;margin:0}#preBoot{position:fixed;inset:0;z-index:9999;background:#1a0f08;color:#fff8ea;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif}#preBoot .pb-logo{font-size:44px;font-weight:900;line-height:.95;text-align:center;letter-spacing:.01em}#preBoot .pb-logo span{color:#d63c30}#preBoot .pb-sub{font-size:13px;font-weight:700;opacity:.65;letter-spacing:.08em}#preBoot .pb-bar{width:200px;height:11px;border-radius:6px;background:rgba(128,100,60,.28);overflow:hidden}#preBoot .pb-bar i{display:block;height:100%;width:35%;border-radius:6px;background:#f2b01e;animation:pbSlide 1.1s ease-in-out infinite alternate}@keyframes pbSlide{from{transform:translateX(-60%)}to{transform:translateX(240%)}}</style>
   </head>
   <body class="locked">
+    <div id="preBoot" role="status" aria-label="Loading Idle Slapper"><div class="pb-logo">IDLE<br><span>SLAPPER</span></div><div class="pb-bar"><i></i></div><div class="pb-sub">LOADING…</div></div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

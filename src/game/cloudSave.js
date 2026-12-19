@@ -133,6 +133,23 @@ function lifetimeCoinsScore(o) {
 }
 
 // 1 = a is further ahead, -1 = b is, 0 = equal. null loses to anything.
+// Progress-only ranking: identical to compareSaveObjs but lastSeen is NOT a
+// tiebreaker. A cloud save that is merely more recent (same progress) must
+// never trigger an apply+reload — that was the random-reload loop.
+export function compareSaveProgress(a, b) {
+  if (!a && !b) return 0;
+  if (!a) return -1;
+  if (!b) return 1;
+  if ((a.wipedAt || 0) > (b.lastSeen || 0)) return 1;
+  if ((b.wipedAt || 0) > (a.lastSeen || 0)) return -1;
+  const ka = [a.prestigeCount || 0, a.dragonMastery || 0, clearedCount(a), a.level || 1, attrAndSkillScore(a), lifetimeCoinsScore(a)];
+  const kb = [b.prestigeCount || 0, b.dragonMastery || 0, clearedCount(b), b.level || 1, attrAndSkillScore(b), lifetimeCoinsScore(b)];
+  for (let i = 0; i < ka.length; i++) {
+    if (ka[i] !== kb[i]) return ka[i] > kb[i] ? 1 : -1;
+  }
+  return 0;
+}
+
 export function compareSaveObjs(a, b) {
   if (!a && !b) return 0;
   if (!a) return -1;
@@ -303,7 +320,7 @@ async function reconcile() {
       const cloudObj = hooks.parseRaw(data.save);
       const localObj = hooks.getLocalObj();
       const canApply = typeof hooks.allowApply === 'function' ? hooks.allowApply() : !!hooks.allowApply;
-      if (cloudObj && compareSaveObjs(cloudObj, localObj) > 0) {
+      if (cloudObj && compareSaveProgress(cloudObj, localObj) > 0) {
         const mergedCloudRaw = (hooks.mergeIapRaw && localObj) ? hooks.mergeIapRaw(data.save, localObj) : data.save;
         const rawToApply = mergedCloudRaw || data.save;
         if (canApply) {

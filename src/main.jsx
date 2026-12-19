@@ -26,3 +26,5 @@ if (typeof window !== 'undefined' && window.top !== window.self) {
 createRoot(document.getElementById('root')).render(
   <App />
 )
+// Inline pre-boot splash (index.html) hands over to the in-app boot shell.
+requestAnimationFrame(() => { const pb = document.getElementById('preBoot'); if (pb) pb.remove(); });
