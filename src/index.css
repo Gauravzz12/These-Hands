@@ -3224,6 +3224,21 @@ margin-top: 7px;
 #app.has-banner .si-card {
   max-height: calc(92dvh - var(--banner-h, 64px));
 }
+/* More sheet with banner up: banner stays visible for impressions, so lift
+   the sheet clear of bottom nav (60px) + banner. Native banner renders
+   above the WebView, so without this inset it covers the sheet's last
+   rows (Settings) and eats their taps. max() guards --banner-h still
+   being 0 before the first SizeChanged event. No banner / adsRemoved:
+   has-banner is off and the sheet keeps its flush-bottom layout. */
+#app.has-banner #moreSheetOverlay {
+  padding-bottom: calc(60px + max(var(--banner-h, 64px), 50px) + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+#app.has-banner #moreSheet {
+  max-height: calc(92dvh - 60px - max(var(--banner-h, 64px), 50px) - env(safe-area-inset-bottom, 0px));
+  border-radius: 20px;
+  border-bottom: 3px solid var(--chrome-edge);
+}
 
 /* ─── Hub Stats Card ─── */
 .hub-stats-card {

@@ -588,10 +588,11 @@ const Ads={
     const el=document.getElementById("adBanner");
     const plinkoEl=document.getElementById("plinkoOverlay");
     const plinkoOpen=!!(plinkoEl&&plinkoEl.classList.contains("open"));
-    const moreEl=document.getElementById("moreSheetOverlay");
-    const moreOpen=!!(moreEl&&moreEl.style.display&&moreEl.style.display!=="none");
     const inGameplay=G.tab==="battle"||!!G.fightMode||!!G.blitz||plinkoOpen;
-    const show=this.enabled()&&!G.menuOpen&&!G.adsRemoved&&!inGameplay&&!moreOpen;
+    // Banner stays up while the More sheet is open (impressions); the sheet
+    // is lifted above nav+banner in CSS (#app.has-banner #moreSheetOverlay)
+    // so its last rows (Settings) stay visible/clickable.
+    const show=this.enabled()&&!G.menuOpen&&!G.adsRemoved&&!inGameplay;
     const isNative=!!(typeof window!=="undefined"&&window.__nativeBridge&&window.__nativeBridge.isNative);
     if(el)el.style.display=(!isNative&&IS_DEV_BUILD&&show)?"flex":"none";
     const app=document.getElementById("app");
