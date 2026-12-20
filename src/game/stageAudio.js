@@ -1,0 +1,834 @@
+// Dynamic Stage & Fight Audio Engine for These Hands
+// Zero DOM dependencies — pure WebAudio synthesis + pure rhythm/profile math.
+
+export const STAGE_AUDIO_PROFILES = {
+  0: {
+    id: 'cozy',
+    name: 'Cozy Corner',
+    material: 'toy',
+    rootMidi: 60, // C4
+    scale: [0, 2, 4, 7, 9, 12, 14, 16], // C Major
+    ornament: 'woodblock',
+    breakStyle: 'stoptime',
+    musicKey: 'stage_0',
+  },
+  1: {
+    id: 'backyard',
+    name: 'Backyard Bunch',
+    material: 'cartoon',
+    rootMidi: 62, // D4
+    scale: [0, 3, 5, 6, 7, 10, 12, 15], // D Blues/Funk
+    ornament: 'bongo',
+    breakStyle: 'percSolo',
+    musicKey: 'stage_1',
+  },
+  2: {
+    id: 'fightclub',
+    name: 'Fight Club',
+    material: 'leather',
+    rootMidi: 57, // A3
+    scale: [0, 3, 5, 7, 10, 12, 15, 17], // A Minor Rock
+    ornament: 'bell',
+    breakStyle: 'doubleKick',
+    musicKey: 'stage_2',
+  },
+  3: {
+    id: 'castle',
+    name: 'Castle Guard',
+    material: 'steel',
+    rootMidi: 62, // D4
+    scale: [0, 2, 3, 5, 7, 8, 10, 12], // D Minor Royal
+    ornament: 'anvil',
+    breakStyle: 'halftime',
+    musicKey: 'stage_3',
+  },
+  4: {
+    id: 'graveyard',
+    name: 'Graveyard Shift',
+    material: 'bone',
+    rootMidi: 61, // C#4
+    scale: [0, 2, 3, 5, 7, 8, 11, 12], // C# Harmonic Minor
+    ornament: 'boneClack',
+    breakStyle: 'stoptime',
+    musicKey: 'stage_4',
+  },
+  5: {
+    id: 'dojo',
+    name: 'Shadow Dojo',
+    material: 'dojo',
+    rootMidi: 57, // A3
+    scale: [0, 2, 3, 7, 8, 12, 14, 15], // A Hirajoshi
+    ornament: 'hyoshigi',
+    breakStyle: 'stoptime',
+    musicKey: 'stage_5',
+  },
+  6: {
+    id: 'darkwoods',
+    name: 'Dark Woods',
+    material: 'wood',
+    rootMidi: 64, // E4
+    scale: [0, 2, 3, 5, 7, 9, 10, 12], // E Dorian
+    ornament: 'twig',
+    breakStyle: 'halftime',
+    musicKey: 'stage_6',
+  },
+  7: {
+    id: 'pharaoh',
+    name: "Pharaoh's Tomb",
+    material: 'sand',
+    rootMidi: 64, // E4
+    scale: [0, 1, 4, 5, 7, 8, 10, 12], // E Phrygian Dominant
+    ornament: 'zill',
+    breakStyle: 'percSolo',
+    musicKey: 'stage_7',
+  },
+  8: {
+    id: 'mountain',
+    name: 'Mountain Stronghold',
+    material: 'stone',
+    rootMidi: 59, // B3
+    scale: [0, 2, 3, 5, 7, 10, 12, 14], // B Minor
+    ornament: 'boulder',
+    breakStyle: 'halftime',
+    musicKey: 'stage_8',
+  },
+  9: {
+    id: 'mech',
+    name: 'Mech Factory',
+    material: 'mech',
+    rootMidi: 60, // C4
+    scale: [0, 3, 5, 7, 10, 12, 15, 19], // C Electro Minor
+    ornament: 'servo',
+    breakStyle: 'syncopated',
+    musicKey: 'stage_14',
+  },
+  10: {
+    id: 'deepsea',
+    name: 'Deep Sea Abyss',
+    material: 'water',
+    rootMidi: 58, // Bb3
+    scale: [0, 2, 3, 5, 7, 8, 10, 12], // Bb Minor
+    ornament: 'sonar',
+    breakStyle: 'halftime',
+    musicKey: 'stage_17',
+  },
+  11: {
+    id: 'dragon',
+    name: 'Dragon Lair',
+    material: 'dragon',
+    rootMidi: 60, // C4
+    scale: [0, 1, 3, 5, 7, 8, 10, 12], // C Phrygian Epic
+    ornament: 'gong',
+    breakStyle: 'doubleKick',
+    musicKey: 'stage_9',
+  },
+  world_0: {
+    id: 'asura',
+    name: 'Asura Realm',
+    material: 'asura',
+    rootMidi: 63, // D#4
+    scale: [0, 1, 4, 5, 7, 8, 11, 12], // D# Bhairav
+    ornament: 'tabla',
+    breakStyle: 'percSolo',
+    musicKey: 'stage_12',
+  },
+  world_1: {
+    id: 'shadow',
+    name: 'Shadow Verse',
+    material: 'shadow',
+    rootMidi: 62, // D4
+    scale: [0, 2, 3, 6, 7, 9, 10, 12], // D Diminished Synth
+    ornament: 'glitch',
+    breakStyle: 'syncopated',
+    musicKey: 'stage_18',
+  },
+};
+
+export const COMBO_MILESTONES = [5, 10, 15, 25, 40];
+
+function midiToHz(midi) {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+function clampFreq(f) {
+  return Math.max(20, Math.min(18000, Number.isFinite(f) ? f : 440));
+}
+
+function clampGain(g) {
+  return Math.max(0.0005, Math.min(1.0, Number.isFinite(g) ? g : 0.01));
+}
+
+function getStageProfile(enemy) {
+  if (!enemy) return STAGE_AUDIO_PROFILES[0];
+  if (enemy.world === 0) return STAGE_AUDIO_PROFILES.world_0;
+  if (enemy.world === 1) return STAGE_AUDIO_PROFILES.world_1;
+  const g = typeof enemy.group === 'number'
+    ? enemy.group
+    : (typeof enemy.idx === 'number' && enemy.idx >= 0 ? Math.floor(enemy.idx / 5) : 0);
+  return STAGE_AUDIO_PROFILES[Math.max(0, Math.min(11, g))] || STAGE_AUDIO_PROFILES[0];
+}
+
+export function resolveEnemyAudio(enemy) {
+  const stage = getStageProfile(enemy);
+  const name = (enemy && enemy.name) ? String(enemy.name) : '';
+  const low = name.toLowerCase();
+
+  let foley = stage.material;
+  if (/rubber duck/.test(low)) foley = 'duck';
+  else if (/rubber chicken/.test(low)) foley = 'chicken';
+  else if (/cardboard/.test(low)) foley = 'cardboard';
+  else if (/training dummy/.test(low)) foley = 'dummy';
+  else if (/teddy/.test(low)) foley = 'plush';
+  else if (/mime/.test(low)) foley = 'mime';
+  else if (/goose/.test(low)) foley = 'goose';
+  else if (/monkey/.test(low)) foley = 'monkey';
+  else if (/skeleton/.test(low)) foley = 'bone';
+  else if (/knight|guard|executioner/.test(low)) foley = 'steel';
+  else if (/bot|drone|mech|sentinel|overlord/.test(low)) foley = 'mech';
+  else if (/crab|squid|shark|angler|whale/.test(low)) foley = 'water';
+  else if (/dragon/.test(low)) foley = 'dragon';
+
+  return { stage, foley, name };
+}
+
+export function resolveStageMusicKey(ctxState) {
+  const s = ctxState || {};
+  if (s.fightMode && s.fightMode.type === 'bossrush') return 'boss';
+  if (s.enemy) {
+    return getStageProfile(s.enemy).musicKey;
+  }
+  return 'stage_0';
+}
+
+export function computeMusicStepPlan({ step = 0, pat = {}, state = {} } = {}) {
+  const stage = getStageProfile(state.enemy);
+  const baseStepDur = Math.max(0.09, pat.stepDur || 0.19);
+  const bar8 = Math.floor(step / 16) % 8;
+  const bar4 = Math.floor(step / 16) % 4;
+  const absBar = Math.floor(step / 16);
+  const i = step % 16;
+
+  const isFrenzy = !!state.frenzy;
+  const isTense = !!(state.enraged || state.berserk || (state.hpFrac != null && state.hpFrac <= 0.30));
+  const isBoss = !!(state.boss || (state.enemy && (state.enemy.boss || state.enemy.miniBoss || state.enemy.worldBoss)));
+
+  let tempoMult = 1.0;
+  let pitchMult = 1.0;
+  if (isFrenzy) {
+    tempoMult = 0.84;
+    pitchMult = 1.12246; // +2 semitones Hyper shift
+  } else if (isTense) {
+    tempoMult = 0.89;
+    pitchMult = 1.05946; // +1 semitone climax shift
+  } else if (isBoss) {
+    tempoMult = 0.94;
+  }
+
+  const isBreak = bar8 === 4;
+  const isChorus = bar8 === 5 || bar8 === 6;
+  const isFill = (bar8 === 3 && i >= 11) || (bar8 === 7 && i >= 10);
+  const isPickup = isBreak && i >= 14;
+  const isSilence =
+    (isBreak && stage.breakStyle === 'stoptime' && i >= 8 && i <= 13) ||
+    (isBreak && (stage.breakStyle === 'syncopated' || stage.breakStyle === 'doubleKick') && i === 13);
+
+  let playKick = false;
+  let playSnare = false;
+  let playHat = false;
+  let openHat = false;
+  let playBass = true;
+  let playLead = absBar > 0;
+  let playOrnament = false;
+  let ornamentAccent = 0.7;
+
+  const baseDrums = pat.drums || 'x.h.y.h.x.h.y.h.';
+  const d = baseDrums[i % baseDrums.length];
+
+  if (isBreak) {
+    const bs = stage.breakStyle;
+    if (bs === 'stoptime') {
+      playBass = i < 8 || i >= 14;
+      playLead = i < 4 || i >= 14;
+      if (i === 0 || i === 3 || i === 6 || i === 10) {
+        playOrnament = true;
+        ornamentAccent = i === 10 ? 1.0 : 0.75;
+      }
+      if (i === 14) { playKick = true; playSnare = true; }
+      if (i === 15) { playSnare = true; openHat = true; playOrnament = true; ornamentAccent = 1.0; }
+    } else if (bs === 'halftime') {
+      playLead = false;
+      playBass = i === 0 || i === 14 || i === 15;
+      playKick = i === 0 || i === 14;
+      playSnare = i === 8 || i === 15;
+      playHat = i % 2 === 0;
+      if (i === 4 || i === 6 || i === 12 || i === 14) {
+        playOrnament = true;
+        ornamentAccent = i === 12 ? 0.95 : 0.72;
+      }
+    } else if (bs === 'percSolo') {
+      playLead = false;
+      playBass = i === 0 || i === 15;
+      playKick = i === 0 || i === 6 || i === 10 || i === 14;
+      playSnare = i === 4 || i === 12 || i === 15;
+      playHat = i % 2 === 1;
+      if (i === 2 || i === 3 || i === 7 || i === 9 || i === 11 || i === 13 || i === 15) {
+        playOrnament = true;
+        ornamentAccent = i >= 13 ? 1.0 : 0.78;
+      }
+    } else {
+      // doubleKick / syncopated
+      playLead = i < 8 || i >= 14;
+      playBass = i % 2 === 0 && !isSilence;
+      playKick = !isSilence && (i === 0 || i === 2 || i === 5 || i === 8 || i === 10 || i === 12 || i === 14);
+      playSnare = !isSilence && (i === 4 || i === 11 || i === 15);
+      playHat = !isSilence;
+      openHat = i === 15;
+      if (i === 3 || i === 7 || i === 11 || i === 15) {
+        playOrnament = true;
+        ornamentAccent = i === 15 ? 1.0 : 0.8;
+      }
+    }
+  } else {
+    playKick = d === 'k' || d === 'x' || (isBoss && (i === 6 || i === 14));
+    playSnare = d === 's' || d === 'y';
+    playHat = d === 'h' || d === 'x' || d === 'y' || ((isBoss || isFrenzy || isChorus) && i % 2 === 1);
+    openHat = d === 'o';
+    if (isFill) {
+      playSnare = true;
+      if (i === 15) openHat = true;
+    }
+    if (bar8 === 0 && (i === 12 || i === 14)) {
+      playOrnament = true;
+      ornamentAccent = 0.6;
+    } else if (isChorus && (i === 2 || i === 6 || i === 10 || i === 14)) {
+      playOrnament = true;
+      ornamentAccent = i === 14 ? 0.95 : 0.7;
+    } else if (bar8 === 2 && i === 14) {
+      playOrnament = true;
+      ornamentAccent = 0.75;
+    }
+  }
+
+  return {
+    stage,
+    bar8,
+    bar4,
+    absBar,
+    i,
+    stepDur: baseStepDur * tempoMult,
+    tempoMult,
+    pitchMult,
+    isFrenzy,
+    isTense,
+    isBoss,
+    isBreak,
+    isChorus,
+    isFill,
+    isPickup,
+    isSilence,
+    playKick,
+    playSnare,
+    playHat,
+    openHat,
+    playBass: playBass && !isSilence,
+    playLead: playLead && !isSilence,
+    playOrnament,
+    ornamentAccent,
+    useAltPhrase: bar8 === 2 || bar8 === 6,
+    playPad: i === 0 && absBar > 0 && !isBreak,
+    playSparkle: (isChorus || bar8 === 1 || bar8 === 3) && i % 4 === 2 && !isBreak,
+    playFrenzyArp: isFrenzy && !isSilence && i % 2 === 0,
+  };
+}
+
+// ---------- Low-level safe WebAudio helpers ----------
+
+function safeOsc(ctx, dest, freqA, freqB, dur, type, vol, t0) {
+  if (!ctx || !dest) return;
+  try {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type || 'sine';
+    const fA = clampFreq(freqA);
+    const fB = clampFreq(freqB);
+    const v = clampGain(vol);
+    o.frequency.setValueAtTime(fA, t0);
+    if (Math.abs(fB - fA) > 0.5) {
+      o.frequency.exponentialRampToValueAtTime(fB, t0 + Math.max(0.01, dur));
+    }
+    g.gain.setValueAtTime(v, t0);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + Math.max(0.015, dur));
+    o.connect(g);
+    g.connect(dest);
+    o.start(t0);
+    o.stop(t0 + dur + 0.03);
+  } catch {}
+}
+
+function safeNoise(ctx, dest, dur, filterType, freqA, freqB, q, vol, t0) {
+  if (!ctx || !dest) return;
+  try {
+    const sr = ctx.sampleRate || 44100;
+    const len = Math.max(1, Math.floor(sr * dur));
+    const buf = ctx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const fl = ctx.createBiquadFilter();
+    fl.type = filterType || 'bandpass';
+    fl.Q.value = q || 1.0;
+    const fA = clampFreq(freqA);
+    const fB = clampFreq(freqB);
+    fl.frequency.setValueAtTime(fA, t0);
+    if (Math.abs(fB - fA) > 1) {
+      fl.frequency.exponentialRampToValueAtTime(fB, t0 + Math.max(0.01, dur));
+    }
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(clampGain(vol), t0);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + Math.max(0.015, dur));
+    src.connect(fl);
+    fl.connect(g);
+    g.connect(dest);
+    src.start(t0);
+    src.stop(t0 + dur + 0.03);
+  } catch {}
+}
+
+// ---------- Enemy / Stage Foley layers ----------
+
+function playFoleyHit(ctx, dest, foley, t0, pitch, big, slapCount) {
+  const accent = big || (slapCount % 3 === 0);
+  switch (foley) {
+    case 'duck':
+      // Squishy rubber squeak + double quack on crits/heavies/every 3rd hit
+      safeOsc(ctx, dest, 1250 * pitch, 680 * pitch, big ? 0.14 : 0.075, 'sawtooth', big ? 0.16 : 0.09, t0);
+      safeOsc(ctx, dest, 1650 * pitch, 920 * pitch, 0.06, 'triangle', 0.09, t0);
+      if (accent) {
+        safeOsc(ctx, dest, 1080 * pitch, 540 * pitch, 0.11, 'sawtooth', 0.13, t0 + 0.09);
+      }
+      break;
+    case 'chicken':
+      // Warbling rubber-chicken BWAAAAK on big/every 3rd hit, mini-squeak otherwise
+      if (accent) {
+        safeOsc(ctx, dest, 920 * pitch, 340 * pitch, 0.24, 'sawtooth', 0.14, t0);
+        safeOsc(ctx, dest, 1480 * pitch, 510 * pitch, 0.20, 'square', 0.07, t0 + 0.03);
+        safeOsc(ctx, dest, 680 * pitch, 290 * pitch, 0.14, 'triangle', 0.10, t0 + 0.10);
+      } else {
+        safeOsc(ctx, dest, 1100 * pitch, 520 * pitch, 0.09, 'sawtooth', 0.09, t0);
+      }
+      break;
+    case 'cardboard':
+      safeNoise(ctx, dest, 0.10, 'bandpass', 580 * pitch, 260, 1.4, big ? 0.45 : 0.30, t0);
+      safeOsc(ctx, dest, 210 * pitch, 95, 0.08, 'triangle', 0.24, t0);
+      safeNoise(ctx, dest, 0.06, 'highpass', 3200, 5000, 0.8, 0.14, t0 + 0.015);
+      break;
+    case 'dummy':
+    case 'plush':
+      safeOsc(ctx, dest, 150 * pitch, 62, 0.10, 'sine', 0.28, t0);
+      if (foley === 'plush' && accent) {
+        safeOsc(ctx, dest, 1280 * pitch, 1780 * pitch, 0.07, 'sine', 0.09, t0 + 0.01);
+      } else {
+        safeNoise(ctx, dest, 0.07, 'lowpass', 720, 220, 0.9, 0.22, t0);
+      }
+      break;
+    case 'mime':
+      // Cartoon boing + invisible glass tink
+      safeOsc(ctx, dest, 260 * pitch, 720 * pitch, 0.11, 'sine', 0.14, t0);
+      if (accent) safeOsc(ctx, dest, 2400 * pitch, 2400 * pitch, 0.10, 'triangle', 0.09, t0 + 0.03);
+      break;
+    case 'goose':
+      // Brassy detuned HONK!
+      safeOsc(ctx, dest, 340 * pitch, 285 * pitch, accent ? 0.18 : 0.09, 'sawtooth', accent ? 0.14 : 0.09, t0);
+      safeOsc(ctx, dest, 515 * pitch, 420 * pitch, accent ? 0.16 : 0.08, 'square', accent ? 0.07 : 0.05, t0);
+      break;
+    case 'monkey':
+    case 'cartoon':
+      safeOsc(ctx, dest, 310 * pitch, 540 * pitch, 0.07, 'triangle', 0.16, t0);
+      if (accent) safeOsc(ctx, dest, 980 * pitch, 1460 * pitch, 0.07, 'sine', 0.09, t0 + 0.045);
+      break;
+    case 'leather':
+      safeOsc(ctx, dest, 185 * pitch, 48, 0.12, 'triangle', 0.36, t0);
+      safeNoise(ctx, dest, 0.09, 'bandpass', 1100 * pitch, 420, 1.0, 0.34, t0);
+      break;
+    case 'steel':
+      // Metallic armor CLANG
+      safeOsc(ctx, dest, 880 * pitch, 820 * pitch, 0.16, 'square', 0.08, t0);
+      safeOsc(ctx, dest, 1340 * pitch, 1180 * pitch, 0.14, 'triangle', 0.11, t0);
+      safeOsc(ctx, dest, 2110 * pitch, 1980 * pitch, 0.10, 'sine', 0.07, t0);
+      break;
+    case 'bone':
+      // Xylophone bone clatter
+      safeOsc(ctx, dest, 1040 * pitch, 920 * pitch, 0.06, 'triangle', 0.16, t0);
+      safeOsc(ctx, dest, 1520 * pitch, 1380 * pitch, 0.05, 'sine', 0.10, t0 + 0.028);
+      break;
+    case 'dojo':
+      // Crisp hyoshigi woodblock clack
+      safeOsc(ctx, dest, 1680 * pitch, 1520 * pitch, 0.055, 'triangle', 0.14, t0);
+      safeNoise(ctx, dest, 0.04, 'bandpass', 2400 * pitch, 1600, 2.2, 0.22, t0);
+      break;
+    case 'wood':
+      safeOsc(ctx, dest, 240 * pitch, 92, 0.09, 'triangle', 0.24, t0);
+      safeNoise(ctx, dest, 0.06, 'bandpass', 920 * pitch, 420, 1.6, 0.20, t0);
+      break;
+    case 'sand':
+      safeNoise(ctx, dest, 0.11, 'highpass', 2600, 5200, 0.8, 0.19, t0);
+      if (accent) safeOsc(ctx, dest, 1980 * pitch, 2060 * pitch, 0.10, 'sine', 0.08, t0 + 0.01);
+      break;
+    case 'stone':
+      safeOsc(ctx, dest, 115 * pitch, 40, 0.16, 'sine', 0.36, t0);
+      safeNoise(ctx, dest, 0.11, 'lowpass', 620, 140, 0.9, 0.34, t0);
+      break;
+    case 'mech':
+      safeOsc(ctx, dest, 640 * pitch, 1320 * pitch, 0.07, 'square', 0.08, t0);
+      safeOsc(ctx, dest, 980 * pitch, 420 * pitch, 0.09, 'sawtooth', 0.06, t0 + 0.02);
+      if (big) safeNoise(ctx, dest, 0.12, 'highpass', 3600, 6200, 0.7, 0.16, t0 + 0.04);
+      break;
+    case 'water':
+      // Splash + rising bubble blip (+ sonar on big hits)
+      safeOsc(ctx, dest, 340 * pitch, 860 * pitch, 0.09, 'sine', 0.14, t0);
+      safeNoise(ctx, dest, 0.11, 'bandpass', 1800, 680, 1.0, 0.24, t0);
+      if (big) safeOsc(ctx, dest, 1480 * pitch, 1440 * pitch, 0.22, 'sine', 0.10, t0 + 0.03);
+      break;
+    case 'dragon':
+      safeNoise(ctx, dest, 0.14, 'bandpass', 520, 2600, 1.0, 0.26, t0);
+      safeOsc(ctx, dest, 165 * pitch, 52, 0.18, 'sawtooth', 0.14, t0);
+      break;
+    case 'asura':
+      // Punchy tabla pop + bright brass overtone
+      safeOsc(ctx, dest, 260 * pitch, 195 * pitch, 0.12, 'triangle', 0.24, t0);
+      if (accent) safeOsc(ctx, dest, 622 * pitch, 659 * pitch, 0.12, 'sawtooth', 0.07, t0 + 0.02);
+      break;
+    case 'shadow':
+      // Glitchy downward chirp
+      safeOsc(ctx, dest, 1420 * pitch, 280 * pitch, 0.08, 'square', 0.07, t0);
+      safeOsc(ctx, dest, 220 * pitch, 110 * pitch, 0.12, 'sawtooth', 0.10, t0);
+      break;
+    case 'toy':
+    default:
+      safeOsc(ctx, dest, 520 * pitch, 310 * pitch, 0.06, 'triangle', 0.11, t0);
+      break;
+  }
+}
+
+// ---------- Public Sound API ----------
+
+export function playStageSlap(sound, kind, ctxState) {
+  if (!sound || !sound.ctx || sound.muted || !sound.master) return;
+  const ctx = sound.ctx;
+  const dest = sound.master;
+  const t0 = ctx.currentTime;
+
+  // Numeric call (e.g., Vault Mines/Wheel Sound.slap(1.12)) -> crisp clean slap
+  if (typeof kind === 'number') {
+    const p = Math.max(0.6, Math.min(1.8, kind));
+    safeNoise(ctx, dest, 0.075, 'bandpass', 1800 * p, 950 * p, 0.85, 0.62, t0);
+    safeOsc(ctx, dest, 175 * p, 40, 0.11, 'sine', 0.68, t0);
+    return;
+  }
+
+  const state = ctxState || {};
+  const crit = kind === 'crit';
+  const heavy = kind === 'heavy';
+  const ult = kind === 'ultimate';
+  const big = crit || heavy || ult;
+  const { stage, foley } = resolveEnemyAudio(state.enemy);
+
+  const handSkew = state.hand === 'L' ? 0.94 : 1.06;
+  const jitter = 0.96 + Math.random() * 0.08;
+  const pitch = handSkew * jitter * (state.frenzy ? 1.08 : 1.0);
+
+  // Core tactile slap transient
+  const dur = ult ? 0.16 : heavy ? 0.13 : 0.085;
+  const bpFreq = (ult ? 740 : heavy ? 980 : crit ? 2550 : 1780) * pitch;
+  const nVol = ult ? 0.95 : heavy ? 0.88 : crit ? 0.82 : 0.56;
+  safeNoise(ctx, dest, dur, 'bandpass', bpFreq, bpFreq * 0.55, 0.82, nVol, t0);
+  safeOsc(
+    ctx,
+    dest,
+    (ult ? 148 : heavy ? 132 : crit ? 215 : 168) * handSkew,
+    36,
+    ult ? 0.24 : 0.13,
+    'sine',
+    ult ? 0.92 : heavy ? 0.84 : crit ? 0.72 : 0.64,
+    t0
+  );
+
+  // Iconic enemy / stage material foley layer
+  playFoleyHit(ctx, dest, foley, t0, pitch, big, state.slapCount || 0);
+
+  // In-key musical combo melody accent (builds upward across the chapter's scale)
+  const combo = Math.max(0, state.combo || 0);
+  if (combo >= 1 || big) {
+    const scaleIdx = combo % stage.scale.length;
+    const octBoost = Math.min(12, Math.floor(combo / stage.scale.length) * 12);
+    const noteHz = midiToHz(stage.rootMidi + stage.scale[scaleIdx] + (state.frenzy ? 2 : 0) + octBoost * 0.5);
+    safeOsc(ctx, dest, noteHz, noteHz * 1.005, big ? 0.16 : 0.10, crit ? 'triangle' : 'sine', big ? 0.095 : 0.055, t0);
+  }
+
+  if (crit) {
+    safeOsc(ctx, dest, 1220 * pitch, 2440 * pitch, 0.09, 'square', 0.09, t0);
+  }
+  if (ult) {
+    safeOsc(ctx, dest, 300, 1480, 0.20, 'sawtooth', 0.14, t0);
+    safeOsc(ctx, dest, 92, 38, 0.30, 'sine', 0.72, t0 + 0.02);
+  }
+}
+
+export function playStageWhiff(sound, ctxState) {
+  if (!sound || !sound.ctx || sound.muted || !sound.master) return;
+  const ctx = sound.ctx;
+  const dest = sound.master;
+  const t0 = ctx.currentTime;
+  const { foley } = resolveEnemyAudio(ctxState && ctxState.enemy);
+
+  if (foley === 'water') {
+    safeOsc(ctx, dest, 640, 210, 0.12, 'sine', 0.12, t0);
+  } else if (foley === 'mech' || foley === 'shadow') {
+    safeOsc(ctx, dest, 340, 180, 0.09, 'square', 0.08, t0);
+  } else if (foley === 'duck' || foley === 'chicken' || foley === 'mime') {
+    // Classic playful slide-whistle whiff
+    safeOsc(ctx, dest, 1180, 420, 0.12, 'sine', 0.10, t0);
+  } else {
+    safeNoise(ctx, dest, 0.09, 'bandpass', 1500, 480, 1.4, 0.10, t0);
+  }
+}
+
+export function playComboMilestone(sound, combo, ctxState) {
+  if (!sound || !sound.ctx || sound.muted || !sound.master) return;
+  const ctx = sound.ctx;
+  const dest = sound.master;
+  const t0 = ctx.currentTime;
+  const { stage } = resolveEnemyAudio(ctxState && ctxState.enemy);
+  const shift = (ctxState && ctxState.frenzy) ? 2 : 0;
+
+  const idxs = combo >= 25 ? [0, 2, 4, 7] : [0, 2, 4];
+  for (let k = 0; k < idxs.length; k++) {
+    const semi = stage.scale[idxs[k] % stage.scale.length];
+    const hz = midiToHz(stage.rootMidi + semi + shift + (combo >= 15 ? 12 : 0));
+    safeOsc(ctx, dest, hz, hz, 0.14, k === idxs.length - 1 ? 'square' : 'triangle', 0.09, t0 + k * 0.055);
+  }
+  playStageOrnamentNode(ctx, dest, stage.ornament, t0 + idxs.length * 0.055, 0.9, 1.0);
+}
+
+export function playStageKo(sound, ctxState, isBoss) {
+  if (!sound || !sound.ctx || sound.muted || !sound.master) return;
+  const ctx = sound.ctx;
+  const dest = sound.master;
+  const t0 = ctx.currentTime;
+  const { stage, foley } = resolveEnemyAudio(ctxState && ctxState.enemy);
+
+  if (isBoss) {
+    safeOsc(ctx, dest, 150, 26, 0.85, 'sawtooth', 0.45, t0);
+    safeOsc(ctx, dest, 72, 24, 1.0, 'sine', 0.58, t0);
+    safeNoise(ctx, dest, 0.65, 'lowpass', 1000, 110, 0.7, 0.45, t0);
+  }
+
+  switch (foley) {
+    case 'duck':
+      safeOsc(ctx, dest, 1480, 320, 0.42, 'sawtooth', 0.16, t0);
+      safeOsc(ctx, dest, 880, 420, 0.14, 'sawtooth', 0.14, t0 + 0.36);
+      break;
+    case 'chicken':
+      safeOsc(ctx, dest, 1260, 210, 0.58, 'sawtooth', 0.16, t0);
+      safeOsc(ctx, dest, 1820, 360, 0.48, 'square', 0.07, t0 + 0.04);
+      break;
+    case 'goose':
+      safeOsc(ctx, dest, 380, 290, 0.16, 'sawtooth', 0.16, t0);
+      safeOsc(ctx, dest, 340, 190, 0.32, 'sawtooth', 0.15, t0 + 0.18);
+      break;
+    case 'cardboard':
+      safeNoise(ctx, dest, 0.12, 'bandpass', 560, 220, 1.3, 0.42, t0);
+      safeNoise(ctx, dest, 0.12, 'bandpass', 480, 180, 1.3, 0.34, t0 + 0.13);
+      safeNoise(ctx, dest, 0.15, 'bandpass', 400, 150, 1.2, 0.28, t0 + 0.27);
+      break;
+    case 'bone':
+      for (let k = 0; k < 5; k++) {
+        const hz = midiToHz(stage.rootMidi + 12 - k * 2);
+        safeOsc(ctx, dest, hz, hz * 0.92, 0.09, 'triangle', 0.15, t0 + k * 0.065);
+      }
+      break;
+    case 'steel':
+      safeOsc(ctx, dest, 920, 780, 0.28, 'square', 0.10, t0);
+      safeOsc(ctx, dest, 1380, 1100, 0.24, 'triangle', 0.13, t0 + 0.06);
+      safeOsc(ctx, dest, 760, 620, 0.30, 'triangle', 0.10, t0 + 0.22);
+      break;
+    case 'dojo':
+      safeOsc(ctx, dest, 1860, 1680, 0.06, 'triangle', 0.18, t0);
+      safeOsc(ctx, dest, 1860, 1680, 0.06, 'triangle', 0.18, t0 + 0.10);
+      safeOsc(ctx, dest, 110, 48, 0.72, 'sine', 0.42, t0 + 0.18);
+      break;
+    case 'mech':
+      safeOsc(ctx, dest, 880, 65, 0.65, 'sawtooth', 0.16, t0);
+      safeNoise(ctx, dest, 0.35, 'highpass', 3200, 6000, 0.7, 0.20, t0 + 0.12);
+      break;
+    case 'water':
+      for (let k = 0; k < 4; k++) {
+        safeOsc(ctx, dest, 280 + k * 140, 620 + k * 210, 0.10, 'sine', 0.14, t0 + k * 0.07);
+      }
+      safeOsc(ctx, dest, 1180, 880, 0.45, 'sine', 0.12, t0 + 0.12);
+      break;
+    default:
+      if (!isBoss) {
+        safeOsc(ctx, dest, 500, 70, 0.35, 'sawtooth', 0.17, t0);
+        safeOsc(ctx, dest, 900, 120, 0.30, 'sine', 0.20, t0 + 0.02);
+        const rootHz = midiToHz(stage.rootMidi);
+        safeOsc(ctx, dest, rootHz, rootHz * 0.98, 0.32, 'triangle', 0.12, t0 + 0.04);
+        safeOsc(ctx, dest, rootHz * 1.5, rootHz * 1.48, 0.32, 'triangle', 0.09, t0 + 0.04);
+      }
+      break;
+  }
+}
+
+// ---------- Stage-specific Musical Ornaments ----------
+
+function playStageOrnamentNode(ctx, dest, ornament, t, accent = 0.8, pitchMult = 1.0) {
+  const v = Math.max(0.03, Math.min(0.28, 0.14 * accent));
+  switch (ornament) {
+    case 'woodblock':
+      safeOsc(ctx, dest, 1180 * pitchMult, 1080 * pitchMult, 0.055, 'triangle', v * 1.1, t);
+      break;
+    case 'bongo':
+      safeOsc(ctx, dest, 340 * pitchMult, 210 * pitchMult, 0.09, 'sine', v * 1.4, t);
+      break;
+    case 'bell':
+      safeOsc(ctx, dest, 1760 * pitchMult, 1750 * pitchMult, 0.26, 'triangle', v * 0.9, t);
+      safeOsc(ctx, dest, 2640 * pitchMult, 2620 * pitchMult, 0.18, 'sine', v * 0.55, t);
+      break;
+    case 'anvil':
+      safeOsc(ctx, dest, 1040 * pitchMult, 990 * pitchMult, 0.16, 'square', v * 0.6, t);
+      safeOsc(ctx, dest, 1560 * pitchMult, 1480 * pitchMult, 0.14, 'triangle', v * 0.7, t);
+      break;
+    case 'boneClack':
+      safeOsc(ctx, dest, 1320 * pitchMult, 1120 * pitchMult, 0.045, 'triangle', v, t);
+      safeOsc(ctx, dest, 1680 * pitchMult, 1480 * pitchMult, 0.04, 'triangle', v * 0.7, t + 0.035);
+      break;
+    case 'hyoshigi':
+      safeOsc(ctx, dest, 1980 * pitchMult, 1820 * pitchMult, 0.05, 'square', v * 0.55, t);
+      safeNoise(ctx, dest, 0.035, 'bandpass', 2800 * pitchMult, 1800, 2.0, v * 1.1, t);
+      break;
+    case 'twig':
+      safeNoise(ctx, dest, 0.045, 'highpass', 2400 * pitchMult, 4200, 1.2, v * 1.1, t);
+      break;
+    case 'zill':
+      safeOsc(ctx, dest, 3480 * pitchMult, 3440 * pitchMult, 0.14, 'sine', v * 0.6, t);
+      safeNoise(ctx, dest, 0.06, 'highpass', 5800, 7400, 0.9, v * 0.5, t);
+      break;
+    case 'boulder':
+      safeOsc(ctx, dest, 96 * pitchMult, 38, 0.16, 'sine', v * 1.7, t);
+      safeNoise(ctx, dest, 0.10, 'lowpass', 480, 110, 0.9, v * 1.1, t);
+      break;
+    case 'servo':
+      safeOsc(ctx, dest, 880 * pitchMult, 1760 * pitchMult, 0.065, 'square', v * 0.55, t);
+      break;
+    case 'sonar':
+      safeOsc(ctx, dest, 1480 * pitchMult, 1450 * pitchMult, 0.28, 'sine', v * 0.85, t);
+      break;
+    case 'gong':
+      safeOsc(ctx, dest, 130 * pitchMult, 118 * pitchMult, 0.45, 'sawtooth', v * 0.55, t);
+      safeOsc(ctx, dest, 260 * pitchMult, 240 * pitchMult, 0.35, 'triangle', v * 0.65, t);
+      break;
+    case 'tabla':
+      safeOsc(ctx, dest, 290 * pitchMult, 220 * pitchMult, 0.11, 'sine', v * 1.35, t);
+      safeOsc(ctx, dest, 435 * pitchMult, 410 * pitchMult, 0.07, 'triangle', v * 0.6, t);
+      break;
+    case 'glitch':
+      safeOsc(ctx, dest, (iRand(t) ? 1680 : 620) * pitchMult, 310 * pitchMult, 0.06, 'square', v * 0.55, t);
+      break;
+    default:
+      safeOsc(ctx, dest, 980 * pitchMult, 880 * pitchMult, 0.05, 'triangle', v * 0.8, t);
+      break;
+  }
+}
+
+function iRand(seed) {
+  return Math.sin(seed * 12.9898) > 0;
+}
+
+export function playStageOrnament(music, sound, ornament, t, accent, pitchMult) {
+  if (!sound || !sound.ctx || !music || !music.bus) return;
+  playStageOrnamentNode(sound.ctx, music.bus, ornament, t, accent, pitchMult);
+}
+
+// ---------- Dynamic 8-Bar Rhythm-Breaking Scheduler ----------
+
+export function stepStageMusic(music, sound, ctxState) {
+  if (!sound || !sound.ctx || !music || !music.mode) return;
+  const pat = music.patterns[music.mode] || music.patterns.stage_0 || music.patterns.battle;
+  if (!pat) return;
+
+  if (music.nextT < sound.ctx.currentTime - 0.25) {
+    music.nextT = sound.ctx.currentTime + 0.05;
+  }
+
+  let guard = 0;
+  while (music.nextT < sound.ctx.currentTime + 0.14 && guard++ < 8) {
+    const s = music.step;
+    const t = Math.max(music.nextT, sound.ctx.currentTime + 0.02);
+    const plan = computeMusicStepPlan({ step: s, pat, state: ctxState });
+    const v = music.vary(pat);
+    const pm = plan.pitchMult;
+
+    if (plan.playKick) {
+      music.kick(t, (pat.kickVol || 0.26) * (plan.isPickup ? 1.25 : 1.0));
+    }
+    if (plan.playSnare) {
+      const sVol = plan.isFill
+        ? 0.10 + Math.max(0, plan.i - 10) * 0.02
+        : (pat.snareVol || 0.18) * (plan.isBreak && plan.stage.breakStyle === 'halftime' ? 1.25 : 1.0);
+      music.snare(t, sVol);
+    }
+    if (plan.playHat) {
+      music.hat(t, plan.isChorus || plan.isFrenzy ? 0.055 : (pat.hatVol || 0.06), false);
+    }
+    if (plan.openHat) {
+      music.hat(t, pat.hatVol || 0.09, true);
+    }
+    if (plan.playOrnament) {
+      playStageOrnament(music, sound, plan.stage.ornament, t, plan.ornamentAccent, pm);
+    }
+    if (plan.playPad && v.padRoot) {
+      music.note(v.padRoot * pm, t, plan.stepDur * 15.2, 'triangle', plan.isChorus ? 0.055 : 0.042);
+      music.note(v.padRoot * 1.5 * pm, t, plan.stepDur * 15.2, 'triangle', 0.032);
+    }
+
+    if (plan.playBass) {
+      const bassArr = (plan.useAltPhrase && v.bass2) ? v.bass2 : pat.bass;
+      if (bassArr && bassArr[plan.i]) {
+        music.note(
+          bassArr[plan.i] * pm,
+          t,
+          pat.bassDur || plan.stepDur * 0.9,
+          pat.bassType || 'sawtooth',
+          (pat.bassVol || 0.16) * (plan.isChorus ? 1.12 : 1.0)
+        );
+      }
+    }
+
+    if (plan.playLead) {
+      const leadArr = (plan.useAltPhrase && v.lead2) ? v.lead2 : pat.lead;
+      if (leadArr && leadArr[plan.i]) {
+        const lVol = (pat.leadVol || 0.11) * (plan.isBoss || plan.isChorus || plan.isFrenzy ? 1.15 : 1.0);
+        music.note(leadArr[plan.i] * pm, t, pat.leadDur || plan.stepDur * 0.85, pat.leadType || 'square', lVol);
+        if (plan.playSparkle) {
+          music.note(leadArr[plan.i] * 2 * pm, t + plan.stepDur * 0.5, plan.stepDur * 0.38, 'triangle', 0.036);
+        }
+      }
+    }
+
+    if (plan.playFrenzyArp) {
+      const semi = plan.stage.scale[(s / 2 | 0) % plan.stage.scale.length];
+      const hz = midiToHz(plan.stage.rootMidi + semi + 14);
+      music.note(hz, t, plan.stepDur * 0.72, 'triangle', 0.042);
+    }
+
+    if (pat.harm && pat.harm[plan.i] && !plan.isSilence && !plan.isBreak) {
+      music.note(pat.harm[plan.i] * pm, t, pat.harmDur || plan.stepDur * 1.35, pat.harmType || 'triangle', pat.harmVol || 0.085);
+    }
+
+    music.step++;
+    music.nextT += plan.stepDur;
+  }
+}
