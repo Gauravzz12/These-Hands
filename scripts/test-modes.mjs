@@ -661,7 +661,7 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.ok(css.includes('#plinkoOverlay .pk-card.pk-playing .pk-config'), 'Plinko CSS hides config panel during drops');
   assert.equal(app.includes('id="hubTournamentCard"'), false, 'old Slap Tournament Hub card removed');
   assert.equal(app.includes('id="tournamentOverlay"'), false, 'old Tournament overlay removed');
-  assert.equal(app.includes('id="hubEndlessCard"'), true, 'Endless Hub card restored (playable wave survival)');
+  assert.equal(app.includes('id="hubEndlessCard"'), false, 'old Endless Hub card removed');
   assert.equal(app.includes('id="hubRushCard"'), false, 'old Boss Rush Hub card removed');
 
   // Weekly Leaderboard defaults to Prize Fight and Firestore rules permit 'prize'

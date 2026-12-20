@@ -112,7 +112,6 @@ test('all daily counters enforce exact Phase 2 daily caps', () => {
   const expected = {
     refillBlitz: 3,
     refillPrize: 3,
-    refillEndless: 3,
     refillPlinko: 3,
     challengeRetry: 3,
     needCoinsAds: 3,
@@ -351,8 +350,8 @@ test('Phase 4 prestige cloudSave comparison, rotating event week, and weekly boa
   assert.equal(pMult.coinMult, 1.5);
 
 
-  const wb = ensureWeeklyBoards({ weekKey: '2026-12-07', endlessWave: 12, blitzDmg: 50000, blitzTier: 5, playerName: 'Tester', claimedWeeks: [], badges: [] }, '2026-12-14');
-  assert.equal(wb.endlessWave, 0);
+  const wb = ensureWeeklyBoards({ weekKey: '2026-12-07', prizeFloor: 4, blitzDmg: 50000, blitzTier: 5, playerName: 'Tester', claimedWeeks: [], badges: [] }, '2026-12-14');
+  assert.equal(wb.prizeFloor, 0);
   assert.ok(wb.pendingReward && wb.pendingReward.gems === 10);
 });
 
@@ -364,11 +363,11 @@ test('P1: monotonic calendar guard — clock toggled backward never resets', () 
   assert.equal(isForwardKey('2026-12-14', ''), true);
   // Weekly boards: backward toggle does not rotate or re-issue reward
   const wb = ensureWeeklyBoards(
-    { weekKey: '2026-12-14', endlessWave: 9, blitzTier: 4, claimedWeeks: ['2026-12-07'], badges: [] },
+    { weekKey: '2026-12-14', prizeFloor: 9, blitzTier: 4, claimedWeeks: ['2026-12-07'], badges: [] },
     '2026-12-07'
   );
   assert.equal(wb.weekKey, '2026-12-14');
-  assert.equal(wb.endlessWave, 9);
+  assert.equal(wb.prizeFloor, 9);
   assert.equal(wb.pendingReward, null);
   assert.equal(wb.rotated, false);
 });
@@ -433,17 +432,17 @@ test('P2: started or expired trials never survive a reload; unused arm does', ()
 
 test('P2: weekly leaderboard rewards queue across rotations instead of overwriting', () => {
   let wb = ensureWeeklyBoards(
-    { weekKey: '2026-12-07', endlessWave: 9, blitzTier: 0, claimedWeeks: [], badges: [], pendingRewards: [], pendingReward: null },
+    { weekKey: '2026-12-07', prizeFloor: 9, blitzTier: 0, claimedWeeks: [], badges: [], pendingRewards: [], pendingReward: null },
     '2026-12-14'
   );
   assert.equal(wb.pendingRewards.length, 1);
   assert.equal(wb.pendingReward.weekKey, '2026-12-07');
   // Qualify again next week without claiming: both rewards survive.
-  wb = ensureWeeklyBoards({ ...wb, endlessWave: 7 }, '2026-12-21');
+  wb = ensureWeeklyBoards({ ...wb, prizeFloor: 7 }, '2026-12-21');
   assert.deepEqual(wb.pendingRewards.map((r) => r.weekKey), ['2026-12-07', '2026-12-14']);
   assert.equal(wb.pendingRewards.reduce((sum, r) => sum + r.gems, 0), 20);
   // A non-qualifying rotation keeps the queue intact.
-  wb = ensureWeeklyBoards({ ...wb, endlessWave: 1, blitzTier: 0, prizeFloor: 0 }, '2026-12-28');
+  wb = ensureWeeklyBoards({ ...wb, blitzTier: 0, prizeFloor: 1 }, '2026-12-28');
   assert.equal(wb.pendingRewards.length, 2);
 });
 
@@ -478,12 +477,12 @@ test('P2: completed unclaimed weekly missions are carried for auto-grant', () =>
 
 test('P2: offline leaderboard submissions queue, dedupe to best, and clear on flush', () => {
   const wb = { pendingSubmissions: [] };
-  queueWeeklySubmission(wb, { board: 'endless', weekKey: '2026-12-07', score: 8, tier: 0, name: 'A' });
-  queueWeeklySubmission(wb, { board: 'endless', weekKey: '2026-12-07', score: 5, tier: 0, name: 'A' });
+  queueWeeklySubmission(wb, { board: 'prize', weekKey: '2026-12-07', score: 8, tier: 0, name: 'A' });
+  queueWeeklySubmission(wb, { board: 'prize', weekKey: '2026-12-07', score: 5, tier: 0, name: 'A' });
   queueWeeklySubmission(wb, { board: 'blitz', weekKey: '2026-12-07', score: 12345, tier: 4, name: 'A' });
   assert.equal(wb.pendingSubmissions.length, 2);
-  assert.equal(wb.pendingSubmissions.find((x) => x.board === 'endless').score, 8);
-  removeWeeklySubmission(wb, { board: 'endless', weekKey: '2026-12-07' });
+  assert.equal(wb.pendingSubmissions.find((x) => x.board === 'prize').score, 8);
+  removeWeeklySubmission(wb, { board: 'prize', weekKey: '2026-12-07' });
   assert.equal(wb.pendingSubmissions.length, 1);
   assert.equal(wb.pendingSubmissions[0].board, 'blitz');
 });
@@ -975,7 +974,7 @@ test('interstitial gate: 3 wins / 5 losses campaign cadence, 5m Vault gap, mode 
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(/if\s*\(\s*!G\.adsRemoved\s*&&\s*!G\.fightMode\s*\)/.test(eng), 'campaign win or loss increments ad counters');
   assert.ok(eng.includes('adLosses'), 'adLosses counter tracked in engine');
-  assert.ok(eng.includes('const _runEnd=_fm&&!(_fm.type==="prize"&&win)&&!(_fm.type==="endless"&&win);'), 'daily/prize-bust mode ends trigger guaranteed ad');
+  assert.ok(eng.includes('const _runEnd=_fm&&!(_fm.type==="prize"&&win);'), 'daily/prize-bust mode ends trigger guaranteed ad');
   assert.ok(eng.includes('G.pendingModeInterstitial=true;'), 'mode end sets pending guarantee');
   assert.ok(eng.includes('pendingModeInterstitial:!!G.pendingModeInterstitial,'), 'pending guarantee saved');
 });

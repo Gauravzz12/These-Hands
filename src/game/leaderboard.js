@@ -95,7 +95,6 @@ export function sanitizeName(raw) {
 
 export function normalizeBoard(board) {
   if (board === 'blitz') return 'blitz';
-  if (board === 'endless') return 'endless';
   return 'prize';
 }
 

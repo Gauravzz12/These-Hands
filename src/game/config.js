@@ -1723,13 +1723,6 @@ export const CONFIG = {
       "worldKills"
     ]
   },
-  "endless": {
-    "hpGrowth": 1.21,
-    "atkGrowth": 1.12,
-    "surgeHp": 1.55,
-    "surgeAtk": 1.15,
-    "coinMult": 1.25
-  },
   "products": [
     {
       "id": "bundle_starter",

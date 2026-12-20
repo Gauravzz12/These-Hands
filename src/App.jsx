@@ -271,27 +271,6 @@ export default function App() {
               <span className="hc-banner" id="hubPrizeBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
             </button>
 
-            <button className="hub-card mode-card mode-trials" id="hubTrialsCard" type="button">
-              <span className="hc-ico gold">🏋️</span>
-              <span className="hc-main">
-                <span className="hc-title">ATTRIBUTE TRIALS</span>
-                <span className="hc-identity">Gated by attribute level · bracket-capped · gems</span>
-                <span className="hc-sub" id="hubTrialsSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
-              </span>
-            </button>
-
-            <button className="hub-card mode-card mode-endless" id="hubEndlessCard" type="button">
-              <span className="hc-ico blue">🌊</span>
-              <span className="hc-main">
-                <span className="hub-mode-badge mode-new-badge" id="hubEndlessBadge" style={{'display': 'none'}}>NEW</span>
-                <span className="hc-title">ENDLESS</span>
-                <span className="hc-identity">HOW LONG you last: waves · HP carries · buff draft</span>
-                <span className="hc-sub" id="hubEndlessSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
-                <span className="hc-status" id="hubEndlessStatus" style={{ display: 'none' }}></span>
-                <span role="button" tabIndex={0} className="hc-refill-btn" id="hubEndlessRefill" style={{ display: 'none' }}>🎬 REFILL · AD</span>
-              </span>
-              <span className="hc-banner" id="hubEndlessBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> ACTIVE</span>
-            </button>
 
             <button className="hub-card feature gold mode-card mode-blitz" id="hubBlitzCard" type="button">
               <img className="hc-img" src="/fx/mode-blitz.webp" alt=""/>
@@ -919,7 +898,6 @@ export default function App() {
         </div>
         <div className="subtab-bar ranks-tabs" id="lbBoardTabs" role="tablist" aria-label="Leaderboard mode">
           <button type="button" className="subtab-btn active" data-lbtab="prize" role="tab" aria-selected="true">🎰 PRIZE</button>
-          <button type="button" className="subtab-btn" data-lbtab="endless" role="tab" aria-selected="false">🌊 ENDLESS</button>
           <button type="button" className="subtab-btn" data-lbtab="blitz" role="tab" aria-selected="false">⚡ BLITZ</button>
         </div>
         <div id="ranksScroll">
@@ -1333,32 +1311,6 @@ export default function App() {
         </div>
       </div>
 
-      <div id="trialsOverlay" className="sig-intel" role="dialog" aria-label="Attribute Trials">
-        <div className="si-card tr-card">
-          <div className="si-name">🏋️ ATTRIBUTE TRIALS</div>
-          <div className="mode-identity" id="trSub">Entry needs the attribute level · bracket caps your level · first clear pays gems</div>
-          <div className="tr-list" id="trList"></div>
-          <button className="ctl-btn rt-back-btn" id="trBackBtn" type="button">← BACK TO HUB</button>
-        </div>
-      </div>
-
-      <div id="endlessOverlay" className="sig-intel" role="dialog" aria-label="Endless wave survival">
-        <div className="si-card en-card">
-          <div className="si-name">🌊 ENDLESS</div>
-          <div className="mode-identity">HOW LONG you last: wave after wave, HP carries over</div>
-          <div className="en-rules">
-            <div className="en-rule">🌊 Foes scale every wave · <b>surge foe</b> every 5th wave</div>
-            <div className="en-rule">💚 Heal <b>12% HP</b> between waves · HP carries, no full reset</div>
-            <div className="en-rule">🥊 Pick a <b>buff</b> after waves 3, 6, 9… they stack for the run</div>
-            <div className="en-rule">🪙 Coins every wave · 💎 gems on surge clears · Wave 5 qualifies for the weekly board</div>
-          </div>
-          <div className="en-best" id="enBestLine">BEST WAVE 0</div>
-          <div className="si-btns">
-            <button id="enBackBtn" className="ctl-btn" type="button">BACK</button>
-            <button id="enStartBtn" className="ctl-btn primary" type="button">🌊 START WAVE 1 →</button>
-          </div>
-        </div>
-      </div>
 
       <div id="plinkoOverlay" className="sig-intel" role="dialog" aria-label="Vault Arcade">
         <div className="si-card pk-card" id="pkCard" data-vgame="plinko">
