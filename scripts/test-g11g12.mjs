@@ -129,7 +129,9 @@ test('engine regression guards: 60-stage doNext, readiness, abyss/overdrive debu
   assert.ok(src.includes('hard&&e.idx<59?campaignAtkMult(e.idx+1'), 'stageReadinessFor uses <59');
   assert.ok(src.includes('overdriveT:0') && src.includes('abyssStacks:0,abyssT:0'), 'dedicated PFX slots for abyss & overdrive');
   assert.ok(src.includes('case "abyss":') && src.includes('case "overdrive":'), 'sigLiveState handles abyss & overdrive');
-  assert.ok(src.includes('const stageMap = { 9: "stage_14", 10: "stage_17", 11: "stage_9" }'), 'Music.sync maps chapters 10-12 properly');
+  const audioSrc = fs.readFileSync(new URL('../src/game/stageAudio.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('resolveStageMusicKey(audioCtxState({ enemy: eForMusic }))'), 'Music.sync resolves stage key via stageAudio');
+  assert.ok(audioSrc.includes("musicKey: 'stage_14'") && audioSrc.includes("musicKey: 'stage_17'") && audioSrc.includes("musicKey: 'stage_9'"), 'stageAudio maps chapters 10-12 properly');
   assert.ok(src.includes('id:"centurySlayer",name:"Grand Champion",desc:"Defeat all 60 enemies.",target:60'), 'centurySlayer updated to 60');
   assert.ok(src.includes('id:"hard100",name:"Hard Mastery",desc:"Clear all 60 Hard Mode fights.",target:60'), 'hard100 updated to 60');
 });
