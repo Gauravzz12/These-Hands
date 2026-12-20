@@ -938,8 +938,12 @@ test('interstitial gate: 3 wins / 5 losses campaign cadence, 5m Vault gap, mode 
   assert.equal(blocked.ok, false);
   assert.equal(blocked.reason, 'fights');
 
-  // Rewarded-grace respected for campaign cadence.
-  assert.equal(interstitialEligibility({ ...base, adWins: 3, adRewardedGraceUntil: now + 60_000 }, now).reason, 'rewarded-grace');
+  // Campaign cadence beats rewarded-grace (2026-12-20 owner report:
+  // 3 wins, no ad — a recent rewarded ad had eaten the break).
+  assert.equal(interstitialEligibility({ ...base, adWins: 3, adRewardedGraceUntil: now + 60_000 }, now).reason, 'campaign-cadence');
+  assert.equal(interstitialEligibility({ ...base, adLosses: 5, adRewardedGraceUntil: now + 60_000 }, now).reason, 'campaign-cadence');
+  // Grace still suppresses timed (non-cadence) checks.
+  assert.equal(interstitialEligibility({ ...base, timedCheck: true, adRewardedGraceUntil: now + 60_000 }, now).reason, 'rewarded-grace');
 
   // Mode-end guarantee beats rewarded-grace, 5m gap, and fight counters.
   const modeBase = { ...base, adWins: 0, adLosses: 0, playTimeSec: 5, adLastShown: now - 1000, adRewardedGraceUntil: now + 999_000 };
@@ -977,6 +981,16 @@ test('interstitial gate: 3 wins / 5 losses campaign cadence, 5m Vault gap, mode 
   assert.ok(eng.includes('const _runEnd=_fm&&!(_fm.type==="prize"&&win);'), 'daily/prize-bust mode ends trigger guaranteed ad');
   assert.ok(eng.includes('G.pendingModeInterstitial=true;'), 'mode end sets pending guarantee');
   assert.ok(eng.includes('pendingModeInterstitial:!!G.pendingModeInterstitial,'), 'pending guarantee saved');
+  // 3-win reliability wiring (2026-12-20): counters persist in save,
+  // spacing only after a failed cadence attempt (not any ad attempt),
+  // and every end-screen exit (NEXT/AGAIN/CHOOSE/HOME, incl. worlds)
+  // routes through the natural-break trigger.
+  assert.ok(eng.includes('adWins:G.adWins||0,adLosses:G.adLosses||0'), 'ad counters saved');
+  assert.ok(eng.includes('_cadenceFailAt'), 'cadence no-fill retry spacing tracked separately');
+  assert.ok(!eng.includes('Date.now()-(this.lastAttemptAt||0)<spacing'), 'unrelated ad attempt must not block cadence');
+  assert.ok(eng.includes('Ads.maybeShowAtBreak(()=>doChoose())'), 'CHOOSE exit fires cadence');
+  assert.ok(eng.includes('Ads.maybeShowAtBreak(goHome)'), 'HOME exit fires cadence');
+  assert.ok(!eng.includes('!(G.enemy&&G.enemy.world!=null)){Ads.maybeShowAtBreak'), 'world fights fire cadence too');
 });
 
 test('level-up price: steepened farm-harder curve (2026-12-15)', () => {

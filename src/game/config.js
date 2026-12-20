@@ -1956,8 +1956,11 @@ export function cappedBossDamageMult(rawMult) {
 // Interstitial gate: campaign cadence triggers every 3 wins OR 5 losses
 // (both exempt from the 5-min timed gap). Mode-exit interstitials
 // (modeEnd / pendingModeInterstitial) are also 100% guaranteed regardless
-// of timers — only ads-removed / disabled stop them. Rewarded-grace
-// suppresses campaign & timed ads for 120s. Vault arcade mid-session ads
+// of timers — only ads-removed / disabled stop them. Campaign cadence
+// (3 wins / 5 losses) is likewise guaranteed: rewarded-grace must not
+// silently eat it (owner report 2026-12-20: 3 wins, no ad — a recent
+// rewarded double-coins ad had suppressed the break). Rewarded-grace
+// suppresses only timed ads. Vault arcade mid-session ads
 // and timed checks enforce the strict 300s (5-min) minimum gap via
 // canShowTimedInterstitial / timedCheck.
 export function interstitialEligibility(state, now = Date.now(), adsCfg = CONFIG.ads || {}) {
@@ -1970,11 +1973,11 @@ export function interstitialEligibility(state, now = Date.now(), adsCfg = CONFIG
   if (s.modeEnd || s.pendingModeInterstitial) {
     return { ok: true, reason: 'mode-guaranteed', threshold, winThresh, lossThresh };
   }
-  if ((s.adRewardedGraceUntil || 0) > now) {
-    return { ok: false, reason: 'rewarded-grace', threshold, winThresh, lossThresh };
-  }
   if ((s.adWins || 0) >= winThresh || (s.adLosses || 0) >= lossThresh) {
     return { ok: true, reason: 'campaign-cadence', threshold, winThresh, lossThresh };
+  }
+  if ((s.adRewardedGraceUntil || 0) > now) {
+    return { ok: false, reason: 'rewarded-grace', threshold, winThresh, lossThresh };
   }
   if (s.timedCheck) {
     const minGap = (adsCfg.interstitialMinGapSec || 300) * 1000;

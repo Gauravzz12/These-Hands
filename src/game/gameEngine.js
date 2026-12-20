@@ -395,6 +395,7 @@ const Ads={
   cfg(){return CONFIG.ads||{}},
   enabled(){return this.cfg().enabled!==false}, // CONFIG.ads.enabled master gate (default true)
   lastAttemptAt:0,
+  _cadenceFailAt:0,
   gate(){
     return interstitialEligibility({
       adsRemoved:G.adsRemoved,
@@ -410,10 +411,12 @@ const Ads={
   eligible(){
     const g=this.gate();
     if(!g.ok)return false;
-    // No-fill retry spacing only (not a timer gate): guaranteed mode
-    // ads retry sooner, campaign ads wait 30s between attempts.
-    const spacing=g.reason==="mode-guaranteed"?10000:30000;
-    if(Date.now()-(this.lastAttemptAt||0)<spacing)return false;
+    // Retry spacing applies ONLY after a campaign-cadence attempt
+    // itself failed (native no-fill), never after an unrelated
+    // Vault/mode interstitial attempt: lastAttemptAt is stamped by
+    // every showInterstitial call, so spacing off it silently ate
+    // the 3-win break for 30s with no retry scheduled (2026-12-20).
+    if(g.reason==="campaign-cadence"&&Date.now()-(this._cadenceFailAt||0)<30000)return false;
     return true;
   },
   // Natural-break trigger (2026-12-13): after the Nth win the player
@@ -422,7 +425,7 @@ const Ads={
   // in real play. Show at the break, then proceed either way.
   maybeShowAtBreak(proceed){
     if(this.eligible()){
-      return this.showInterstitial(()=>{if(proceed)proceed()});
+      return this.showInterstitial(()=>{if(proceed)proceed()},this.gate().reason);
     }
     if(proceed)proceed();
     return false;
@@ -443,7 +446,7 @@ const Ads={
   },
   maybeShowOnHubReturn(onAdClose){
     if(this.eligible()){
-      return this.showInterstitial(onAdClose);
+      return this.showInterstitial(onAdClose,this.gate().reason);
     }
     if(onAdClose)onAdClose(false);
     return false;
@@ -457,13 +460,13 @@ const Ads={
     let tries=0;
     const attempt=()=>{
       this._hubDeferTimer=null;
-      if(G.tab!=="home"||G.menuOpen||G.fightMode||G.blitz)return;
+      if(G.tab==="battle"||G.menuOpen||G.fightMode||G.blitz)return;
       if(!this.eligible())return;
       if(isBlocked&&isBlocked()){
         if(++tries<=30)this._hubDeferTimer=setTimeout(attempt,1000);
         return;
       }
-      this.showInterstitial();
+      this.showInterstitial(null,this.gate().reason);
     };
     attempt();
   },
@@ -483,7 +486,7 @@ const Ads={
     if(ok)this.adLastModeShown=Date.now();
     return ok;
   },
-  showInterstitial(onClose){
+  showInterstitial(onClose,reason){
     if(!this.enabled()){
       if(typeof onClose==="function")onClose(false);
       return false;
@@ -507,6 +510,7 @@ const Ads={
       if(settled)return;
       settled=true;
       this.setAdPlaying(false);
+      if(!shown&&reason==="campaign-cadence")this._cadenceFailAt=Date.now();
       if(shown){
         G.pendingModeInterstitial=false;
         G.adFights=0;
@@ -4063,7 +4067,7 @@ function renderSkills(){if(skillCoinsEl)skillCoinsEl.innerHTML=COIN_SVG+" "+fmtN
 function settlePrizeBust(){const pb=G._pendingPrizeBust;if(!pb)return 0;G._pendingPrizeBust=null;const c=Math.max(0,Math.floor(pb.coins||0));if(c>0){G.totalCoins+=c;G.stats.coinsEarned+=c}if((pb.floorsCleared||0)>0)recordWeeklyBoardScore("prize",pb.floorsCleared,0);G.prizeRuns=(G.prizeRuns||0)+1;if(!G.testMode)G.prizeReadyAt=Math.max(G.prizeReadyAt||0,Date.now()+3600000);G._activePrizeRun=null;updateCoinHud();Save.store();return c}
 function triggerDailyRetryAd(){const cur=currentDailyChallenge();if(!challengeUnlocked()||cur.won||!cur.attempted||G.testMode)return;if(_modeLoading)return;const left=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);if(left<=0){toast("❌ Daily Challenge retries used up today!",2400);return}playRewardedAd((ok)=>{if(!ok){toast("🎬 Ad cancelled — complete the ad to retry.",2200);return}if(_modeLoading)return;if(!consumeDailyCounter(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry))return;G.dailyChallenge=ensureDailyChallengeState(G.dailyChallenge,todayKey(),defeatedOpponentPool());G.dailyChallenge.retriesUsed=(G.dailyChallenge.retriesUsed||0)+1;Save.store();startDailyChallenge(true)},"challenge_retry")}
 document.addEventListener("keydown",(e)=>{if(e.key!=="Enter"&&e.key!==" ")return;const t=e.target&&e.target.closest?e.target.closest(".hc-refill-btn"):null;if(t){e.preventDefault();t.click()}});
-function switchTab(name){if(name==="sanctuary"&&!worldsUnlocked())name="shop";if(!TAB_PAGES[name])return;const _fromBattleToHub=(G.tab==="battle"&&name==="home"&&!G.fightMode&&!G.blitz);closeSigIntel();["challengeOverlay","prizeOverlay","plinkoOverlay"].forEach((id)=>{const _ov=$(id);if(_ov)_ov.classList.remove("open")});if(_plinkoRun||_minesRun||_wheelRun||_plinkoSession)settleVaultSilent();else stopPlinkoLoop();if(!G.fightMode&&G.modeReturn!=null&&name!=="battle")restoreCampaignStage();if(G.tab==="battle"&&name!=="battle"){clearAttackTimeouts();if(G._perfectPractice)restorePerfectPractice();if(G.skinTrial&&G.skinTrial.started)consumeSkinTrial("leaving battle");if(G.finisherTrial&&G.finisherTrial.started)consumeFinisherTrial();if(!G.running)setRunning(true);if(G.over==="victory"&&G.pendingSpecialUnlock)acknowledgeSpecialUnlock(G.pendingSpecialUnlock);G.freshOnReturn=true;G.over=null;hideEndOverlay();bossIntroEl.classList.remove("open");const mrOv=$("modeResultOverlay");if(mrOv&&mrOv.style.display!=="none")hideModeResult();const drOv=$("draftOverlay");if(drOv)drOv.style.display="none";G.draftOpen=false;if(G._pendingPrizeBust)settlePrizeBust();G.fightMode=null;G.blitz=null;restoreCampaignStage();updateModeHud();if(G.frenzyT>0){G.frenzyT=0;G.frenzyMeter=0}G.timeStopT=0;G.timeStopDur=0;PFX.exposedAtk=false;PFX.exposedT=0;G.pendingStageBanner=null;clearBattleBanners();G.barrierActive=false;G.barrierHits=0;updateGuardHud();G.spawnGate=null;hideFightLoader();if(G.phase==="loading"){G.phase="spawning";G.phaseT=0}updateFrenzyBar();G.worldFight=null}G.tab=name;appEl.setAttribute("data-screen",name);if(name!=="home"&&!G._srShown&&G.defeated&&G.defeated.has(4)&&G.skills.indexOf("secondHand")<0){G._srShown=true;G.skills.push("secondHand");G.pendingSkillReward="secondHand";setTimeout(()=>{if(G.pendingSkillReward)showSkillReward();},700);}if(name!=="battle"&&G.pendingSkillReward){setTimeout(()=>{if(G.pendingSkillReward)showSkillReward();},700);}if(name==="home"||name==="levels"||name==="skills")maybeShowSpecialUnlock();if(name==="home"||name==="levels"||name==="skills")maybeShowModeUnlock();if(name==="home"||name==="attrs"||name==="shop")maybeShowStarterSpotlight();Ads.refreshBanner(true);if(name==="home"&&!G.menuOpen&&!G.fightMode&&!G.blitz){Ads.maybeShowOnHubReturnDeferred(()=>!!G.pendingSkillReward||unclaimedSpecials().length>0||pendingModeUnlocks().length>0)}if(name!=="battle"){try{cloudFlushPendingApply()}catch{}}if(name==="settings")renderDebug();const targetPage=TAB_PAGES[name];const seenPages=new Set();for(const k in TAB_PAGES){const pid=TAB_PAGES[k];if(seenPages.has(pid))continue;seenPages.add(pid);const pel=$(pid);if(pel)pel.classList.toggle("active",pid===targetPage);}const navBtns=document.querySelectorAll("#bottomNav .bnav-btn");navBtns.forEach(btn=>{const tab=btn.getAttribute("data-tab");let active=false;if(name==="home"||name==="battle"){active=(tab==="home")}else if(name==="attrs"||name==="skills"||name==="specials"||name==="finishers"){active=(tab==="attrs")}else if(name==="levels"||name==="worlds"){active=(tab==="levels")}else if(name==="shop"||name==="sanctuary"){active=(tab==="shop")}else if(name==="ranks"){active=false}else{active=(tab==="more")}btn.classList.toggle("active",active)});const overlay=$("moreSheetOverlay");if(overlay)overlay.style.display="none";if(name==="battle"){expireArmedTrials();if(G.skinTrial&&G.skinTrial.active&&!G.skinTrial.started){G.skinTrial.started=true;Save.store()}resize();G.freshOnReturn=false;setPanel(false,true);setRunning(true);spawnEnemy(true);syncActionDock()}if(name==="home"){renderHub()}if(name==="attrs")renderAttrs();if(name==="levels")renderSelect();if(name==="worlds"||name==="sanctuary")renderWorlds();if(name==="skills"||name==="specials"||name==="finishers"){if(name==="specials")buildSubMode="specials";else if(name==="finishers")buildSubMode="finishers";else if(name==="skills"&&buildSubMode!=="specials"&&buildSubMode!=="finishers"&&buildSubMode!=="perks")buildSubMode="tree";growTabMode="build";if(name==="finishers")markModePlayed("finishers");renderSkills();renderSpecials();renderFinishers();}if(name==="awards"){checkAchievements();renderAwards()}if(name==="quests")renderQuests();if(name==="ranks")renderLeaderboardPage();if(name==="shop"){preloadAllSkins();renderShop();if(window.__nativeBridge&&window.__nativeBridge.isNative&&(!window.__nativeBridge.productsMap||Object.keys(window.__nativeBridge.productsMap).length===0)&&typeof window.__nativeBridge.ensurePurchasesReady==="function"){window.__nativeBridge.ensurePurchasesReady().catch(()=>{});}}if(name==="settings")renderSettings();if(name==="home")HubScene.start();else HubScene.stop();Music.sync();Save.store()}document.addEventListener("click",(e)=>{const gotoBtn=e.target.closest("[data-goto]");if(gotoBtn){Sound.unlock();if(gotoBtn.id==="hubBattleCta"&&enterHubTarget())return;const target=gotoBtn.getAttribute("data-goto");if(target==="battle")G.hardMode=false;switchTab(target);return}const moreBtn=e.target.closest("#bnavMoreBtn");if(moreBtn){Sound.unlock();const overlay=$("moreSheetOverlay");if(overlay){const open=overlay.style.display!=="none";overlay.style.display=open?"none":"flex";if(!open)updateMoreSheet();Ads.refreshBanner()}return}const overlay=$("moreSheetOverlay");if(overlay&&overlay.style.display!=="none"&&e.target===overlay){overlay.style.display="none";Ads.refreshBanner()}});const homeBtn=$("hudHomeBtn");if(homeBtn)homeBtn.addEventListener("click",()=>{Sound.unlock();switchTab("home")});/* MODE STATUS PILLS: states mirror the live mode gates */
+function switchTab(name){if(name==="sanctuary"&&!worldsUnlocked())name="shop";if(!TAB_PAGES[name])return;const _fromBattleToHub=(G.tab==="battle"&&name==="home"&&!G.fightMode&&!G.blitz);const _fromBattleEnd=(G.tab==="battle"&&name!=="battle"&&(G.over==="victory"||G.over==="lose")&&!G.fightMode&&!G.blitz);closeSigIntel();["challengeOverlay","prizeOverlay","plinkoOverlay"].forEach((id)=>{const _ov=$(id);if(_ov)_ov.classList.remove("open")});if(_plinkoRun||_minesRun||_wheelRun||_plinkoSession)settleVaultSilent();else stopPlinkoLoop();if(!G.fightMode&&G.modeReturn!=null&&name!=="battle")restoreCampaignStage();if(G.tab==="battle"&&name!=="battle"){clearAttackTimeouts();if(G._perfectPractice)restorePerfectPractice();if(G.skinTrial&&G.skinTrial.started)consumeSkinTrial("leaving battle");if(G.finisherTrial&&G.finisherTrial.started)consumeFinisherTrial();if(!G.running)setRunning(true);if(G.over==="victory"&&G.pendingSpecialUnlock)acknowledgeSpecialUnlock(G.pendingSpecialUnlock);G.freshOnReturn=true;G.over=null;hideEndOverlay();bossIntroEl.classList.remove("open");const mrOv=$("modeResultOverlay");if(mrOv&&mrOv.style.display!=="none")hideModeResult();const drOv=$("draftOverlay");if(drOv)drOv.style.display="none";G.draftOpen=false;if(G._pendingPrizeBust)settlePrizeBust();G.fightMode=null;G.blitz=null;restoreCampaignStage();updateModeHud();if(G.frenzyT>0){G.frenzyT=0;G.frenzyMeter=0}G.timeStopT=0;G.timeStopDur=0;PFX.exposedAtk=false;PFX.exposedT=0;G.pendingStageBanner=null;clearBattleBanners();G.barrierActive=false;G.barrierHits=0;updateGuardHud();G.spawnGate=null;hideFightLoader();if(G.phase==="loading"){G.phase="spawning";G.phaseT=0}updateFrenzyBar();G.worldFight=null}G.tab=name;appEl.setAttribute("data-screen",name);if(name!=="home"&&!G._srShown&&G.defeated&&G.defeated.has(4)&&G.skills.indexOf("secondHand")<0){G._srShown=true;G.skills.push("secondHand");G.pendingSkillReward="secondHand";setTimeout(()=>{if(G.pendingSkillReward)showSkillReward();},700);}if(name!=="battle"&&G.pendingSkillReward){setTimeout(()=>{if(G.pendingSkillReward)showSkillReward();},700);}if(name==="home"||name==="levels"||name==="skills")maybeShowSpecialUnlock();if(name==="home"||name==="levels"||name==="skills")maybeShowModeUnlock();if(name==="home"||name==="attrs"||name==="shop")maybeShowStarterSpotlight();Ads.refreshBanner(true);if((name==="home"||_fromBattleEnd)&&!G.menuOpen&&!G.fightMode&&!G.blitz){Ads.maybeShowOnHubReturnDeferred(()=>!!G.pendingSkillReward||unclaimedSpecials().length>0||pendingModeUnlocks().length>0)}if(name!=="battle"){try{cloudFlushPendingApply()}catch{}}if(name==="settings")renderDebug();const targetPage=TAB_PAGES[name];const seenPages=new Set();for(const k in TAB_PAGES){const pid=TAB_PAGES[k];if(seenPages.has(pid))continue;seenPages.add(pid);const pel=$(pid);if(pel)pel.classList.toggle("active",pid===targetPage);}const navBtns=document.querySelectorAll("#bottomNav .bnav-btn");navBtns.forEach(btn=>{const tab=btn.getAttribute("data-tab");let active=false;if(name==="home"||name==="battle"){active=(tab==="home")}else if(name==="attrs"||name==="skills"||name==="specials"||name==="finishers"){active=(tab==="attrs")}else if(name==="levels"||name==="worlds"){active=(tab==="levels")}else if(name==="shop"||name==="sanctuary"){active=(tab==="shop")}else if(name==="ranks"){active=false}else{active=(tab==="more")}btn.classList.toggle("active",active)});const overlay=$("moreSheetOverlay");if(overlay)overlay.style.display="none";if(name==="battle"){expireArmedTrials();if(G.skinTrial&&G.skinTrial.active&&!G.skinTrial.started){G.skinTrial.started=true;Save.store()}resize();G.freshOnReturn=false;setPanel(false,true);setRunning(true);spawnEnemy(true);syncActionDock()}if(name==="home"){renderHub()}if(name==="attrs")renderAttrs();if(name==="levels")renderSelect();if(name==="worlds"||name==="sanctuary")renderWorlds();if(name==="skills"||name==="specials"||name==="finishers"){if(name==="specials")buildSubMode="specials";else if(name==="finishers")buildSubMode="finishers";else if(name==="skills"&&buildSubMode!=="specials"&&buildSubMode!=="finishers"&&buildSubMode!=="perks")buildSubMode="tree";growTabMode="build";if(name==="finishers")markModePlayed("finishers");renderSkills();renderSpecials();renderFinishers();}if(name==="awards"){checkAchievements();renderAwards()}if(name==="quests")renderQuests();if(name==="ranks")renderLeaderboardPage();if(name==="shop"){preloadAllSkins();renderShop();if(window.__nativeBridge&&window.__nativeBridge.isNative&&(!window.__nativeBridge.productsMap||Object.keys(window.__nativeBridge.productsMap).length===0)&&typeof window.__nativeBridge.ensurePurchasesReady==="function"){window.__nativeBridge.ensurePurchasesReady().catch(()=>{});}}if(name==="settings")renderSettings();if(name==="home")HubScene.start();else HubScene.stop();Music.sync();Save.store()}document.addEventListener("click",(e)=>{const gotoBtn=e.target.closest("[data-goto]");if(gotoBtn){Sound.unlock();if(gotoBtn.id==="hubBattleCta"&&enterHubTarget())return;const target=gotoBtn.getAttribute("data-goto");if(target==="battle")G.hardMode=false;switchTab(target);return}const moreBtn=e.target.closest("#bnavMoreBtn");if(moreBtn){Sound.unlock();const overlay=$("moreSheetOverlay");if(overlay){const open=overlay.style.display!=="none";overlay.style.display=open?"none":"flex";if(!open)updateMoreSheet();Ads.refreshBanner()}return}const overlay=$("moreSheetOverlay");if(overlay&&overlay.style.display!=="none"&&e.target===overlay){overlay.style.display="none";Ads.refreshBanner()}});const homeBtn=$("hudHomeBtn");if(homeBtn)homeBtn.addEventListener("click",()=>{Sound.unlock();switchTab("home")});/* MODE STATUS PILLS: states mirror the live mode gates */
 function modeStatusFor(key){const now=Date.now();
 if(key==="challenge"){if(!challengeUnlocked())return{state:"locked",text:"LOCKED 🔒"};const dc=currentDailyChallenge();if(dc.won&&!G.testMode)return{state:"recharging",text:"WON TODAY ✓"};if(dc.attempted&&!dc.won&&!G.testMode){const left=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);return left>0?{state:"nocharges",text:"🎬 RETRY · AD"}:{state:"locked",text:"OUT OF TRIES"}}return{state:"ready",text:"READY ▶"}}
 if(key==="plinko"){if(!plinkoUnlocked())return{state:"locked",text:"LOCKED \u{1F512}"};if(!G.testMode&&now<(G.plinkoReadyAt||0))return{state:"recharging",text:"\u23F3 "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-now)/1000))};return{state:"ready",text:"READY \u25B6"}}
@@ -7621,7 +7625,7 @@ function doAgain(){
 againBtnEl.addEventListener("click",()=>{
   // Interstitial at natural break: campaign win or loss, never inside
   // modes (mode-end has its own guaranteed trigger).
-  if((G.over==="victory"||G.over==="lose")&&!G.fightMode&&!(G.enemy&&G.enemy.world!=null)){Ads.maybeShowAtBreak(doAgain);return}
+  if((G.over==="victory"||G.over==="lose")&&!G.fightMode){Ads.maybeShowAtBreak(doAgain);return}
   doAgain();
 });
 function doNext(){
@@ -7649,10 +7653,14 @@ function doNext(){
   Save.store();
 }
 nextBtnEl.addEventListener("click",()=>{
-  if((G.over==="victory"||G.over==="lose")&&!G.fightMode&&!(G.enemy&&G.enemy.world!=null)&&G.enemy&&G.enemy.idx<59){Ads.maybeShowAtBreak(doNext);return}
+  if((G.over==="victory"||G.over==="lose")&&!G.fightMode){Ads.maybeShowAtBreak(doNext);return}
   doNext();
 });
 chooseBtnEl.addEventListener("click",()=>{
+  if((G.over==="victory"||G.over==="lose")&&!G.fightMode){Ads.maybeShowAtBreak(()=>doChoose());return}
+  doChoose();
+});
+function doChoose(){
   Sound.unlock();
   if(tutGate())return;
   if(G.pendingSpecialUnlock)acknowledgeSpecialUnlock(G.pendingSpecialUnlock);
@@ -7671,7 +7679,12 @@ chooseBtnEl.addEventListener("click",()=>{
     return;
   }
   switchTab(wasWorld?"worlds":"levels");
-});endHomeBtnEl.addEventListener("click",()=>{Sound.unlock();if(tutGate())return;if(G.pendingSpecialUnlock)acknowledgeSpecialUnlock(G.pendingSpecialUnlock);if(G._pendingPrizeBust)settlePrizeBust();G.fightMode=null;G._activePrizeRun=null;restoreCampaignStage();switchTab("home")});/* ===== FIRST-LOSS GUIDED TOUR (coach marks: dark blockers + glowing spot + smooth card) ===== */
+}
+endHomeBtnEl.addEventListener("click",()=>{
+  const goHome=()=>{Sound.unlock();if(tutGate())return;if(G.pendingSpecialUnlock)acknowledgeSpecialUnlock(G.pendingSpecialUnlock);if(G._pendingPrizeBust)settlePrizeBust();G.fightMode=null;G._activePrizeRun=null;restoreCampaignStage();switchTab("home")};
+  if((G.over==="victory"||G.over==="lose")&&!G.fightMode){Ads.maybeShowAtBreak(goHome);return}
+  goHome();
+});/* ===== FIRST-LOSS GUIDED TOUR (coach marks: dark blockers + glowing spot + smooth card) ===== */
 let tutState=null;
 function tutCleanupTarget(){if(tutState&&tutState._target&&tutState._handler){try{tutState._target.removeEventListener("click",tutState._handler)}catch{}tutState._target=null;tutState._handler=null}}
 function tutGate(){if(G.pendingTutorial&&!G.tutorialDone){G.pendingTutorial=false;hideEndOverlay();switchTab("home");startTutorial(false);return true}return false}
