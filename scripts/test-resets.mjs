@@ -112,6 +112,7 @@ test('all daily counters enforce exact Phase 2 daily caps', () => {
   const expected = {
     refillBlitz: 3,
     refillPrize: 3,
+    refillEndless: 3,
     refillPlinko: 3,
     challengeRetry: 3,
     needCoinsAds: 3,
@@ -974,7 +975,7 @@ test('interstitial gate: 3 wins / 5 losses campaign cadence, 5m Vault gap, mode 
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(/if\s*\(\s*!G\.adsRemoved\s*&&\s*!G\.fightMode\s*\)/.test(eng), 'campaign win or loss increments ad counters');
   assert.ok(eng.includes('adLosses'), 'adLosses counter tracked in engine');
-  assert.ok(eng.includes('const _runEnd=_fm&&!(_fm.type==="prize"&&win);'), 'daily/prize-bust mode ends trigger guaranteed ad');
+  assert.ok(eng.includes('const _runEnd=_fm&&!(_fm.type==="prize"&&win)&&!(_fm.type==="endless"&&win);'), 'daily/prize-bust mode ends trigger guaranteed ad');
   assert.ok(eng.includes('G.pendingModeInterstitial=true;'), 'mode end sets pending guarantee');
   assert.ok(eng.includes('pendingModeInterstitial:!!G.pendingModeInterstitial,'), 'pending guarantee saved');
 });

@@ -12813,3 +12813,30 @@ html, body { overflow-x: clip; }
 .ranks-me-label{display:none}
 .ranks-qual-wrap{padding:5px 8px}
 .ranks-me-card .ranks-act-btn{padding:7px 10px}
+
+/* Endless wave survival */
+.hub-card.mode-endless{background-color:#04222e!important;background-image:linear-gradient(90deg,rgba(4,26,38,.94) 0%,rgba(8,80,100,.55) 55%,rgba(8,80,100,.10) 85%)!important}
+.mode-endless .hc-ico{font-size:20px}
+.en-card{max-height:100dvh;overflow-y:auto;display:flex;flex-direction:column}
+#app.has-banner #endlessOverlay{padding-bottom:calc(60px + max(var(--banner-h,64px),50px) + env(safe-area-inset-bottom,0px))}
+#app.has-banner #endlessOverlay .en-card{height:100%;max-height:100%}
+.en-rules{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.en-rule{background:#fff8ea;color:#2b1a08;border:2px solid rgba(0,0,0,.18);border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:700;line-height:1.35;text-align:left}
+.en-best{text-align:center;font-weight:900;letter-spacing:.04em;color:#ffeecf;text-shadow:0 1px 2px rgba(0,0,0,.6);margin:4px 0 10px}
+.en-card .si-btns{flex-direction:row;margin-top:auto}
+.en-card .si-btns .ctl-btn{flex:1}
+.en-card .si-btns #enStartBtn{flex:1.7}
+#app.has-banner #draftOverlay{padding-bottom:calc(76px + max(var(--banner-h,64px),50px) + env(safe-area-inset-bottom,0px))}
+@media (max-height:700px){.en-rule{padding:7px 10px;font-size:12.5px}.en-rules{gap:6px;margin:6px 0}}
+#endlessOverlay .mode-identity{color:#7c4a14;text-shadow:none}
+#endlessOverlay .en-best{color:#7c4a14;text-shadow:none}
+#endlessOverlay .en-card .si-btns .ctl-btn{padding:13px 10px}
+#app.has-banner #endlessOverlay .en-card{height:auto;max-height:100%;min-height:0}
+@media (max-height:700px){#endlessOverlay .en-card{padding:12px 12px 10px}#endlessOverlay .si-name{font-size:20px}}
+#app.has-banner #endlessOverlay .en-card{max-height:calc(100dvh - 60px - max(var(--banner-h,64px),50px) - 52px)}
+#endlessOverlay .en-card .si-btns{position:sticky;bottom:0;background:#fff6e5;padding-top:8px}
+@media (max-height:700px){
+  #endlessOverlay .en-rule{padding:6px 9px;font-size:12px}
+  #endlessOverlay .en-best{font-size:12px;margin:2px 0 6px}
+  #endlessOverlay .en-card .si-btns .ctl-btn{padding:10px 8px;font-size:13px}
+}
