@@ -983,7 +983,6 @@ export default function App() {
           <div className="end-stats" id="endStats"></div>
           <div className="end-tip" id="endTip"></div>
           <div id="endHardHint" className="end-hard-hint" style={{'display': 'none'}}></div>
-          <div id="endGrudgeBanner" className="end-grudge-banner" style={{'display': 'none'}}></div>
           <div id="endFarmBar" className="end-farm-bar" style={{'display': 'none'}}>
             <button className="end-farm-btn end-farm-toggle" id="endAutoFarmToggle" type="button">🔁 AUTO-FARM: OFF</button>
             <button className="end-farm-btn end-farm-prev" id="endFarmPrevBtn" type="button" style={{'display': 'none'}}>🔁 FARM PREV</button>

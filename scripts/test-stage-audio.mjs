@@ -123,8 +123,8 @@ test('resolveStageMusicKey keeps chapter bosses on chapter DNA while Boss Rush u
   assert.equal(resolveStageMusicKey({ enemy: { group: 5, boss: true } }), 'stage_5');
   assert.equal(resolveStageMusicKey({ enemy: { group: 9, boss: true } }), 'stage_14');
   assert.equal(resolveStageMusicKey({ enemy: { group: 10, miniBoss: true } }), 'stage_17');
-  assert.equal(resolveStageMusicKey({ enemy: { world: 0, worldBoss: true } }), 'stage_12');
-  assert.equal(resolveStageMusicKey({ enemy: { world: 1, worldBoss: true } }), 'stage_18');
+  assert.equal(resolveStageMusicKey({ enemy: { world: 0, worldBoss: true } }), 'asura');
+  assert.equal(resolveStageMusicKey({ enemy: { world: 1, worldBoss: true } }), 'shadow');
   assert.equal(resolveStageMusicKey({ enemy: { group: 5 }, fightMode: { type: 'bossrush' } }), 'boss');
 });
 
@@ -236,4 +236,20 @@ test('procedural WebAudio synthesizers run cleanly across every stage profile an
   assert.ok(stats.buf > 20);
   assert.equal(stats.badFreq, 0);
   assert.equal(stats.badGain, 0);
+});
+
+test('every chapter has distinct themed BG music across all 60 stages', () => {
+  const keys = new Set(); const genres = new Set();
+  for (let idx = 0; idx < 60; idx++) {
+    const e = ENEMIES[idx];
+    const key = resolveStageMusicKey({ enemy: e });
+    keys.add(key);
+    const prof = resolveEnemyAudio(e).stage;
+    assert.ok(prof.genre && prof.instruments, `theme missing stage ${idx}`);
+    genres.add(prof.genre);
+  }
+  assert.equal(keys.size, 12, '12 chapters = 12 distinct music patterns');
+  assert.equal(genres.size, 12, '12 distinct genres');
+  assert.equal(resolveStageMusicKey({ enemy: { world: 0 } }), 'asura');
+  assert.equal(resolveStageMusicKey({ enemy: { world: 1 } }), 'shadow');
 });

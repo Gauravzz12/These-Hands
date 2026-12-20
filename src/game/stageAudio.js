@@ -4,6 +4,8 @@
 export const STAGE_AUDIO_PROFILES = {
   0: {
     id: 'cozy',
+    genre: 'warm toy-room chiptune',
+    instruments: 'woodblock + sine lead + triangle bass',
     name: 'Cozy Corner',
     material: 'toy',
     rootMidi: 60, // C4
@@ -14,6 +16,8 @@ export const STAGE_AUDIO_PROFILES = {
   },
   1: {
     id: 'backyard',
+    genre: 'playful garden funk',
+    instruments: 'bongo + square lead + saw bass',
     name: 'Backyard Bunch',
     material: 'cartoon',
     rootMidi: 62, // D4
@@ -24,6 +28,8 @@ export const STAGE_AUDIO_PROFILES = {
   },
   2: {
     id: 'fightclub',
+    genre: '80s gym synth-rock',
+    instruments: 'ring bell + driving kick + square lead',
     name: 'Fight Club',
     material: 'leather',
     rootMidi: 57, // A3
@@ -34,6 +40,8 @@ export const STAGE_AUDIO_PROFILES = {
   },
   3: {
     id: 'castle',
+    genre: 'royal medieval march',
+    instruments: 'anvil + saw fanfare lead + square bass',
     name: 'Castle Guard',
     material: 'steel',
     rootMidi: 62, // D4
@@ -44,6 +52,8 @@ export const STAGE_AUDIO_PROFILES = {
   },
   4: {
     id: 'graveyard',
+    genre: 'spooky undead bounce',
+    instruments: 'bone clacks + eerie square organ',
     name: 'Graveyard Shift',
     material: 'bone',
     rootMidi: 61, // C#4
@@ -54,6 +64,8 @@ export const STAGE_AUDIO_PROFILES = {
   },
   5: {
     id: 'dojo',
+    genre: 'martial hirajoshi taiko',
+    instruments: 'hyoshigi clacks + triangle lead',
     name: 'Shadow Dojo',
     material: 'dojo',
     rootMidi: 57, // A3
@@ -64,6 +76,8 @@ export const STAGE_AUDIO_PROFILES = {
   },
   6: {
     id: 'darkwoods',
+    genre: 'misty forest dorian',
+    instruments: 'twig snaps + sine arpeggio',
     name: 'Dark Woods',
     material: 'wood',
     rootMidi: 64, // E4
@@ -74,6 +88,8 @@ export const STAGE_AUDIO_PROFILES = {
   },
   7: {
     id: 'pharaoh',
+    genre: 'Egyptian phrygian-dominant',
+    instruments: 'finger zills + square lead',
     name: "Pharaoh's Tomb",
     material: 'sand',
     rootMidi: 64, // E4
@@ -84,6 +100,8 @@ export const STAGE_AUDIO_PROFILES = {
   },
   8: {
     id: 'mountain',
+    genre: 'dwarven stone metal',
+    instruments: 'boulder thuds + heavy saw bass',
     name: 'Mountain Stronghold',
     material: 'stone',
     rootMidi: 59, // B3
@@ -94,6 +112,8 @@ export const STAGE_AUDIO_PROFILES = {
   },
   9: {
     id: 'mech',
+    genre: 'cyberpunk assembly-line techno',
+    instruments: 'servo chirps + octave-jump bass',
     name: 'Mech Factory',
     material: 'mech',
     rootMidi: 60, // C4
@@ -104,6 +124,8 @@ export const STAGE_AUDIO_PROFILES = {
   },
   10: {
     id: 'deepsea',
+    genre: 'abyssal sonar ambient',
+    instruments: 'sonar pings + slow sine lead',
     name: 'Deep Sea Abyss',
     material: 'water',
     rootMidi: 58, // Bb3
@@ -114,6 +136,8 @@ export const STAGE_AUDIO_PROFILES = {
   },
   11: {
     id: 'dragon',
+    genre: 'volcanic epic boss metal',
+    instruments: 'gong + fast saw/square lead',
     name: 'Dragon Lair',
     material: 'dragon',
     rootMidi: 60, // C4
@@ -124,23 +148,27 @@ export const STAGE_AUDIO_PROFILES = {
   },
   world_0: {
     id: 'asura',
+    genre: 'Bhairav war drums',
+    instruments: 'tabla + saw lead, tritone tension',
     name: 'Asura Realm',
     material: 'asura',
     rootMidi: 63, // D#4
     scale: [0, 1, 4, 5, 7, 8, 11, 12], // D# Bhairav
     ornament: 'tabla',
     breakStyle: 'percSolo',
-    musicKey: 'stage_12',
+    musicKey: 'asura',
   },
   world_1: {
     id: 'shadow',
+    genre: 'diminished synthwave void',
+    instruments: 'glitch chirps + neon square lead',
     name: 'Shadow Verse',
     material: 'shadow',
     rootMidi: 62, // D4
     scale: [0, 2, 3, 6, 7, 9, 10, 12], // D Diminished Synth
     ornament: 'glitch',
     breakStyle: 'syncopated',
-    musicKey: 'stage_18',
+    musicKey: 'shadow',
   },
 };
 

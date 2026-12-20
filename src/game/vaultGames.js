@@ -6,7 +6,7 @@ export const VAULT_LIMITS = {
   maxSessionGems: 6,
   maxDailyGems: 12,
   maxSessionEmbers: 3,
-  minBet: 5000,
+  minBet: 1, // no money limits (owner 2026-12-21): any bet >= 1 coin
   maxMinesMult: 400,
   cooldownMs: 3600000,
 };
@@ -40,11 +40,11 @@ export function vaultSessionEmbers(sess, unlockedWorlds = false, frontierBounty 
   return (sess.jackpotsHit || 0) > 0 ? VAULT_LIMITS.maxSessionEmbers : 1;
 }
 
-// Per-play total-wager cap, progression-relative: no all-in balance
-// swings. Floor keeps early game (unlock ~Sumo, bounty 18K) playable
-// at 100 min-bet balls / a 500K Mines/Wheel bet.
+// No per-play wager cap (owner 2026-12-21: remove gamble money limits).
+// Kept as a function so callers stay simple; the only bound is the
+// player's own coin balance, checked at play start.
 export function vaultMaxWager(frontierBounty = 0) {
-  return Math.max(500000, Math.round((Number(frontierBounty) || 0) * 2));
+  return Infinity;
 }
 
 // Big-win celebration tiers, matching Plinko's big words.

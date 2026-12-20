@@ -11,7 +11,7 @@ export const PLINKO_DROP_Y = 34;
 export const PLINKO_BALL_RADIUS = 8;
 export const PLINKO_PEG_RADIUS = 5;
 
-export const PLINKO_MIN_BET = 5000;
+export const PLINKO_MIN_BET = 1; // no money limits (owner 2026-12-21)
 export const PLINKO_MAX_BALLS = 100;
 export const PLINKO_ROW_OPTIONS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
 export const PLINKO_RISKS = ['low', 'medium', 'high'];

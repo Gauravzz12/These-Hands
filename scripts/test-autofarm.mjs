@@ -6,12 +6,6 @@ import {
   nextAutoMode,
   autoModeMeta,
   resolveEndAutoAction,
-  GRUDGE_MAX_STACKS,
-  grudgeKeyFor,
-  sanitizeGrudge,
-  recordGrudgeLoss,
-  recordGrudgeWin,
-  grudgeBonusFor,
   previousFarmTargetFor,
 } from '../src/game/autoFarm.js';
 
@@ -76,60 +70,6 @@ test('resolveEndAutoAction handles advance and farm rules strictly', () => {
       { action: 'none', delayMs: 0 }
     );
   }
-});
-
-test('grudge keys exclude hard, mode, and practice fights', () => {
-  assert.equal(grudgeKeyFor({ idx: 9 }), 'c:9');
-  assert.equal(grudgeKeyFor({ world: 1, wslot: 3 }), 'w:1:3');
-  assert.equal(grudgeKeyFor(null), null);
-  assert.equal(grudgeKeyFor({ idx: 9 }, { isModeFight: true }), null);
-  assert.equal(grudgeKeyFor({ idx: 9 }, { isHard: true }), null);
-  assert.equal(grudgeKeyFor({ idx: 9 }, { isPractice: true }), null);
-});
-
-test('grudge stacks cap at 3, persist while farming earlier stage, reset on target win or new loss', () => {
-  assert.equal(GRUDGE_MAX_STACKS, 3);
-  assert.equal(sanitizeGrudge(null), null);
-  assert.equal(sanitizeGrudge({ key: 'c:5', stacks: 0 }), null);
-  assert.deepEqual(sanitizeGrudge({ key: 'c:5', stacks: 9.8 }), { key: 'c:5', stacks: 3 });
-
-  let g = null;
-  g = recordGrudgeLoss(g, 'c:14');
-  assert.deepEqual(g, { key: 'c:14', stacks: 1 });
-  assert.equal(grudgeBonusFor(g, 'c:14').dmgPct, 6);
-  assert.equal(grudgeBonusFor(g, 'c:14').coinPct, 10);
-
-  g = recordGrudgeLoss(g, 'c:14');
-  assert.deepEqual(g, { key: 'c:14', stacks: 2 });
-  assert.equal(grudgeBonusFor(g, 'c:14').dmgPct, 12);
-  assert.equal(grudgeBonusFor(g, 'c:14').coinPct, 20);
-
-  g = recordGrudgeLoss(g, 'c:14');
-  g = recordGrudgeLoss(g, 'c:14');
-  assert.deepEqual(g, { key: 'c:14', stacks: 3 });
-  assert.equal(grudgeBonusFor(g, 'c:14').dmgPct, 18);
-  assert.equal(grudgeBonusFor(g, 'c:14').coinPct, 30);
-
-  // Bonus does not leak onto another enemy
-  assert.deepEqual(grudgeBonusFor(g, 'c:13'), {
-    stacks: 0,
-    dmgMult: 1,
-    coinMult: 1,
-    dmgPct: 0,
-    coinPct: 0,
-  });
-
-  // Winning an earlier cleared stage preserves grudge on unbeaten wall
-  g = recordGrudgeWin(g, 'c:13');
-  assert.deepEqual(g, { key: 'c:14', stacks: 3 });
-
-  // Winning against the grudge target clears it
-  g = recordGrudgeWin(g, 'c:14');
-  assert.equal(g, null);
-
-  // Losing to a different enemy resets stacks to 1 for that new enemy
-  g = recordGrudgeLoss({ key: 'c:14', stacks: 3 }, 'c:19');
-  assert.deepEqual(g, { key: 'c:19', stacks: 1 });
 });
 
 test('previousFarmTargetFor resolves cleared previous campaign and world stages only', () => {

@@ -260,9 +260,9 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
 
 test('Vault Plinko: Stake-shaped tiles scaled to ~85% EV (risk x rows 8-16), centre drop, real physics & full run', () => {
   // Config: player decides bet (min 5K) and balls (1-100), risk, rows
-  assert.equal(PLINKO_MIN_BET, 5000);
+  assert.equal(PLINKO_MIN_BET, 1, "no gamble money limits");
   assert.deepEqual(normalizePlinkoConfig({ bet: 100, balls: 999, risk: 'x', rows: 9 }),
-    { bet: 5000, balls: 100, risk: 'medium', rows: 9 });
+    { bet: 100, balls: 100, risk: 'medium', rows: 9 });
   assert.equal(normalizePlinkoConfig({ rows: 99 }).rows, 16, 'rows clamp to 16');
   assert.equal(normalizePlinkoConfig({ rows: 2 }).rows, 8, 'rows clamp to 8');
   assert.deepEqual(PLINKO_ROW_OPTIONS, [8, 9, 10, 11, 12, 13, 14, 15, 16]);
@@ -848,7 +848,7 @@ test('every daily condition has rotating fight tips', () => {
 });
 
 test('Slap Mines: combinatorial math, cashout/bust/full-clear & hand slap anim', () => {
-  assert.deepEqual(normalizeMinesConfig({ bet: 100, bombs: 99 }), { bet: MINES_MIN_BET, bombs: 5 });
+  assert.deepEqual(normalizeMinesConfig({ bet: 100, bombs: 99 }), { bet: 100, bombs: 5 });
   // Hit testing across all 16 grid cells
   for (let idx = 0; idx < MINES_TILES; idx++) {
     const r = minesTileRect(idx);
@@ -933,7 +933,7 @@ test('Slap Mines: combinatorial math, cashout/bust/full-clear & hand slap anim',
 });
 
 test('Slap Wheel: fair segments, hand-slap spin physics & Monte Carlo EV', () => {
-  assert.deepEqual(normalizeWheelConfig({ bet: 500, risk: 'bad' }), { bet: WHEEL_MIN_BET, risk: 'medium' });
+  assert.deepEqual(normalizeWheelConfig({ bet: 500, risk: 'bad' }), { bet: 500, risk: 'medium' });
 
   for (const risk of WHEEL_RISKS) {
     const segs = wheelSegments(risk);
@@ -1010,7 +1010,7 @@ test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', (
     maxSessionGems: 6,
     maxDailyGems: 12,
     maxSessionEmbers: 3,
-    minBet: 5000,
+    minBet: 1,
     maxMinesMult: 400,
     cooldownMs: 3600000,
   });
@@ -1022,7 +1022,7 @@ test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', (
   assert.equal(vaultSessionPlaysLeft({ playsUsed: 15 }, true), Infinity);
 
   // Dust wager protection & session/daily gem caps
-  assert.equal(vaultMinGemWager(0), 5000);
+  assert.equal(vaultMinGemWager(0), 1);
   assert.equal(vaultMinGemWager(100000), 25000);
   assert.equal(vaultCappedGems({ requested: 2, wager: 5000, frontierBounty: 100000, sessionGems: 0, dailyGems: 0 }), 0, '5K dust bet yields 0 gems in late game');
   assert.equal(vaultCappedGems({ requested: 2, wager: 25000, frontierBounty: 100000, sessionGems: 5, dailyGems: 0 }), 1, 'session cap clamps to 6');
@@ -1171,10 +1171,9 @@ test('Vault loophole audit: unified gem cap, wager gates, bet cap, celebrations'
   assert.equal(c2.plinkoGems, 6);
   assert.equal(c2.vaultGems, 6, 'Plinko gems increment shared counter');
 
-  // Bet cap progression-relative with early floor
-  assert.equal(vaultMaxWager(0), 500000);
-  assert.equal(vaultMaxWager(18000), 500000);
-  assert.equal(vaultMaxWager(1000000), 2000000);
+  // No gamble money limits (owner 2026-12-21)
+  assert.equal(vaultMaxWager(0), Infinity);
+  assert.equal(vaultMaxWager(1000000), Infinity);
 
   // Mines EV <= 88.2% at every cashout point incl. min-bet rounding
   for (const bombs of MINES_BOMB_OPTIONS) {
@@ -1207,7 +1206,7 @@ test('Vault loophole audit: unified gem cap, wager gates, bet cap, celebrations'
   // Engine wiring: wager gates, bet cap, celebrations, no preview gate
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(eng.includes('run.gemWagerOk=total>=vaultMinGemWager'), 'Plinko gem wager gate wired');
-  assert.ok(eng.includes('vaultMaxWager(vaultFrontierBounty())'), 'bet cap wired');
+  assert.ok(!eng.includes('Max bet'), 'no bet cap UI');
   assert.ok(eng.includes('attachVaultCelebration(run,"mines"'), 'Mines celebration wired');
   assert.ok(eng.includes('attachVaultCelebration(wrun,"wheel"'), 'Wheel celebration wired');
   assert.ok(eng.includes('drawVaultCelebration(c,run,MINES_W,MINES_H)'), 'Mines big word drawn');

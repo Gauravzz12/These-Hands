@@ -8535,19 +8535,6 @@ html, body { overflow-x: clip; }
 /* Tip / hard hint */
 #endOverlay .end-tip { margin-top: 8px; font-size: 11.5px; line-height: 1.35; }
 #endOverlay .end-hard-hint { margin-top: 8px; padding: 6px 9px; font-size: 11px; line-height: 1.35; border-radius: 9px; }
-#endOverlay .end-grudge-banner {
-  margin-top: 8px;
-  padding: 7px 10px;
-  border-radius: 10px;
-  border: 2px solid #221407;
-  background: #ffedd5;
-  color: #9a3412;
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.35;
-  text-align: center;
-  box-shadow: 2px 2px 0 #221407;
-}
 #endOverlay .end-farm-bar {
   display: flex;
   flex-wrap: wrap;

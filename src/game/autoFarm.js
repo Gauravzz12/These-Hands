@@ -1,4 +1,4 @@
-// Pure Auto-Farm, Grudge ("Read the Foe"), and previous-stage farming rules.
+// Pure Auto-Farm and previous-stage farming rules.
 // Zero DOM dependencies so gameEngine.js and Node tests share identical math.
 
 export const AUTO_MODES = ['off', 'advance', 'farm'];
@@ -58,65 +58,6 @@ export function resolveEndAutoAction({
     return { action: 'again', delayMs: 950 };
   }
   return { action: 'none', delayMs: 0 };
-}
-
-export const GRUDGE_MAX_STACKS = 3;
-export const GRUDGE_DMG_PER_STACK = 0.06;
-export const GRUDGE_COIN_PER_STACK = 0.10;
-
-export function grudgeKeyFor(enemy, { isModeFight = false, isHard = false, isPractice = false } = {}) {
-  if (!enemy || isModeFight || isHard || isPractice) return null;
-  if (enemy.world != null && enemy.wslot != null) {
-    return 'w:' + enemy.world + ':' + enemy.wslot;
-  }
-  if (typeof enemy.idx === 'number' && enemy.idx >= 0) {
-    return 'c:' + enemy.idx;
-  }
-  return null;
-}
-
-export function sanitizeGrudge(raw) {
-  if (
-    raw &&
-    typeof raw === 'object' &&
-    typeof raw.key === 'string' &&
-    raw.key.length > 0 &&
-    typeof raw.stacks === 'number' &&
-    raw.stacks >= 1
-  ) {
-    return {
-      key: raw.key,
-      stacks: Math.min(GRUDGE_MAX_STACKS, Math.floor(raw.stacks)),
-    };
-  }
-  return null;
-}
-
-export function recordGrudgeLoss(grudge, key) {
-  const cur = sanitizeGrudge(grudge);
-  if (!key) return cur;
-  if (cur && cur.key === key) {
-    return { key, stacks: Math.min(GRUDGE_MAX_STACKS, cur.stacks + 1) };
-  }
-  return { key, stacks: 1 };
-}
-
-export function recordGrudgeWin(grudge, key) {
-  const cur = sanitizeGrudge(grudge);
-  if (cur && key && cur.key === key) return null;
-  return cur;
-}
-
-export function grudgeBonusFor(grudge, key) {
-  const cur = sanitizeGrudge(grudge);
-  const stacks = cur && key && cur.key === key ? cur.stacks : 0;
-  return {
-    stacks,
-    dmgMult: 1 + stacks * GRUDGE_DMG_PER_STACK,
-    coinMult: 1 + stacks * GRUDGE_COIN_PER_STACK,
-    dmgPct: Math.round(stacks * GRUDGE_DMG_PER_STACK * 100),
-    coinPct: Math.round(stacks * GRUDGE_COIN_PER_STACK * 100),
-  };
 }
 
 export function previousFarmTargetFor({
