@@ -5,11 +5,11 @@ import { getV2Sprite, preloadV2Sprites, healV2Sprites, whenV2SpriteReady } from 
 import { WORLDS, worldEnemyDef } from './worlds.js';
 import { getIconDataUrl, UPGRADED_ATTR_SVGS, UPGRADED_QUEST_SVGS, FIN_FLAVOR_SVGS, generatedIconImg } from './icons.js';
 import { DAILY_CAPS, STREAK_FREEZE_GEM_COST, localDateKey, mondayKey, genDailyQuestSet, defaultWeeklyCounters, defaultWeekly, WEEKLY_MISSION_DEFS, buildWeeklyMissions, dailyCounterLeft, consumeDailyCounter, evaluateChestState, applyStreakFreeze, isForwardKey, grantCappedStageGems, stageGemsLeft, offlineSnoozeUntil, isOfflineSnoozed, claimOfflineTeaserOnce, refreshPendingOffline, completedUnclaimedWeeklyMissions, weeklyCompletionState, ensureWatchAdsMission, WEEKLY_COMPLETION_GEMS, monotonicNowMs, extendBoostUntil, trialSurvivesLoad, recordRewardedAdWatch, minerTapAction, liveWeeklyCoins, weeklyTierFor } from './retention.js';
-import { NotificationService } from '../services/notifications.js';
+import { NotificationService, loadNotifPrefs, saveNotifPrefs } from '../services/notifications.js';
 import { computeStageReadiness, computeNextGoal } from './readiness.js';
 import { STAR_MILESTONES, GEM_COIN_BOOST_COST, GEM_COIN_BOOST_DURATION_MS, claimableStarMilestones, codexCompletionStats, prestigeBonusMults, eligibleAnomalies, defaultWeeklyBoards, ensureWeeklyBoards, queueWeeklySubmission, removeWeeklySubmission, WEEKLY_QUALIFY } from './events.js';
 import { SPECIAL_EVENTS, defaultSpecialEventState, ensureSpecialEventState, recordEventCounter, missionProgress, claimEventMission, buyEventShopItem, shopItemState, costumeForEnemy, eventCountdownLabel, testEventDefinition, eventWindow } from './specialEvents.js';
-import { submitWeeklyScore, fetchWeeklyTop, emblemIcon, HANDLE_ADJS, HANDLE_NOUNS, formatSlapHandle, parseSlapHandle, randomSlapHandle, sanitizeName } from './leaderboard.js';
+import { submitWeeklyScore, fetchWeeklyTop, getCachedWeeklyTop, prefetchWeeklyBoards, emblemIcon, HANDLE_ADJS, HANDLE_NOUNS, formatSlapHandle, parseSlapHandle, randomSlapHandle, sanitizeName } from './leaderboard.js';
 import { HAND_URI } from './handArt.js';
 import { CRANK_HAND_URI } from './crankHandArt.js';
 import { traitForIdx, initTraitState, traitSlapGate, traitDamageMult, traitReflect, traitCounterDamage, traitStealCoins, traitHoardDrop, traitCheckEnrage, traitAtkMult, traitIntervalMult, traitFlurryExtra, traitOnEnemyAttack, traitTick, traitSlapIntervalMult, traitComboGain } from './traits.js';
@@ -239,7 +239,7 @@ if(gwSign&&!gwSign.dataset.wired){gwSign.dataset.wired="1";gwSign.addEventListen
 if(gwGuest&&!gwGuest.dataset.wired){gwGuest.dataset.wired="1";gwGuest.addEventListener("click",dismissGoogleWelcome);}
 if(gwClose&&!gwClose.dataset.wired){gwClose.dataset.wired="1";gwClose.addEventListener("click",dismissGoogleWelcome);}
 if(gwOv&&!gwOv.dataset.wired){gwOv.dataset.wired="1";gwOv.addEventListener("click",(ev)=>{if(ev.target===gwOv)dismissGoogleWelcome()});}
-const mergeIapRaw=(winnerRaw,loserObj)=>{try{if(!winnerRaw||!loserObj)return winnerRaw;const j=unwrapSave(winnerRaw);const w=j?JSON.parse(j):null;if(!w||typeof w!=="object")return winnerRaw;let changed=false;if(mergeKeptProgress(w,loserObj))changed=true;for(const flag of ["vipUnlocked","adsRemoved","frenzyBoostUnlocked","offlineUnlocked"]){if(loserObj[flag]&&!w[flag]){w[flag]=true;changed=true}}if(Array.isArray(loserObj.bundlesOwned)){w.bundlesOwned=Array.isArray(w.bundlesOwned)?w.bundlesOwned.slice():[];for(const b of loserObj.bundlesOwned){if(w.bundlesOwned.indexOf(b)<0){w.bundlesOwned.push(b);changed=true}}}if(Array.isArray(loserObj.ownedSkins)){w.ownedSkins=Array.isArray(w.ownedSkins)?w.ownedSkins.slice():["classic"];for(const s of loserObj.ownedSkins){if(w.ownedSkins.indexOf(s)<0){w.ownedSkins.push(s);changed=true}}}if(Array.isArray(loserObj.purchases)){w.purchases=Array.isArray(w.purchases)?w.purchases.slice():[];const seen=new Set(w.purchases.map((x)=>x&&x.txId).filter(Boolean));for(const pu of loserObj.purchases){if(!pu||typeof pu.productId!=="string"||typeof pu.txId!=="string"||seen.has(pu.txId))continue;seen.add(pu.txId);w.purchases.push(pu);changed=true;if(pu.productId.indexOf("gem_")===0){const pk=(CONFIG.gemPacks||[]).find((x)=>x.id===pu.productId);if(pk){w.gems=(typeof w.gems==="number"?w.gems:0)+pk.gems+(pk.bonusGems||0)}}else if(pu.productId.indexOf("bundle_")===0){const bRef=pu.productId.replace(/^bundle_/,"");const bd=(CONFIG.bundles||[]).find((x)=>x.id===bRef);if(bd){if(w.bundlesOwned.indexOf(bd.id)<0)w.bundlesOwned.push(bd.id);if(bd.skin&&w.ownedSkins.indexOf(bd.skin)<0)w.ownedSkins.push(bd.skin);w.gems=(typeof w.gems==="number"?w.gems:0)+(bd.gems||0);w.coins=(typeof w.coins==="number"?w.coins:0)+Math.max(bd.coins||0,Math.round((ENEMIES[Math.max(0,Math.min(ENEMIES.length-1,(loserObj.unlocked||1)-1))].bounty||0)*(bd.frontierMult||0)))}}else if(pu.productId==="feature_offline"){w.offlineUnlocked=true}}}return changed?wrapSave(JSON.stringify(w)):winnerRaw}catch{return winnerRaw}};
+const mergeIapRaw=(winnerRaw,loserObj)=>{try{if(!winnerRaw||!loserObj)return winnerRaw;const j=unwrapSave(winnerRaw);const w=j?JSON.parse(j):null;if(!w||typeof w!=="object")return winnerRaw;let changed=false;if(mergeKeptProgress(w,loserObj))changed=true;if(loserObj.settings&&typeof loserObj.settings==="object"){w.settings=Object.assign({},w.settings||{},loserObj.settings);changed=true}if(loserObj.notifPromptDismissed===true&&w.notifPromptDismissed!==true){w.notifPromptDismissed=true;changed=true}for(const flag of ["vipUnlocked","adsRemoved","frenzyBoostUnlocked","offlineUnlocked"]){if(loserObj[flag]&&!w[flag]){w[flag]=true;changed=true}}if(Array.isArray(loserObj.bundlesOwned)){w.bundlesOwned=Array.isArray(w.bundlesOwned)?w.bundlesOwned.slice():[];for(const b of loserObj.bundlesOwned){if(w.bundlesOwned.indexOf(b)<0){w.bundlesOwned.push(b);changed=true}}}if(Array.isArray(loserObj.ownedSkins)){w.ownedSkins=Array.isArray(w.ownedSkins)?w.ownedSkins.slice():["classic"];for(const s of loserObj.ownedSkins){if(w.ownedSkins.indexOf(s)<0){w.ownedSkins.push(s);changed=true}}}if(Array.isArray(loserObj.purchases)){w.purchases=Array.isArray(w.purchases)?w.purchases.slice():[];const seen=new Set(w.purchases.map((x)=>x&&x.txId).filter(Boolean));for(const pu of loserObj.purchases){if(!pu||typeof pu.productId!=="string"||typeof pu.txId!=="string"||seen.has(pu.txId))continue;seen.add(pu.txId);w.purchases.push(pu);changed=true;if(pu.productId.indexOf("gem_")===0){const pk=(CONFIG.gemPacks||[]).find((x)=>x.id===pu.productId);if(pk){w.gems=(typeof w.gems==="number"?w.gems:0)+pk.gems+(pk.bonusGems||0)}}else if(pu.productId.indexOf("bundle_")===0){const bRef=pu.productId.replace(/^bundle_/,"");const bd=(CONFIG.bundles||[]).find((x)=>x.id===bRef);if(bd){if(w.bundlesOwned.indexOf(bd.id)<0)w.bundlesOwned.push(bd.id);if(bd.skin&&w.ownedSkins.indexOf(bd.skin)<0)w.ownedSkins.push(bd.skin);w.gems=(typeof w.gems==="number"?w.gems:0)+(bd.gems||0);w.coins=(typeof w.coins==="number"?w.coins:0)+Math.max(bd.coins||0,Math.round((ENEMIES[Math.max(0,Math.min(ENEMIES.length-1,(loserObj.unlocked||1)-1))].bounty||0)*(bd.frontierMult||0)))}}else if(pu.productId==="feature_offline"){w.offlineUnlocked=true}}}return changed?wrapSave(JSON.stringify(w)):winnerRaw}catch{return winnerRaw}};
 cloudBoot({getRaw:()=>{try{return SafeStore.get(SAVE_KEY)}catch{return null}},getLocalObj:()=>{try{return Save.load()}catch{return null}},parseRaw:(raw)=>{try{const j=unwrapSave(raw);if(!j)return null;const o=JSON.parse(j);migrateCampaignInsertSave(o);return o}catch{return null}},mergeIapRaw,applyCloudRaw:(raw)=>{try{if(raw===SafeStore.get(SAVE_KEY))return;let h=0;for(let i=0;i<raw.length;i++)h=(h*31+raw.charCodeAt(i))|0;const gk="thCloudReloadGuard",now=Date.now();let prev=null;try{prev=JSON.parse(localStorage.getItem(gk)||"null")}catch{}if(prev&&prev.h===h&&now-prev.at<600000)return;try{localStorage.setItem(gk,JSON.stringify({h,at:now}))}catch{}}catch{}window.__thImportLock=true;try{SafeStore.set(SAVE_KEY,raw);sessionStorage.setItem("thCloudApplied","1")}catch{window.__thImportLock=false;return}try{const ov=document.createElement("div");ov.id="preBoot";ov.innerHTML='<div class="pb-logo">IDLE<br><span>SLAPPER</span></div><div class="pb-bar"><i></i></div><div class="pb-sub">SYNCING CLOUD SAVE…</div>';document.body.appendChild(ov)}catch{}setTimeout(()=>{try{location.reload()}catch{}},350)},allowApply:()=>!applied&&G.tab!=="battle"&&!Ads.isAdPlaying,onStatus:(st)=>{syncAccountUi(st);maybeShowGoogleWelcome();},onAccountChange:(u)=>{if(u&&!u.isAnonymous&&u.uid){if(_identifiedRcUid!==u.uid){_identifiedRcUid=u.uid;try{window.__nativeBridge?.identifyUser?.(u.uid)}catch{}}}else if(_identifiedRcUid){_identifiedRcUid=null;try{window.__nativeBridge?.logoutUser?.()}catch{}}syncAccountUi();maybeShowGoogleWelcome();}});
 syncAccountUi();}
 
@@ -8871,12 +8871,27 @@ function fmtNotifPreviewTime(ts){
     return (sameDay?"Today ":isTom?"Tomorrow ":(d.toLocaleDateString([],{month:"short",day:"numeric"})+" "))+hm;
   }catch{return ""}
 }
+let _notifPromptShownSession=false,_notifPromptSuppressed=false;
+function persistNotifPrefs(extra){
+  try{saveNotifPrefs(Object.assign({
+    enabled:!!(G.settings&&G.settings.notifications===true),
+    optIn:!!(G.settings&&G.settings.notificationsOptIn===true),
+    cats:Object.assign({rewards:true,modes:true,events:true},(G.settings&&G.settings.notifCats)||{}),
+    promptDismissed:!!G.notifPromptDismissed,
+  },extra||{}))}catch{}
+}
 function updateNotifPromptBanner(){
   const bn=$("notifPromptBanner");
   if(!bn)return;
   const nOn=!!(G.settings&&G.settings.notifications===true&&G.settings.notificationsOptIn===true);
   const anyUnlocked=chestUnlocked()||challengeUnlocked()||prizeUnlocked()||plinkoUnlocked()||(G.defeated&&G.defeated.size>=10);
-  bn.style.display=(!G.notifPromptDismissed&&!nOn&&anyUnlocked)?"":"none";
+  let prefs=null;try{prefs=loadNotifPrefs()}catch{}
+  const shownBefore=!!(prefs&&prefs.promptShown);
+  // Show at most once ever, and never re-open after a screen lock/resume:
+  // once displayed it is marked shown; a hide suppresses it for the session.
+  const show=!G.notifPromptDismissed&&!nOn&&anyUnlocked&&!_notifPromptSuppressed&&(!shownBefore||_notifPromptShownSession);
+  bn.style.display=show?"":"none";
+  if(show&&!shownBefore){_notifPromptShownSession=true;persistNotifPrefs({promptShown:true});}
 }
 function renderSettings(){
   const volSlider = $("musicVolSlider"), volVal = $("musicVolVal");
@@ -8950,11 +8965,13 @@ $("setNotifBtn")?.addEventListener("click",()=>{
   G.settings.notifications=next;
   G.settings.notificationsOptIn=next;
   if(next){
-    NotificationService.requestPermissionIfNeeded().then((granted)=>{
-      if(granted===false){G.settings.notifications=false;G.settings.notificationsOptIn=false;renderSettings();updateNotifPromptBanner();Save.store();toast("🔔 Notification permission denied — notifications stay off.",3000);}
+    NotificationService.requestPermissionIfNeeded({explicit:true}).then((granted)=>{
+      if(granted===false){G.settings.notifications=false;G.settings.notificationsOptIn=false;G.notifPromptDismissed=true;persistNotifPrefs();renderSettings();updateNotifPromptBanner();Save.store();toast("🔔 Notification permission denied — notifications stay off.",3000);}
     }).catch(()=>{});
   }
   else{NotificationService.cancelAllManaged().catch(()=>{});}
+  G.notifPromptDismissed=true;
+  persistNotifPrefs();
   renderSettings();
   updateNotifPromptBanner();
   Save.store();
@@ -8965,6 +8982,7 @@ for(const [id,key] of [["setNotifRewards","rewards"],["setNotifModes","modes"],[
     if(!(G.settings&&G.settings.notifications===true&&G.settings.notificationsOptIn===true))return;
     if(!G.settings.notifCats)G.settings.notifCats={rewards:true,modes:true,events:true};
     G.settings.notifCats[key]=!(G.settings.notifCats[key]!==false);
+    persistNotifPrefs();
     renderSettings();
     Save.store();
   });
@@ -8987,10 +9005,11 @@ $("notifPromptYes")?.addEventListener("click",()=>{
   if(!G.settings)G.settings={};
   G.settings.notifications=true;
   G.settings.notificationsOptIn=true;
-  NotificationService.requestPermissionIfNeeded().then((granted)=>{
+  NotificationService.requestPermissionIfNeeded({explicit:true}).then((granted)=>{
     if(granted===false){
       G.settings.notifications=false;
       G.settings.notificationsOptIn=false;
+      persistNotifPrefs();
       toast("🔔 Permission denied — you can enable later in Settings.",3000);
     }else{
       toast("🔔 Reminders enabled! Quiet hours 10 PM – 8 AM respected.",2800);
@@ -8999,6 +9018,7 @@ $("notifPromptYes")?.addEventListener("click",()=>{
     updateNotifPromptBanner();
     Save.store();
   }).catch(()=>{});
+  persistNotifPrefs();
   renderSettings();
   updateNotifPromptBanner();
   Save.store();
@@ -9006,6 +9026,7 @@ $("notifPromptYes")?.addEventListener("click",()=>{
 $("notifPromptNo")?.addEventListener("click",()=>{
   Sound.unlock();
   G.notifPromptDismissed=true;
+  persistNotifPrefs();
   updateNotifPromptBanner();
   Save.store();
 });
@@ -9289,13 +9310,15 @@ $("dbgEmbersBtn")?.addEventListener("click",()=>{if(!allowDebugTools())return;G.
 $("dbgMaxBtn")?.addEventListener("click",()=>{if(!allowDebugTools())return;debugMaxBuild()});
 $("dbgFight49Btn")?.addEventListener("click",()=>{if(!allowDebugTools())return;G.worldFight=null;G.fightMode=null;G.current=59;switchTab("battle")});
 $("dbgFightW05Btn")?.addEventListener("click",()=>{if(!allowDebugTools())return;G.fightMode=null;G.worldFight={world:0,slot:5};switchTab("battle")});
-$("dbgFightW15Btn")?.addEventListener("click",()=>{if(!allowDebugTools())return;G.fightMode=null;G.worldFight={world:1,slot:5};switchTab("battle")});function syncMenuMusicBtn(){const btn=$("menuMusicBtn");if(!btn)return;const on=!!(G.settings&&G.settings.music);btn.classList.toggle("off",!on);btn.classList.toggle("playing",on&&typeof Music!=="undefined"&&!!Music.timer&&Music.mode==="menu");btn.setAttribute("aria-pressed",on?"true":"false");const waves=btn.querySelectorAll(".mwave");for(let i=0;i<waves.length;i++)waves[i].style.display=on?"":"none"}$("menuMusicBtn").addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();setMusic(!G.settings.music)});syncMenuMusicBtn();/* visibility synced in handleAppShow */let resetArmT=0;$("setResetBtn").addEventListener("click",()=>{const btn=$("setResetBtn");if(!btn.classList.contains("armed")){btn.classList.add("armed");btn.textContent="TAP AGAIN TO WIPE";clearTimeout(resetArmT);resetArmT=setTimeout(()=>{btn.classList.remove("armed");btn.textContent="RESET SAVE"},3200);return}clearTimeout(resetArmT);btn.classList.remove("armed");btn.textContent="RESET SAVE";doReset()});$("saveNotice").addEventListener("click",()=>{$("saveNotice").style.display="none"});$("storageNotice").addEventListener("click",()=>{$("storageNotice").style.display="none"});$("skinNotice").addEventListener("click",()=>{$("skinNotice").style.display="none"});function doReset(){Save.clear();G.totalCoins=0;G.shownCoins=0;G.kills=0;G.level=1;G.beltGrandfatherLv=0;G.attrs=defaultAttrs();G.skills=["basic"];G.slapHand="R";G.slapCount=0;G.barrage=0;G.barrageT=0;G.ultCharge=0;G.ultReady=false;G.hitStop=0;G.lostLast=false;G.unlocked=1;G.testMode=false;G.defeated=new Set;G.current=0;G.playerFlashT=0;G.pendingRespawn=false;G.lastVictory=null;G.stats=defaultStats();G.enemyRecords={};G.achievements=[];G.claimedAchievements=[];G.bossRush={clears:0,best:0};G.endlessBest=0;G.plinko={runs:0,bestCoins:0,jackpots:0};G.plinkoReadyAt=0;G.plinkoCfg={bet:5000,balls:10,risk:"high",rows:8};G.minesCfg={bet:5000,bombs:5};G.wheelCfg={bet:5000,risk:"medium"};G.vaultHintSeen=false;G.prizeBestFloor=0;G.prizeReadyAt=0;G.prizeRuns=0;G._activePrizeRun=null;G._pendingPrizeBust=null;G.dailyChallenge=defaultDailyChallengeState();G.trials={cleared:{},featuredClaimedDate:""};G.modeReturn=null;G.groupRewards=[];G.collectionReward=false;G.finisher="sky";G.ownedFinishers=[];G.autoSlap=false;G.autoGuideShown=false;G.seenRewardNotices=[];G.plinkoExitAdPending=false;G.panelOpen=false;G.lastDayKey="";G.claimedSpecials=[];G.modeNotice={};G.modeNoticeInit=true;G.stageStars={};G.worldStars=[[],[]];G.worldRewards=[];G.chestGemsClaimed=[];G.chestCoinsClaimed=[];G.worldGemsClaimed=[[],[]];G.dragonMilestoneGemsClaimed=false;G.blitzBest=0;G.blitzBestTier=0;G.blitzReadyAt=0;G.blitzCharges=2;G.blitzChargeAt=0;G.endlessReadyAt=0;G.blitzGemsClaimed=[];G.rushReadyAt=0;G.anomaly=null;G.runBuffs=null;G.worldsDefeated=[[],[]];G.worldsHardCleared=[[],[]];G.worldsHardMastered=[];G.worldFight=null;G.embers=0;G.arts=[];G.relics={};G.relicClears={};G.relicsEquipped=[];G.fightMode=null;G.carryHp=null;G.weakHintDone=false;G.tutorialDone=false;G.pendingTutorial=false;G.selectedSkill=null;G.wikiDetail=null;G.freshOnReturn=false;G.gems=0;G.skin="classic";G.ownedSkins=["classic"];G.pendingOffline=null;G.bundlesOwned=[];G.hardCleared=new Set;G.hardMastered=[];G.hardMode=false;G.offlineUnlocked=false;G.vipUnlocked=false;G.adFights=0;G.adWins=0;G.adLosses=0;G.adLastShown=0;G.pendingModeInterstitial=false;G.adSessions=0;G.adCoinBoostUntil=0;G.adDmgBoostUntil=0;G.adDmgWins=0;G.adDmgAttempts=0;G.adRewardedGraceUntil=0;Ads.isAdPlaying=false;G.reviveUsed={};G.reviveAttemptUsed=false;G.blitz=null;G.draftOpen=false;G.frenzyBoostUnlocked=false;G.autoAdvance=false;if(typeof updateAutoAdvanceBtn==="function")updateAutoAdvanceBtn();G.notifPromptDismissed=false;G.googlePromptDismissed=false;G.settings={music:true,sfx:true,haptics:true,notifications:false,notificationsOptIn:false,notifCats:{rewards:true,modes:true,events:true}};Sound.muted=false;syncSfxBtn();G.gameCompleted=false;G.dragonMilestone=false;G.dragonMastery=0;G.prestigeCount=0;G.gemCoinBoostUntil=0;G.starMilestonesClaimed=[];G.skinTrial=null;G.skinTrialPractice=null;G.event=defaultSpecialEventState();G.event.legacyMigrated=true;G.weeklyBoards=ensureWeeklyBoards(defaultWeeklyBoards(),mondayKey());G.secondWindUsed=false;G.heals=[];G.frenzyMeter=0;G.frenzyT=0;G.frenzyFlashT=0;G.specials={};updateFrenzyBar();G.daily=defaultDaily();G.weekly=defaultWeekly();G.chest=defaultChest();G.finisherTrial=null;G.starterSpotlightShown=false;G._pendingStarterSpotlight=false;sessionInterstitials=0;removeAdsPromptedThisSession=false;questTabMode="daily";G.seenIntro=false;G.perfectDemoDone=false;G._perfectDemoSuccessAt=0;G.purchases=[];const _npb=$("notifPromptBanner");if(_npb)_npb.style.display="none";const _gwo=$("googleWelcomeOverlay");if(_gwo)_gwo.style.display="none";$("chestCard").style.display="none";dismissLevelUp();bossIntroEl.classList.remove("open");awayCardEl.classList.remove("open");applySkinVisuals();updateProcChip();updateGemHud();G.coinsFx=[];G.dmgNums=[];G.coinNums=[];G.impacts=[];G.poofs=[];G.frags=[];G.dmgLog=[];G.bursts=[];G.claws=[];G.procCount=0;G.venomT=0;G.voidT=0;setPanel(false,true);if(dpsActualEl)dpsActualEl.textContent="0";hideEndOverlay();G.over=null;updateCoinHud();updateKills();renderAttrs();renderStartShowcase();spawnEnemy(true);setRunning(true);G.menuOpen=true;startMenuEl.classList.add("open");switchTab("home");Music.sync();G.wipedAt=Date.now();Save.store();try{cloudFlushPush()}catch{}}const healHandArt=()=>{try{if(HAND_SPRITE){const p=document.createElement("canvas");p.width=8;p.height=8;const px=p.getContext("2d");px.drawImage(HAND_SPRITE,0,0,8,8);const d=px.getImageData(0,0,8,8).data;let any=false;for(let i=3;i<d.length;i+=4)if(d[i]>8){any=true;break}if(!any){HAND_SPRITE=null;HAND_ASLEEP=null;initHandCanvases();LEFT_SPRITE=null;LEFT_ASLEEP=null;if(typeof initLeftCanvases==="function")initLeftCanvases()}}}catch{}};window.addEventListener("pointerdown",(e)=>{
+$("dbgFightW15Btn")?.addEventListener("click",()=>{if(!allowDebugTools())return;G.fightMode=null;G.worldFight={world:1,slot:5};switchTab("battle")});function syncMenuMusicBtn(){const btn=$("menuMusicBtn");if(!btn)return;const on=!!(G.settings&&G.settings.music);btn.classList.toggle("off",!on);btn.classList.toggle("playing",on&&typeof Music!=="undefined"&&!!Music.timer&&Music.mode==="menu");btn.setAttribute("aria-pressed",on?"true":"false");const waves=btn.querySelectorAll(".mwave");for(let i=0;i<waves.length;i++)waves[i].style.display=on?"":"none"}$("menuMusicBtn").addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();setMusic(!G.settings.music)});syncMenuMusicBtn();/* visibility synced in handleAppShow */let resetArmT=0;$("setResetBtn").addEventListener("click",()=>{const btn=$("setResetBtn");if(!btn.classList.contains("armed")){btn.classList.add("armed");btn.textContent="TAP AGAIN TO WIPE";clearTimeout(resetArmT);resetArmT=setTimeout(()=>{btn.classList.remove("armed");btn.textContent="RESET SAVE"},3200);return}clearTimeout(resetArmT);btn.classList.remove("armed");btn.textContent="RESET SAVE";doReset()});$("saveNotice").addEventListener("click",()=>{$("saveNotice").style.display="none"});$("storageNotice").addEventListener("click",()=>{$("storageNotice").style.display="none"});$("skinNotice").addEventListener("click",()=>{$("skinNotice").style.display="none"});function doReset(){Save.clear();G.totalCoins=0;G.shownCoins=0;G.kills=0;G.level=1;G.beltGrandfatherLv=0;G.attrs=defaultAttrs();G.skills=["basic"];G.slapHand="R";G.slapCount=0;G.barrage=0;G.barrageT=0;G.ultCharge=0;G.ultReady=false;G.hitStop=0;G.lostLast=false;G.unlocked=1;G.testMode=false;G.defeated=new Set;G.current=0;G.playerFlashT=0;G.pendingRespawn=false;G.lastVictory=null;G.stats=defaultStats();G.enemyRecords={};G.achievements=[];G.claimedAchievements=[];G.bossRush={clears:0,best:0};G.endlessBest=0;G.plinko={runs:0,bestCoins:0,jackpots:0};G.plinkoReadyAt=0;G.plinkoCfg={bet:5000,balls:10,risk:"high",rows:8};G.minesCfg={bet:5000,bombs:5};G.wheelCfg={bet:5000,risk:"medium"};G.vaultHintSeen=false;G.prizeBestFloor=0;G.prizeReadyAt=0;G.prizeRuns=0;G._activePrizeRun=null;G._pendingPrizeBust=null;G.dailyChallenge=defaultDailyChallengeState();G.trials={cleared:{},featuredClaimedDate:""};G.modeReturn=null;G.groupRewards=[];G.collectionReward=false;G.finisher="sky";G.ownedFinishers=[];G.autoSlap=false;G.autoGuideShown=false;G.seenRewardNotices=[];G.plinkoExitAdPending=false;G.panelOpen=false;G.lastDayKey="";G.claimedSpecials=[];G.modeNotice={};G.modeNoticeInit=true;G.stageStars={};G.worldStars=[[],[]];G.worldRewards=[];G.chestGemsClaimed=[];G.chestCoinsClaimed=[];G.worldGemsClaimed=[[],[]];G.dragonMilestoneGemsClaimed=false;G.blitzBest=0;G.blitzBestTier=0;G.blitzReadyAt=0;G.blitzCharges=2;G.blitzChargeAt=0;G.endlessReadyAt=0;G.blitzGemsClaimed=[];G.rushReadyAt=0;G.anomaly=null;G.runBuffs=null;G.worldsDefeated=[[],[]];G.worldsHardCleared=[[],[]];G.worldsHardMastered=[];G.worldFight=null;G.embers=0;G.arts=[];G.relics={};G.relicClears={};G.relicsEquipped=[];G.fightMode=null;G.carryHp=null;G.weakHintDone=false;G.tutorialDone=false;G.pendingTutorial=false;G.selectedSkill=null;G.wikiDetail=null;G.freshOnReturn=false;G.gems=0;G.skin="classic";G.ownedSkins=["classic"];G.pendingOffline=null;G.bundlesOwned=[];G.hardCleared=new Set;G.hardMastered=[];G.hardMode=false;G.offlineUnlocked=false;G.vipUnlocked=false;G.adFights=0;G.adWins=0;G.adLosses=0;G.adLastShown=0;G.pendingModeInterstitial=false;G.adSessions=0;G.adCoinBoostUntil=0;G.adDmgBoostUntil=0;G.adDmgWins=0;G.adDmgAttempts=0;G.adRewardedGraceUntil=0;Ads.isAdPlaying=false;G.reviveUsed={};G.reviveAttemptUsed=false;G.blitz=null;G.draftOpen=false;G.frenzyBoostUnlocked=false;G.autoAdvance=false;if(typeof updateAutoAdvanceBtn==="function")updateAutoAdvanceBtn();G.notifPromptDismissed=false;_notifPromptShownSession=false;_notifPromptSuppressed=false;try{saveNotifPrefs({enabled:false,optIn:false,promptShown:false,promptDismissed:false})}catch{}G.googlePromptDismissed=false;G.settings={music:true,sfx:true,haptics:true,notifications:false,notificationsOptIn:false,notifCats:{rewards:true,modes:true,events:true}};Sound.muted=false;syncSfxBtn();G.gameCompleted=false;G.dragonMilestone=false;G.dragonMastery=0;G.prestigeCount=0;G.gemCoinBoostUntil=0;G.starMilestonesClaimed=[];G.skinTrial=null;G.skinTrialPractice=null;G.event=defaultSpecialEventState();G.event.legacyMigrated=true;G.weeklyBoards=ensureWeeklyBoards(defaultWeeklyBoards(),mondayKey());G.secondWindUsed=false;G.heals=[];G.frenzyMeter=0;G.frenzyT=0;G.frenzyFlashT=0;G.specials={};updateFrenzyBar();G.daily=defaultDaily();G.weekly=defaultWeekly();G.chest=defaultChest();G.finisherTrial=null;G.starterSpotlightShown=false;G._pendingStarterSpotlight=false;sessionInterstitials=0;removeAdsPromptedThisSession=false;questTabMode="daily";G.seenIntro=false;G.perfectDemoDone=false;G._perfectDemoSuccessAt=0;G.purchases=[];const _npb=$("notifPromptBanner");if(_npb)_npb.style.display="none";const _gwo=$("googleWelcomeOverlay");if(_gwo)_gwo.style.display="none";$("chestCard").style.display="none";dismissLevelUp();bossIntroEl.classList.remove("open");awayCardEl.classList.remove("open");applySkinVisuals();updateProcChip();updateGemHud();G.coinsFx=[];G.dmgNums=[];G.coinNums=[];G.impacts=[];G.poofs=[];G.frags=[];G.dmgLog=[];G.bursts=[];G.claws=[];G.procCount=0;G.venomT=0;G.voidT=0;setPanel(false,true);if(dpsActualEl)dpsActualEl.textContent="0";hideEndOverlay();G.over=null;updateCoinHud();updateKills();renderAttrs();renderStartShowcase();spawnEnemy(true);setRunning(true);G.menuOpen=true;startMenuEl.classList.add("open");switchTab("home");Music.sync();G.wipedAt=Date.now();Save.store();try{cloudFlushPush()}catch{}}const healHandArt=()=>{try{if(HAND_SPRITE){const p=document.createElement("canvas");p.width=8;p.height=8;const px=p.getContext("2d");px.drawImage(HAND_SPRITE,0,0,8,8);const d=px.getImageData(0,0,8,8).data;let any=false;for(let i=3;i<d.length;i+=4)if(d[i]>8){any=true;break}if(!any){HAND_SPRITE=null;HAND_ASLEEP=null;initHandCanvases();LEFT_SPRITE=null;LEFT_ASLEEP=null;if(typeof initLeftCanvases==="function")initLeftCanvases()}}}catch{}};window.addEventListener("pointerdown",(e)=>{
   try{Sound.unlock();}catch{}
   if(e.target&&e.target.closest("button, .tab-btn, .more-row, .award-row, .booster-circle-btn, .hub-card, .card, .attr-btn, .close-btn, .danger-btn, .set-toggle, .sel-card")){
     Sound.tap();
   }
-},{passive:true});let _autoPausedByHide=false;
+},{passive:true});let _autoPausedByHide=false,_appHidden=false;
 function handleAppHide(){
+  if(_appHidden)return;_appHidden=true;
+  if(_notifPromptShownSession)_notifPromptSuppressed=true;
   stopPlinkoLoop();
   if(G.tab==="battle"&&!G.menuOpen&&G.phase==="fighting"&&G.running&&!Ads.isAdPlaying){
     _autoPausedByHide=true;
@@ -9309,6 +9332,8 @@ function handleAppHide(){
   Music.pause();
 }
 function handleAppShow(){
+  if(!_appHidden)return;_appHidden=false;
+  updateNotifPromptBanner();
   NotificationService.cancelAllManaged().catch(()=>{});
   flushWeeklySubmissions();
   Sound.resume();
@@ -9342,6 +9367,9 @@ G.finisher=FIN_TYPES[saved.finisher]?saved.finisher:"sky";G.ownedFinishers=Array
 // Old saves defaulted notifications ON without consent: only an explicit
 // opt-in keeps them on; everyone else starts OFF until they toggle it.
 if(G.settings.notificationsOptIn!==true){G.settings.notifications=false;G.settings.notificationsOptIn=false;}
+// Device-local notif prefs win over the (cloud-synced) save; seed them from
+// the save on first run after this update so existing choices migrate.
+try{const _np=loadNotifPrefs();if(_np){G.settings.notifications=_np.enabled&&_np.optIn;G.settings.notificationsOptIn=_np.optIn;G.settings.notifCats=Object.assign({rewards:true,modes:true,events:true},_np.cats||{});if(_np.promptDismissed)G.notifPromptDismissed=true;}else{persistNotifPrefs();}}catch{}
 G.finisherTrial=(saved.finisherTrial&&typeof saved.finisherTrial==="object"&&FIN_TYPES[saved.finisherTrial.id])?{id:saved.finisherTrial.id,started:saved.finisherTrial.started===true,expiresAt:typeof saved.finisherTrial.expiresAt==="number"?saved.finisherTrial.expiresAt:trustedNowMs()+24*3600*1000}:null;if(G.finisherTrial&&!trialSurvivesLoad(G.finisherTrial,trustedNowMs()))G.finisherTrial=null;
 G.starterSpotlightShown=saved.starterSpotlightShown===true;G.gems=typeof saved.gems==="number"&&saved.gems>=0?Math.floor(saved.gems):0;if(Array.isArray(saved.ownedSkins)){const RET={hulk:{cur:"coins",amt:15000},lightning:{cur:"gems",amt:55},cyber:{cur:"gems",amt:75},cosmic:{cur:"gems",amt:110},stone:{cur:"gems",amt:50},void:{cur:"gems",amt:90},venom:{cur:"gems",amt:140},flaming:{cur:"gems",amt:200},dragon:{cur:"gems",amt:300}};let rc=0,rg=0;for(const rid of saved.ownedSkins){if(CONFIG.skins.some((s)=>s.id===rid))continue;const rr=RET[rid];if(rr){if(rr.cur==="coins")rc+=rr.amt;else rg+=rr.amt}}if(rc>0||rg>0){G.skinRefund={coins:rc,gems:rg};G.totalCoins+=rc;G.gems+=rg}}if(Array.isArray(saved.ownedSkins)||saved.skin){const SEV={golden:"spidey",frost:"spidey",stone:"spidey",void:"spidey",venom:"spidey",flaming:"spidey",dragon:"spidey"};const evl=[];if(Array.isArray(saved.ownedSkins))saved.ownedSkins=saved.ownedSkins.map((id)=>{if(SEV[id]){if(evl.indexOf(id)<0)evl.push(id);return SEV[id]}return id});if(saved.skin&&SEV[saved.skin]){if(evl.indexOf(saved.skin)<0)evl.push(saved.skin);saved.skin=SEV[saved.skin]}if(evl.length)window.__skinEvolve=evl}
 G.ownedSkins=Array.isArray(saved.ownedSkins)?saved.ownedSkins.filter((id,ix)=>CONFIG.skins.some((s)=>s.id===id)&&saved.ownedSkins.indexOf(id)===ix):["classic"];if(G.ownedSkins.indexOf("classic")<0)G.ownedSkins.unshift("classic");G.bundlesOwned=Array.isArray(saved.bundlesOwned)?saved.bundlesOwned.filter((id)=>CONFIG.bundles.some((bd)=>bd.id===id)):[];if(saved.daily&&typeof saved.daily==="object"&&saved.daily.counters){G.daily=Object.assign(defaultDaily(),saved.daily);G.daily.counters=Object.assign(defaultDaily().counters,saved.daily.counters||{});if(!Array.isArray(G.daily.quests))G.daily.quests=[];if(!Array.isArray(G.daily.claimed))G.daily.claimed=[]}if(saved.weekly&&typeof saved.weekly==="object"&&saved.weekly.counters){G.weekly=Object.assign(defaultWeekly(),saved.weekly);G.weekly.counters=Object.assign(defaultWeeklyCounters(),saved.weekly.counters||{});if(!Array.isArray(G.weekly.quests))G.weekly.quests=[];if(!Array.isArray(G.weekly.claimed))G.weekly.claimed=[]}else{G.weekly=defaultWeekly()}if(saved.chest&&typeof saved.chest==="object")G.chest=Object.assign(defaultChest(),saved.chest);if(saved.chest&&typeof saved.chest.streak==="number"&&typeof saved.chest.cycleDay!=="number"){G.chest.cycleDay=saved.chest.streak>0?(saved.chest.streak-1)%7+1:0}G.seenIntro=saved.seenIntro===true;G.vaultHintSeen=saved.vaultHintSeen===true;G.seenRewardNotices=Array.isArray(saved.seenRewardNotices)?saved.seenRewardNotices.filter((x)=>typeof x==="string"):[];G.purchases=Array.isArray(saved.purchases)?saved.purchases.filter((p)=>p&&typeof p.productId==="string"&&typeof p.txId==="string"):[];G.hardCleared=new Set(Array.isArray(saved.hardCleared)?saved.hardCleared.filter((n)=>typeof n==="number"&&n>=0&&n<ENEMIES.length):[]);G.hardMastered=Array.isArray(saved.hardMastered)?saved.hardMastered.filter((n)=>typeof n==="number"&&n>=0&&n<20):[];for(const _hg of G.hardMastered){if(_hg<GROUPS.length)for(let _k=0;_k<5;_k++)G.hardCleared.add(_hg*5+_k)}G.groupRewards=Array.isArray(saved.groupRewards)?saved.groupRewards.filter((n)=>typeof n==="number"&&n>=0&&n<GROUPS.length):[];G.collectionReward=saved.collectionReward===true;G.skin=CONFIG.skins.some((s)=>s.id===saved.skin)&&G.ownedSkins.indexOf(saved.skin)>=0?saved.skin:"classic";if(G.specials){for(const k of Object.keys(G.specials)){if(!CONFIG.specials.some(sp=>sp.id===k))delete G.specials[k];}}savedLastSeen=typeof saved.lastSeen==="number"?saved.lastSeen:0;lastStampMs=savedLastSeen;savedPending=saved.pendingOffline&&typeof saved.pendingOffline.coins==="number"?saved.pendingOffline:null}if(G.dragonMilestone)checkAchievements();G.shownCoins=G.totalCoins;setPanel(G.panelOpen,true);resize();spawnEnemy(true);G.phase="fighting";coinCountEl.textContent=fmtNum(G.shownCoins);if(dpsEl)dpsEl.textContent=fmtDPS(DamageCalculator.theoreticalDPS());updateKills();updateGemHud();renderAttrs();renderStartShowcase();buildSkinArt();applySkinVisuals();if(G.offlineUnlocked||G.defeated.size>=1){
@@ -9501,6 +9529,7 @@ function updateHubPhase4Cards(){
       :("🎟️ "+fmtNum((state.active&&state.active.tokens)||0)+" TOKENS · "+eventCountdownLabel(def,Date.now())+(claimable?" · 🎁 "+claimable+" TO CLAIM":""));
   }
   const wb=ensureWeeklyBoardsState();
+  maybePrefetchLeaderboards();
   const lbSub=$("hubLbSub");
   if(lbSub){
     const parts=[];
@@ -9804,7 +9833,7 @@ async function renderLeaderboardRows(board){
     const rankEl=$("ranksMeRank"),nameEl=$("ranksMeName"),subEl=$("ranksMeSub"),scoreEl=$("ranksMeScore"),avEl=$("ranksMeAvatar");
     const pTxt=(G.prestigeCount||0)>0?(" 🐉"+Math.min(1000,G.prestigeCount|0)):"";
     if(rankEl){
-      rankEl.textContent=rankNum>0?("#"+rankNum):(myScore>0?"50+":"#—");
+      rankEl.textContent=rankNum>0?("#"+rankNum):(myScore>0?"25+":"#—");
       rankEl.className="ranks-me-rank"+(rankNum>=1&&rankNum<=3?(" r"+rankNum):"")+(rankNum>99?" long":"");
     }
     const _idnS=myIdentity(wb);
@@ -9875,7 +9904,11 @@ async function renderLeaderboardRows(board){
     }).join("");
   };
 
-  if(myScore>0){
+  const _localEntry={uid:myIdentity(wb).uid,name:safeName,score:myScore,tier:myTier,prestige:G.prestigeCount||0,emblem:ev,title:myIdentity(wb).title,titleEmblem:myIdentity(wb).titleEmblem};
+  const _cachedLb=getCachedWeeklyTop({board:_lbActiveBoard,weekKey:wb.weekKey,localEntry:_localEntry,max:25});
+  if(_cachedLb&&_cachedLb.rows.length){
+    drawList(_cachedLb.rows,true);
+  }else if(myScore>0){
     const _idnL=myIdentity(wb);drawList([{uid:_idnL.uid,name:safeName,score:myScore,tier:myTier,prestige:G.prestigeCount||0,emblem:ev,title:_idnL.title,titleEmblem:_idnL.titleEmblem,isSelf:true}],false);
   }else{
     if(podEl){podEl.style.display="none";podEl.innerHTML="";}
@@ -9885,8 +9918,8 @@ async function renderLeaderboardRows(board){
   const res=await fetchWeeklyTop({
     board:_lbActiveBoard,
     weekKey:wb.weekKey,
-    max:50,
-    localEntry:{uid:myIdentity(wb).uid,name:safeName,score:myScore,tier:myTier,prestige:G.prestigeCount||0,emblem:ev,title:myIdentity(wb).title,titleEmblem:myIdentity(wb).titleEmblem}
+    max:25,
+    localEntry:_localEntry
   });
   if(reqId!==_lbReqSeq)return;
   drawList(res.rows,res.online);
@@ -9895,6 +9928,16 @@ function renderLeaderboardPage(defaultBoard){
   flushWeeklySubmissions();
   syncLeaderboardTitleDrawer();
   renderLeaderboardRows(defaultBoard||_lbActiveBoard);
+  // Warm the other board in parallel so tab switch is instant.
+  try{prefetchWeeklyBoards(ensureWeeklyBoardsState().weekKey)}catch{}
+}
+let _lbPrefetchWeek="";
+function maybePrefetchLeaderboards(){
+  try{
+    const wk=ensureWeeklyBoardsState().weekKey;
+    if(_lbPrefetchWeek===wk)return;_lbPrefetchWeek=wk;
+    setTimeout(()=>{try{prefetchWeeklyBoards(wk)}catch{}},1200);
+  }catch{}
 }
 function openLeaderboardModal(defaultBoard){
   _lbActiveBoard=defaultBoard==="blitz"?defaultBoard:"prize";

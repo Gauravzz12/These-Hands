@@ -107,7 +107,7 @@ export function boardKeyFor(weekKey, board) {
 export async function submitWeeklyScore({ board, weekKey, score, tier = 0, name = DEFAULT_HANDLE, prestigeCount = 0, emblem = '', title = '', titleEmblem = '' }) {
   const s = Math.max(0, Math.floor(Number(score) || 0));
   if (s < 1 || !weekKey) return { ok: false, reason: 'invalid_score' };
-  const sess = cloudGetSession();
+  const sess = lbSession();
   if (!sess || !sess.user || !sess.db || !sess.fb) {
     return { ok: false, reason: 'offline' };
   }
@@ -131,56 +131,62 @@ export async function submitWeeklyScore({ board, weekKey, score, tier = 0, name 
       titleEmblem: sanitizeTitleEmblem(titleEmblem),
       updatedAt: Date.now(),
     });
+    invalidateWeeklyCache(b, weekKey);
     return { ok: true };
   } catch (e) {
     return { ok: false, reason: (e && (e.code || e.message)) || 'write_failed' };
   }
 }
 
-export async function fetchWeeklyTop({ board, weekKey, max = 20, localEntry = null }) {
-  const b = normalizeBoard(board);
-  const bk = boardKeyFor(weekKey, b);
-  const sess = cloudGetSession();
-  const uid = sess && sess.user ? sess.user.uid : null;
-  let online = false;
-  let rows = [];
+// ---- Leaderboard cache: stale-while-revalidate ---------------------------
+// Every open/tab-switch used to block on a fresh Firestore round-trip (up to
+// the 2.5s timeout). Now: fresh cache (<60s) renders with zero network,
+// stale cache renders instantly while one deduped fetch refreshes it, and
+// both boards prefetch in parallel from the hub.
+export const LB_CACHE_TTL_MS = 60_000;
+const _lbMemCache = new Map();
+const _lbInflight = new Map();
+let _lbSessionOverride = null;
+export function _setLbSessionForTest(sess) { _lbSessionOverride = sess; _lbMemCache.clear(); _lbInflight.clear(); }
+function lbSession() { return _lbSessionOverride || cloudGetSession(); }
+function lbCacheKey(board, weekKey) { return `thLbCache.v1.${normalizeBoard(board)}.${String(weekKey || '').slice(0, 10)}`; }
 
-  if (sess && sess.user && sess.db && sess.fb && typeof sess.fb.fsM.query === 'function') {
+export function getCachedWeeklyTop({ board, weekKey, localEntry = null, max = 25 } = {}) {
+  const key = lbCacheKey(board, weekKey);
+  let entry = _lbMemCache.get(key) || null;
+  if (!entry) {
     try {
-      const colRef = sess.fb.fsM.collection(sess.db, 'leaderboards', bk, 'entries');
-      const q = sess.fb.fsM.query(
-        colRef,
-        sess.fb.fsM.orderBy('score', 'desc'),
-        sess.fb.fsM.limit(Math.max(5, Math.min(50, max)))
-      );
-      const snap = await Promise.race([
-        sess.fb.fsM.getDocs(q),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500)),
-      ]);
-      snap.forEach((docSnap) => {
-        const d = docSnap.data();
-        if (d && typeof d.score === 'number') {
-          rows.push({
-            uid: docSnap.id,
-            name: sanitizeName(d.name),
-            score: Math.max(0, Math.floor(d.score)),
-            tier: Math.max(0, Math.min(20, d.tier | 0)),
-            prestige: Math.max(0, Math.min(1000, d.prestige | 0)),
-            emblem: sanitizeEmblem(d.emblem),
-            title: sanitizeTitle(d.title),
-            titleEmblem: sanitizeTitleEmblem(d.titleEmblem),
-            isSelf: !!uid && docSnap.id === uid,
-          });
-        }
-      });
-      online = true;
-    } catch {
-      online = false;
-    }
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+      if (raw) { entry = JSON.parse(raw); if (entry && Array.isArray(entry.rows)) _lbMemCache.set(key, entry); else entry = null; }
+    } catch { entry = null; }
   }
+  if (!entry || !Array.isArray(entry.rows)) return null;
+  const sess = lbSession();
+  const uid = sess && sess.user ? sess.user.uid : null;
+  const rows = entry.rows.map((r) => ({ ...r, isSelf: !!uid && r.uid === uid }));
+  return {
+    online: true, cached: true, stale: Date.now() - (entry.at || 0) >= LB_CACHE_TTL_MS,
+    board: normalizeBoard(board), weekKey, at: entry.at || 0,
+    rows: mergeLocalEntry(rows, localEntry, uid).slice(0, max),
+  };
+}
 
+export function invalidateWeeklyCache(board, weekKey) {
+  const key = lbCacheKey(board, weekKey);
+  _lbMemCache.delete(key);
+  try { if (typeof localStorage !== 'undefined') localStorage.removeItem(key); } catch {}
+}
+
+function storeLbCache(board, weekKey, rows) {
+  const entry = { at: Date.now(), rows: rows.map(({ isSelf, ...r }) => r) };
+  _lbMemCache.set(lbCacheKey(board, weekKey), entry);
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(lbCacheKey(board, weekKey), JSON.stringify(entry)); } catch {}
+}
+
+export function mergeLocalEntry(rows, localEntry, uid) {
+  const out = rows.slice();
   if (localEntry && (localEntry.score || 0) > 0) {
-    const existingIdx = rows.findIndex((r) => r.isSelf || (uid && r.uid === uid) || r.uid === '__local__');
+    const existingIdx = out.findIndex((r) => r.isSelf || (uid && r.uid === uid) || r.uid === '__local__');
     const selfRow = {
       uid: uid || localEntry.uid || '__local__',
       name: sanitizeName(localEntry.name),
@@ -193,12 +199,75 @@ export async function fetchWeeklyTop({ board, weekKey, max = 20, localEntry = nu
       isSelf: true,
     };
     if (existingIdx >= 0) {
-      if (selfRow.score >= rows[existingIdx].score) rows[existingIdx] = selfRow;
-    } else {
-      rows.push(selfRow);
-    }
-    rows.sort((a, c) => c.score - a.score);
+      if (selfRow.score >= out[existingIdx].score) out[existingIdx] = selfRow;
+      else out[existingIdx] = { ...out[existingIdx], isSelf: true };
+    } else out.push(selfRow);
+    out.sort((a, c) => c.score - a.score);
   }
+  return out;
+}
 
-  return { online, board: b, weekKey, rows: rows.slice(0, max) };
+export async function fetchWeeklyTop({ board, weekKey, max = 25, localEntry = null, force = false }) {
+  const b = normalizeBoard(board);
+  const cached = getCachedWeeklyTop({ board: b, weekKey, localEntry, max });
+  if (cached && !cached.stale && !force) return cached;
+  const key = lbCacheKey(b, weekKey);
+  if (_lbInflight.has(key)) {
+    const shared = await _lbInflight.get(key);
+    return { ...shared, rows: mergeLocalEntry(shared.rows.filter((r) => !r.isSelf || (localEntry && r.uid !== '__local__')), localEntry, lbSession()?.user?.uid || null).slice(0, max) };
+  }
+  const run = (async () => {
+    const bk = boardKeyFor(weekKey, b);
+    const sess = lbSession();
+    const uid = sess && sess.user ? sess.user.uid : null;
+    let online = false;
+    let rows = [];
+    if (sess && sess.user && sess.db && sess.fb && typeof sess.fb.fsM.query === 'function') {
+      try {
+        const colRef = sess.fb.fsM.collection(sess.db, 'leaderboards', bk, 'entries');
+        const q = sess.fb.fsM.query(
+          colRef,
+          sess.fb.fsM.orderBy('score', 'desc'),
+          sess.fb.fsM.limit(Math.max(5, Math.min(50, max)))
+        );
+        const snap = await Promise.race([
+          sess.fb.fsM.getDocs(q),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 2500)),
+        ]);
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          if (d && typeof d.score === 'number') {
+            rows.push({
+              uid: docSnap.id,
+              name: sanitizeName(d.name),
+              score: Math.max(0, Math.floor(d.score)),
+              tier: Math.max(0, Math.min(20, d.tier | 0)),
+              prestige: Math.max(0, Math.min(1000, d.prestige | 0)),
+              emblem: sanitizeEmblem(d.emblem),
+              title: sanitizeTitle(d.title),
+              titleEmblem: sanitizeTitleEmblem(d.titleEmblem),
+              isSelf: !!uid && docSnap.id === uid,
+            });
+          }
+        });
+        online = true;
+        storeLbCache(b, weekKey, rows);
+      } catch {
+        online = false;
+      }
+    }
+    if (!online && cached) return { ...cached, online: false };
+    return { online, board: b, weekKey, rows: mergeLocalEntry(rows, localEntry, uid).slice(0, max) };
+  })();
+  _lbInflight.set(key, run);
+  try { return await run; } finally { _lbInflight.delete(key); }
+}
+
+// Warm both boards in parallel (hub idle / leaderboard open) so tab switches
+// and first open render from cache instead of waiting on Firestore.
+export function prefetchWeeklyBoards(weekKey) {
+  return Promise.allSettled([
+    fetchWeeklyTop({ board: 'prize', weekKey }),
+    fetchWeeklyTop({ board: 'blitz', weekKey }),
+  ]);
 }

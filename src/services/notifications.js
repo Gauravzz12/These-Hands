@@ -2,6 +2,53 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
 const MANAGED_IDS = [101, 102, 103, 104, 105, 106, 107, 108];
+
+// Device-local notification preferences. These deliberately live OUTSIDE the
+// cloud-synced game save: a cloud apply/reload (or a second device) must never
+// resurrect the permission prompt or undo this device's toggles.
+export const NOTIF_PREFS_KEY = 'theseHands.notifPrefs.v1';
+
+export function normalizeNotifPrefs(raw) {
+  const o = raw && typeof raw === 'object' ? raw : {};
+  const cats = o.cats && typeof o.cats === 'object' ? o.cats : {};
+  return {
+    v: 1,
+    enabled: o.enabled === true,
+    optIn: o.optIn === true,
+    cats: {
+      rewards: cats.rewards !== false,
+      modes: cats.modes !== false,
+      events: cats.events !== false,
+    },
+    promptShown: o.promptShown === true,
+    promptDismissed: o.promptDismissed === true,
+    permissionAsked: o.permissionAsked === true,
+    permissionState: ['granted', 'denied', 'prompt'].includes(o.permissionState) ? o.permissionState : 'prompt',
+    updatedAt: typeof o.updatedAt === 'number' ? o.updatedAt : 0,
+  };
+}
+
+function defaultStorage() {
+  try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; }
+}
+
+export function loadNotifPrefs(storage = defaultStorage()) {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(NOTIF_PREFS_KEY);
+    if (!raw) return null;
+    return normalizeNotifPrefs(JSON.parse(raw));
+  } catch { return null; }
+}
+
+export function saveNotifPrefs(patch = {}, storage = defaultStorage()) {
+  const cur = loadNotifPrefs(storage) || normalizeNotifPrefs(null);
+  const next = normalizeNotifPrefs({ ...cur, ...patch, cats: { ...cur.cats, ...(patch.cats || {}) }, updatedAt: Date.now() });
+  if (storage) {
+    try { storage.setItem(NOTIF_PREFS_KEY, JSON.stringify(next)); } catch {}
+  }
+  return next;
+}
 const TEST_NOTIFICATION_ID = 199;
 
 export const NOTIFICATION_CHANNELS = [
@@ -255,22 +302,34 @@ export const NotificationService = {
     if (!this.isNative()) return false;
     try {
       const res = await LocalNotifications.checkPermissions();
-      return res?.display === 'granted';
+      const granted = res?.display === 'granted';
+      if (granted) saveNotifPrefs({ permissionState: 'granted' });
+      return granted;
     } catch {
       return false;
     }
   },
 
-  async requestPermissionIfNeeded() {
+  // Permission is requested ONLY on an explicit user action (settings toggle,
+  // prompt "Yes", test button). Non-explicit callers (boot, resume, background
+  // scheduling) get a silent check — the OS panel must never pop on reopen.
+  async requestPermissionIfNeeded(opts = {}) {
     if (!this.isNative()) return false;
     try {
       const cur = await LocalNotifications.checkPermissions();
       if (cur?.display === 'granted') {
+        saveNotifPrefs({ permissionState: 'granted' });
         await this.ensureChannels();
         return true;
       }
+      if (!opts.explicit) return false;
       const req = await LocalNotifications.requestPermissions();
       const granted = req?.display === 'granted';
+      saveNotifPrefs({
+        permissionAsked: true,
+        permissionState: granted ? 'granted' : 'denied',
+        ...(granted ? {} : { enabled: false, optIn: false, promptDismissed: true }),
+      });
       if (granted) await this.ensureChannels();
       return granted;
     } catch {
@@ -308,7 +367,7 @@ export const NotificationService = {
       return { ok: true, webPreview: true };
     }
     try {
-      const granted = await this.requestPermissionIfNeeded();
+      const granted = await this.requestPermissionIfNeeded({ explicit: true });
       if (!granted) return { ok: false, reason: 'permission-denied' };
       await this.ensureChannels();
       const scheduledAt = Date.now() + 3000;
