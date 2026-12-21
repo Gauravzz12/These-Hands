@@ -8779,24 +8779,25 @@ html, body { overflow-x: clip; }
 .hand-zone{position:absolute;bottom:0;width:38%;height:42%;border:none;background:transparent;box-shadow:none;padding:0;margin:0;z-index:6;display:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;outline:none}
 .hand-zone.left{left:0}.hand-zone.right{right:0}
 #manualHint{position:absolute;left:50%;transform:translateX(-50%);bottom:33%;z-index:6;background:#221407;color:#fde047;font-family:"Bungee",sans-serif;font-size:15px;padding:8px 14px;border-radius:12px;border:2.5px solid #fde047;white-space:nowrap;pointer-events:none}
-#perfectDemoExit{display:block;margin:8px auto 0;background:#fde047;color:#221407;font-family:"Bungee",sans-serif;font-size:11.5px;padding:5px 14px;border-radius:9px;border:2px solid #221407;cursor:pointer;pointer-events:auto}
-#perfectDemo{position:absolute;left:50%;transform:translateX(-50%);bottom:38%;z-index:7;background:rgba(34,20,7,.94);color:#fff8e7;font-family:"Nunito",sans-serif;padding:10px 12px 11px;border-radius:14px;border:2.5px solid #fde047;box-shadow:0 8px 24px rgba(0,0,0,.45);width:min(320px,90%);text-align:center;pointer-events:none;transition:border-color .15s ease,box-shadow .15s ease}
+#perfectDemoExit{display:block;margin:6px auto 0;background:#fde047;color:#221407;font-family:"Bungee",sans-serif;font-size:11.5px;padding:5px 14px;border-radius:9px;border:2px solid #221407;cursor:pointer;pointer-events:auto}
+#perfectDemo{position:absolute;left:50%;transform:translateX(-50%);top:38px;z-index:9;background:rgba(34,20,7,.94);color:#fff8e7;font-family:"Nunito",sans-serif;padding:7px 10px 8px;border-radius:14px;border:2.5px solid #fde047;box-shadow:0 8px 24px rgba(0,0,0,.45);width:min(340px,94%);text-align:center;pointer-events:none;transition:border-color .15s ease,box-shadow .15s ease}
+#stageWrap:has(>#perfectDemo:not([style*="display: none"])) #fxChips{visibility:hidden}
 #perfectDemo.pd-flash{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.55),0 0 24px rgba(253,224,71,.9)}
 #perfectDemo.pd-early{border-color:#f87171}
 #perfectDemo.pd-win{border-color:#4ade80;box-shadow:0 0 22px rgba(74,222,128,.6)}
-.pd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.pd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
 .pd-kicker{font-family:"Bungee",sans-serif;font-size:10px;letter-spacing:.08em;color:#fde047}
 .pd-count{font-family:"Bungee",sans-serif;font-size:10px;color:#4ade80}
-.pd-steps{display:flex;justify-content:center;gap:6px;margin-bottom:7px}
+.pd-steps{display:flex;justify-content:center;gap:6px;margin-bottom:4px}
 .pd-steps span{font-size:9.5px;font-weight:800;letter-spacing:.04em;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.10);color:#cbbba0;transition:all .15s ease}
 .pd-steps span.on{background:#fde047;color:#221407}
 .pd-steps span.done{background:rgba(74,222,128,.24);color:#86efac}
-.pd-title{font-family:"Bungee",sans-serif;font-size:13.5px;line-height:1.25;color:#fde047}
+.pd-title{font-family:"Bungee",sans-serif;font-size:12.5px;line-height:1.25;color:#fde047}
 #perfectDemo.pd-flash .pd-title{color:#ffffff}
 #perfectDemo.pd-early .pd-title{color:#fca5a5}
 #perfectDemo.pd-win .pd-title{color:#86efac}
-.pd-sub{font-size:12px;line-height:1.35;color:#f3ead8;margin-top:4px}
-.pd-bar{position:relative;height:10px;background:rgba(255,255,255,.14);border-radius:999px;overflow:hidden;margin-top:8px;border:1px solid rgba(255,255,255,.22)}
+.pd-sub{font-size:11px;line-height:1.3;color:#f3ead8;margin-top:3px}
+.pd-bar{position:relative;height:8px;background:rgba(255,255,255,.14);border-radius:999px;overflow:hidden;margin-top:6px;border:1px solid rgba(255,255,255,.22)}
 .pd-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#d97706,#fde047);border-radius:999px;transition:width 40ms linear}
 .pd-bar .pd-zone{position:absolute;top:0;right:0;bottom:0;width:16%;background:rgba(255,255,255,.28);border-left:2px solid #fff}
 #perfectDemo.pd-flash .pd-bar i{background:linear-gradient(90deg,#fde047,#ffffff);box-shadow:0 0 12px #fff}

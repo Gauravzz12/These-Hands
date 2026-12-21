@@ -65,10 +65,10 @@ function isNativePlatform() {
 
 function setStatus(patch) {
   status = Object.assign({}, status, { native: isNativePlatform() }, patch);
-  status.canSignIn = !!(status.configured && !status.signedIn && status.state !== 'signing-in');
+  status.canSignIn = !!(!status.signedIn && status.state !== 'signing-in'); // button always visible for guests; tap retries init
   status.canSignOut = !!(status.configured && status.signedIn);
   status.canSync = !!(status.configured && status.signedIn && !accountBlocked);
-  status.canSwitch = !!status.configured;
+  status.canSwitch = !!(status.configured && status.signedIn);
   if (hooks && hooks.onStatus) { try { hooks.onStatus(status); } catch {} }
 }
 
@@ -360,7 +360,8 @@ export async function playGamesBoot(h) {
     await getPlugin();
     const init = await withTimeout(plugin.initialize(), 10000, 'Play Games init');
     if (!init || !init.configured) {
-      setStatus({ configured: false, state: 'off', text: 'Play Games cloud save is not set up yet — progress lives on this device.' });
+      booted = false; // allow SIGN IN tap to retry init instead of hiding the button
+      setStatus({ configured: false, state: 'guest', text: 'Progress lives on this device only. Tap SIGN IN WITH GOOGLE PLAY to back it up.' });
       return;
     }
     setStatus({ configured: true, state: 'guest', text: 'Sign in with Play Games to back up progress.' });
@@ -382,15 +383,19 @@ export async function playGamesBoot(h) {
     if (auth && auth.signedIn) await afterAuthenticated();
   } catch (e) {
     // Misconfigured PGS must never break the game; local save continues.
-    setStatus({ configured: false, state: 'off', text: 'Play Games unavailable — progress lives on this device.' });
+    booted = false; // SIGN IN tap retries
+    setStatus({ configured: false, state: 'guest', text: 'Progress lives on this device only. Tap SIGN IN WITH GOOGLE PLAY to back it up.' });
   }
 }
 
 // Manual sign-in from the account button.
 export async function playGamesSignIn() {
   if (!isNativePlatform()) return { ok: false, configured: false, error: 'not-native' };
-  if (!booted && hooks) await playGamesBoot(hooks);
-  if (!status.configured || !plugin) return { ok: false, configured: false, error: 'not-configured' };
+  if ((!booted || !status.configured) && hooks) { booted = false; await playGamesBoot(hooks); }
+  if (!status.configured || !plugin) {
+    setStatus({ state: 'guest', text: 'Play Games could not start on this device yet — progress is safe locally. Tap SIGN IN WITH GOOGLE PLAY to retry.' });
+    return { ok: false, configured: false, error: 'not-configured' };
+  }
   if (status.signedIn && !accountBlocked) { await reconcile(); return { ok: true, configured: true, error: null }; }
   setStatus({ state: 'signing-in', text: 'Signing in with Play Games…' });
   try {

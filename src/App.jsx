@@ -848,7 +848,7 @@ export default function App() {
             </div>
             <div className="set-cloud-actions" id="cloudActionsRow">
               <button type="button" className="set-toggle" id="cloudSyncBtn" style={{display: 'none'}}>SYNC</button>
-              <button type="button" className="set-toggle cloud-google-btn" id="cloudGoogleBtn" style={{display: 'none'}}>SIGN IN</button>
+              <button type="button" className="set-toggle cloud-google-btn" id="cloudGoogleBtn">SIGN IN WITH GOOGLE PLAY</button>
               <button type="button" className="set-toggle cloud-out-btn" id="cloudOutBtn" style={{display: 'none'}}>SIGN OUT</button>
               <button type="button" className="set-toggle cloud-switch-btn" id="cloudSwitchBtn" style={{display: 'none'}}>SWITCH ACCOUNT</button>
             </div>

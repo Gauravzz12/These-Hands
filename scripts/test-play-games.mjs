@@ -84,3 +84,20 @@ test('pgs: only cloud save — Firestore save logic removed, leaderboard session
   const pkg = fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8');
   assert.ok(!pkg.includes('@capacitor-firebase/authentication'), 'firebase auth plugin removed');
 });
+
+test('pgs: sign-in button always visible for guests (not gated on configured)', () => {
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.ok(app.includes('id="cloudGoogleBtn">SIGN IN WITH GOOGLE PLAY'),
+    'cloud card sign-in button rendered visible by default');
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('g2.style.display=linked?"none":""'),
+    'guest always sees sign-in; linked sees sign-out/switch instead');
+  const js = fs.readFileSync(new URL('../src/game/playGames.js', import.meta.url), 'utf8');
+  assert.ok(!js.includes('canSignIn = !!(status.configured'),
+    'canSignIn not gated on native configured check');
+  assert.ok(js.includes('booted = false; // SIGN IN tap retries'),
+    'init failure allows retry from button tap');
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.ok(/#perfectDemo\{[^}]*top:38px/.test(css), 'practice card compact at top, off the target');
+  assert.ok(!/#perfectDemo\{[^}]*bottom:38%/.test(css), 'practice card no longer covers target centre');
+});

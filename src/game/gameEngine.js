@@ -156,14 +156,14 @@ function syncAccountUi(st){
     const signingIn=pg.state==="signing-in";
     const who=pg.displayName||"PLAY GAMES";
     const el=$("cloudStatus");if(el)el.textContent=pg.text||"Progress lives on this device only.";
-    const g2=$("cloudGoogleBtn");if(g2)g2.style.display=pg.canSignIn?"":"none";
+    const g2=$("cloudGoogleBtn");if(g2){g2.style.display=linked?"none":"";g2.disabled=signingIn;g2.textContent=signingIn?"SIGNING IN\u2026":"SIGN IN WITH GOOGLE PLAY";}
     const o2=$("cloudOutBtn");if(o2)o2.style.display=pg.canSignOut?"":"none";
     const s2=$("cloudSyncBtn");if(s2)s2.style.display=pg.canSync?"":"none";
     const sw=$("cloudSwitchBtn");if(sw)sw.style.display=pg.canSwitch?"":"none";
     const ab=$("aboutStorage");if(ab)ab.textContent=configured?"Progress is stored on this device and backed up to Google Play Games when signed in.":"Progress is stored on this device only. Play Games cloud save is available in the Android app.";
     const cb=$("cloudAccountBadge");
     if(cb){cb.classList.toggle("linked",linked);cb.textContent=linked?"PLAY GAMES LINKED":"GUEST";}
-    const mgRow=$("menuGoogleRow");if(mgRow)mgRow.style.display=configured?"":"none";
+    const mgRow=$("menuGoogleRow");if(mgRow)mgRow.style.display=(configured||pg.native)?"":"none";
     const mgBtn=$("menuGoogleBtn");if(mgBtn){mgBtn.classList.toggle("linked",linked);mgBtn.disabled=signingIn;}
     const mgLbl=$("menuGoogleLabel");if(mgLbl)mgLbl.textContent=signingIn?"SIGNING IN…":linked?who:"SIGN IN WITH GOOGLE PLAY";
     const mgBdg=$("menuGoogleBadge");if(mgBdg){mgBdg.style.display=linked?"":"none";mgBdg.textContent="SYNCED";}
@@ -174,7 +174,7 @@ function syncAccountUi(st){
       else mgSt.textContent=pg.text||"Guest save on device — sign in to back up";
     }
     const hp=$("hubAccountPill"),hl=$("hubAccountLabel");
-    if(hp){hp.style.display=configured?"":"none";hp.classList.toggle("linked",linked);}
+    if(hp){hp.style.display=(configured||pg.native)?"":"none";hp.classList.toggle("linked",linked);}
     if(hl)hl.textContent=signingIn?"SIGNING IN…":linked?(pg.displayName?pg.displayName.split(" ")[0].toUpperCase():"PLAY GAMES · SYNCED"):"GUEST · SAVE";
   }catch{}
 }
