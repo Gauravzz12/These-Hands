@@ -33,6 +33,7 @@ export const SWITCH_GUIDANCE = 'Settings → Google → All services → Play Ga
 let hooks = null;
 let plugin = null;
 let booted = false;
+let bootPromise = null; // single-flight: tap during boot joins it, never races a second boot
 let reconciled = false;
 let reconciling = false;
 let pushTimer = 0;
@@ -136,10 +137,16 @@ export function decideAccountAction(prevOwnerId, nextPlayerId, hasSlot, snapshot
 }
 
 async function getPlugin() {
-  if (plugin) return plugin;
-  const { registerPlugin } = await import('@capacitor/core');
+  if (plugin) return true;
+  // Timeout the dynamic import too: a hung chunk load must surface as a
+  // visible diagnostic, never as a tap that silently does nothing.
+  const { registerPlugin } = await withTimeout(import('@capacitor/core'), 8000, 'Play Games bridge load');
   plugin = registerPlugin('PlayGames');
-  return plugin;
+  // NEVER return/await the Capacitor proxy itself: promise resolution
+  // probes `.then` on it, and the proxy throws for unimplemented plugins,
+  // leaving the promise unsettled forever (tap does nothing, no error).
+  // Callers use the module-level `plugin` instead.
+  return true;
 }
 
 function notifyAccount() {
@@ -355,8 +362,14 @@ async function afterAuthenticated() {
   return ensureAccount();
 }
 
-export async function playGamesBoot(h) {
+export function playGamesBoot(h) {
   hooks = h;
+  if (bootPromise) return bootPromise;
+  bootPromise = playGamesBootInner().finally(() => { bootPromise = null; });
+  return bootPromise;
+}
+
+async function playGamesBootInner() {
   if (!isNativePlatform()) {
     setStatus({
       configured: false, native: false, signedIn: false, state: 'off',
@@ -371,7 +384,7 @@ export async function playGamesBoot(h) {
     const init = await withTimeout(plugin.initialize(), 10000, 'Play Games init');
     if (!init || !init.configured) {
       booted = false; // allow SIGN IN tap to retry init instead of hiding the button
-      setStatus({ configured: false, state: 'guest', text: 'Progress lives on this device only. Tap SIGN IN WITH GOOGLE PLAY to back it up.' });
+      setStatus({ configured: false, state: 'guest', lastError: 'Play Games init returned configured=false (appId=' + ((init && init.appId) || 'none') + ', package=' + ((init && init.packageName) || 'unknown') + ') — SDK init or app id problem.', text: 'Progress lives on this device only. Tap SIGN IN WITH GOOGLE PLAY to back it up.' });
       return;
     }
     setStatus({ configured: true, appId: init.appId || null, state: 'guest', text: 'Sign in with Play Games to back up progress.' });
@@ -399,17 +412,25 @@ export async function playGamesBoot(h) {
   }
 }
 
-// Manual sign-in from the account button.
+// Manual sign-in from the account button. A tap must ALWAYS produce
+// immediate visible feedback: status flips to signing-in synchronously,
+// before any await (boot retry included), and every failure path leaves
+// a persistent lastError diagnostic in Settings.
 export async function playGamesSignIn() {
-  if (!isNativePlatform()) return { ok: false, configured: false, error: 'not-native' };
-  if ((!booted || !status.configured) && hooks) { booted = false; await playGamesBoot(hooks); }
-  if (!status.configured || !plugin) {
-    setStatus({ state: 'guest', text: 'Play Games could not start on this device yet — progress is safe locally. Tap SIGN IN WITH GOOGLE PLAY to retry.' });
-    return { ok: false, configured: false, error: 'not-configured' };
-  }
-  if (status.signedIn && !accountBlocked) { await reconcile(); return { ok: true, configured: true, error: null }; }
-  setStatus({ state: 'signing-in', text: 'Signing in with Play Games…' });
+  setStatus({ state: 'signing-in', lastError: '', text: 'Signing in with Play Games…' });
   try {
+    if (!isNativePlatform()) {
+      setStatus({ state: 'off', lastError: 'Sign-in tapped but this is not the Android app (Play Games is Android-only).', text: 'Play Games cloud save is Android-only — web progress stays on this device.' });
+      return { ok: false, configured: false, error: 'not-native' };
+    }
+    if ((!booted || !status.configured) && hooks) { booted = false; await playGamesBoot(hooks); }
+    if (!status.configured || !plugin) {
+      const why = status.lastError || 'native PlayGames plugin did not report configured (app id / SDK init)';
+      setStatus({ state: 'guest', lastError: 'Sign-in could not start — ' + why, text: 'Play Games could not start on this device yet — progress is safe locally. Tap SIGN IN WITH GOOGLE PLAY to retry.' });
+      return { ok: false, configured: false, error: 'not-configured: ' + why };
+    }
+    if (status.signedIn && !accountBlocked) { await reconcile(); return { ok: true, configured: true, error: null }; }
+    setStatus({ state: 'signing-in', text: 'Signing in with Play Games…' });
     const res = await withTimeout(plugin.signIn(), 60000, 'Play Games sign-in');
     if (!res || !res.signedIn) {
       setStatus({ state: 'guest', lastError: 'Sign-in returned not-authenticated (no account chosen, or Play Games profile missing/blocked for this account).', text: 'Play Games sign-in was not completed.' });

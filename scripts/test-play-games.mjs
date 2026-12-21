@@ -118,3 +118,17 @@ test('pgs: sign-in diagnostics visible, error codes not swallowed', () => {
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(eng.includes('pg.lastError'), 'Settings cloud card shows diagnostic');
 });
+
+test('pgs: tap never silent — proxy not awaited, immediate feedback, diagnostic', () => {
+  const js = fs.readFileSync(new URL('../src/game/playGames.js', import.meta.url), 'utf8');
+  assert.ok(!/return plugin;/.test(js),
+    'getPlugin must not return Capacitor proxy (thenable probe hangs promise forever)');
+  assert.ok(js.includes('NEVER return/await the Capacitor proxy'));
+  const signIn = js.slice(js.indexOf('export async function playGamesSignIn'));
+  assert.ok(signIn.indexOf("state: 'signing-in'") < signIn.indexOf('await playGamesBoot'),
+    'signing-in status set synchronously before any await');
+  assert.ok(js.includes('Sign-in could not start'), 'not-configured path leaves diagnostic');
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(!eng.includes('playGamesSignIn().catch(()=>null)'), 'sign-in errors not swallowed');
+  assert.ok(eng.includes('pgDelegated'), 'delegated click backup wiring present');
+});

@@ -179,9 +179,10 @@ function syncAccountUi(st){
   }catch{}
 }
 async function triggerGoogleSignIn(fromPrompt){
-  Sound.unlock();
+  try{const b=$("cloudGoogleBtn");if(b){b.disabled=true;b.textContent="SIGNING IN\u2026"}const el=$("cloudStatus");if(el)el.textContent="Signing in with Play Games\u2026";toast("Signing in with Play Games\u2026",2000);}catch{}
+  try{Sound.unlock();}catch{}
   try{
-    const pgRes=await playGamesSignIn().catch(()=>null);
+    const pgRes=await playGamesSignIn();
     if(pgRes&&pgRes.ok){
       G.googlePromptDismissed=true;
       Save.store();
@@ -193,7 +194,7 @@ async function triggerGoogleSignIn(fromPrompt){
     }else if(!fromPrompt){
       toast("Play Games sign-in was not completed.",2200);
     }
-  }catch{}
+  }catch(e){const msg=(e&&e.message)?String(e.message):String(e||"unknown error");try{const el=$("cloudStatus");if(el)el.textContent="Play Games sign-in failed. \u26a0\ufe0f "+msg;}catch{}toast("\u26a0\ufe0f Play Games sign-in: "+msg,3600);}
   syncAccountUi();
 }
 async function triggerPlayGamesSignOut(){
@@ -257,6 +258,7 @@ if(hpBtn&&!hpBtn.dataset.wired){hpBtn.dataset.wired="1";hpBtn.addEventListener("
   if(pg&&pg.signedIn){switchTab("settings");}
   else triggerGoogleSignIn(false);
 });}
+if(!document.documentElement.dataset.pgDelegated){document.documentElement.dataset.pgDelegated="1";document.addEventListener("click",(ev)=>{const t=ev.target&&ev.target.closest?ev.target.closest("#cloudGoogleBtn,#menuGoogleBtn,#hubAccountPill,#gwSignInBtn"):null;if(!t||t.dataset.wired)return;const pg=playGamesGetStatus();if(pg&&pg.signedIn&&t.id!=="cloudGoogleBtn")return;triggerGoogleSignIn(t.id==="gwSignInBtn");});}
 const gwSign=$("gwSignInBtn"),gwGuest=$("gwGuestBtn"),gwClose=$("gwCloseBtn"),gwOv=$("googleWelcomeOverlay");
 if(gwSign&&!gwSign.dataset.wired){gwSign.dataset.wired="1";gwSign.addEventListener("click",()=>{triggerGoogleSignIn(true)});}
 if(gwGuest&&!gwGuest.dataset.wired){gwGuest.dataset.wired="1";gwGuest.addEventListener("click",dismissGoogleWelcome);}
