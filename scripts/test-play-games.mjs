@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { decideSnapshotAction, SNAPSHOT_NAME } from '../src/game/playGames.js';
+import { decideSnapshotAction, decideAccountAction, SNAPSHOT_NAME } from '../src/game/playGames.js';
 
 const base = { defeated: [0, 1, 2], level: 8, coins: 12000, attrs: { power: 5 }, lastSeen: 1000 };
 
-test('pgs: snapshot decision mirrors Firebase progress ranking', () => {
+test('pgs: snapshot decision mirrors progress ranking', () => {
   assert.equal(decideSnapshotAction(base, null), 'push', 'no snapshot -> write local');
   assert.equal(decideSnapshotAction(null, base), 'apply', 'no local -> load snapshot');
   assert.equal(decideSnapshotAction(null, null), 'none');
@@ -45,15 +45,42 @@ test('pgs: manifest, gradle and registration wired', () => {
   assert.ok(main.includes('registerPlugin(PlayGamesPlugin.class)'));
 });
 
-test('pgs: JS layer keeps Firebase fallback and never prompts on boot', () => {
+test('pgs: account isolation decisions (sign-out / switch / multiple accounts)', () => {
+  assert.equal(decideAccountAction(null, 'p1', false, 'empty'), 'claim', 'first sign-in claims local save');
+  assert.equal(decideAccountAction('p1', 'p1', false, 'unknown'), 'same');
+  assert.equal(decideAccountAction('p1', 'p2', true, 'unknown'), 'load-slot', 'stashed slot wins, no snapshot check needed');
+  assert.equal(decideAccountAction('p1', 'p2', false, 'found'), 'load-snapshot');
+  assert.equal(decideAccountAction('p1', 'p2', false, 'empty'), 'fresh', 'new account never inherits previous progress');
+  assert.equal(decideAccountAction('p1', 'p2', false, 'unknown'), 'blocked', 'unknown snapshot state touches nothing');
+  assert.equal(decideAccountAction('p1', null, false, 'empty'), 'blocked');
+});
+
+test('pgs: only cloud save — Firestore save logic removed, leaderboard session kept', () => {
   const js = fs.readFileSync(new URL('../src/game/playGames.js', import.meta.url), 'utf8');
   assert.ok(js.includes('isAuthenticated()'), 'silent boot check');
   assert.ok(!/playGamesBoot[\s\S]*?plugin\.signIn\(\)[\s\S]*?^}/m.test(js.split('playGamesSignIn')[0]),
     'boot must not call manual signIn');
+  assert.ok(js.includes('playGamesSignOut') && js.includes('playGamesSwitchAccount'), 'sign-out + switch exposed');
+  assert.ok(js.includes('DISCONNECTED_KEY'), 'local disconnect remembered across launches');
+  assert.ok(js.includes('accountBlocked') && js.includes('ownerMatches'), 'cross-account push guard');
+  assert.ok(!js.includes('cloudSave'), 'no Firestore save module');
+  assert.ok(!fs.existsSync(new URL('../src/game/cloudSave.js', import.meta.url)), 'cloudSave.js deleted');
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
-  assert.ok(eng.includes('playGamesBoot(Object.assign({},__cloudHooks'));
-  assert.ok(eng.includes('cloudBoot(__cloudHooks)'), 'Firebase boot unchanged');
-  assert.ok(eng.includes('const res=await cloudGoogle();'), 'Firebase Google fallback kept');
-  assert.ok(eng.includes('playGamesNotifySaved()'));
+  assert.ok(eng.includes('playGamesBoot(__pgHooks)'));
+  assert.ok(!eng.includes('cloudBoot') && !eng.includes('cloudGoogle()'), 'no Firebase save wiring in engine');
+  assert.ok(eng.includes('thPlayGamesOwner.v1') && eng.includes('thPlayGamesSlot.v1.'), 'per-account owner + slots');
+  assert.ok(eng.includes('cloudSwitchBtn') && eng.includes('triggerPlayGamesSignOut'), 'sign-out/switch UI wired');
   assert.ok(eng.includes('PLAY GAMES LINKED'));
+  const lb = fs.readFileSync(new URL('../src/game/leaderboard.js', import.meta.url), 'utf8');
+  assert.ok(lb.includes('firebaseSession.js'), 'leaderboard keeps its own Firebase session');
+  const sess = fs.readFileSync(new URL('../src/game/firebaseSession.js', import.meta.url), 'utf8');
+  assert.ok(!sess.includes("'saves'") && !sess.includes('GoogleAuthProvider'), 'session never touches saves or Google sign-in');
+  const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  assert.ok(!rules.includes('/saves/'), 'firestore rules: no save docs');
+  assert.ok(rules.includes('/leaderboards/'), 'leaderboard rules kept');
+  const plugin = fs.readFileSync(new URL(
+    '../android/app/src/main/java/com/thesehands/game/PlayGamesPlugin.java', import.meta.url), 'utf8');
+  assert.ok(plugin.includes('openAccountSettings'), 'native settings opener for account switch');
+  const pkg = fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8');
+  assert.ok(!pkg.includes('@capacitor-firebase/authentication'), 'firebase auth plugin removed');
 });

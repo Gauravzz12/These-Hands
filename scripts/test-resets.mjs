@@ -55,7 +55,7 @@ import {
 } from '../src/game/events.js';
 import { assessSim, runSim } from './sim-f2p.mjs';
 import { buildNotificationPayloads, applyQuietHours } from '../src/services/notifications.js';
-import { compareSaveObjs, shouldPushSave } from '../src/game/cloudSave.js';
+import { compareSaveObjs, shouldPushSave } from '../src/game/saveCompare.js';
 
 test('localDateKey handles midnight, month-end, leap year, and year-end boundaries', () => {
   const beforeMid = new Date(2026, 2, 31, 23, 59, 59);

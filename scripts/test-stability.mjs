@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { compareSaveObjs, compareSaveProgress } from '../src/game/cloudSave.js';
+import { compareSaveObjs, compareSaveProgress } from '../src/game/saveCompare.js';
 
 const base = { defeated: [0, 1, 2], level: 8, coins: 12000, attrs: { power: 5 }, lastSeen: 1000 };
 

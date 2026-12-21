@@ -1,15 +1,27 @@
 # Google Play Games Services — Setup
 
-Play Games sign-in + Snapshots cloud save, layered on top of the Firebase
-cloud save (`src/game/cloudSave.js`). Web keeps Firebase only. Android gets
-both; whichever cloud copy is further ahead by progress wins.
+Play Games sign-in + Snapshots is THE cloud save. The old Firestore save
+sync was removed (2026-12-21); Firebase remains only for weekly
+leaderboards (`src/game/firebaseSession.js`, anonymous/existing session,
+no save data). Web has no cloud save — progress stays on the device and
+the UI says so.
+
+Sign-out / switch account: Play Games v2 has no in-game sign-out API
+(Google removed it). In-game SIGN OUT is a local disconnect (flush, stash
+per-account slot, stop syncing, remembered across launches). SWITCH
+ACCOUNT disconnects and opens Play Games/Settings with the exact path
+(Settings → Google → All services → Play Games → Sign in account →
+Idle Slapper → Change); on return, SIGN IN detects the new player id and
+swaps saves per-account — previous save stashed under its owner, new
+account loads its own slot/snapshot or starts fresh. Pushes are blocked
+while the signed-in player is not the local save owner.
 
 Code is DONE and dormant: in-house Capacitor plugin
 (`android/app/src/main/java/com/thesehands/game/PlayGamesPlugin.java`) on
 Google's official `play-services-games-v2` SDK (22.1.0), JS layer in
 `src/game/playGames.js`. Until step 4 below, the plugin reports
-`configured=false`, never initialises the SDK, and Firebase behaves exactly
-as before. No community plugin is used (the Capacitor PGS plugins are 0.x).
+`configured=false`, never initialises the SDK, and the local save behaves
+exactly as before. No community plugin is used (the Capacitor PGS plugins are 0.x).
 
 Snapshot: one slot, name `idle-slapper-save`, payload = the exact signed
 save string. Push is debounced 15s after saves, flushed on hide; load
@@ -91,10 +103,10 @@ Then rebuild the AAB (next versionCode) and roll to internal testing.
 
 Play Games profile (player id, display name, avatar) + save file are
 collected for app functionality, linked to the account. Reflect this in
-the Data safety form and privacy policy alongside the existing Firebase
-cloud-save declaration.
+the Data safety form and privacy policy. Firebase is now leaderboard-only
+(anonymous id + weekly score entries).
 
 ## Turning it off
 
-Set `play_games_app_id` back to `0` and rebuild. Firebase cloud save and
-local progress are unaffected.
+Set `play_games_app_id` back to `0` and rebuild. Local progress is
+unaffected; there is no other cloud save to fall back to.

@@ -1,6 +1,8 @@
 package com.thesehands.game;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.provider.Settings;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -24,11 +26,15 @@ import java.nio.charset.StandardCharsets;
  * (com.google.android.gms:play-services-games-v2) — the community Capacitor
  * plugins for PGS are 0.x and unproven, and this surface is small.
  *
- * Graceful when unconfigured: until the Play Console PGS project exists and
- * its numeric app id is put in res/values/strings.xml
+ * This is THE cloud save (Firestore save sync was removed). Graceful when
+ * unconfigured: until the numeric PGS app id is in res/values/strings.xml
  * (play_games_app_id), every method resolves with configured=false and the
- * SDK is never initialised, so no error UI can appear and the Firebase
- * cloud save keeps working exactly as before. See PLAY_GAMES_SETUP.md.
+ * SDK is never initialised, so no error UI can appear and the local save
+ * keeps working. See PLAY_GAMES_SETUP.md.
+ *
+ * Play Games v2 has no in-game sign-out API (Google removed it; account
+ * management lives in OS settings), so sign-out/switch is a JS-side local
+ * disconnect plus openAccountSettings() below.
  */
 @CapacitorPlugin(name = "PlayGames")
 public class PlayGamesPlugin extends Plugin {
@@ -270,5 +276,41 @@ public class PlayGamesPlugin extends Plugin {
             }
             @Override public void onError(Exception e) { call.reject(errText(e)); }
         });
+    }
+
+    /**
+     * Open where Google keeps Play Games account choice: the Play Games
+     * app if installed, else Android Settings. The JS layer shows the
+     * exact path (Settings > Google > All services > Play Games >
+     * Sign in account > Idle Slapper > Change).
+     */
+    @PluginMethod
+    public void openAccountSettings(PluginCall call) {
+        JSObject ret = new JSObject();
+        Activity activity = getActivity();
+        boolean opened = false;
+        String via = null;
+        try {
+            Intent launch = activity.getPackageManager()
+                    .getLaunchIntentForPackage("com.google.android.play.games");
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                activity.startActivity(launch);
+                opened = true;
+                via = "play-games-app";
+            }
+        } catch (Exception ignored) {}
+        if (!opened) {
+            try {
+                Intent settings = new Intent(Settings.ACTION_SETTINGS);
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                activity.startActivity(settings);
+                opened = true;
+                via = "android-settings";
+            } catch (Exception ignored) {}
+        }
+        ret.put("opened", opened);
+        ret.put("via", via);
+        call.resolve(ret);
     }
 }

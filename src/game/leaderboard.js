@@ -1,6 +1,7 @@
 // Weekly Prize Fight & Golden Blitz Leaderboards powered by Firebase Auth + Firestore.
+// Leaderboards ONLY: cloud save is Play Games Snapshots (playGames.js).
 // Gracefully degrades to local weekly entry display when offline or unauthenticated.
-import { cloudGetSession } from './cloudSave.js';
+import { firebaseGetSession } from './firebaseSession.js';
 import { sanitizeTitle, sanitizeTitleEmblem } from './titles.js';
 
 // Emblems are a closed set (seasonal event emblems). Anything else —
@@ -148,7 +149,7 @@ const _lbMemCache = new Map();
 const _lbInflight = new Map();
 let _lbSessionOverride = null;
 export function _setLbSessionForTest(sess) { _lbSessionOverride = sess; _lbMemCache.clear(); _lbInflight.clear(); }
-function lbSession() { return _lbSessionOverride || cloudGetSession(); }
+function lbSession() { return _lbSessionOverride || firebaseGetSession(); }
 function lbCacheKey(board, weekKey) { return `thLbCache.v1.${normalizeBoard(board)}.${String(weekKey || '').slice(0, 10)}`; }
 
 export function getCachedWeeklyTop({ board, weekKey, localEntry = null, max = 25 } = {}) {
