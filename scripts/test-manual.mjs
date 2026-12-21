@@ -136,3 +136,16 @@ test('first-fight perfect demo: mandatory, once-only, no softlock', async () => 
   assert.match(eng, /function exitPerfectPractice\(\)\{if\(!G\._perfectPractice\)return;restorePerfectPractice\(\);switchTab\("settings"\);\}/);
   assert.match(eng, /current:G\._perfectPractice\?G\._perfectPractice\.prevCurrent:G\.current/);
 });
+
+test('Slap Barrage replaces Whistle: 5s time-stop tap special', () => {
+  const cfg = fs.readFileSync(new URL('../src/game/config.js', import.meta.url), 'utf8');
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.match(cfg, /"name": "Slap Barrage"/);
+  assert.match(cfg, /"kind": "barrage",\s+"dur": 5/);
+  assert.doesNotMatch(cfg + eng + app, /Referee's Whistle/);
+  assert.match(eng, /function barrageTap/);
+  assert.match(eng, /applyHit\("barrage"\)/);
+  assert.match(eng, /!G\.slapBarrage&&!perfectDemoOn\(\)\)G\.fightTime\+=dt/);
+  assert.match(app, /id="slapBarrage"/);
+});

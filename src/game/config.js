@@ -1518,16 +1518,17 @@ export const CONFIG = {
     },
     {
       "id": "whistle",
-      "name": "Referee's Whistle",
+      "name": "Slap Barrage",
       "cd": 40,
       "cdMax": 30,
-      "kind": "freeze",
-      "dur": 3,
-      "durMax": 4.5,
+      "kind": "barrage",
+      "dur": 5,
+      "tapMult": 0.45,
+      "tapMultMax": 0.9,
       "unlockHint": "Finish Asura Realm to unlock this special.",
       "bossName": "ASURA REALM",
       "upgCosts": [250000000, 800000000, 2400000000, 7200000000],
-      "desc": "Enemy can't swing for 3s. Boss-special charge frozen."
+      "desc": "Time stops for 5s. Tap as fast as you can — every tap slaps for 45% damage."
     }
   ],
   "coinPacks": [

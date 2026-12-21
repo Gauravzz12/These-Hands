@@ -404,6 +404,11 @@ export default function App() {
           <div className="pd-bar" aria-hidden="true"><i id="perfectDemoBarFill"></i><span className="pd-zone"></span></div>
           <button id="perfectDemoExit" style={{'display': 'none'}} type="button" aria-label="Exit practice">✕ DONE / EXIT</button>
         </div>
+        <div id="slapBarrage" style={{'display': 'none'}} role="button" aria-label="Slap Barrage, tap as fast as you can">
+          <div className="sb-title">⏱ TIME STOP — TAP! TAP! TAP!</div>
+          <div className="sb-stats"><span id="sbTime">5.0s</span><span id="sbTaps">0 SLAPS</span><span id="sbDmg">0 DMG</span></div>
+          <div className="sb-bar" aria-hidden="true"><i id="sbBarFill"></i></div>
+        </div>
         <button id="handBtnL" className="hand-zone left" type="button" aria-label="Slap with left hand"></button>
         <button id="handBtnR" className="hand-zone right" type="button" aria-label="Slap with right hand"></button>
         <div id="fightLoader" className="fight-loader" role="status" aria-label="Loading next fight">
@@ -728,7 +733,7 @@ export default function App() {
           <div className="help-card">
             <div className="help-h"><span>⚡</span> 4 · SPECIALS &amp; HAND SKINS</div>
             <ul className="help-bullets">
-              <li><b>Boss Specials:</b> Monkey (#10) drops Double Slap, Dark Knight (#20) drops Guard, Pharaoh (#40) drops Uppercut, completing the Campaign (#60) drops Restore Health, and finishing Asura Realm drops the Referee's Whistle.</li>
+              <li><b>Boss Specials:</b> Monkey (#10) drops Double Slap, Dark Knight (#20) drops Guard, Pharaoh (#40) drops Uppercut, completing the Campaign (#60) drops Restore Health, and finishing Asura Realm drops Slap Barrage (time stops 5s, tap fast to slap).</li>
               <li><b>Skins:</b> Visit <b>The Bazaar</b> to unlock hand skins with passive stats and a charged-slap special proc.</li>
             </ul>
           </div>

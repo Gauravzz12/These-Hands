@@ -13112,3 +13112,14 @@ html, body { overflow-x: clip; }
   #plinkoOverlay .pk-mini{min-width:26px}
   #plinkoOverlay .pk-mini.max{min-width:38px}
 }
+
+/* Slap Barrage (ex-Whistle): full-stage tap layer + countdown */
+#slapBarrage{position:absolute;inset:0;z-index:10;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;background:radial-gradient(ellipse at 50% 42%,rgba(103,232,249,.10),rgba(8,47,73,.28) 78%);box-shadow:inset 0 0 0 3px rgba(103,232,249,.65),inset 0 0 64px rgba(34,211,238,.45)}
+#slapBarrage .sb-title{position:absolute;top:64px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center;font-family:"Bungee",sans-serif;font-size:19px;color:#ecfeff;text-shadow:0 2px 0 #155e75,0 0 18px rgba(34,211,238,.9);animation:sbPulse .32s ease-in-out infinite alternate}
+#slapBarrage .sb-stats{position:absolute;top:96px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+#slapBarrage .sb-stats span{background:rgba(8,47,73,.92);color:#a5f3fc;border:2px solid #22d3ee;border-radius:999px;padding:3px 10px;font-family:"Bungee",sans-serif;font-size:12.5px;white-space:nowrap}
+#slapBarrage #sbTime{color:#fff;background:#0891b2}
+#slapBarrage .sb-bar{position:absolute;top:132px;left:8%;right:8%;height:10px;background:rgba(8,47,73,.85);border:2px solid #164e63;border-radius:999px;overflow:hidden}
+#slapBarrage .sb-bar i{display:block;height:100%;width:100%;background:#22d3ee;border-radius:999px;transform-origin:left center}
+@keyframes sbPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.07)}}
+@media (prefers-reduced-motion:reduce){#slapBarrage .sb-title{animation:none}}
