@@ -9,6 +9,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.games.PlayGames;
 import com.google.android.gms.games.PlayGamesSdk;
 import com.google.android.gms.games.Player;
@@ -75,10 +76,41 @@ public class PlayGamesPlugin extends Plugin {
         return ret;
     }
 
+    // Full diagnostic: ApiException status code is THE clue for PGS
+    // failures (10 = developer error / SHA-1+package mismatch,
+    // 12501 = sign-in cancelled/blocked, 12502 = in progress,
+    // 7 = network, 8 = internal). Never swallow it.
     private String errText(Exception e) {
         if (e == null) return "unknown";
         String m = e.getMessage();
-        return (m == null || m.isEmpty()) ? e.getClass().getSimpleName() : m;
+        String base = (m == null || m.isEmpty()) ? e.getClass().getSimpleName() : m;
+        if (e instanceof ApiException) {
+            int code = ((ApiException) e).getStatusCode();
+            return "code " + code + " (" + codeName(code) + "): " + base;
+        }
+        return base;
+    }
+
+    private String codeName(int code) {
+        switch (code) {
+            case 0: return "SUCCESS";
+            case 4: return "SIGN_IN_REQUIRED";
+            case 7: return "NETWORK_ERROR";
+            case 8: return "INTERNAL_ERROR";
+            case 10: return "DEVELOPER_ERROR - check SHA-1/package/app id in Play Console credentials";
+            case 16: return "CANCELED";
+            case 12500: return "SIGN_IN_FAILED";
+            case 12501: return "SIGN_IN_CANCELLED_OR_BLOCKED - check OAuth consent/test users";
+            case 12502: return "SIGN_IN_CURRENTLY_IN_PROGRESS";
+            default: return "status " + code;
+        }
+    }
+
+    private void reject(PluginCall call, Exception e) {
+        String code = (e instanceof ApiException)
+                ? String.valueOf(((ApiException) e).getStatusCode()) : null;
+        if (code != null) call.reject(errText(e), code);
+        else call.reject(errText(e));
     }
 
     @PluginMethod
@@ -86,6 +118,7 @@ public class PlayGamesPlugin extends Plugin {
         JSObject ret = new JSObject();
         ret.put("configured", ensureSdk());
         ret.put("appId", appId());
+        ret.put("packageName", getContext().getPackageName());
         call.resolve(ret);
     }
 
@@ -105,6 +138,7 @@ public class PlayGamesPlugin extends Plugin {
                     ret.put("configured", true);
                     ret.put("signedIn", false);
                     ret.put("error", errText(e));
+                    if (e instanceof ApiException) ret.put("errorCode", ((ApiException) e).getStatusCode());
                     call.resolve(ret);
                 });
     }
@@ -121,7 +155,7 @@ public class PlayGamesPlugin extends Plugin {
                     ret.put("signedIn", result != null && result.isAuthenticated());
                     call.resolve(ret);
                 })
-                .addOnFailureListener(e -> call.reject(errText(e)));
+                .addOnFailureListener(e -> reject(call, e));
     }
 
     @PluginMethod
@@ -146,7 +180,7 @@ public class PlayGamesPlugin extends Plugin {
                     }
                     call.resolve(ret);
                 })
-                .addOnFailureListener(e -> call.reject(errText(e)));
+                .addOnFailureListener(e -> reject(call, e));
     }
 
     private interface SnapshotCallback {
@@ -236,7 +270,7 @@ public class PlayGamesPlugin extends Plugin {
                     ret.put("found", false);
                     call.resolve(ret);
                 } else {
-                    call.reject(msg);
+                    reject(call, e);
                 }
             }
         });
@@ -269,7 +303,7 @@ public class PlayGamesPlugin extends Plugin {
                                 if (meta != null) ret.put("lastModified", meta.getLastModifiedTimestamp());
                                 call.resolve(ret);
                             })
-                            .addOnFailureListener(e -> call.reject(errText(e)));
+                            .addOnFailureListener(e -> reject(call, e));
                 } catch (Exception e) {
                     call.reject(errText(e));
                 }

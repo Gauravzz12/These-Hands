@@ -56,6 +56,8 @@ let status = {
   canSignOut: false,
   canSync: false,
   canSwitch: false,
+  lastError: '', // visible diagnostic (code/message) in Settings
+  appId: null,
 };
 
 function isNativePlatform() {
@@ -75,8 +77,16 @@ function setStatus(patch) {
 export function playGamesGetStatus() { return status; }
 
 function shortErr(e) {
-  const s = (e && (e.code || e.message)) || 'error';
-  return String(s).slice(0, 64);
+  if (!e) return 'error';
+  const code = e.code != null && String(e.code).trim() !== '' ? String(e.code) : '';
+  const msg = e.message ? String(e.message) : '';
+  const s = code && msg && msg.indexOf(code) < 0 ? code + ': ' + msg : (msg || code || 'error');
+  return s.slice(0, 180);
+}
+function diag(e, where) {
+  const err = shortErr(e);
+  setStatus({ lastError: where + ' failed — ' + err });
+  return err;
 }
 
 function withTimeout(promise, ms, label) {
@@ -153,7 +163,7 @@ async function refreshPlayer() {
       });
       return p;
     }
-  } catch {}
+  } catch (e) { diag(e, 'Play Games player check'); }
   return null;
 }
 
@@ -338,7 +348,7 @@ async function afterAuthenticated() {
   setStatus({
     signedIn: true,
     disconnected: false,
-    state: 'ready',
+    state: 'ready', lastError: '',
     text: 'Play Games · ' + (status.displayName || 'signed in') + ' · cloud save on',
   });
   notifyAccount();
@@ -364,7 +374,7 @@ export async function playGamesBoot(h) {
       setStatus({ configured: false, state: 'guest', text: 'Progress lives on this device only. Tap SIGN IN WITH GOOGLE PLAY to back it up.' });
       return;
     }
-    setStatus({ configured: true, state: 'guest', text: 'Sign in with Play Games to back up progress.' });
+    setStatus({ configured: true, appId: init.appId || null, state: 'guest', text: 'Sign in with Play Games to back up progress.' });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') playGamesFlush();
     });
@@ -380,11 +390,12 @@ export async function playGamesBoot(h) {
     // Silent check only — PGS v2 auto-signs-in at launch when the player
     // has a Play Games profile; never prompt unprompted from boot.
     const auth = await withTimeout(plugin.isAuthenticated(), 15000, 'Play Games auth');
+    if (auth && auth.error) setStatus({ lastError: 'Auto sign-in check failed — ' + auth.error });
     if (auth && auth.signedIn) await afterAuthenticated();
   } catch (e) {
     // Misconfigured PGS must never break the game; local save continues.
     booted = false; // SIGN IN tap retries
-    setStatus({ configured: false, state: 'guest', text: 'Progress lives on this device only. Tap SIGN IN WITH GOOGLE PLAY to back it up.' });
+    setStatus({ configured: false, state: 'guest', lastError: 'Play Games start failed — ' + shortErr(e), text: 'Progress lives on this device only. Tap SIGN IN WITH GOOGLE PLAY to back it up.' });
   }
 }
 
@@ -401,14 +412,14 @@ export async function playGamesSignIn() {
   try {
     const res = await withTimeout(plugin.signIn(), 60000, 'Play Games sign-in');
     if (!res || !res.signedIn) {
-      setStatus({ state: 'guest', text: 'Play Games sign-in was not completed.' });
+      setStatus({ state: 'guest', lastError: 'Sign-in returned not-authenticated (no account chosen, or Play Games profile missing/blocked for this account).', text: 'Play Games sign-in was not completed.' });
       return { ok: false, configured: true, error: 'not-signed-in' };
     }
     setDisconnected(null);
     const ok = await afterAuthenticated();
     return { ok: !!ok, configured: true, error: ok ? null : 'account-check-failed' };
   } catch (e) {
-    const err = shortErr(e);
+    const err = diag(e, 'Sign-in');
     setStatus({ state: 'error', text: 'Play Games sign-in failed (' + err + ').' });
     return { ok: false, configured: true, error: err };
   }

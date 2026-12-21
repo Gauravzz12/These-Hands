@@ -155,7 +155,7 @@ function syncAccountUi(st){
     const linked=!!pg.signedIn;
     const signingIn=pg.state==="signing-in";
     const who=pg.displayName||"PLAY GAMES";
-    const el=$("cloudStatus");if(el)el.textContent=pg.text||"Progress lives on this device only.";
+    const el=$("cloudStatus");if(el)el.textContent=(pg.text||"Progress lives on this device only.")+(pg.lastError?" ⚠️ "+pg.lastError:"");
     const g2=$("cloudGoogleBtn");if(g2){g2.style.display=linked?"none":"";g2.disabled=signingIn;g2.textContent=signingIn?"SIGNING IN\u2026":"SIGN IN WITH GOOGLE PLAY";}
     const o2=$("cloudOutBtn");if(o2)o2.style.display=pg.canSignOut?"":"none";
     const s2=$("cloudSyncBtn");if(s2)s2.style.display=pg.canSync?"":"none";

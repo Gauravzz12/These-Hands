@@ -101,3 +101,20 @@ test('pgs: sign-in button always visible for guests (not gated on configured)', 
   assert.ok(/#perfectDemo\{[^}]*top:38px/.test(css), 'practice card compact at top, off the target');
   assert.ok(!/#perfectDemo\{[^}]*bottom:38%/.test(css), 'practice card no longer covers target centre');
 });
+
+test('pgs: sign-in diagnostics visible, error codes not swallowed', () => {
+  const plugin = fs.readFileSync(new URL(
+    '../android/app/src/main/java/com/thesehands/game/PlayGamesPlugin.java', import.meta.url), 'utf8');
+  assert.ok(plugin.includes('ApiException') && plugin.includes('getStatusCode()'),
+    'native surfaces ApiException status code');
+  assert.ok(plugin.includes('DEVELOPER_ERROR') && plugin.includes('12501'),
+    'code names explain SHA-1/consent failures');
+  const main = fs.readFileSync(new URL(
+    '../android/app/src/main/java/com/thesehands/game/MainActivity.java', import.meta.url), 'utf8');
+  assert.ok(main.includes('PlayGamesSdk.initialize(this)'),
+    'SDK initialised in Activity.onCreate for auto sign-in');
+  const js = fs.readFileSync(new URL('../src/game/playGames.js', import.meta.url), 'utf8');
+  assert.ok(js.includes('lastError'), 'JS keeps visible diagnostic');
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('pg.lastError'), 'Settings cloud card shows diagnostic');
+});

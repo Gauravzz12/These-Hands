@@ -8,11 +8,15 @@ import android.view.WindowInsetsController;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
+import com.google.android.gms.games.PlayGamesSdk;
 
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(PlayGamesPlugin.class);
+        // PGS v2: initialise in Activity.onCreate so automatic sign-in
+        // starts at launch (Google docs). Plugin also calls it lazily.
+        try { PlayGamesSdk.initialize(this); } catch (Exception ignored) {}
         super.onCreate(savedInstanceState);
         hideSystemUI();
         try {
