@@ -12859,3 +12859,92 @@ html, body { overflow-x: clip; }
 .ranks-me-label{display:none}
 .ranks-qual-wrap{padding:5px 8px}
 .ranks-me-card .ranks-act-btn{padding:7px 10px}
+
+/* === Vault LOOK options A/B/C (owner pick pending, no green felt) ===
+   A royal purple+gold casino, B navy+neon pink/cyan,
+   C warm red+cream carnival. Chunky pixel: flat solid, hard
+   shadows, square-ish corners, high contrast. Switch in the
+   LOOK row; choice persists device-local. */
+.va-theme-row{display:flex;gap:6px;align-items:center;margin:6px 0 2px}
+.va-theme-lbl{font-size:9px;font-weight:900;letter-spacing:1.2px;opacity:.75}
+.va-theme-row button{flex:1;padding:6px 2px;font-size:10px;font-weight:900;letter-spacing:.4px;
+  border:2.5px solid #221407;border-radius:6px;background:#fff;color:#221407;
+  box-shadow:0 3px 0 #221407;cursor:pointer;white-space:nowrap}
+.va-theme-row button:active{transform:translateY(2px);box-shadow:0 1px 0 #221407}
+#plinkoOverlay .pk-stat,#plinkoOverlay .pk-config,#plinkoOverlay .va-tabs,
+#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{border-radius:8px}
+
+/* A · ROYAL purple + gold */
+#plinkoOverlay[data-vtheme="royal"]{background:#1e0a3d}
+#plinkoOverlay[data-vtheme="royal"]::before{background:
+  repeating-conic-gradient(#2c0f57 0% 25%,#240c49 0% 50%) 0 0/24px 24px}
+#plinkoOverlay[data-vtheme="royal"]::after{background:
+  linear-gradient(90deg,#facc15,#b45309,#facc15) left top/100% 5px no-repeat}
+#plinkoOverlay[data-vtheme="royal"] .pk-card{color:#fff7d6;box-shadow:inset 0 0 0 3px #facc15}
+#plinkoOverlay[data-vtheme="royal"] .pk-head{border-bottom:3px solid #facc15}
+#plinkoOverlay[data-vtheme="royal"] .si-name{color:#facc15;text-shadow:0 3px 0 #7c2d12}
+#plinkoOverlay[data-vtheme="royal"] .va-identity{color:#e9d5ff}
+#plinkoOverlay[data-vtheme="royal"] .pk-stat,#plinkoOverlay[data-vtheme="royal"] .pk-config,
+#plinkoOverlay[data-vtheme="royal"] .va-tabs{background:#2c0f57;border:2.5px solid #facc15;box-shadow:0 4px 0 #12062a}
+#plinkoOverlay[data-vtheme="royal"] .va-tabs button{color:#e9d5ff}
+#plinkoOverlay[data-vtheme="royal"] .va-tabs button.active{background:#facc15;color:#451a03;box-shadow:0 3px 0 #b45309}
+#plinkoOverlay[data-vtheme="royal"] .pk-stat span,#plinkoOverlay[data-vtheme="royal"] .pk-cfg label,
+#plinkoOverlay[data-vtheme="royal"] .pk-cfg-sub,#plinkoOverlay[data-vtheme="royal"] .pk-total span,
+#plinkoOverlay[data-vtheme="royal"] .pk-status{color:#c4b5fd}
+#plinkoOverlay[data-vtheme="royal"] #plinkoCanvas,#plinkoOverlay[data-vtheme="royal"] #minesCanvas,
+#plinkoOverlay[data-vtheme="royal"] #wheelCanvas{background:#2c0f57;border:3px solid #facc15;box-shadow:0 5px 0 #12062a}
+#plinkoOverlay[data-vtheme="royal"] .pk-card .pk-play{background:#facc15;border:3px solid #451a03;color:#451a03;box-shadow:0 5px 0 #b45309;border-radius:8px}
+#plinkoOverlay[data-vtheme="royal"] .pk-seg button.active{background:#facc15;color:#451a03}
+#plinkoOverlay[data-vtheme="royal"] .va-plays-pill{background:#facc15;color:#451a03;border-color:#451a03}
+#plinkoOverlay[data-vtheme="royal"] [data-vtheme-btn="royal"]{background:#facc15}
+
+/* B · NEON navy + pink/cyan */
+#plinkoOverlay[data-vtheme="neon"]{background:#050d1a}
+#plinkoOverlay[data-vtheme="neon"]::before{background:
+  repeating-conic-gradient(#081426 0% 25%,#060f1e 0% 50%) 0 0/24px 24px}
+#plinkoOverlay[data-vtheme="neon"]::after{background:
+  linear-gradient(90deg,#ec4899,#22d3ee,#ec4899) left top/100% 5px no-repeat}
+#plinkoOverlay[data-vtheme="neon"] .pk-card{color:#e0f2fe;box-shadow:inset 0 0 0 3px #22d3ee}
+#plinkoOverlay[data-vtheme="neon"] .pk-head{border-bottom:3px solid #ec4899}
+#plinkoOverlay[data-vtheme="neon"] .si-name{color:#22d3ee;text-shadow:0 0 12px rgba(34,211,238,.8),0 3px 0 #831843}
+#plinkoOverlay[data-vtheme="neon"] .va-identity{color:#f9a8d4}
+#plinkoOverlay[data-vtheme="neon"] .pk-stat,#plinkoOverlay[data-vtheme="neon"] .pk-config,
+#plinkoOverlay[data-vtheme="neon"] .va-tabs{background:#0b1e3a;border:2.5px solid #22d3ee;box-shadow:0 4px 0 #020617}
+#plinkoOverlay[data-vtheme="neon"] .va-tabs button{color:#bae6fd}
+#plinkoOverlay[data-vtheme="neon"] .va-tabs button.active{background:#ec4899;color:#fff;box-shadow:0 3px 0 #831843}
+#plinkoOverlay[data-vtheme="neon"] .pk-stat span,#plinkoOverlay[data-vtheme="neon"] .pk-cfg label,
+#plinkoOverlay[data-vtheme="neon"] .pk-cfg-sub,#plinkoOverlay[data-vtheme="neon"] .pk-total span,
+#plinkoOverlay[data-vtheme="neon"] .pk-status{color:#7dd3fc}
+#plinkoOverlay[data-vtheme="neon"] #plinkoCanvas,#plinkoOverlay[data-vtheme="neon"] #minesCanvas,
+#plinkoOverlay[data-vtheme="neon"] #wheelCanvas{background:#081426;border:3px solid #ec4899;box-shadow:0 5px 0 #020617}
+#plinkoOverlay[data-vtheme="neon"] .pk-card .pk-play{background:#ec4899;border:3px solid #500724;color:#fff;box-shadow:0 5px 0 #831843;border-radius:8px}
+#plinkoOverlay[data-vtheme="neon"] .pk-seg button.active{background:#22d3ee;color:#082f49}
+#plinkoOverlay[data-vtheme="neon"] .va-plays-pill{background:#22d3ee;color:#082f49;border-color:#082f49}
+#plinkoOverlay[data-vtheme="neon"] [data-vtheme-btn="neon"]{background:#ec4899;color:#fff}
+
+/* C · CARNIVAL warm red + cream */
+#plinkoOverlay[data-vtheme="carnival"]{background:#fef3c7}
+#plinkoOverlay[data-vtheme="carnival"]::before{background:
+  repeating-conic-gradient(#fff7e0 0% 25%,#fde68a 0% 50%) 0 0/24px 24px}
+#plinkoOverlay[data-vtheme="carnival"]::after{background:
+  repeating-linear-gradient(90deg,#dc2626 0 26px,#fff7e0 26px 52px) left top/100% 10px no-repeat}
+#plinkoOverlay[data-vtheme="carnival"] .pk-card{color:#451a03;box-shadow:inset 0 0 0 3px #dc2626}
+#plinkoOverlay[data-vtheme="carnival"] .pk-head{border-bottom:3px solid #dc2626}
+#plinkoOverlay[data-vtheme="carnival"] .si-name{color:#b91c1c;text-shadow:0 3px 0 #fde68a}
+#plinkoOverlay[data-vtheme="carnival"] .va-identity{color:#92400e}
+#plinkoOverlay[data-vtheme="carnival"] .pk-stat,#plinkoOverlay[data-vtheme="carnival"] .pk-config,
+#plinkoOverlay[data-vtheme="carnival"] .va-tabs{background:#fff7e0;border:2.5px solid #dc2626;box-shadow:0 4px 0 #b45309}
+#plinkoOverlay[data-vtheme="carnival"] .va-tabs button{color:#92400e}
+#plinkoOverlay[data-vtheme="carnival"] .va-tabs button.active{background:#dc2626;color:#fff7e0;box-shadow:0 3px 0 #7f1d1d}
+#plinkoOverlay[data-vtheme="carnival"] .pk-stat span,#plinkoOverlay[data-vtheme="carnival"] .pk-cfg label,
+#plinkoOverlay[data-vtheme="carnival"] .pk-cfg-sub,#plinkoOverlay[data-vtheme="carnival"] .pk-total span,
+#plinkoOverlay[data-vtheme="carnival"] .pk-status{color:#92400e}
+#plinkoOverlay[data-vtheme="carnival"] .pk-stat b,#plinkoOverlay[data-vtheme="carnival"] .pk-total b{color:#451a03}
+#plinkoOverlay[data-vtheme="carnival"] #plinkoCanvas,#plinkoOverlay[data-vtheme="carnival"] #minesCanvas,
+#plinkoOverlay[data-vtheme="carnival"] #wheelCanvas{background:#641414;border:3px solid #dc2626;box-shadow:0 5px 0 #b45309}
+#plinkoOverlay[data-vtheme="carnival"] .pk-card .pk-play{background:#dc2626;border:3px solid #7f1d1d;color:#fff7e0;box-shadow:0 5px 0 #7f1d1d;border-radius:8px}
+#plinkoOverlay[data-vtheme="carnival"] .pk-seg button.active{background:#dc2626;color:#fff7e0}
+#plinkoOverlay[data-vtheme="carnival"] .va-plays-pill{background:#dc2626;color:#fff7e0;border-color:#7f1d1d}
+#plinkoOverlay[data-vtheme="carnival"] [data-vtheme-btn="carnival"]{background:#dc2626;color:#fff7e0}
+#plinkoOverlay[data-vtheme="carnival"] .pk-subtitle{color:#92400e}
+#plinkoOverlay[data-vtheme="carnival"] .pk-cfg label b{color:#b91c1c}

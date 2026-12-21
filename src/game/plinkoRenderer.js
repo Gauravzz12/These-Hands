@@ -17,7 +17,7 @@ function defaultRrect(c, x, y, w, h, r) {
 }
 
 function defaultVaultBgBoard() {
-  return ['#14532d', '#0f3d2c', '#0a2e22', 'rgba(167,243,208,0.20)'];
+  return ['#3b1470', '#2c0f57', '#1e0a3d', 'rgba(250,204,21,0.20)'];
 }
 
 // 16-slot center-out gravity-fed 2-row staggered pile directly over the chute throat.

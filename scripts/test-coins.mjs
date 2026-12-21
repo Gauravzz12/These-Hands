@@ -39,7 +39,7 @@ test('Prize: pot only paid on cashout (streak x coinMult), bust = 20%, double-ca
 
 test('Daily: gems only, slap/KO coins zero in mode', () => {
   const dc = dailyChallengeForDate('2026-12-20', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
-  assert.ok(dc.gems >= 20);
+  assert.ok(dc.gems >= 10 && dc.gems <= 20);
   assert.ok(engine.includes(`G.fightMode.type==="blitz"||G.fightMode.type==="challenge"||G.fightMode.type==="prize"))return 0`));
   assert.match(engine, /inMode\?0:/);
   const st = ensureDailyChallengeState(null, '2026-12-20', [0, 1, 2]);

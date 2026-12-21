@@ -121,7 +121,7 @@ test('Challenge conditions: 77 unique Shadow Fight 2-style rules with valid keys
   assert.equal(CHALLENGE_CONDITIONS.length, 77);
   const allowed = new Set(ALLOWED_MOD_KEYS);
   const seenIds = new Set();
-  const tierGems = { normal: 20, hard: 25, brutal: 35 };
+  const tierGems = { normal: 10, hard: 15, brutal: 20 };
 
   for (const c of CHALLENGE_CONDITIONS) {
     assert.ok(c.id && !seenIds.has(c.id), `duplicate/empty condition id: ${c.id}`);
@@ -648,8 +648,10 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.ok(app.includes('id="hubPrizeCard"'), 'Hub renders Prize Fight card');
   assert.ok(app.includes('id="hubPlinkoCard"'), 'Hub renders Vault Plinko card');
   assert.ok(app.includes('id="plinkoOverlay"') && app.includes('id="plinkoCanvas"'), 'Plinko modal and canvas exist');
-  // Casino felt + neon Vault background (Gaurav pick B); exit ad, rows stepper & max controls wired
-  assert.ok(eng.includes('#0f3d2c') && eng.includes('#ff6b5b') && css.includes('#150826') && !app.includes('vaultbg') && !css.includes('data-vaultbg'), 'Vault bg is casino felt+neon default, no preview gate');
+  // Vault LOOK options A/B/C (royal/neon/carnival, no green felt); exit ad, rows stepper & max controls wired
+  assert.ok(app.includes('data-vtheme-btn="royal"') && app.includes('data-vtheme-btn="neon"') && app.includes('data-vtheme-btn="carnival"'), 'Vault LOOK picker A/B/C present');
+  assert.ok(css.includes('[data-vtheme="royal"]') && css.includes('[data-vtheme="neon"]') && css.includes('[data-vtheme="carnival"]'), 'Vault theme CSS for all 3 looks');
+  assert.ok(eng.includes('theseHands.vaultTheme') && !eng.includes('return["#14532d"'), 'Vault theme persists, green felt board gone');
   assert.ok(eng.includes('G.plinkoExitAdPending=true'), 'Plinko finish arms exit ad, shows result ad-free');
   assert.ok(eng.includes('onPrimary:()=>exitPlinkoToHub()'), 'Plinko result exit fires the ad');
   assert.ok(eng.includes('function settlePlinkoAndExit()'), 'mid-drop exit settles balls, winnings kept');
@@ -708,23 +710,23 @@ test('Mode opponents: defeated-only pool for Daily & Prize Fight, tiny pool repe
   assert.ok([4, 6].includes(dailyChallengeForDate('2026-12-14', [4, 6]).challengerIdx));
 });
 
-test('Mode scaling: calibrated tiers (24/26/28s DPS, kills in 5.0/4.7/4.4 swings)', () => {
+test('Mode scaling: calibrated tiers (25/27/29s DPS, kills in 4.8/4.5/4.2 swings)', () => {
   const foe = { atkInterval: 1.8 };
   const n = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, playerDR: 0, difficulty: 'normal' });
   const h = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, playerDR: 0, difficulty: 'hard' });
   const b = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, playerDR: 0, difficulty: 'brutal' });
-  assert.equal(n.hp, 24000); assert.equal(h.hp, 26000); assert.equal(b.hp, 28000);
-  assert.equal(n.atkDmg, 120); assert.equal(h.atkDmg, 128); assert.equal(b.atkDmg, 136);
+  assert.equal(n.hp, 25000); assert.equal(h.hp, 27000); assert.equal(b.hp, 29000);
+  assert.equal(n.atkDmg, 125); assert.equal(h.atkDmg, 133); assert.equal(b.atkDmg, 143);
   assert.ok(n.atkInterval < 1.8 && b.atkInterval < h.atkInterval, 'mode foes swing faster');
   // Condition counted in foe HP (clamped 0.6-1.2): penalty day, softer foe.
   const pen = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, difficulty: 'normal', condFactor: 0.5 });
   const buff = computeScaledEnemyStats({ enemyDef: foe, playerDps: 1000, playerMaxHp: 600, difficulty: 'normal', condFactor: 2 });
-  assert.equal(pen.hp, 14400); assert.equal(buff.hp, 28800);
+  assert.equal(pen.hp, 15000); assert.equal(buff.hp, 30000);
   assert.equal(conditionDpsFactor({}), 1);
   assert.ok(conditionDpsFactor({ playerDmgMult: 0.65 }) < 0.7, 'damage penalty counted');
   assert.ok(conditionDpsFactor({ playerDmgMult: 1.6 }) > 1.5, 'damage buff counted');
   assert.ok(conditionDpsFactor({ disableSpecials: true }) < 1, 'disabled specials counted');
-  // Contract multipliers on top of base tiers (Safe ~85% floor 1 target).
+  // Contract multipliers on top of base tiers (Safe ~75% floor 1 target).
   const cs = generatePrizeContracts({ floor: 1, frontierBounty: 100, opponentPool: [1, 2, 3], rng: mulberry32(3) });
   assert.deepEqual(cs.map((c) => c.hpMult), [0.95, 1.02, 1.06]);
   assert.deepEqual(cs.map((c) => c.atkMult), [0.95, 1.02, 1.04]);
