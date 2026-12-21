@@ -578,7 +578,8 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
   c.fillText(pillTxt, 14 + pw / 2, 22.5);
   c.restore();
 
-  // 2. Pyramid playfield silhouette + sloped brass containment rails
+  // 2. Pyramid playfield silhouette (containment rails are physics-only,
+  // invisible: drawn lines cut through the outer pegs, user 2026-12-21)
   const topWh = plinkoWallHalfAtY(g.topY, g.rows);
   const botWh = plinkoWallHalfAtY(g.botY, g.rows);
   c.fillStyle = 'rgba(255,255,255,0.55)';
@@ -589,28 +590,6 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
   c.lineTo(PLINKO_W / 2 - botWh, g.botY + 14);
   c.closePath();
   c.fill();
-
-  c.strokeStyle = 'rgba(255,183,3,0.85)';
-  c.lineWidth = 2.4;
-  c.lineCap = 'round';
-  c.beginPath();
-  c.moveTo(PLINKO_W / 2 - topWh, g.topY - 6);
-  c.lineTo(PLINKO_W / 2 - botWh, g.botY + 14);
-  c.moveTo(PLINKO_W / 2 + topWh, g.topY - 6);
-  c.lineTo(PLINKO_W / 2 + botWh, g.botY + 14);
-  c.stroke();
-
-  for (const [ax, ay] of [
-    [PLINKO_W / 2 - topWh, g.topY - 6],
-    [PLINKO_W / 2 + topWh, g.topY - 6],
-    [PLINKO_W / 2 - botWh, g.botY + 14],
-    [PLINKO_W / 2 + botWh, g.botY + 14],
-  ]) {
-    c.fillStyle = '#ffb703';
-    c.beginPath();
-    c.arc(ax, ay, 2.7, 0, Math.PI * 2);
-    c.fill();
-  }
 
   // 3. Brass hopper dispenser + crank
   const disp = plinkoDispenserGeom(g.rows);
