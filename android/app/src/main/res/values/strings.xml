@@ -8,5 +8,5 @@
          Play Games Services -> Configuration). "0" = not set up yet:
          PlayGamesPlugin stays dormant and Firebase cloud save is used.
          See PLAY_GAMES_SETUP.md. -->
-    <string name="play_games_app_id" translatable="false">0</string>
+    <string name="play_games_app_id" translatable="false">371519306578</string>
 </resources>
