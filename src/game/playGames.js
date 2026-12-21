@@ -53,6 +53,7 @@ let status = {
   state: 'off', // off | guest | signing-in | ready | synced | error
   text: '',
   lastSyncAt: 0,
+  syncing: false,
   canSignIn: false,
   canSignOut: false,
   canSync: false,
@@ -69,9 +70,9 @@ function isNativePlatform() {
 function setStatus(patch) {
   status = Object.assign({}, status, { native: isNativePlatform() }, patch);
   status.canSignIn = !!(!status.signedIn && status.state !== 'signing-in'); // button always visible for guests; tap retries init
-  status.canSignOut = !!(status.configured && status.signedIn);
-  status.canSync = !!(status.configured && status.signedIn && !accountBlocked);
-  status.canSwitch = !!(status.configured && status.signedIn);
+  status.canSignOut = !!(status.configured && status.signedIn && !status.syncing);
+  status.canSync = !!(status.configured && status.signedIn && !accountBlocked && !status.syncing);
+  status.canSwitch = !!(status.configured && status.signedIn && !status.syncing);
   if (hooks && hooks.onStatus) { try { hooks.onStatus(status); } catch {} }
 }
 
@@ -446,16 +447,53 @@ export async function playGamesSignIn() {
   }
 }
 
+// Manual SYNC tap: ALWAYS visible feedback. syncing flips synchronously
+// (button spinner/disabled via onStatus), a minimum spin time so a fast
+// no-op sync is still seen, and success always refreshes lastSyncAt +
+// status text even when the snapshot already matched (pushNow no-op used
+// to leave the old time on screen — tap looked dead). Errors keep the
+// error state/text reconcile/pushNow set, for the toast + card.
 export async function playGamesSyncNow() {
-  if (!status.configured) return false;
+  if (status.syncing) return false;
+  if (!status.configured) {
+    setStatus({ lastError: 'Sync tapped but Play Games is not configured on this device yet.' });
+    return false;
+  }
   if (!status.signedIn) {
     const res = await playGamesSignIn();
     return res.ok;
   }
-  if (accountBlocked) return ensureAccount();
-  reconciled = false;
-  await reconcile();
-  return pushNow();
+  const startedAt = Date.now();
+  setStatus({ syncing: true, state: 'syncing', lastError: '', text: 'Syncing with Play Games…' });
+  let ok = false;
+  try {
+    if (accountBlocked) ok = await ensureAccount();
+    else {
+      reconciled = false;
+      await reconcile();
+      ok = status.state !== 'error' ? await pushNow() : false;
+    }
+    // pushNow returns false when a further-ahead snapshot is pending
+    // apply — that is still a successful sync check, not an error.
+    if (!ok && status.state !== 'error' && status.signedIn) ok = true;
+  } catch (e) {
+    const err = diag(e, 'Sync');
+    setStatus({ state: 'error', text: 'Play Games sync failed (' + err + ') — progress is safe on this device.' });
+    ok = false;
+  }
+  const elapsed = Date.now() - startedAt;
+  if (elapsed < 650) await new Promise((r) => setTimeout(r, 650 - elapsed));
+  if (ok && status.signedIn && status.state !== 'error') {
+    const now = Date.now();
+    setStatus({
+      syncing: false, state: 'synced', lastSyncAt: now,
+      text: 'Play Games · ' + (status.displayName || 'signed in') + ' · synced '
+        + new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    });
+  } else {
+    setStatus({ syncing: false });
+  }
+  return ok;
 }
 
 // Local disconnect (PGS v2 has no in-game sign-out API): flush + stash,

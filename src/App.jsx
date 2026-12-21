@@ -852,6 +852,19 @@ export default function App() {
               <button type="button" className="set-toggle cloud-out-btn" id="cloudOutBtn" style={{display: 'none'}}>SIGN OUT</button>
               <button type="button" className="set-toggle cloud-switch-btn" id="cloudSwitchBtn" style={{display: 'none'}}>SWITCH ACCOUNT</button>
             </div>
+            <div className="cloud-switch-guide" id="cloudSwitchGuide" style={{display: 'none'}}>
+              <div className="cloud-switch-title">🔀 SWITCH PLAY GAMES ACCOUNT</div>
+              <div className="cloud-switch-text">Google doesn't let games switch accounts in-game — the account choice lives in Play Games settings, so the next step opens Settings. That's expected.</div>
+              <ol className="cloud-switch-steps">
+                <li>Tap <b>OPEN SETTINGS</b> below (you'll be signed out here first; this account's save stays kept).</li>
+                <li>In settings: <b>Google → All services → Play Games → Sign in account → Idle Slapper → Change</b>, pick the other account.</li>
+                <li>Come back to the game and tap <b>SIGN IN WITH GOOGLE PLAY</b> — that account's own save loads.</li>
+              </ol>
+              <div className="cloud-switch-actions">
+                <button type="button" className="set-toggle cloud-switch-go" id="cloudSwitchGoBtn">OPEN SETTINGS</button>
+                <button type="button" className="set-toggle cloud-switch-cancel" id="cloudSwitchCancelBtn">CANCEL</button>
+              </div>
+            </div>
           </div>
           <div className="set-row">
             <div className="set-main"><div className="set-name">🐞 DEBUG MODE</div><div className="set-desc">Full testing console — edit resources, build, stages, modes, combat &amp; saves.</div></div>

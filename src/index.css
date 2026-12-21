@@ -11942,12 +11942,90 @@ html, body { overflow-x: clip; }
   margin-top: 9px;
 }
 .set-cloud-actions .set-toggle {
-  flex: 1 1 92px;
+  flex: 1 1 40%;
   min-width: 0;
   text-align: center;
-  white-space: nowrap;
-  padding: 8px 10px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+  padding: 9px 10px;
   font-size: 12px;
+}
+/* SYNC + SIGN OUT share a row; SWITCH ACCOUNT gets its own full row so
+   its label can never overflow/clip at 360px (was nowrap in 3-across). */
+.set-cloud-actions .cloud-switch-btn,
+.set-cloud-actions .cloud-google-btn {
+  flex: 1 1 100%;
+}
+.set-cloud-actions .set-toggle:disabled {
+  opacity: 0.65;
+  pointer-events: none;
+}
+.set-cloud-actions .set-toggle.syncing::before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 7px;
+  vertical-align: -1px;
+  border: 2.5px solid rgba(74, 53, 31, 0.3);
+  border-top-color: #4a351f;
+  border-radius: 50%;
+  animation: cloudSyncSpin 0.7s linear infinite;
+}
+@keyframes cloudSyncSpin { to { transform: rotate(360deg); } }
+.cloud-switch-guide {
+  margin-top: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff7e6;
+  border: 2px solid #d9a441;
+  border-radius: 12px;
+  padding: 11px 12px;
+}
+.cloud-switch-title {
+  font-family: "Nunito", sans-serif;
+  font-weight: 900;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: #4a351f;
+}
+.cloud-switch-text {
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-soft, #5c5546);
+}
+.cloud-switch-steps {
+  margin: 7px 0 0;
+  padding-left: 19px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft, #5c5546);
+}
+.cloud-switch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.cloud-switch-actions .set-toggle {
+  flex: 1 1 40%;
+  min-width: 0;
+  text-align: center;
+  white-space: normal;
+  padding: 9px 10px;
+  font-size: 12px;
+}
+.cloud-switch-actions .cloud-switch-go {
+  background: #f2b63c;
+  border-color: #b97e14;
+  color: #3d2703;
+}
+.cloud-switch-actions .cloud-switch-cancel {
+  background: #f5ebd7;
+  border-color: #8d8574;
+  color: #4a351f;
 }
 .set-cloud-actions .cloud-google-btn {
   background: #22c55e;

@@ -132,3 +132,28 @@ test('pgs: tap never silent — proxy not awaited, immediate feedback, diagnosti
   assert.ok(!eng.includes('playGamesSignIn().catch(()=>null)'), 'sign-in errors not swallowed');
   assert.ok(eng.includes('pgDelegated'), 'delegated click backup wiring present');
 });
+
+test('pgs: SYNC tap feedback + switch layout/guide (no dead tap, no overflow)', () => {
+  const js = fs.readFileSync(new URL('../src/game/playGames.js', import.meta.url), 'utf8');
+  const sync = js.slice(js.indexOf('export async function playGamesSyncNow'), js.indexOf('// Local disconnect'));
+  assert.ok(sync.indexOf("syncing: true") < sync.indexOf('await reconcile'),
+    'syncing state set synchronously before await (spinner/disabled immediately)');
+  assert.ok(sync.includes('lastSyncAt: now'), 'success refreshes synced time even on no-op sync');
+  assert.ok(js.includes('!status.syncing'), 'canSync/canSignOut/canSwitch blocked while syncing');
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.ok(eng.includes('triggerPlayGamesSync') && eng.includes('Cloud save synced'),
+    'sync tap: immediate button feedback + success toast with time');
+  assert.ok(eng.includes('Sync failed'), 'sync error toast');
+  assert.ok(eng.includes('cloudSwitchGuide') && eng.includes('confirmPlayGamesSwitch'),
+    'switch explains in-app before opening settings');
+  assert.ok(eng.includes('__pgSwitchReturn'), 'return-from-settings sign-in prompt');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.ok(app.includes('id="cloudSwitchGuide"') && app.includes('OPEN SETTINGS'),
+    'switch guide card with steps + confirm/cancel');
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.ok(/\.cloud-switch-btn,\s*\n\.set-cloud-actions \.cloud-google-btn \{\s*\n\s*flex: 1 1 100%;/.test(css),
+    'switch button full-width row, label cannot overflow');
+  assert.ok(!/\.set-cloud-actions \.set-toggle \{[^}]*white-space: nowrap/.test(css),
+    'cloud action labels wrap instead of clipping');
+  assert.ok(css.includes('cloudSyncSpin'), 'sync spinner animation');
+});

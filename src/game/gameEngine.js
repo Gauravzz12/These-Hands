@@ -158,8 +158,10 @@ function syncAccountUi(st){
     const el=$("cloudStatus");if(el)el.textContent=(pg.text||"Progress lives on this device only.")+(pg.lastError?" ⚠️ "+pg.lastError:"");
     const g2=$("cloudGoogleBtn");if(g2){g2.style.display=linked?"none":"";g2.disabled=signingIn;g2.textContent=signingIn?"SIGNING IN\u2026":"SIGN IN WITH GOOGLE PLAY";}
     const o2=$("cloudOutBtn");if(o2)o2.style.display=pg.canSignOut?"":"none";
-    const s2=$("cloudSyncBtn");if(s2)s2.style.display=pg.canSync?"":"none";
-    const sw=$("cloudSwitchBtn");if(sw)sw.style.display=pg.canSwitch?"":"none";
+    const syncing=!!pg.syncing;
+    const s2=$("cloudSyncBtn");if(s2){s2.style.display=(pg.canSync||syncing)?"":"none";s2.disabled=syncing;s2.classList.toggle("syncing",syncing);s2.textContent=syncing?"SYNCING\u2026":"SYNC";}
+    const sw=$("cloudSwitchBtn");if(sw){sw.style.display=(pg.canSwitch||syncing)?"":"none";sw.disabled=syncing;}
+    const o3=$("cloudOutBtn");if(o3)o3.disabled=syncing;
     const ab=$("aboutStorage");if(ab)ab.textContent=configured?"Progress is stored on this device and backed up to Google Play Games when signed in.":"Progress is stored on this device only. Play Games cloud save is available in the Android app.";
     const cb=$("cloudAccountBadge");
     if(cb){cb.classList.toggle("linked",linked);cb.textContent=linked?"PLAY GAMES LINKED":"GUEST";}
@@ -205,15 +207,41 @@ async function triggerPlayGamesSignOut(){
   }catch{}
   syncAccountUi();
 }
-async function triggerPlayGamesSwitch(){
+async function triggerPlayGamesSync(){
   Sound.unlock();
+  const b=$("cloudSyncBtn");
+  try{if(b){b.disabled=true;b.classList.add("syncing");b.textContent="SYNCING\u2026";}const el=$("cloudStatus");if(el)el.textContent="Syncing with Play Games\u2026";toast("☁️ Syncing Play Games save\u2026",1800);}catch{}
+  let ok=false;
+  try{ok=await playGamesSyncNow();}catch(e){try{toast("⚠️ Sync failed: "+((e&&e.message)||e),3400);}catch{}}
+  syncAccountUi();
+  try{
+    const pg=playGamesGetStatus();
+    if(ok){const t=pg.lastSyncAt?new Date(pg.lastSyncAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";toast("✅ Cloud save synced"+(t?" · "+t:""),2600);}
+    else if(pg.state==="error")toast("⚠️ Sync failed — progress is safe on this device. "+(pg.lastError||""),3600);
+  }catch{}
+}
+// Switch account: Google Play Games v2 has no in-game account picker, so
+// switching MUST go through Android/Play Games settings. Explain that
+// in-app first (guide card with steps); only open Settings on confirm.
+function triggerPlayGamesSwitch(){
+  Sound.unlock();
+  const guide=$("cloudSwitchGuide");
+  if(guide){guide.style.display="";try{guide.scrollIntoView({behavior:"smooth",block:"nearest"});}catch{}}
+  else toast("Google keeps account choice in Play Games settings — opening it now.",3200);
+  if(!guide)confirmPlayGamesSwitch();
+}
+async function confirmPlayGamesSwitch(){
+  Sound.unlock();
+  const guide=$("cloudSwitchGuide");if(guide)guide.style.display="none";
   try{
     const res=await playGamesSwitchAccount();
-    toast("Switch account in Play Games settings, then return and tap SIGN IN.",4200);
-    if(res&&res.guidance){const el=$("cloudStatus");if(el)el.textContent="To switch account: "+res.guidance;}
-  }catch{}
+    window.__pgSwitchReturn=true;
+    toast("Pick the other account in settings, then return here and tap SIGN IN WITH GOOGLE PLAY.",5200);
+    const el=$("cloudStatus");if(el)el.textContent="Switched in settings? Return here and tap SIGN IN WITH GOOGLE PLAY — your other account's save loads, this account's save stays kept."+((res&&res.guidance)?" Path: "+res.guidance:"");
+  }catch(e){toast("⚠️ Could not open Play Games settings: "+((e&&e.message)||e),3400);}
   syncAccountUi();
 }
+function cancelPlayGamesSwitch(){Sound.unlock();const guide=$("cloudSwitchGuide");if(guide)guide.style.display="none";syncAccountUi();}
 function dismissGoogleWelcome(){
   Sound.unlock();
   G.googlePromptDismissed=true;
@@ -241,14 +269,17 @@ function maybeShowGoogleWelcome(){
 }
 function initPlayGamesSave(){let applied=null;try{applied=sessionStorage.getItem("thCloudApplied");if(applied)sessionStorage.removeItem("thCloudApplied")}catch{}
 const sb=$("cloudSyncBtn"),gb=$("cloudGoogleBtn"),ob=$("cloudOutBtn"),swb=$("cloudSwitchBtn");
-if(sb&&!sb.dataset.wired){sb.dataset.wired="1";sb.addEventListener("click",()=>{playGamesSyncNow()})}
+if(sb&&!sb.dataset.wired){sb.dataset.wired="1";sb.addEventListener("click",()=>{triggerPlayGamesSync()})}
 if(gb&&!gb.dataset.wired){gb.dataset.wired="1";gb.addEventListener("click",()=>{triggerGoogleSignIn(false)})}
 if(ob&&!ob.dataset.wired){ob.dataset.wired="1";ob.addEventListener("click",()=>{triggerPlayGamesSignOut()})}
 if(swb&&!swb.dataset.wired){swb.dataset.wired="1";swb.addEventListener("click",()=>{triggerPlayGamesSwitch()})}
+const swGo=$("cloudSwitchGoBtn");if(swGo&&!swGo.dataset.wired){swGo.dataset.wired="1";swGo.addEventListener("click",()=>{confirmPlayGamesSwitch()});}
+const swCancel=$("cloudSwitchCancelBtn");if(swCancel&&!swCancel.dataset.wired){swCancel.dataset.wired="1";swCancel.addEventListener("click",()=>{cancelPlayGamesSwitch()});}
+if(!document.documentElement.dataset.pgReturnWired){document.documentElement.dataset.pgReturnWired="1";document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&window.__pgSwitchReturn){window.__pgSwitchReturn=false;setTimeout(()=>{try{const pg=playGamesGetStatus();if(pg&&!pg.signedIn){toast("👋 Back? Tap SIGN IN WITH GOOGLE PLAY to load the other account.",4600);const el=$("cloudStatus");if(el)el.textContent="Back from settings? Tap SIGN IN WITH GOOGLE PLAY below — the account you picked there will load its own save.";syncAccountUi();}}catch{}},600);}});}
 const mgBtn=$("menuGoogleBtn");
 if(mgBtn&&!mgBtn.dataset.wired){mgBtn.dataset.wired="1";mgBtn.addEventListener("click",()=>{
   const pg=playGamesGetStatus();
-  if(pg&&pg.signedIn){Sound.unlock();playGamesSyncNow();toast("\u2601\ufe0f Syncing Play Games save\u2026",2000);}
+  if(pg&&pg.signedIn){triggerPlayGamesSync();}
   else triggerGoogleSignIn(false);
 });}
 const hpBtn=$("hubAccountPill");
