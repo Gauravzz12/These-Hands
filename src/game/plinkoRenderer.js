@@ -17,101 +17,7 @@ function defaultRrect(c, x, y, w, h, r) {
 }
 
 function defaultVaultBgBoard() {
-  return ['#fff8ea', '#fff1d6', '#ffe3b3', 'rgba(29,53,87,0.10)'];
-}
-
-// Pleasing pixel decoration for the empty side voids beside the
-// Plinko pyramid (user circled them 2026-12-21): bunting banners,
-// coin stacks, stars and confetti, kept pastel/low-alpha so the
-// coral balls and cobalt pegs stay the focal point. Deterministic
-// placement, only outside the pyramid walls.
-function drawPlinkoSideDecor(c, g, elapsed) {
-  const cx = PLINKO_W / 2;
-  const cols = ['#ff5d5d', '#ffca3a', '#2ec4b6', '#4361ee', '#ff8fab'];
-  c.save();
-  // Soft pastel corner blobs
-  for (const [bx, by, br, col] of [
-    [26, 92, 62, 'rgba(255,202,58,0.20)'],
-    [PLINKO_W - 26, 92, 62, 'rgba(255,93,93,0.14)'],
-    [22, PLINKO_H - 92, 56, 'rgba(46,196,182,0.16)'],
-    [PLINKO_W - 22, PLINKO_H - 92, 56, 'rgba(67,97,238,0.13)'],
-  ]) {
-    c.fillStyle = col;
-    c.beginPath(); c.arc(bx, by, br, 0, Math.PI * 2); c.fill();
-  }
-  // Bunting strings from top corners toward the hopper
-  for (const side of [-1, 1]) {
-    const x0 = cx + side * (PLINKO_W / 2 - 14), y0 = 40;
-    const x1 = cx + side * 86, y1 = 16;
-    c.strokeStyle = 'rgba(29,53,87,0.45)';
-    c.lineWidth = 1.6;
-    c.beginPath();
-    c.moveTo(x0, y0);
-    c.quadraticCurveTo((x0 + x1) / 2, Math.max(y0, y1) + 20, x1, y1);
-    c.stroke();
-    for (let i = 0; i < 6; i++) {
-      const t = (i + 0.5) / 6;
-      const px = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * ((x0 + x1) / 2) + t * t * x1;
-      const py = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (Math.max(y0, y1) + 20) + t * t * y1;
-      c.fillStyle = cols[(i + (side > 0 ? 2 : 0)) % cols.length];
-      c.beginPath();
-      c.moveTo(px - 8, py); c.lineTo(px + 8, py); c.lineTo(px, py + 15);
-      c.closePath(); c.fill();
-    }
-  }
-  // Stars + confetti scattered in the side voids only
-  let seed = 1234567;
-  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-  for (let i = 0; i < 90; i++) {
-    const x = 16 + rnd() * (PLINKO_W - 32);
-    const y = 58 + rnd() * (PLINKO_BUCKET_Y - 86);
-    if (Math.abs(x - cx) < plinkoWallHalfAtY(y, g.rows) + 26) continue;
-    const col = cols[i % cols.length];
-    const tw = 0.55 + 0.45 * Math.sin(elapsed * 2 + i * 1.7);
-    c.globalAlpha = 0.35 + 0.4 * tw;
-    if (i % 3 === 0) {
-      // 4-point pixel star
-      const r = 4.5 + rnd() * 3;
-      c.fillStyle = col;
-      c.beginPath();
-      c.moveTo(x, y - r); c.lineTo(x + r * 0.32, y - r * 0.32); c.lineTo(x + r, y);
-      c.lineTo(x + r * 0.32, y + r * 0.32); c.lineTo(x, y + r); c.lineTo(x - r * 0.32, y + r * 0.32);
-      c.lineTo(x - r, y); c.lineTo(x - r * 0.32, y - r * 0.32);
-      c.closePath(); c.fill();
-    } else if (i % 3 === 1) {
-      c.fillStyle = col;
-      c.save(); c.translate(x, y); c.rotate(rnd() * Math.PI);
-      c.fillRect(-3.4, -1.7, 6.8, 3.4); c.restore();
-    } else {
-      c.fillStyle = col;
-      c.beginPath(); c.arc(x, y, 2.2 + rnd() * 1.6, 0, Math.PI * 2); c.fill();
-    }
-  }
-  c.globalAlpha = 1;
-  // Coin stacks in the bottom corners, above the multiplier tiles
-  for (const side of [-1, 1]) {
-    const bx = cx + side * (PLINKO_W / 2 - 40);
-    for (let i = 0; i < 4; i++) {
-      const cy = PLINKO_BUCKET_Y - 12 - i * 9;
-      const off = (i % 2 ? 3 : -3) * side;
-      c.fillStyle = '#e8a812';
-      c.beginPath(); c.ellipse(bx + off, cy + 2.5, 17, 6, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#ffca3a';
-      c.strokeStyle = '#b97d0a'; c.lineWidth = 1.2;
-      c.beginPath(); c.ellipse(bx + off, cy, 17, 6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.fillStyle = '#ffe9a8';
-      c.beginPath(); c.ellipse(bx + off - 4, cy - 1.6, 6, 2.2, 0, 0, Math.PI * 2); c.fill();
-    }
-    // Star sparkle above each stack
-    const sx = bx, sy = PLINKO_BUCKET_Y - 58 + Math.sin(elapsed * 3 + side) * 2;
-    c.fillStyle = '#ffb703';
-    c.beginPath();
-    c.moveTo(sx, sy - 9); c.lineTo(sx + 2.6, sy - 2.6); c.lineTo(sx + 9, sy);
-    c.lineTo(sx + 2.6, sy + 2.6); c.lineTo(sx, sy + 9); c.lineTo(sx - 2.6, sy + 2.6);
-    c.lineTo(sx - 9, sy); c.lineTo(sx - 2.6, sy - 2.6);
-    c.closePath(); c.fill();
-  }
-  c.restore();
+  return ['#fff8ea', '#fff8ea', '#fff8ea', 'rgba(29,53,87,0)'];
 }
 
 // 16-slot center-out gravity-fed 2-row staggered pile directly over the chute throat.
@@ -528,37 +434,13 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
     c.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
   }
 
-  // 1. Flat casino felt backdrop + faint dot grid
+  // 1. Plain light cream backdrop (user 2026-12-21: background was
+  // distracting — no bunting/confetti/stars/coin stacks/blobs/dots).
+  // Pegs and balls are the focal point; only a subtle pyramid
+  // silhouette below.
   const vb = getBg();
-  c.fillStyle = vb[1];
+  c.fillStyle = vb[0];
   c.fillRect(0, 0, PLINKO_W, PLINKO_H);
-  c.fillStyle = vb[3];
-  for (let dx = 14; dx < PLINKO_W; dx += 26) {
-    for (let dy2 = 14; dy2 < PLINKO_H; dy2 += 26) {
-      c.beginPath();
-      c.arc(dx, dy2, 1.5, 0, Math.PI * 2);
-      c.fill();
-    }
-  }
-
-  drawPlinkoSideDecor(c, g, run.elapsed || 0);
-
-  // Card frame inset + corner rivets
-  c.strokeStyle = 'rgba(29, 53, 87, 0.22)';
-  c.lineWidth = 1.5;
-  rrect(c, 6, 6, PLINKO_W - 12, PLINKO_H - 12, 16);
-  c.stroke();
-  for (const [rx, ry] of [
-    [16, 16],
-    [PLINKO_W - 16, 16],
-    [16, PLINKO_H - 16],
-    [PLINKO_W - 16, PLINKO_H - 16],
-  ]) {
-    c.fillStyle = 'rgba(29,53,87,0.35)';
-    c.beginPath();
-    c.arc(rx, ry, 2.2, 0, Math.PI * 2);
-    c.fill();
-  }
 
   // Top-left Jackpot badge (clear of hopper box & LED counter)
   const topOuterLbl = (run.buckets && run.buckets[0] && run.buckets[0].label) || '40×';
@@ -582,7 +464,7 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
   // invisible: drawn lines cut through the outer pegs, user 2026-12-21)
   const topWh = plinkoWallHalfAtY(g.topY, g.rows);
   const botWh = plinkoWallHalfAtY(g.botY, g.rows);
-  c.fillStyle = 'rgba(255,255,255,0.55)';
+  c.fillStyle = 'rgba(255,255,255,0.45)';
   c.beginPath();
   c.moveTo(PLINKO_W / 2 - topWh, g.topY - 6);
   c.lineTo(PLINKO_W / 2 + topWh, g.topY - 6);

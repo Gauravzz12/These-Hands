@@ -3152,7 +3152,7 @@ function rrect(c,x,y,w,h,r){
 // Vault board palette: final light spacious theme (cream /
 // sand / cobalt). No dark felt, no green.
 function vaultBgBoard(){
-  return["#fff8ea","#fff1d6","#ffe3b3","rgba(29,53,87,0.10)"];
+  return["#fff8ea","#fff8ea","#fff8ea","rgba(29,53,87,0)"];
 }
 function drawVaultCelebration(c,run,W,H){
   // Big-word celebration overlay (non-blocking)
@@ -3205,22 +3205,9 @@ function drawMinesBoard(c,run){
     const mag=run.shakeT*(run.status==="bust"?22:14);
     c.translate((Math.random()-0.5)*mag,(Math.random()-0.5)*mag);
   }
-  const bg=c.createLinearGradient(0,0,0,MINES_H);
-  const _vb=vaultBgBoard();
-  bg.addColorStop(0,_vb[0]);
-  bg.addColorStop(0.58,_vb[1]);
-  bg.addColorStop(1,_vb[2]);
-  c.fillStyle=bg;
+  // Plain light cream backdrop, no decoration (2026-12-21)
+  c.fillStyle=vaultBgBoard()[0];
   c.fillRect(0,0,MINES_W,MINES_H);
-
-  c.strokeStyle="rgba(180,145,94,0.42)";
-  c.lineWidth=1.5;
-  rrect(c,6,6,MINES_W-12,MINES_H-12,16);
-  c.stroke();
-  for(const [rx,ry] of [[16,16],[MINES_W-16,16],[16,MINES_H-16],[MINES_W-16,MINES_H-16]]){
-    c.fillStyle="rgba(196,154,88,0.55)";
-    c.beginPath();c.arc(rx,ry,2.2,0,Math.PI*2);c.fill();
-  }
 
   // Board header hint
   const safeTotal=MINES_TILES-run.config.bombs;
@@ -3416,22 +3403,9 @@ function drawWheelBoard(c,run){
     const mag=run.shakeT*12;
     c.translate((Math.random()-0.5)*mag,(Math.random()-0.5)*mag);
   }
-  const bg=c.createLinearGradient(0,0,0,WHEEL_H);
-  const _vb=vaultBgBoard();
-  bg.addColorStop(0,_vb[0]);
-  bg.addColorStop(0.58,_vb[1]);
-  bg.addColorStop(1,_vb[2]);
-  c.fillStyle=bg;
+  // Plain light cream backdrop, no decoration (2026-12-21)
+  c.fillStyle=vaultBgBoard()[0];
   c.fillRect(0,0,WHEEL_W,WHEEL_H);
-
-  c.strokeStyle="rgba(180,145,94,0.42)";
-  c.lineWidth=1.5;
-  rrect(c,6,6,WHEEL_W-12,WHEEL_H-12,16);
-  c.stroke();
-  for(const [rx,ry] of [[16,16],[WHEEL_W-16,16],[16,WHEEL_H-16],[WHEEL_W-16,WHEEL_H-16]]){
-    c.fillStyle="rgba(196,154,88,0.55)";
-    c.beginPath();c.arc(rx,ry,2.2,0,Math.PI*2);c.fill();
-  }
 
   const cx=210,cy=224,R=166;
   const segs=run.segments||wheelSegments(run.config.risk);

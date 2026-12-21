@@ -650,7 +650,9 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.ok(app.includes('id="plinkoOverlay"') && app.includes('id="plinkoCanvas"'), 'Plinko modal and canvas exist');
   // Vault final light spacious theme (dark cabinet/lobby removed); exit ad, rows stepper & max controls wired
   assert.ok(!app.includes('data-vtheme-btn') && !css.includes('[data-vtheme='), 'Vault dark layout picker removed, single light theme');
-  assert.ok(css.includes('Vault Arcade FINAL light spacious') && eng.includes('"#fff8ea","#fff1d6"'), 'Vault light cream board, no dark/green felt');
+  assert.ok(css.includes('Vault Arcade FINAL light spacious') && eng.includes('"#fff8ea","#fff8ea","#fff8ea"'), 'Vault plain light cream board, no dark/green felt');
+  const renderer = fs.readFileSync(new URL('../src/game/plinkoRenderer.js', import.meta.url), 'utf8');
+  assert.ok(!renderer.includes('drawPlinkoSideDecor') && !css.includes('radial-gradient(circle 120px at 8% 12%'), 'Vault background plain: no bunting/confetti/stars/coin stacks/blobs/dot grid');
   assert.ok(eng.includes('G.plinkoExitAdPending=true'), 'Plinko finish arms exit ad, shows result ad-free');
   assert.ok(eng.includes('onPrimary:()=>exitPlinkoToHub()'), 'Plinko result exit fires the ad');
   assert.ok(eng.includes('function settlePlinkoAndExit()'), 'mid-drop exit settles balls, winnings kept');
