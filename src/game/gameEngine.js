@@ -3149,13 +3149,10 @@ function rrect(c,x,y,w,h,r){
   if(c.roundRect)c.roundRect(x,y,w,h,r);
   else c.rect(x,y,w,h);
 }
-// Vault board palette per layout concept (1 brass cabinet,
-// 2 penthouse cream/cobalt, 3 teal vault lobby). No green felt.
+// Vault board palette: final light spacious theme (cream /
+// sand / cobalt). No dark felt, no green.
 function vaultBgBoard(){
-  const th=(document.getElementById("plinkoOverlay")||{}).dataset?.vtheme;
-  if(th==="penthouse")return["#1e40af","#17337f","#10245c","rgba(255,209,102,0.25)"];
-  if(th==="lobby")return["#0b3b42","#072a30","#041a1f","rgba(232,197,145,0.22)"];
-  return["#2a0f16","#1c0a10","#0d0508","rgba(212,175,55,0.22)"];
+  return["#fff8ea","#fff1d6","#ffe3b3","rgba(29,53,87,0.10)"];
 }
 function drawVaultCelebration(c,run,W,H){
   // Big-word celebration overlay (non-blocking)
@@ -3229,7 +3226,7 @@ function drawMinesBoard(c,run){
   const safeTotal=MINES_TILES-run.config.bombs;
   c.font="900 12px Nunito, sans-serif";
   c.textAlign="center";c.textBaseline="middle";
-  c.fillStyle="#e7dcff";
+  c.fillStyle="#1d3557";
   const hdrTxt=run.status==="playing"
     ? ("SLAP SAFE TILES ("+run.safeOpened+"/"+safeTotal+") · NEXT "+minesMultiplier(Math.min(safeTotal,run.safeOpened+1),run.config.bombs)+"×")
     : run.status==="bust"
@@ -3242,7 +3239,7 @@ function drawMinesBoard(c,run){
   c.fillText(hdrTxt,MINES_W/2,24);
 
   const g=minesBoardGeom();
-  c.fillStyle="rgba(224,205,172,0.45)";
+  c.fillStyle="rgba(255,255,255,0.55)";
   c.strokeStyle="rgba(180,145,94,0.38)";
   c.lineWidth=1.5;
   rrect(c,g.padX-12,g.padY-10,g.size+24,g.size+22,18);
@@ -3484,7 +3481,7 @@ function drawWheelBoard(c,run){
       c.restore();
     }else if(landedIdx>=0){
       c.save();
-      c.fillStyle="rgba(20,8,38,0.28)";
+      c.fillStyle="rgba(255,247,234,0.45)";
       c.fill();
       c.strokeStyle="rgba(69,26,3,0.42)";
       c.lineWidth=1.4;
@@ -3909,9 +3906,6 @@ function openPlinkoModal(){
       Sound.unlock();
       switchVaultGame(b.dataset.vgame);
     }));
-     const _applyVaTheme=(th)=>{const _mig={royal:"cabinet",neon:"penthouse",carnival:"lobby"};const v=["cabinet","penthouse","lobby"].includes(th)?th:(_mig[th]||"cabinet");ov.dataset.vtheme=v;try{localStorage.setItem("theseHands.vaultTheme",v)}catch{}document.querySelectorAll("[data-vtheme-btn]").forEach((b)=>b.classList.toggle("active",b.dataset.vthemeBtn===v))};
-     _applyVaTheme((()=>{try{return localStorage.getItem("theseHands.vaultTheme")}catch{return null}})());
-     document.querySelectorAll("[data-vtheme-btn]").forEach((b)=>b.addEventListener("click",()=>{Sound.unlock();_applyVaTheme(b.dataset.vthemeBtn)}));
     $("vaHint")?.addEventListener("click",()=>{Sound.unlock();vaultDismissHint()});
     // Plinko controls
     $("pkDropBtn")?.addEventListener("click",()=>{Sound.unlock();if(vaultSessionPlaysLeft(_plinkoSession,G.testMode)<=0&&!isVaultRoundActive()){settlePlinkoAndExit();return}tryStartPlinko()});
