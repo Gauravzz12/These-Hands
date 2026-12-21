@@ -7,6 +7,7 @@ import {
   COMBO_MILESTONES,
   resolveEnemyAudio,
   resolveStageMusicKey,
+  resolveStageSpace,
   computeMusicStepPlan,
   playStageSlap,
   playStageWhiff,
@@ -233,7 +234,7 @@ test('procedural WebAudio synthesizers run cleanly across every stage profile an
   }
 
   assert.ok(stats.osc > 100);
-  assert.ok(stats.buf > 20);
+  assert.ok(stats.buf >= 1 && stats.buf <= 2, `noise buffer should be cached/reused, got ${stats.buf} allocations`);
   assert.equal(stats.badFreq, 0);
   assert.equal(stats.badGain, 0);
 });
@@ -252,4 +253,18 @@ test('every chapter has distinct themed BG music across all 60 stages', () => {
   assert.equal(genres.size, 12, '12 distinct genres');
   assert.equal(resolveStageMusicKey({ enemy: { world: 0 } }), 'asura');
   assert.equal(resolveStageMusicKey({ enemy: { world: 1 } }), 'shadow');
+});
+
+test('every chapter has a distinct bounded reverb space', () => {
+  const spaces = Object.values(STAGE_AUDIO_PROFILES).map((p) => p.space);
+  assert.equal(spaces.length, 14);
+  for (const sp of spaces) {
+    assert.ok(sp.decay >= 0.4 && sp.decay <= 3, `decay ${sp.decay}`);
+    assert.ok(sp.wet >= 0.03 && sp.wet <= 0.25, `wet ${sp.wet}`);
+    assert.ok(sp.damp >= 1500 && sp.damp <= 8000, `damp ${sp.damp}`);
+  }
+  assert.ok(new Set(spaces.map((sp) => `${sp.decay}/${sp.wet}/${sp.damp}`)).size >= 12);
+  assert.equal(resolveStageSpace({ group: 3 }).id, 'castle');
+  assert.ok(resolveStageSpace({ group: 10 }).decay > resolveStageSpace({ group: 5 }).decay, 'deep sea wetter/longer than dry dojo');
+  assert.equal(resolveStageSpace({ world: 1 }).id, 'shadow');
 });

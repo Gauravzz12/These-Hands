@@ -4,6 +4,7 @@
 export const STAGE_AUDIO_PROFILES = {
   0: {
     id: 'cozy',
+    space: { decay: 0.7, wet: 0.06, damp: 5200 },
     genre: 'warm toy-room chiptune',
     instruments: 'woodblock + sine lead + triangle bass',
     name: 'Cozy Corner',
@@ -16,6 +17,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   1: {
     id: 'backyard',
+    space: { decay: 0.9, wet: 0.08, damp: 6000 },
     genre: 'playful garden funk',
     instruments: 'bongo + square lead + saw bass',
     name: 'Backyard Bunch',
@@ -28,6 +30,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   2: {
     id: 'fightclub',
+    space: { decay: 1.3, wet: 0.13, damp: 4500 },
     genre: '80s gym synth-rock',
     instruments: 'ring bell + driving kick + square lead',
     name: 'Fight Club',
@@ -40,6 +43,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   3: {
     id: 'castle',
+    space: { decay: 2.4, wet: 0.2, damp: 3800 },
     genre: 'royal medieval march',
     instruments: 'anvil + saw fanfare lead + square bass',
     name: 'Castle Guard',
@@ -52,6 +56,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   4: {
     id: 'graveyard',
+    space: { decay: 2.0, wet: 0.17, damp: 3000 },
     genre: 'spooky undead bounce',
     instruments: 'bone clacks + eerie square organ',
     name: 'Graveyard Shift',
@@ -64,6 +69,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   5: {
     id: 'dojo',
+    space: { decay: 0.45, wet: 0.04, damp: 7000 },
     genre: 'martial hirajoshi taiko',
     instruments: 'hyoshigi clacks + triangle lead',
     name: 'Shadow Dojo',
@@ -76,6 +82,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   6: {
     id: 'darkwoods',
+    space: { decay: 1.7, wet: 0.15, damp: 3400 },
     genre: 'misty forest dorian',
     instruments: 'twig snaps + sine arpeggio',
     name: 'Dark Woods',
@@ -88,6 +95,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   7: {
     id: 'pharaoh',
+    space: { decay: 2.2, wet: 0.18, damp: 3200 },
     genre: 'Egyptian phrygian-dominant',
     instruments: 'finger zills + square lead',
     name: "Pharaoh's Tomb",
@@ -100,6 +108,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   8: {
     id: 'mountain',
+    space: { decay: 2.6, wet: 0.2, damp: 2800 },
     genre: 'dwarven stone metal',
     instruments: 'boulder thuds + heavy saw bass',
     name: 'Mountain Stronghold',
@@ -112,6 +121,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   9: {
     id: 'mech',
+    space: { decay: 1.1, wet: 0.11, damp: 6500 },
     genre: 'cyberpunk assembly-line techno',
     instruments: 'servo chirps + octave-jump bass',
     name: 'Mech Factory',
@@ -124,6 +134,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   10: {
     id: 'deepsea',
+    space: { decay: 2.8, wet: 0.22, damp: 1800 },
     genre: 'abyssal sonar ambient',
     instruments: 'sonar pings + slow sine lead',
     name: 'Deep Sea Abyss',
@@ -136,6 +147,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   11: {
     id: 'dragon',
+    space: { decay: 2.5, wet: 0.21, damp: 3600 },
     genre: 'volcanic epic boss metal',
     instruments: 'gong + fast saw/square lead',
     name: 'Dragon Lair',
@@ -148,6 +160,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   world_0: {
     id: 'asura',
+    space: { decay: 1.8, wet: 0.16, damp: 4200 },
     genre: 'Bhairav war drums',
     instruments: 'tabla + saw lead, tritone tension',
     name: 'Asura Realm',
@@ -160,6 +173,7 @@ export const STAGE_AUDIO_PROFILES = {
   },
   world_1: {
     id: 'shadow',
+    space: { decay: 1.5, wet: 0.14, damp: 5000 },
     genre: 'diminished synthwave void',
     instruments: 'glitch chirps + neon square lead',
     name: 'Shadow Verse',
@@ -226,6 +240,12 @@ export function resolveStageMusicKey(ctxState) {
     return getStageProfile(s.enemy).musicKey;
   }
   return 'stage_0';
+}
+
+export function resolveStageSpace(enemy) {
+  const stage = getStageProfile(enemy);
+  const sp = stage.space || { decay: 0.8, wet: 0.07, damp: 5000 };
+  return { id: stage.id, decay: sp.decay, wet: sp.wet, damp: sp.damp };
 }
 
 export function computeMusicStepPlan({ step = 0, pat = {}, state = {} } = {}) {
@@ -384,10 +404,12 @@ function safeOsc(ctx, dest, freqA, freqB, dur, type, vol, t0) {
     if (Math.abs(fB - fA) > 0.5) {
       o.frequency.exponentialRampToValueAtTime(fB, t0 + Math.max(0.01, dur));
     }
-    g.gain.setValueAtTime(v, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(v, t0 + 0.002);
     g.gain.exponentialRampToValueAtTime(0.0008, t0 + Math.max(0.015, dur));
     o.connect(g);
     g.connect(dest);
+    if (ctx._thVerbSend) { try { g.connect(ctx._thVerbSend); } catch {} }
     o.start(t0);
     o.stop(t0 + dur + 0.03);
   } catch {}
@@ -397,14 +419,14 @@ function safeNoise(ctx, dest, dur, filterType, freqA, freqB, q, vol, t0) {
   if (!ctx || !dest) return;
   try {
     const sr = ctx.sampleRate || 44100;
-    const len = Math.max(1, Math.floor(sr * dur));
-    const buf = ctx.createBuffer(1, len, sr);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    if (!ctx._thNoiseBuf) {
+      const buf = ctx.createBuffer(1, sr, sr);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < sr; i++) data[i] = Math.random() * 2 - 1;
+      ctx._thNoiseBuf = buf;
     }
     const src = ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = ctx._thNoiseBuf;
     const fl = ctx.createBiquadFilter();
     fl.type = filterType || 'bandpass';
     fl.Q.value = q || 1.0;
@@ -415,13 +437,14 @@ function safeNoise(ctx, dest, dur, filterType, freqA, freqB, q, vol, t0) {
       fl.frequency.exponentialRampToValueAtTime(fB, t0 + Math.max(0.01, dur));
     }
     const g = ctx.createGain();
-    g.gain.setValueAtTime(clampGain(vol), t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(clampGain(vol), t0 + 0.002);
     g.gain.exponentialRampToValueAtTime(0.0008, t0 + Math.max(0.015, dur));
     src.connect(fl);
     fl.connect(g);
     g.connect(dest);
-    src.start(t0);
-    src.stop(t0 + dur + 0.03);
+    if (ctx._thVerbSend) { try { g.connect(ctx._thVerbSend); } catch {} }
+    src.start(t0, Math.random() * 0.7, dur + 0.03);
   } catch {}
 }
 
