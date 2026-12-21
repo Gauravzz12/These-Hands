@@ -62,6 +62,7 @@ import {
   VAULT_LIMITS,
   vaultSessionPlaysLeft,
   vaultMinGemWager,
+  vaultEffectiveMinBet,
   vaultCappedGems,
   vaultSessionEmbers,
   MINES_TILES,
@@ -260,9 +261,18 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
 
 test('Vault Plinko: Stake-shaped tiles scaled to ~85% EV (risk x rows 8-16), centre drop, real physics & full run', () => {
   // Config: player decides bet (min 5K) and balls (1-100), risk, rows
-  assert.equal(PLINKO_MIN_BET, 1, "no gamble money limits");
+  assert.equal(PLINKO_MIN_BET, 5000, "minimum bet 5K (owner 2026-12-21)");
+  assert.equal(MINES_MIN_BET, 5000); assert.equal(WHEEL_MIN_BET, 5000);
   assert.deepEqual(normalizePlinkoConfig({ bet: 100, balls: 999, risk: 'x', rows: 9 }),
-    { bet: 100, balls: 100, risk: 'medium', rows: 9 });
+    { bet: 5000, balls: 100, risk: 'medium', rows: 9, minBet: 5000 }, 'bet floors at 5K');
+  // Balance below 5K: effective floor drops to all-in, never locked out
+  assert.equal(vaultEffectiveMinBet(39500), 5000);
+  assert.equal(vaultEffectiveMinBet(3000), 3000, 'all-in below min');
+  assert.equal(vaultEffectiveMinBet(3000, 10), 300, 'plinko all-in is per ball');
+  assert.equal(vaultEffectiveMinBet(0), 1);
+  assert.equal(normalizePlinkoConfig({ bet: 100, balls: 10 }, vaultEffectiveMinBet(3000, 10)).bet, 300);
+  assert.equal(normalizeMinesConfig({ bet: 100 }, vaultEffectiveMinBet(3000)).bet, 3000);
+  assert.equal(normalizeWheelConfig({ bet: 100 }, vaultEffectiveMinBet(3000)).bet, 3000);
   assert.equal(normalizePlinkoConfig({ rows: 99 }).rows, 16, 'rows clamp to 16');
   assert.equal(normalizePlinkoConfig({ rows: 2 }).rows, 8, 'rows clamp to 8');
   assert.deepEqual(PLINKO_ROW_OPTIONS, [8, 9, 10, 11, 12, 13, 14, 15, 16]);
@@ -851,7 +861,7 @@ test('every daily condition has rotating fight tips', () => {
 });
 
 test('Slap Mines: combinatorial math, cashout/bust/full-clear & hand slap anim', () => {
-  assert.deepEqual(normalizeMinesConfig({ bet: 100, bombs: 99 }), { bet: 100, bombs: 5 });
+  assert.deepEqual(normalizeMinesConfig({ bet: 100, bombs: 99 }), { bet: 5000, bombs: 5, minBet: 5000 });
   // Hit testing across all 16 grid cells
   for (let idx = 0; idx < MINES_TILES; idx++) {
     const r = minesTileRect(idx);
@@ -936,7 +946,7 @@ test('Slap Mines: combinatorial math, cashout/bust/full-clear & hand slap anim',
 });
 
 test('Slap Wheel: fair segments, hand-slap spin physics & Monte Carlo EV', () => {
-  assert.deepEqual(normalizeWheelConfig({ bet: 500, risk: 'bad' }), { bet: 500, risk: 'medium' });
+  assert.deepEqual(normalizeWheelConfig({ bet: 500, risk: 'bad' }), { bet: 5000, risk: 'medium', minBet: 5000 });
 
   for (const risk of WHEEL_RISKS) {
     const segs = wheelSegments(risk);
@@ -1013,7 +1023,7 @@ test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', (
     maxSessionGems: 6,
     maxDailyGems: 12,
     maxSessionEmbers: 3,
-    minBet: 1,
+    minBet: 5000,
     maxMinesMult: 400,
     cooldownMs: 3600000,
   });
@@ -1025,7 +1035,7 @@ test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', (
   assert.equal(vaultSessionPlaysLeft({ playsUsed: 15 }, true), Infinity);
 
   // Dust wager protection & session/daily gem caps
-  assert.equal(vaultMinGemWager(0), 1);
+  assert.equal(vaultMinGemWager(0), 5000);
   assert.equal(vaultMinGemWager(100000), 25000);
   assert.equal(vaultCappedGems({ requested: 2, wager: 5000, frontierBounty: 100000, sessionGems: 0, dailyGems: 0 }), 0, '5K dust bet yields 0 gems in late game');
   assert.equal(vaultCappedGems({ requested: 2, wager: 25000, frontierBounty: 100000, sessionGems: 5, dailyGems: 0 }), 1, 'session cap clamps to 6');
@@ -1099,7 +1109,13 @@ test('Vault ads: Mines every 3 cashouts or 5 losses, Wheel every 5th spin', () =
   // PLAY stuck on AD BREAK with no ad showing (owner 2026-12-19).
   const maybeFn = eng.slice(eng.indexOf('function maybeShowPlinkoPlayAd'), eng.indexOf('function vaultFrontierBounty'));
   assert.ok(!maybeFn.includes('canShowTimedInterstitial'), 'Vault cadence ad not blocked by timed gap');
-  assert.ok(maybeFn.includes('adStartedAt') && maybeFn.includes('25000'), 'Vault ad watchdog recovers PLAY button');
+  assert.ok(eng.includes('VAULT_AD_MAX_STUCK_MS=9500'), 'Vault ad hard watchdog <=10s');
+  assert.ok(maybeFn.includes('vaultAdRecover'), 'Vault watchdog force-recovers button + ad lock');
+  assert.ok(eng.includes('forceRecoverInterstitial'), 'Ads force-recovery settles pending interstitial');
+  assert.ok(eng.includes('Interstitial attempt timed out'), '9s attempt deadline for hung prepare/show');
+  const bridge = fs.readFileSync(new URL('../src/services/nativeBridge.js', import.meta.url), 'utf8');
+  assert.ok(bridge.includes('forceSettleInterstitial') && bridge.includes('isInterstitialPresented'), 'bridge presented flag + force settle');
+  assert.ok(bridge.includes('refusing overlap'), 'bridge never overwrites a pending interstitial callback');
 });
 
 test('Vault Plinko dispenser box: crank releases balls from the chute', () => {

@@ -6,7 +6,7 @@ export const VAULT_LIMITS = {
   maxSessionGems: 6,
   maxDailyGems: 12,
   maxSessionEmbers: 3,
-  minBet: 1, // no money limits (owner 2026-12-21): any bet >= 1 coin
+  minBet: 5000, // minimum bet (owner 2026-12-21); MAX stays all-in
   maxMinesMult: 400,
   cooldownMs: 3600000,
 };
@@ -15,6 +15,17 @@ export function vaultSessionPlaysLeft(sess, testMode = false) {
   if (testMode) return Infinity;
   const used = Math.max(0, Math.floor((sess && sess.playsUsed) || 0));
   return Math.max(0, VAULT_LIMITS.maxSessionPlays - used);
+}
+
+// Effective minimum bet: 5K normally, but a balance below 5K drops the
+// floor to the all-in amount (per ball for Plinko) so a broke player is
+// never locked out of the Vault entirely. Balance 0 floors at 1 (PLAY
+// then shows NEED, same as any unaffordable bet).
+export function vaultEffectiveMinBet(balance = 0, balls = 1) {
+  const bal = Math.max(0, Math.floor(Number(balance) || 0));
+  if (bal >= VAULT_LIMITS.minBet) return VAULT_LIMITS.minBet;
+  const per = Math.floor(bal / Math.max(1, Math.floor(Number(balls) || 1)));
+  return Math.max(1, per);
 }
 
 export function vaultMinGemWager(frontierBounty = 0) {
@@ -145,11 +156,12 @@ export function minesTileAtPoint(x, y) {
   return -1;
 }
 
-export function normalizeMinesConfig(cfg = {}) {
-  const bet = Math.max(MINES_MIN_BET, Math.round(Number(cfg.bet) || MINES_MIN_BET));
+export function normalizeMinesConfig(cfg = {}, minBet) {
+  const floor = Math.max(1, Math.round(Number(minBet ?? cfg.minBet) || MINES_MIN_BET));
+  const bet = Math.max(floor, Math.round(Number(cfg.bet) || floor));
   const rawBombs = Number(cfg.bombs);
   const bombs = MINES_BOMB_OPTIONS.includes(rawBombs) ? rawBombs : 5;
-  return { bet, bombs };
+  return { bet, bombs, minBet: floor };
 }
 
 export function minesMultiplier(safeOpened, bombs) {
@@ -439,9 +451,10 @@ function wheelRisk(risk) {
   return WHEEL_RISKS.includes(risk) ? risk : 'medium';
 }
 
-export function normalizeWheelConfig(cfg = {}) {
-  const bet = Math.max(WHEEL_MIN_BET, Math.round(Number(cfg.bet) || WHEEL_MIN_BET));
-  return { bet, risk: wheelRisk(cfg.risk) };
+export function normalizeWheelConfig(cfg = {}, minBet) {
+  const floor = Math.max(1, Math.round(Number(minBet ?? cfg.minBet) || WHEEL_MIN_BET));
+  const bet = Math.max(floor, Math.round(Number(cfg.bet) || floor));
+  return { bet, risk: wheelRisk(cfg.risk), minBet: floor };
 }
 
 function wheelSliceStyle(mult, idx) {

@@ -1358,9 +1358,9 @@ export default function App() {
             </div>
             <div className="pk-config" id="pkConfig">
               <div className="pk-cfg pk-cfg-wide">
-                <label htmlFor="pkBetVal">BET / BALL</label>
+                <label htmlFor="pkBetVal">BET / BALL · MIN 5K</label>
                 <div className="pk-cfg-row">
-                  <b id="pkBetVal">5K 🪙</b>
+                  <b id="pkBetVal">5K</b>
                   <button id="pkBetHalf" className="pk-mini" type="button">½</button>
                   <button id="pkBetDouble" className="pk-mini" type="button">2×</button>
                   <button id="pkBetMax" className="pk-mini max" type="button">MAX</button>
@@ -1401,9 +1401,9 @@ export default function App() {
             </div>
             <div className="pk-config" id="mnConfig">
               <div className="pk-cfg pk-cfg-wide">
-                <label htmlFor="mnBetVal">BET</label>
+                <label htmlFor="mnBetVal">BET · MIN 5K</label>
                 <div className="pk-cfg-row">
-                  <b id="mnBetVal">5K 🪙</b>
+                  <b id="mnBetVal">5K</b>
                   <button id="mnBetHalf" className="pk-mini" type="button">½</button>
                   <button id="mnBetDouble" className="pk-mini" type="button">2×</button>
                   <button id="mnBetMax" className="pk-mini max" type="button">MAX</button>
@@ -1433,9 +1433,9 @@ export default function App() {
             </div>
             <div className="pk-config" id="whConfig">
               <div className="pk-cfg pk-cfg-wide">
-                <label htmlFor="whBetVal">BET / SPIN</label>
+                <label htmlFor="whBetVal">BET / SPIN · MIN 5K</label>
                 <div className="pk-cfg-row">
-                  <b id="whBetVal">5K 🪙</b>
+                  <b id="whBetVal">5K</b>
                   <button id="whBetHalf" className="pk-mini" type="button">½</button>
                   <button id="whBetDouble" className="pk-mini" type="button">2×</button>
                   <button id="whBetMax" className="pk-mini max" type="button">MAX</button>

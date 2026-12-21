@@ -11,7 +11,7 @@ export const PLINKO_DROP_Y = 34;
 export const PLINKO_BALL_RADIUS = 8;
 export const PLINKO_PEG_RADIUS = 5;
 
-export const PLINKO_MIN_BET = 1; // no money limits (owner 2026-12-21)
+export const PLINKO_MIN_BET = 5000; // minimum bet per ball (owner 2026-12-21); MAX stays all-in
 export const PLINKO_MAX_BALLS = 100;
 export const PLINKO_ROW_OPTIONS = [8, 9, 10, 11, 12, 13, 14, 15, 16];
 export const PLINKO_RISKS = ['low', 'medium', 'high'];
@@ -267,10 +267,13 @@ export function plinkoCelebrationFor(mult, jackpot) {
 }
 const CONFETTI_COLORS = ['#e5484d', '#f76b15', '#ffb224', '#a6d854', '#3ecf9b', '#ff6b5b', '#ffd60a'];
 
-export function normalizePlinkoConfig(cfg = {}) {
-  const bet = Math.max(PLINKO_MIN_BET, Math.round(Number(cfg.bet) || PLINKO_MIN_BET));
+export function normalizePlinkoConfig(cfg = {}, minBet) {
+  // minBet override: engine passes the effective minimum so a balance
+  // below 5K can still go all-in instead of being locked out.
+  const floor = Math.max(1, Math.round(Number(minBet ?? cfg.minBet) || PLINKO_MIN_BET));
+  const bet = Math.max(floor, Math.round(Number(cfg.bet) || floor));
   const balls = Math.max(1, Math.min(PLINKO_MAX_BALLS, Math.round(Number(cfg.balls) || 10)));
-  return { bet, balls, risk: plinkoRisk(cfg.risk), rows: plinkoRows(cfg.rows) };
+  return { bet, balls, risk: plinkoRisk(cfg.risk), rows: plinkoRows(cfg.rows), minBet: floor };
 }
 
 export function plinkoTotalCost(cfg) {

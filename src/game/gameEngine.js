@@ -21,7 +21,7 @@ import { tryManualSlap, availableHands, autoSlapUnlocked, effectiveComboCap, res
 import { PLINKO_W, PLINKO_H, PLINKO_MIN_BET, normalizePlinkoConfig, createPlinkoRun, startPlinkoRun, stepPlinkoRun, plinkoSummary, formatPlinkoSummaryCoins, createPlinkoAdCadence, notePlinkoPlayPress, consumePlinkoPendingAd, finishPlinkoPendingAd, plinkoDailyGemsLeft, grantPlinkoDailyGems } from './plinko.js';
 import { drawPlinkoBoardClean } from './plinkoRenderer.js';
 import {
-  VAULT_LIMITS, vaultSessionPlaysLeft, vaultCappedGems, vaultSessionEmbers, vaultMinGemWager, vaultCelebrationFor, spawnVaultConfetti,
+  VAULT_LIMITS, vaultSessionPlaysLeft, vaultCappedGems, vaultSessionEmbers, vaultMinGemWager, vaultEffectiveMinBet, vaultCelebrationFor, spawnVaultConfetti,
   MINES_W, MINES_H, MINES_TILES, MINES_MIN_BET, minesBoardGeom, minesTileRect, minesTileAtPoint,
   normalizeMinesConfig, minesMultiplier, minesMultiplierLadder, createMinesRun, startMinesRun, slapMinesTile, cashOutMinesRun, stepMinesRun,
   WHEEL_W, WHEEL_H, WHEEL_MIN_BET, normalizeWheelConfig, wheelSegments, createWheelRun, startWheelSpin, stepWheelRun,
@@ -383,22 +383,57 @@ const Ads={
   isAdPlaying: false,
   adLastModeShown: 0,
   _adWatchdog: null,
+  _interstitialSettle: null,
+  _interstitialStartedAt: 0,
+  _interstitialAttemptTimer: null,
   setAdPlaying(v){
     this.isAdPlaying=!!v;
     if(this._adWatchdog){clearTimeout(this._adWatchdog);this._adWatchdog=null;}
     if(this.isAdPlaying){
+      // Last-resort lock release (lost Dismissed event). Settles the
+      // interstitial callback too -- the old version only cleared the
+      // web modal, so a lost native callback left every caller (Vault
+      // PLAY included) waiting on a close that never came.
       this._adWatchdog=setTimeout(()=>{
         this._adWatchdog=null;
-        if(!this.isAdPlaying)return;
-        this.isAdPlaying=false;
-        adActiveIsInterstitial=false;
-        const m=document.getElementById("adModal");
-        if(m&&m.style.display!=="none")m.style.display="none";
-        const cb=adActiveCallback;
-        adActiveCallback=null;
-        if(typeof cb==="function"){try{cb(false)}catch{}}
-      },95000);
+        if(this.isAdPlaying)this.forceRecoverInterstitial("watchdog");
+      },90000);
     }
+  },
+  // True only when an ad is actually on screen: native plugin confirmed
+  // presentation, or the web fallback modal is visible.
+  interstitialPresented(){
+    try{
+      const b=window.__nativeBridge;
+      if(b&&b.isNative&&typeof b.isInterstitialPresented==="function"&&b.isInterstitialPresented())return true;
+    }catch{}
+    const m=document.getElementById("adModal");
+    return !!(m&&m.style.display!=="none"&&adActiveIsInterstitial);
+  },
+  // Guaranteed recovery: settle the pending interstitial as not-shown,
+  // clear native + web locks, run the caller's onClose exactly once.
+  // Safe to call when nothing is pending.
+  forceRecoverInterstitial(reason){
+    if(this._interstitialAttemptTimer){clearTimeout(this._interstitialAttemptTimer);this._interstitialAttemptTimer=null;}
+    let settledViaBridge=false;
+    try{
+      const b=window.__nativeBridge;
+      if(b&&typeof b.forceSettleInterstitial==="function")settledViaBridge=!!b.forceSettleInterstitial();
+    }catch{}
+    if(settledViaBridge)return true; // bridge invoked handleClose(false)
+    const settle=this._interstitialSettle;
+    if(settle){settle(false);return true;}
+    if(this.isAdPlaying){
+      this.setAdPlaying(false);
+      adActiveIsInterstitial=false;
+      const m=document.getElementById("adModal");
+      if(m&&m.style.display!=="none")m.style.display="none";
+      const cb=adActiveCallback;
+      adActiveCallback=null;
+      if(typeof cb==="function"){try{cb(false)}catch{}}
+      return true;
+    }
+    return false;
   },
   cfg(){return CONFIG.ads||{}},
   enabled(){return this.cfg().enabled!==false}, // CONFIG.ads.enabled master gate (default true)
@@ -508,6 +543,7 @@ const Ads={
     // no-fill/prepare failure silently ate the 5-win trigger and
     // started the 90s gap with nothing shown.
     this.lastAttemptAt=Date.now();
+    this._interstitialStartedAt=Date.now();
     this.setAdPlaying(true);
     if(autoAdvanceTimer){
       clearTimeout(autoAdvanceTimer);
@@ -517,7 +553,15 @@ const Ads={
     const handleClose=(shown)=>{
       if(settled)return;
       settled=true;
+      if(this._interstitialAttemptTimer){clearTimeout(this._interstitialAttemptTimer);this._interstitialAttemptTimer=null;}
+      if(this._interstitialSettle===handleClose){this._interstitialSettle=null;this._interstitialStartedAt=0;}
       this.setAdPlaying(false);
+      if(adActiveCallback===handleClose){
+        adActiveCallback=null;adActiveIsInterstitial=false;
+        const m=document.getElementById("adModal");
+        if(m&&m.style.display!=="none")m.style.display="none";
+        if(adTimerInterval){clearInterval(adTimerInterval);adTimerInterval=null;}
+      }
       if(!shown&&reason==="campaign-cadence")this._cadenceFailAt=Date.now();
       if(shown){
         G.pendingModeInterstitial=false;
@@ -534,9 +578,24 @@ const Ads={
       }
       if(typeof onClose==="function")onClose(shown);
     };
+    this._interstitialSettle=handleClose;
+    // Attempt deadline: prepare (<=6s native) + show must confirm
+    // presentation within 9s or the attempt is settled as no-fill.
+    // Previously a hung prepare/show or lost callback stuck callers
+    // for 26s (Vault watchdog) to 95s (Ads watchdog) with no ad up.
+    // A presented ad is exempt: viewing time is the player's, and
+    // the 90s watchdog + resume recovery cover a lost Dismissed.
+    if(this._interstitialAttemptTimer)clearTimeout(this._interstitialAttemptTimer);
+    this._interstitialAttemptTimer=setTimeout(()=>{
+      this._interstitialAttemptTimer=null;
+      if(settled)return;
+      if(this.interstitialPresented())return;
+      console.warn("Interstitial attempt timed out ("+(reason||"vault/mode")+") - recovering.");
+      this.forceRecoverInterstitial("attempt-timeout");
+    },9000);
     try{
       if(window.__nativeBridge&&window.__nativeBridge.isNative&&window.__nativeBridge.showInterstitial){
-        window.__nativeBridge.showInterstitial(handleClose).then((shown)=>{
+        Promise.resolve(window.__nativeBridge.showInterstitial(handleClose)).then((shown)=>{
           if(!shown)handleClose(false);
         }).catch(()=>handleClose(false));
         return true;
@@ -2249,6 +2308,19 @@ function vaultBuzz(pattern){
 // reduced-motion snap straight to the value.
 const _vaNumAnim={};
 let _vaNumRaf=0;
+// Bet/total/balance amounts must always read in full (owner: "7.9..."
+// truncated). No ellipsis anywhere: the field is widened in CSS and
+// the font steps down as the compact amount grows (7.99K -> 999.99B).
+const _VA_FIT_IDS={pkBetVal:1,mnBetVal:1,whBetVal:1,pkTotalVal:1,mnPayoutVal:1,whTotalVal:1,pkBalanceVal:1,pkNetVal:1};
+function vaultFitNum(el){
+  if(!el||!_VA_FIT_IDS[el.id])return;
+  const len=(el.textContent||"").replace(/\s/g,"").length;
+  if(el.id==="pkTotalVal"||el.id==="mnPayoutVal"||el.id==="whTotalVal"){
+    el.style.fontSize=len>=10?"14px":len>=9?"16px":len>=8?"18px":"";
+  }else{
+    el.style.fontSize=len>=10?"10.5px":len>=9?"11px":len>=8?"12px":len>=7?"12.5px":"";
+  }
+}
 function vaultAnimateNum(id,to,fmt){
   const el=$(id);if(!el)return;
   const target=Number(to)||0;
@@ -2256,6 +2328,7 @@ function vaultAnimateNum(id,to,fmt){
   if(!cur||vaultReducedMotion()||cur.target===target&&cur.shown===target){
     _vaNumAnim[id]={shown:target,target,from:target,start:0,fmt};
     el.textContent=fmt(target);
+    vaultFitNum(el);
     return;
   }
   if(cur.target===target){cur.fmt=fmt;return}
@@ -2274,12 +2347,13 @@ function vaultNumTick(now){
     const e=1-Math.pow(1-u,3);
     a.shown=u>=1?a.target:a.from+(a.target-a.from)*e;
     const el=$(id);
-    if(el)el.textContent=a.fmt(a.shown);
+    if(el){el.textContent=a.fmt(a.shown);vaultFitNum(el)}
     if(u<1)active=true;
   }
   if(active)_vaNumRaf=requestAnimationFrame(vaultNumTick);
 }
 const _vaCoinFmt=(v)=>formatPlinkoSummaryCoins(Math.round(v))+" 🪙";
+const _vaBetFmt=(v)=>formatPlinkoSummaryCoins(Math.round(v)); // bet field: no emoji, digits get the width
 function vaultSetBalance(){vaultAnimateNum("pkBalanceVal",G.totalCoins,_vaCoinFmt)}
 function vaultPopBalance(){
   const el=$("pkBalanceVal");
@@ -2368,13 +2442,50 @@ function ensurePlinkoSession(){
 function plinkoPlayAdsAllowed(){
   return Ads.enabled()&&!G.adsRemoved;
 }
+const VAULT_AD_MAX_STUCK_MS=9500;
+function vaultAdRecover(sess){
+  finishPlinkoPendingAd(sess);
+  sess.adStartedAt=0;
+  sess.adBlockedSince=0;
+  // The player can see the Vault (loop is ticking, document visible),
+  // so no fullscreen ad is covering it: any interstitial lock still
+  // held is stale (hung prepare/show, lost Dismissed, overwritten
+  // callback). Settle it so the next cadence can attempt cleanly.
+  // The consumed trigger stays spent -- next attempt is the next
+  // cadence press, never an immediate re-trigger loop.
+  if(typeof document==="undefined"||!document.hidden)Ads.forceRecoverInterstitial("vault-watchdog");
+  if(_plinkoSession===sess)updateVaultHud();
+}
 function maybeShowPlinkoPlayAd(run){
   const sess=_plinkoSession;
-  if(!sess||!(sess.pendingAds>0)||sess.adShowing)return false;
+  if(!sess)return false;
+  // Hard watchdog, polled every Vault loop frame: setTimeout alone is
+  // throttled/paused while the WebView is hidden behind a native ad
+  // Activity, so the old single 26s timer could fire very late (or
+  // the button sat on AD BREAK long after the ad failed). The loop
+  // resumes with the WebView, so the first visible frame past the
+  // deadline recovers PLAY. Max stuck: 9.5s.
+  if(sess.adShowing&&sess.adStartedAt&&Date.now()-sess.adStartedAt>=VAULT_AD_MAX_STUCK_MS){
+    vaultAdRecover(sess);
+    return false;
+  }
+  if(!(sess.pendingAds>0)||sess.adShowing)return false;
   if(run&&run.playing)return false; // only between plays, never mid-drop
   if(isVaultRoundActive())return false; // Mines/Wheel ads also wait for the round to end
   if(!plinkoPlayAdsAllowed()){sess.pendingAds=0;return false}
-  if(Ads.isAdPlaying)return false; // another ad is up: stay queued
+  if(Ads.isAdPlaying){
+    // Queued behind another interstitial. If that lock is stale
+    // (nothing presented, or presented-but-Vault-visible for >9.5s),
+    // force-recover it instead of showing AD BREAK indefinitely;
+    // the queued ad then attempts on the next loop frame.
+    if(!sess.adBlockedSince)sess.adBlockedSince=Date.now();
+    if(Date.now()-sess.adBlockedSince>=VAULT_AD_MAX_STUCK_MS&&(typeof document==="undefined"||!document.hidden)){
+      sess.adBlockedSince=0;
+      Ads.forceRecoverInterstitial("vault-blocked");
+    }
+    return false; // another ad is up: stay queued
+  }
+  sess.adBlockedSince=0;
   const offerOv=$("phase2OfferOverlay");
   if(offerOv&&offerOv.style.display==="flex")return false; // remove-ads offer up: stay queued behind it
   // Never interrupt a big-word celebration: queue behind it. adWaitUntil
@@ -2395,24 +2506,25 @@ function maybeShowPlinkoPlayAd(run){
   updateVaultHud();
   const started=Ads.showInterstitial(()=>{
     finishPlinkoPendingAd(sess);
+    sess.adStartedAt=0;
     if(_plinkoSession!==sess)return; // session ended while ad was up
     updateVaultHud();
   });
-  // Watchdog: if the native layer never calls back (prepare hang / lost
-  // close event), recover the PLAY button instead of sticking on AD BREAK.
+  // Timer backstop for the case the Vault loop is not ticking (pane
+  // switch / loop stopped): same 9.5s deadline, checked by elapsed
+  // time so a throttled timer still recovers on its first late fire.
   setTimeout(()=>{
-    if(_plinkoSession===sess&&sess.adShowing&&Date.now()-(sess.adStartedAt||0)>=25000){
-      finishPlinkoPendingAd(sess);
-      if(Ads.isAdPlaying)Ads.setAdPlaying(false);
-      updateVaultHud();
+    if(_plinkoSession===sess&&sess.adShowing&&Date.now()-(sess.adStartedAt||0)>=VAULT_AD_MAX_STUCK_MS){
+      vaultAdRecover(sess);
     }
-  },26000);
+  },VAULT_AD_MAX_STUCK_MS+100);
   if(!started){
     // showInterstitial refused before attempting (ads disabled / another
     // ad started first): un-consume so the trigger is not silently eaten.
     // A genuine no-fill comes back through the callback above instead and
     // spends the trigger — next attempt is the next 3rd PLAY press.
     finishPlinkoPendingAd(sess);
+    sess.adStartedAt=0;
     if(plinkoPlayAdsAllowed())sess.pendingAds=(sess.pendingAds||0)+1;
     return false;
   }
@@ -2574,26 +2686,29 @@ function closePlinkoModal(forfeitCooldown){
   const ov=$("plinkoOverlay");if(ov)ov.classList.remove("open");
   Ads.refreshBanner();
 }
+// Minimum bet 5K (owner 2026-12-21), MAX all-in kept. Balance below 5K:
+// floor drops to the all-in amount (vaultEffectiveMinBet) so the player
+// can still play instead of facing a permanently unaffordable minimum.
 function plinkoCfg(){
   if(!G.plinkoCfg)G.plinkoCfg={bet:5000,balls:10,risk:"medium",rows:12};
-  G.plinkoCfg=normalizePlinkoConfig(G.plinkoCfg);
+  G.plinkoCfg=normalizePlinkoConfig(G.plinkoCfg,vaultEffectiveMinBet(G.totalCoins,G.plinkoCfg.balls));
   return G.plinkoCfg;
 }
 function minesCfg(){
   if(!G.minesCfg)G.minesCfg={bet:5000,bombs:5};
-  G.minesCfg=normalizeMinesConfig(G.minesCfg);
+  G.minesCfg=normalizeMinesConfig(G.minesCfg,vaultEffectiveMinBet(G.totalCoins));
   return G.minesCfg;
 }
 function wheelCfg(){
   if(!G.wheelCfg)G.wheelCfg={bet:5000,risk:"medium"};
-  G.wheelCfg=normalizeWheelConfig(G.wheelCfg);
+  G.wheelCfg=normalizeWheelConfig(G.wheelCfg,vaultEffectiveMinBet(G.totalCoins));
   return G.wheelCfg;
 }
 function refreshPlinkoPreview(preserveHistory){
   vvReset("plinko");
   const cfg=plinkoCfg();
   const prevHist=preserveHistory&&_plinkoRun?_plinkoRun.history.slice(-10):[];
-  _plinkoRun=createPlinkoRun({...cfg,unlockedWorlds:worldsUnlocked(),gemDailyLeft:plinkoDailyGemsLeft(ensureDaily().counters)});
+  _plinkoRun=createPlinkoRun({...cfg,minBet:vaultEffectiveMinBet(G.totalCoins,cfg.balls),unlockedWorlds:worldsUnlocked(),gemDailyLeft:plinkoDailyGemsLeft(ensureDaily().counters)});
   _plinkoRun.history=prevHist;
   if(_vaultGame==="plinko")updateVaultHud();
   const c=prepPlinkoCanvas($("plinkoCanvas"));
@@ -2602,7 +2717,7 @@ function refreshPlinkoPreview(preserveHistory){
 function refreshMinesPreview(){
   vvReset("mines");
   const cfg=minesCfg();
-  _minesRun=createMinesRun({...cfg,unlockedWorlds:worldsUnlocked()});
+  _minesRun=createMinesRun({...cfg,minBet:vaultEffectiveMinBet(G.totalCoins),unlockedWorlds:worldsUnlocked()});
   if(_vaultGame==="mines")updateVaultHud();
   const c=prepPlinkoCanvas($("minesCanvas"));
   if(c)drawMinesBoard(c,_minesRun);
@@ -2612,7 +2727,7 @@ function refreshWheelPreview(preserveHistory){
   const cfg=wheelCfg();
   const prevHist=preserveHistory&&_wheelRun?_wheelRun.history.slice(-8):[];
   const prevAngle=_wheelRun?_wheelRun.angle||0:0;
-  _wheelRun=createWheelRun({...cfg,unlockedWorlds:worldsUnlocked()});
+  _wheelRun=createWheelRun({...cfg,minBet:vaultEffectiveMinBet(G.totalCoins),unlockedWorlds:worldsUnlocked()});
   _wheelRun.history=prevHist;
   _wheelRun.angle=prevAngle;
   if(_vaultGame==="wheel")updateVaultHud();
@@ -2679,7 +2794,7 @@ function updatePlinkoHud(run){
   set("pkThirdLbl","BALLS");
   delete _vaNumAnim.pkBallsVal;
   set("pkBallsVal",String(run.ballsLeft+run.balls.length));
-  vaultAnimateNum("pkBetVal",cfg.bet,_vaCoinFmt);
+  vaultAnimateNum("pkBetVal",cfg.bet,_vaBetFmt);
   set("pkBallsCfgVal",String(cfg.balls));
   vaultAnimateNum("pkTotalVal",total,_vaCoinFmt);
   const totEl=$("pkTotalVal");
@@ -2791,7 +2906,7 @@ function updateMinesHud(run){
     }
   }
 
-  vaultAnimateNum("mnBetVal",bet,_vaCoinFmt);
+  vaultAnimateNum("mnBetVal",bet,_vaBetFmt);
   document.querySelectorAll("#mnBombsSeg button").forEach((b)=>b.classList.toggle("active",Number(b.dataset.bombs)===cfg.bombs));
   const safeMax=MINES_TILES-cfg.bombs;
   const nextM=minesMultiplier(Math.min(safeMax,run.safeOpened+1),cfg.bombs);
@@ -2880,7 +2995,7 @@ function updateWheelHud(run){
   set("pkThirdLbl","TOP PRIZE");
   delete _vaNumAnim.pkBallsVal;
   set("pkBallsVal",topMult+"×");
-  vaultAnimateNum("whBetVal",bet,_vaCoinFmt);
+  vaultAnimateNum("whBetVal",bet,_vaBetFmt);
   vaultAnimateNum("whTotalVal",bet,_vaCoinFmt);
   const totEl=$("whTotalVal");
   if(totEl)totEl.classList.toggle("insufficient",!spinning&&!canAfford);
@@ -2991,21 +3106,22 @@ function setPlinkoCfg(patch){
   const run=_plinkoRun;
   if(run&&(run.playing||run.finished))return;
   _plinkoLastNet=null;
-  G.plinkoCfg=normalizePlinkoConfig({...plinkoCfg(),...patch});
+  const _merged={...plinkoCfg(),...patch};
+  G.plinkoCfg=normalizePlinkoConfig(_merged,vaultEffectiveMinBet(G.totalCoins,_merged.balls));
   Save.store();
   refreshPlinkoPreview(true);
 }
 function setMinesCfg(patch){
   if(_minesRun&&_minesRun.status==="playing")return;
   _plinkoLastNet=null;
-  G.minesCfg=normalizeMinesConfig({...minesCfg(),...patch});
+  G.minesCfg=normalizeMinesConfig({...minesCfg(),...patch},vaultEffectiveMinBet(G.totalCoins));
   Save.store();
   refreshMinesPreview();
 }
 function setWheelCfg(patch){
   if(_wheelRun&&_wheelRun.spinning)return;
   _plinkoLastNet=null;
-  G.wheelCfg=normalizeWheelConfig({...wheelCfg(),...patch});
+  G.wheelCfg=normalizeWheelConfig({...wheelCfg(),...patch},vaultEffectiveMinBet(G.totalCoins));
   Save.store();
   refreshWheelPreview(true);
 }
@@ -3015,7 +3131,7 @@ function tryStartPlinko(){
   if(!run||run.playing||run.finished)return false;
   if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // every-3rd-play ad first
   const total=run.totalCost;
-  if(!Number.isFinite(total)||total<PLINKO_MIN_BET)return false;
+  if(!Number.isFinite(total)||run.config.bet<vaultEffectiveMinBet(G.totalCoins,run.config.balls)){toast("🪙 Minimum bet is "+formatPlinkoSummaryCoins(PLINKO_MIN_BET)+" per ball");return false}
   if(G.totalCoins<total){toast("🪙 Need "+formatPlinkoSummaryCoins(total)+" coins for this drop");return false}
   if(!consumeVaultPlay())return false;
   _plinkoLastNet=null;
@@ -3040,7 +3156,7 @@ function tryStartMines(){
   refreshMinesPreview();
   const run=_minesRun;
   const bet=run.config.bet;
-  if(!Number.isFinite(bet)||bet<MINES_MIN_BET)return false;
+  if(!Number.isFinite(bet)||bet<vaultEffectiveMinBet(G.totalCoins)){toast("🪙 Minimum bet is "+formatPlinkoSummaryCoins(MINES_MIN_BET));return false}
   if(G.totalCoins<bet){toast("🪙 Need "+formatPlinkoSummaryCoins(bet)+" coins to play Slap Mines");return false}
   if(!consumeVaultPlay())return false;
   _plinkoLastNet=null;
@@ -3132,7 +3248,7 @@ function tryStartWheel(){
   if(!run||run.spinning)return false;
   if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // queued Wheel ad first
   const bet=run.config.bet;
-  if(!Number.isFinite(bet)||bet<WHEEL_MIN_BET)return false;
+  if(!Number.isFinite(bet)||bet<vaultEffectiveMinBet(G.totalCoins)){toast("🪙 Minimum bet is "+formatPlinkoSummaryCoins(WHEEL_MIN_BET));return false}
   if(G.totalCoins<bet){toast("🪙 Need "+formatPlinkoSummaryCoins(bet)+" coins to spin Slap Wheel");return false}
   if(!consumeVaultPlay())return false;
   _plinkoLastNet=null;
@@ -3883,14 +3999,14 @@ function openPlinkoModal(){
     $("vaHint")?.addEventListener("click",()=>{Sound.unlock();vaultDismissHint()});
     // Plinko controls
     $("pkDropBtn")?.addEventListener("click",()=>{Sound.unlock();if(vaultSessionPlaysLeft(_plinkoSession,G.testMode)<=0&&!isVaultRoundActive()){settlePlinkoAndExit();return}tryStartPlinko()});
-    $("pkBetHalf")?.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({bet:Math.max(PLINKO_MIN_BET,Math.floor(plinkoCfg().bet/2))})});
+    $("pkBetHalf")?.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({bet:Math.max(vaultEffectiveMinBet(G.totalCoins,plinkoCfg().balls),Math.floor(plinkoCfg().bet/2))})});
     $("pkBetDouble")?.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({bet:plinkoCfg().bet*2})});
     $("pkBetMax")?.addEventListener("click",()=>{
       Sound.unlock();
       const c=plinkoCfg();
       const rawMax=Math.floor(G.totalCoins/Math.max(1,c.balls));
       const cleanMax=rawMax>=10000?Math.floor(rawMax/1000)*1000:rawMax;
-      setPlinkoCfg({bet:Math.max(PLINKO_MIN_BET,cleanMax)});
+      setPlinkoCfg({bet:Math.max(vaultEffectiveMinBet(G.totalCoins,c.balls),cleanMax)});
     });
     $("pkBallsRange")?.addEventListener("input",(ev)=>{setPlinkoCfg({balls:Number(ev.target.value)})});
     document.querySelectorAll("#pkRiskSeg button").forEach((b)=>b.addEventListener("click",()=>{Sound.unlock();setPlinkoCfg({risk:b.dataset.risk})}));
@@ -3900,13 +4016,13 @@ function openPlinkoModal(){
     // Slap Mines controls + canvas tile tapping
     $("mnPlayBtn")?.addEventListener("click",()=>{Sound.unlock();if(vaultSessionPlaysLeft(_plinkoSession,G.testMode)<=0&&!isVaultRoundActive()){settlePlinkoAndExit();return}tryStartMines()});
     $("mnCashBtn")?.addEventListener("click",()=>{Sound.unlock();cashOutMinesAction()});
-    $("mnBetHalf")?.addEventListener("click",()=>{Sound.unlock();setMinesCfg({bet:Math.max(MINES_MIN_BET,Math.floor(minesCfg().bet/2))})});
+    $("mnBetHalf")?.addEventListener("click",()=>{Sound.unlock();setMinesCfg({bet:Math.max(vaultEffectiveMinBet(G.totalCoins),Math.floor(minesCfg().bet/2))})});
     $("mnBetDouble")?.addEventListener("click",()=>{Sound.unlock();setMinesCfg({bet:minesCfg().bet*2})});
     $("mnBetMax")?.addEventListener("click",()=>{
       Sound.unlock();
       const rawMax=Math.floor(G.totalCoins);
       const cleanMax=rawMax>=10000?Math.floor(rawMax/1000)*1000:rawMax;
-      setMinesCfg({bet:Math.max(MINES_MIN_BET,cleanMax)});
+      setMinesCfg({bet:Math.max(vaultEffectiveMinBet(G.totalCoins),cleanMax)});
     });
     document.querySelectorAll("#mnBombsSeg button").forEach((b)=>b.addEventListener("click",()=>{Sound.unlock();setMinesCfg({bombs:Number(b.dataset.bombs)})}));
     const mcv=$("minesCanvas");
@@ -3932,13 +4048,13 @@ function openPlinkoModal(){
 
     // Slap Wheel controls + tap wheel canvas to spin
     $("whSpinBtn")?.addEventListener("click",()=>{Sound.unlock();if(vaultSessionPlaysLeft(_plinkoSession,G.testMode)<=0&&!isVaultRoundActive()){settlePlinkoAndExit();return}tryStartWheel()});
-    $("whBetHalf")?.addEventListener("click",()=>{Sound.unlock();setWheelCfg({bet:Math.max(WHEEL_MIN_BET,Math.floor(wheelCfg().bet/2))})});
+    $("whBetHalf")?.addEventListener("click",()=>{Sound.unlock();setWheelCfg({bet:Math.max(vaultEffectiveMinBet(G.totalCoins),Math.floor(wheelCfg().bet/2))})});
     $("whBetDouble")?.addEventListener("click",()=>{Sound.unlock();setWheelCfg({bet:wheelCfg().bet*2})});
     $("whBetMax")?.addEventListener("click",()=>{
       Sound.unlock();
       const rawMax=Math.floor(G.totalCoins);
       const cleanMax=rawMax>=10000?Math.floor(rawMax/1000)*1000:rawMax;
-      setWheelCfg({bet:Math.max(WHEEL_MIN_BET,cleanMax)});
+      setWheelCfg({bet:Math.max(vaultEffectiveMinBet(G.totalCoins),cleanMax)});
     });
     document.querySelectorAll("#whRiskSeg button").forEach((b)=>b.addEventListener("click",()=>{Sound.unlock();setWheelCfg({risk:b.dataset.wrisk})}));
     $("wheelCanvas")?.addEventListener("pointerdown",()=>{
@@ -9485,11 +9601,12 @@ $("dbgFightW15Btn")?.addEventListener("click",()=>{if(!allowDebugTools())return;
   if(e.target&&e.target.closest("button, .tab-btn, .more-row, .award-row, .booster-circle-btn, .hub-card, .card, .attr-btn, .close-btn, .danger-btn, .set-toggle, .sel-card")){
     Sound.tap();
   }
-},{passive:true});let _autoPausedByHide=false,_appHidden=false;
+},{passive:true});let _autoPausedByHide=false,_appHidden=false,_hiddenAt=0;
 function handleAppHide(){
-  if(_appHidden)return;_appHidden=true;
+  if(_appHidden)return;_appHidden=true;_hiddenAt=Date.now();
   if(_notifPromptShownSession)_notifPromptSuppressed=true;
   stopPlinkoLoop();
+  HubScene.stop();
   if(G.tab==="battle"&&!G.menuOpen&&G.phase==="fighting"&&G.running&&!Ads.isAdPlaying){
     _autoPausedByHide=true;
     setRunning(false);
@@ -9503,6 +9620,8 @@ function handleAppHide(){
 }
 function handleAppShow(){
   if(!_appHidden)return;_appHidden=false;
+  const hiddenMs=_hiddenAt?Date.now()-_hiddenAt:0;
+  _hiddenAt=0;
   updateNotifPromptBanner();
   NotificationService.cancelAllManaged().catch(()=>{});
   flushWeeklySubmissions();
@@ -9510,10 +9629,53 @@ function handleAppShow(){
   Music.sync();
   healV2Sprites();
   healHandArt();
+  // Reset clocks: no dt catch-up burst after a long minimize. Main
+  // frame dt is clamped to 50ms and the vault loop to 50ms, and both
+  // timestamps restart here so the first visible frame is a normal one.
   lastTs=0;
+  _slowFrames=0;
+  if(hiddenMs>5000){
+    // Stale transient FX from before the minimize would otherwise
+    // replay/freeze mid-air on resume: clear them, snap coin counter.
+    G.coinsFx=[];G.dmgNums=[];G.coinNums=[];G.impacts=[];G.poofs=[];
+    G.frags=[];G.bursts=[];G.claws=[];G.shake=0;G.hitStop=0;
+    G.shownCoins=G.totalCoins;updateCoinHud();
+    const layer=$("vaCoinLayer");if(layer)layer.textContent="";
+    try{vvReset()}catch{}
+  }
   if(_autoPausedByHide){_autoPausedByHide=false;if(G.tab==="battle"&&G.phase==="fighting"&&!G.over)setRunning(true)}
+  if(G.tab==="home"){HubScene.nextAt=performance.now()+2500;HubScene.start();}
   resize();
   requestDraw();
+  // Banner/native state can desync while backgrounded: re-assert.
+  Ads.refreshBanner(true);
+  // AD BREAK watchdog across hide/show: timers pause while hidden, so
+  // re-check deadlines explicitly on resume instead of trusting them.
+  const vaultOpen=!!($("plinkoOverlay")&&$("plinkoOverlay").classList.contains("open"));
+  if(vaultOpen){
+    // Vault loop was stopped on hide; restart it (canvas + watchdog
+    // poll) or the board stays frozen after every minimize.
+    startPlinkoLoop();
+    maybeShowPlinkoPlayAd(_plinkoRun);
+    updateVaultHud();
+  }
+  if(Ads.isAdPlaying&&Ads._interstitialStartedAt){
+    const age=Date.now()-Ads._interstitialStartedAt;
+    if(age>=9000&&!Ads.interstitialPresented()){
+      Ads.forceRecoverInterstitial("resume-attempt-timeout");
+    }else if(age>=9500&&Ads.interstitialPresented()){
+      // Ad was up and the player is back: Dismissed normally settles
+      // within a beat (bridge resume grace is 2.5s). If it never
+      // arrives, settle rather than leaving the ad lock held.
+      const startedAt=Ads._interstitialStartedAt;
+      setTimeout(()=>{
+        if(Ads.isAdPlaying&&Ads._interstitialStartedAt===startedAt){
+          Ads.forceRecoverInterstitial("resume-dismissed-lost");
+          if(vaultOpen)updateVaultHud();
+        }
+      },2600);
+    }
+  }
 }
 window.__handleAppHide = handleAppHide;
 window.__handleAppShow = handleAppShow;

@@ -13000,3 +13000,34 @@ html, body { overflow-x: clip; }
 @media (prefers-reduced-motion:reduce){
   #plinkoOverlay button{transition:none}
 }
+
+/* === Vault fixes 2026-12-21: hub pill, bet amount fit ===
+   Pill: inherited the mode-card title text-shadow (dark offset on a
+   6.5px amber pill made the "3" look glitched) and sat on the Bungee
+   baseline. Now shadow-free, flex-centred next to the title. */
+#hubPlinkoCard .hc-title{display:flex;align-items:center;gap:6px;min-width:0}
+#hubPlinkoCard .va-3games-pill.hub{display:inline-flex;align-items:center;flex:none;
+  font-size:7.5px;line-height:1;letter-spacing:.4px;padding:3px 6px;margin-left:0;
+  vertical-align:middle;text-shadow:none;position:relative;z-index:2}
+/* Bet field: was flex:1/min-width:46px with ellipsis inside a 1.18fr
+   column shared with 1/2, 2x, MAX -- "7.99K" truncated to "7.9...".
+   Wider bet column, slimmer steppers, no ellipsis ever; JS steps the
+   font down for long compact amounts (123.45M / 999.99B / 1.23T). */
+#plinkoOverlay .pk-config{grid-template-columns:1.28fr .72fr;gap:10px}
+#plinkoOverlay .pk-cfg{min-width:0}
+#plinkoOverlay .pk-cfg-row{gap:4px;min-width:0}
+#plinkoOverlay .pk-cfg-row b{flex:1 1 auto;min-width:0;padding:8px 4px;
+  overflow:visible;text-overflow:clip;white-space:nowrap}
+#plinkoOverlay .pk-mini{min-width:28px;padding:0 5px}
+#plinkoOverlay .pk-mini.max{min-width:42px}
+#plinkoOverlay .pk-rows-stepper b{min-width:28px}
+#plinkoOverlay .pk-total{min-width:0}
+#plinkoOverlay .pk-total b{white-space:nowrap}
+#plinkoOverlay .pk-total-row{min-width:0}
+#plinkoOverlay .pk-card .ctl-btn.primary.pk-play{min-width:0}
+#plinkoOverlay .pk-stat b{white-space:nowrap;overflow:visible}
+@media (max-width:380px){
+  #plinkoOverlay .pk-config{gap:8px;padding:10px}
+  #plinkoOverlay .pk-mini{min-width:26px}
+  #plinkoOverlay .pk-mini.max{min-width:38px}
+}

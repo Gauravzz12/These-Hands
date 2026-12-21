@@ -68,6 +68,8 @@ export const NativeBridge = {
   activeInterstitialWatchdog: null,
   activeInterstitialResumeTimer: null,
   activeInterstitialShowing: false,
+  activeInterstitialPresented: false,
+  _interstitialPreparePromise: null,
   productsMap: {},
   packagesMap: {},
   _purchasesInitPromise: null,
@@ -91,11 +93,27 @@ export const NativeBridge = {
     if (this.activeInterstitialWatchdog) { clearTimeout(this.activeInterstitialWatchdog); this.activeInterstitialWatchdog = null; }
     if (this.activeInterstitialResumeTimer) { clearTimeout(this.activeInterstitialResumeTimer); this.activeInterstitialResumeTimer = null; }
     this.activeInterstitialShowing = false;
+    this.activeInterstitialPresented = false;
     const cb = this.activeInterstitialCallback;
     this.activeInterstitialCallback = null;
     if (cb) {
       try { cb(!!ok); } catch (e) { console.warn('Interstitial callback error:', e); }
     }
+  },
+
+  isInterstitialPresented() {
+    return !!this.activeInterstitialPresented;
+  },
+
+  // Settle a pending interstitial as not-shown and clear every lock.
+  // Returns true when a callback was invoked. Used by the engine's
+  // attempt/vault watchdogs when prepare/show hangs or Dismissed is lost.
+  forceSettleInterstitial() {
+    const hadCallback = !!this.activeInterstitialCallback;
+    this.interstitialPrepared = false;
+    this.settleInterstitial(false);
+    if (this.isNative && this.admobInitialized) this.prepareInterstitialAd();
+    return hadCallback;
   },
 
   syncBannerHeightCss(px) {
@@ -633,23 +651,40 @@ export const NativeBridge = {
   // Interstitial: pre-caches next interstitial for instant playback (shown every 4 campaign wins)
   async prepareInterstitialAd() {
     if (!this.isNative || !this.admobInitialized) return;
+    if (this.interstitialPrepared) return;
+    if (this._interstitialPreparePromise) return this._interstitialPreparePromise;
     const isDev = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
     const adId = INTERSTITIAL_AD_UNIT_ID || (isDev ? TEST_INTERSTITIAL_AD_UNIT_ID : '');
     if (!adId) {
       this.interstitialPrepared = false;
       return;
     }
-    try {
-      await Promise.race([
-        AdMob.prepareInterstitial({ adId }),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('prepare timeout')), 8000)),
-      ]);
-      this.interstitialPrepared = true;
-      console.log('AdMob: Interstitial ad prepared successfully.');
-    } catch (err) {
-      console.warn('AdMob: Failed to prepare interstitial ad:', err);
-      this.interstitialPrepared = false;
-    }
+    const prepare = (async () => {
+      try {
+        // 6s cap so prepare+show fits the engine's 9s attempt deadline.
+        // A load that lands after the cap still counts: the old race
+        // discarded it, leaving interstitialPrepared=false over a
+        // natively-loaded ad and forcing a doomed re-prepare.
+        const load = AdMob.prepareInterstitial({ adId }).then(() => {
+          this.interstitialPrepared = true;
+          console.log('AdMob: Interstitial ad prepared successfully.');
+        });
+        load.catch(() => {}); // handled by the race / late path below
+        await Promise.race([
+          load,
+          new Promise((_, reject) => setTimeout(() => reject(new Error('prepare timeout')), 6000)),
+        ]);
+      } catch (err) {
+        console.warn('AdMob: Failed to prepare interstitial ad:', err);
+        // Only clear the flag if the load truly failed; on timeout the
+        // late-success handler above may still set it.
+        if (!this.interstitialPrepared) this.interstitialPrepared = false;
+      } finally {
+        if (this._interstitialPreparePromise === prepare) this._interstitialPreparePromise = null;
+      }
+    })();
+    this._interstitialPreparePromise = prepare;
+    return prepare;
   },
 
   async showInterstitial(onClose) {
@@ -658,16 +693,25 @@ export const NativeBridge = {
       if (onClose) onClose(false);
       return false;
     }
+    // Never overwrite a pending callback: the overwritten caller would
+    // wait forever for a close event (Vault PLAY stuck on AD BREAK).
+    if (this.activeInterstitialCallback) {
+      console.warn('AdMob: Interstitial already pending — refusing overlap.');
+      if (onClose) onClose(false);
+      return false;
+    }
     try {
       this.activeInterstitialCallback = onClose;
+      this.activeInterstitialPresented = false;
       if (!this.interstitialPrepared) {
         console.log('AdMob: Interstitial not yet prepared, preparing now...');
         await this.prepareInterstitialAd();
       }
+      // A watchdog may have force-settled us while preparing.
+      if (this.activeInterstitialCallback !== onClose) return false;
       if (!this.interstitialPrepared) {
         console.warn('AdMob: Interstitial could not be prepared.');
-        this.activeInterstitialCallback = null;
-        if (onClose) onClose(false);
+        this.settleInterstitial(false);
         return false;
       }
       this.activeInterstitialShowing = true;
@@ -680,12 +724,21 @@ export const NativeBridge = {
           this.prepareInterstitialAd();
         }
       }, 75000);
-      await AdMob.showInterstitial();
+      // Cap the show call itself: a hung plugin promise must settle as
+      // no-fill, not strand the caller. If the ad presents late, the
+      // Dismissed listener still fires and re-prepares the next one.
+      await Promise.race([
+        AdMob.showInterstitial(),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('show timeout')), 5000)),
+      ]);
       this.interstitialPrepared = false;
+      if (this.activeInterstitialCallback === onClose) this.activeInterstitialPresented = true;
       return true;
     } catch (err) {
       console.warn('Native AdMob interstitial error:', err);
-      this.settleInterstitial(false);
+      this.interstitialPrepared = false;
+      // Only settle our own attempt; a force-settle may have replaced it.
+      if (this.activeInterstitialCallback === onClose) this.settleInterstitial(false);
       return false;
     }
   },
