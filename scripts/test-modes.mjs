@@ -648,9 +648,9 @@ test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard
   assert.ok(app.includes('id="hubPrizeCard"'), 'Hub renders Prize Fight card');
   assert.ok(app.includes('id="hubPlinkoCard"'), 'Hub renders Vault Plinko card');
   assert.ok(app.includes('id="plinkoOverlay"') && app.includes('id="plinkoCanvas"'), 'Plinko modal and canvas exist');
-  // Vault LOOK options A/B/C (royal/neon/carnival, no green felt); exit ad, rows stepper & max controls wired
-  assert.ok(app.includes('data-vtheme-btn="royal"') && app.includes('data-vtheme-btn="neon"') && app.includes('data-vtheme-btn="carnival"'), 'Vault LOOK picker A/B/C present');
-  assert.ok(css.includes('[data-vtheme="royal"]') && css.includes('[data-vtheme="neon"]') && css.includes('[data-vtheme="carnival"]'), 'Vault theme CSS for all 3 looks');
+  // Vault layout concepts 1/2/3 (cabinet/penthouse/lobby, no green felt); exit ad, rows stepper & max controls wired
+  assert.ok(app.includes('data-vtheme-btn="cabinet"') && app.includes('data-vtheme-btn="penthouse"') && app.includes('data-vtheme-btn="lobby"'), 'Vault layout picker 1/2/3 present');
+  assert.ok(css.includes('[data-vtheme="cabinet"]') && css.includes('[data-vtheme="penthouse"]') && css.includes('[data-vtheme="lobby"]'), 'Vault layout CSS for all 3 concepts');
   assert.ok(eng.includes('theseHands.vaultTheme') && !eng.includes('return["#14532d"'), 'Vault theme persists, green felt board gone');
   assert.ok(eng.includes('G.plinkoExitAdPending=true'), 'Plinko finish arms exit ad, shows result ad-free');
   assert.ok(eng.includes('onPrimary:()=>exitPlinkoToHub()'), 'Plinko result exit fires the ad');

@@ -1333,11 +1333,11 @@ export default function App() {
           </div>
 
           <div className="mode-identity va-identity">Bet coins · Plinko / Mines / Wheel gamble</div>
-          <div className="va-theme-row" id="vaThemeRow" aria-label="Vault look options">
-            <span className="va-theme-lbl">LOOK</span>
-            <button type="button" data-vtheme-btn="royal">A · ROYAL</button>
-            <button type="button" data-vtheme-btn="neon">B · NEON</button>
-            <button type="button" data-vtheme-btn="carnival">C · CARNIVAL</button>
+          <div className="va-theme-row" id="vaThemeRow" aria-label="Vault layout concepts">
+            <span className="va-theme-lbl">LAYOUT</span>
+            <button type="button" data-vtheme-btn="cabinet">1 · CABINET</button>
+            <button type="button" data-vtheme-btn="penthouse">2 · PENTHOUSE</button>
+            <button type="button" data-vtheme-btn="lobby">3 · VAULT LOBBY</button>
           </div>
 
           <div className="va-tabs" id="vaGameTabs" role="tablist" aria-label="Vault Arcade Games — 3 games">

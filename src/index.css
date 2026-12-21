@@ -12860,91 +12860,229 @@ html, body { overflow-x: clip; }
 .ranks-qual-wrap{padding:5px 8px}
 .ranks-me-card .ranks-act-btn{padding:7px 10px}
 
-/* === Vault LOOK options A/B/C (owner pick pending, no green felt) ===
-   A royal purple+gold casino, B navy+neon pink/cyan,
-   C warm red+cream carnival. Chunky pixel: flat solid, hard
-   shadows, square-ish corners, high contrast. Switch in the
-   LOOK row; choice persists device-local. */
-.va-theme-row{display:flex;gap:6px;align-items:center;margin:6px 0 2px}
-.va-theme-lbl{font-size:9px;font-weight:900;letter-spacing:1.2px;opacity:.75}
-.va-theme-row button{flex:1;padding:6px 2px;font-size:10px;font-weight:900;letter-spacing:.4px;
+/* === Vault Arcade COMPLETE OVERHAUL — 3 layout concepts ===
+   1 Grand Brass Cabinet / 2 Penthouse High-Roller /
+   3 Golden Vault Lobby. Structurally different grids (right
+   rail vs bottom dock vs chip row + vertical slab), not
+   recolors. Flat solid tiles, chunky pixel, bet controls and
+   PLAY always visible, banner inset inherited above. */
+.va-theme-row{display:flex;gap:6px;align-items:center;margin:4px 0 2px;min-width:0}
+.va-theme-lbl{font-size:9px;font-weight:900;letter-spacing:1.2px;opacity:.8}
+.va-theme-row button{flex:1;min-width:0;padding:6px 2px;font-size:10px;font-weight:900;letter-spacing:.3px;
   border:2.5px solid #221407;border-radius:6px;background:#fff;color:#221407;
-  box-shadow:0 3px 0 #221407;cursor:pointer;white-space:nowrap}
+  box-shadow:0 3px 0 #221407;cursor:pointer;white-space:nowrap;overflow:hidden}
+.va-theme-row button.active{background:#ffd60a}
 .va-theme-row button:active{transform:translateY(2px);box-shadow:0 1px 0 #221407}
-#plinkoOverlay .pk-stat,#plinkoOverlay .pk-config,#plinkoOverlay .va-tabs,
-#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{border-radius:8px}
+#plinkoOverlay .pk-card{display:grid;height:100%;max-height:100%;min-height:0;overflow:hidden;gap:5px}
+#plinkoOverlay .pk-head{grid-area:head;min-width:0}
+#plinkoOverlay .va-identity{grid-area:ident;margin:0}
+#plinkoOverlay .va-theme-row{grid-area:theme}
+#plinkoOverlay .va-tabs{grid-area:tabs;margin:0;min-width:0}
+#plinkoOverlay .va-hint{grid-area:hint;margin:0}
+#plinkoOverlay .pk-hud{grid-area:hud;margin:0;min-width:0}
+#plinkoOverlay .va-pane{grid-area:pane;min-height:0;min-width:0}
+#plinkoOverlay .va-coin-layer{grid-area:1/1/-1/-1}
+#plinkoOverlay .pk-config{flex:none}
+#plinkoOverlay .pk-total-row{flex:none}
+#plinkoOverlay canvas{max-width:100%}
+@media (max-height:740px){
+  #plinkoOverlay .va-identity{display:none}
+  #plinkoOverlay .pk-hud{padding:5px 6px}
+}
 
-/* A · ROYAL purple + gold */
-#plinkoOverlay[data-vtheme="royal"]{background:#1e0a3d}
-#plinkoOverlay[data-vtheme="royal"]::before{background:
-  repeating-conic-gradient(#2c0f57 0% 25%,#240c49 0% 50%) 0 0/24px 24px}
-#plinkoOverlay[data-vtheme="royal"]::after{background:
-  linear-gradient(90deg,#facc15,#b45309,#facc15) left top/100% 5px no-repeat}
-#plinkoOverlay[data-vtheme="royal"] .pk-card{color:#fff7d6;box-shadow:inset 0 0 0 3px #facc15}
-#plinkoOverlay[data-vtheme="royal"] .pk-head{border-bottom:3px solid #facc15}
-#plinkoOverlay[data-vtheme="royal"] .si-name{color:#facc15;text-shadow:0 3px 0 #7c2d12}
-#plinkoOverlay[data-vtheme="royal"] .va-identity{color:#e9d5ff}
-#plinkoOverlay[data-vtheme="royal"] .pk-stat,#plinkoOverlay[data-vtheme="royal"] .pk-config,
-#plinkoOverlay[data-vtheme="royal"] .va-tabs{background:#2c0f57;border:2.5px solid #facc15;box-shadow:0 4px 0 #12062a}
-#plinkoOverlay[data-vtheme="royal"] .va-tabs button{color:#e9d5ff}
-#plinkoOverlay[data-vtheme="royal"] .va-tabs button.active{background:#facc15;color:#451a03;box-shadow:0 3px 0 #b45309}
-#plinkoOverlay[data-vtheme="royal"] .pk-stat span,#plinkoOverlay[data-vtheme="royal"] .pk-cfg label,
-#plinkoOverlay[data-vtheme="royal"] .pk-cfg-sub,#plinkoOverlay[data-vtheme="royal"] .pk-total span,
-#plinkoOverlay[data-vtheme="royal"] .pk-status{color:#c4b5fd}
-#plinkoOverlay[data-vtheme="royal"] #plinkoCanvas,#plinkoOverlay[data-vtheme="royal"] #minesCanvas,
-#plinkoOverlay[data-vtheme="royal"] #wheelCanvas{background:#2c0f57;border:3px solid #facc15;box-shadow:0 5px 0 #12062a}
-#plinkoOverlay[data-vtheme="royal"] .pk-card .pk-play{background:#facc15;border:3px solid #451a03;color:#451a03;box-shadow:0 5px 0 #b45309;border-radius:8px}
-#plinkoOverlay[data-vtheme="royal"] .pk-seg button.active{background:#facc15;color:#451a03}
-#plinkoOverlay[data-vtheme="royal"] .va-plays-pill{background:#facc15;color:#451a03;border-color:#451a03}
-#plinkoOverlay[data-vtheme="royal"] [data-vtheme-btn="royal"]{background:#facc15}
+/* ---------- 1 · GRAND BRASS CABINET ----------
+   Obsidian/brass/burgundy arcade cabinet: marquee head +
+   marquee balance, recessed viewport, right-rail game
+   buttons, slanted control deck, round red PLAY plunger. */
+#plinkoOverlay[data-vtheme="cabinet"]{background:#0d0508}
+#plinkoOverlay[data-vtheme="cabinet"]::before{background:
+  repeating-conic-gradient(#160a0e 0% 25%,#10060a 0% 50%) 0 0/26px 26px}
+#plinkoOverlay[data-vtheme="cabinet"]::after{background:none}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-card{color:#f7e7c3;
+  grid-template-columns:minmax(0,1fr) 56px;
+  grid-template-rows:auto auto auto auto minmax(0,1fr);
+  grid-template-areas:"head head" "theme theme" "hud hud" "hint hint" "pane tabs";
+  box-shadow:inset 0 0 0 4px #8a6d1f,inset 0 0 0 7px #2a0f16,inset 0 0 46px rgba(0,0,0,.8)}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-head{background:#4a0e1c;border:3px solid #c9a227;
+  box-shadow:0 4px 0 #000,inset 0 0 0 2px #2a0f16;padding:8px 10px;
+  background-image:radial-gradient(circle 3px,#ffd60a 98%,transparent),radial-gradient(circle 3px,#ffd60a 98%,transparent);
+  background-size:22px 8px,22px 8px;background-position:4px 2px,4px calc(100% - 2px);background-repeat:repeat-x}
+#plinkoOverlay[data-vtheme="cabinet"] .si-name{color:#ffd60a;text-shadow:0 3px 0 #000;letter-spacing:1px}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-subtitle{color:#e8c591}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-exit{background:#1c0a10;color:#ffd60a;border:2.5px solid #c9a227;border-radius:4px}
+#plinkoOverlay[data-vtheme="cabinet"] .va-identity{display:none}
+#plinkoOverlay[data-vtheme="cabinet"] .va-theme-row button{background:#1c0a10;color:#e8c591;border-color:#c9a227;box-shadow:0 3px 0 #000}
+#plinkoOverlay[data-vtheme="cabinet"] .va-theme-row button.active{background:#c9a227;color:#1c0a10}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-hud{background:#000;border:3px solid #c9a227;box-shadow:inset 0 0 18px rgba(201,162,39,.35);border-radius:4px}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-stat{background:transparent;border:none;box-shadow:none}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-stat span{color:#c9a227;letter-spacing:2px}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-stat b{color:#ffd60a;text-shadow:0 0 8px rgba(255,214,10,.6)}
+/* right rail */
+#plinkoOverlay[data-vtheme="cabinet"] .va-tabs{display:flex;flex-direction:column;gap:8px;
+  background:#1c0a10;border:3px solid #8a6d1f;border-radius:6px;padding:8px 5px;align-self:stretch}
+#plinkoOverlay[data-vtheme="cabinet"] .va-tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  background:#2a0f16;color:#e8c591;border:2.5px solid #8a6d1f;border-radius:6px;padding:6px 1px;min-height:0}
+#plinkoOverlay[data-vtheme="cabinet"] .va-tab-name{writing-mode:vertical-rl;font-size:11px;letter-spacing:2px}
+#plinkoOverlay[data-vtheme="cabinet"] .va-tab-sub{display:none}
+#plinkoOverlay[data-vtheme="cabinet"] .va-tabs button.active{background:#7f1d2d;color:#ffd60a;border-color:#ffd60a;box-shadow:inset 0 0 0 2px #000}
+/* recessed viewport */
+#plinkoOverlay[data-vtheme="cabinet"] .va-board-wrap{background:#000;border:4px solid #8a6d1f;
+  box-shadow:inset 0 0 0 3px #000,inset 0 14px 28px rgba(0,0,0,.9),0 3px 0 #000;border-radius:4px;padding:4px}
+#plinkoOverlay[data-vtheme="cabinet"] canvas{background:#1c0a10;border:2px solid #4a0e1c;border-radius:2px;box-shadow:none}
+/* slanted deck */
+#plinkoOverlay[data-vtheme="cabinet"] .pk-config{background:#4a0e1c;border:3px solid #c9a227;border-radius:6px;
+  box-shadow:0 5px 0 #000;transform:perspective(520px) rotateX(7deg);transform-origin:50% 100%;margin-top:2px}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-cfg label,#plinkoOverlay[data-vtheme="cabinet"] .pk-total span,
+#plinkoOverlay[data-vtheme="cabinet"] .pk-status{color:#e8c591}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-cfg-row b{background:#000;border-color:#c9a227;color:#ffd60a}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-mini{background:#1c0a10;border-color:#c9a227;color:#ffd60a;box-shadow:0 3px 0 #000}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-seg{background:#000;border-color:#8a6d1f}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-seg button{color:#e8c591}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-seg button.active{background:#c9a227;color:#1c0a10}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-total b{color:#ffd60a}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-total-row{align-items:center;gap:10px}
+/* round red plunger */
+#plinkoOverlay[data-vtheme="cabinet"] .pk-card .pk-play{flex:none;width:78px;height:78px;border-radius:50%;
+  background:#c1121f;border:4px solid #5c0a12;color:#fff;font-size:13px;padding:2px;line-height:1.1;
+  box-shadow:0 6px 0 #5c0a12,0 0 0 4px #c9a227,0 10px 18px rgba(0,0,0,.6);white-space:normal}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-card .pk-cash{width:auto;height:auto;border-radius:8px;background:#c9a227;color:#1c0a10;border-color:#5c4303;box-shadow:0 5px 0 #5c4303}
+#plinkoOverlay[data-vtheme="cabinet"] .va-plays-pill{background:#c9a227;color:#1c0a10;border-color:#000}
+#plinkoOverlay[data-vtheme="cabinet"] #pkBestBadge{background:#000;color:#ffd60a;border-color:#c9a227}
 
-/* B · NEON navy + pink/cyan */
-#plinkoOverlay[data-vtheme="neon"]{background:#050d1a}
-#plinkoOverlay[data-vtheme="neon"]::before{background:
-  repeating-conic-gradient(#081426 0% 25%,#060f1e 0% 50%) 0 0/24px 24px}
-#plinkoOverlay[data-vtheme="neon"]::after{background:
-  linear-gradient(90deg,#ec4899,#22d3ee,#ec4899) left top/100% 5px no-repeat}
-#plinkoOverlay[data-vtheme="neon"] .pk-card{color:#e0f2fe;box-shadow:inset 0 0 0 3px #22d3ee}
-#plinkoOverlay[data-vtheme="neon"] .pk-head{border-bottom:3px solid #ec4899}
-#plinkoOverlay[data-vtheme="neon"] .si-name{color:#22d3ee;text-shadow:0 0 12px rgba(34,211,238,.8),0 3px 0 #831843}
-#plinkoOverlay[data-vtheme="neon"] .va-identity{color:#f9a8d4}
-#plinkoOverlay[data-vtheme="neon"] .pk-stat,#plinkoOverlay[data-vtheme="neon"] .pk-config,
-#plinkoOverlay[data-vtheme="neon"] .va-tabs{background:#0b1e3a;border:2.5px solid #22d3ee;box-shadow:0 4px 0 #020617}
-#plinkoOverlay[data-vtheme="neon"] .va-tabs button{color:#bae6fd}
-#plinkoOverlay[data-vtheme="neon"] .va-tabs button.active{background:#ec4899;color:#fff;box-shadow:0 3px 0 #831843}
-#plinkoOverlay[data-vtheme="neon"] .pk-stat span,#plinkoOverlay[data-vtheme="neon"] .pk-cfg label,
-#plinkoOverlay[data-vtheme="neon"] .pk-cfg-sub,#plinkoOverlay[data-vtheme="neon"] .pk-total span,
-#plinkoOverlay[data-vtheme="neon"] .pk-status{color:#7dd3fc}
-#plinkoOverlay[data-vtheme="neon"] #plinkoCanvas,#plinkoOverlay[data-vtheme="neon"] #minesCanvas,
-#plinkoOverlay[data-vtheme="neon"] #wheelCanvas{background:#081426;border:3px solid #ec4899;box-shadow:0 5px 0 #020617}
-#plinkoOverlay[data-vtheme="neon"] .pk-card .pk-play{background:#ec4899;border:3px solid #500724;color:#fff;box-shadow:0 5px 0 #831843;border-radius:8px}
-#plinkoOverlay[data-vtheme="neon"] .pk-seg button.active{background:#22d3ee;color:#082f49}
-#plinkoOverlay[data-vtheme="neon"] .va-plays-pill{background:#22d3ee;color:#082f49;border-color:#082f49}
-#plinkoOverlay[data-vtheme="neon"] [data-vtheme-btn="neon"]{background:#ec4899;color:#fff}
+/* ---------- 2 · PENTHOUSE HIGH-ROLLER ----------
+   Cream/cobalt/coral, borderless playfield, folder tabs on a
+   bottom dock, full-width PLAY bar. Editorial, airy. */
+#plinkoOverlay[data-vtheme="penthouse"]{background:#fff6e9}
+#plinkoOverlay[data-vtheme="penthouse"]::before{background:none}
+#plinkoOverlay[data-vtheme="penthouse"]::after{background:
+  linear-gradient(90deg,#1e40af 0 62%,#ff6b57 62% 100%) left top/100% 6px no-repeat}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-card{color:#172554;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto auto auto minmax(0,1fr) auto;
+  grid-template-areas:"head" "theme" "hud" "hint" "pane" "tabs";
+  box-shadow:none}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-head{border:none;padding:4px 2px 0}
+#plinkoOverlay[data-vtheme="penthouse"] .si-name{color:#1e40af;text-shadow:none;letter-spacing:.2px}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-subtitle{color:#ff6b57;font-weight:900}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-exit{background:#1e40af;color:#fff;border:none;border-radius:50%}
+#plinkoOverlay[data-vtheme="penthouse"] .va-identity{display:none}
+#plinkoOverlay[data-vtheme="penthouse"] .va-theme-row button{background:#fff;color:#1e40af;border-color:#1e40af;box-shadow:0 3px 0 #1e40af;border-radius:999px}
+#plinkoOverlay[data-vtheme="penthouse"] .va-theme-row button.active{background:#ffd166;color:#172554}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-hud{background:transparent;border:none;box-shadow:none;padding:2px 2px}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-stat{background:#fff;border:2px solid #dbe4ff;border-radius:14px;box-shadow:none}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-stat span{color:#64748b}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-stat b{color:#1e40af}
+/* borderless playfield */
+#plinkoOverlay[data-vtheme="penthouse"] .va-board-wrap{background:transparent;border:none;box-shadow:none;padding:0}
+#plinkoOverlay[data-vtheme="penthouse"] canvas{background:#17337f;border:none;border-radius:22px;box-shadow:0 14px 30px rgba(30,64,175,.28)}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-config{background:#fff;border:2px solid #dbe4ff;border-radius:20px;box-shadow:none}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-cfg label,#plinkoOverlay[data-vtheme="penthouse"] .pk-total span,
+#plinkoOverlay[data-vtheme="penthouse"] .pk-status{color:#64748b}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-cfg-row b{background:#fff6e9;border-color:#dbe4ff;color:#172554}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-mini{background:#eef2ff;border-color:#c7d2fe;color:#1e40af;box-shadow:none;border-radius:999px}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-seg{background:#eef2ff;border-color:#c7d2fe;border-radius:999px}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-seg button{color:#475569;border-radius:999px}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-seg button.active{background:#1e40af;color:#fff}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-total b{color:#172554}
+/* full-width PLAY bar, total sits above it */
+#plinkoOverlay[data-vtheme="penthouse"] .pk-total-row{flex-direction:column;align-items:stretch;gap:6px}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-total{display:flex;justify-content:space-between;align-items:baseline}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-card .pk-play{width:100%;min-height:56px;border-radius:16px;
+  background:#ff6b57;border:3px solid #172554;color:#fff;font-size:17px;box-shadow:0 5px 0 #172554}
+/* folder tabs bottom dock */
+#plinkoOverlay[data-vtheme="penthouse"] .va-tabs{display:flex;gap:6px;background:transparent;border:none;box-shadow:none;padding:0 2px}
+#plinkoOverlay[data-vtheme="penthouse"] .va-tabs button{flex:1;background:#dbe4ff;color:#1e40af;border:2.5px solid #1e40af;border-bottom:none;
+  border-radius:16px 16px 0 0;padding:9px 2px 7px;box-shadow:none}
+#plinkoOverlay[data-vtheme="penthouse"] .va-tabs button.active{background:#1e40af;color:#fff;transform:translateY(-4px);box-shadow:0 4px 0 #ff6b57}
+#plinkoOverlay[data-vtheme="penthouse"] .va-plays-pill{background:#ffd166;color:#172554;border-color:#172554}
+#plinkoOverlay[data-vtheme="penthouse"] #pkBestBadge{background:#fff;color:#1e40af;border-color:#c7d2fe}
 
-/* C · CARNIVAL warm red + cream */
-#plinkoOverlay[data-vtheme="carnival"]{background:#fef3c7}
-#plinkoOverlay[data-vtheme="carnival"]::before{background:
-  repeating-conic-gradient(#fff7e0 0% 25%,#fde68a 0% 50%) 0 0/24px 24px}
-#plinkoOverlay[data-vtheme="carnival"]::after{background:
-  repeating-linear-gradient(90deg,#dc2626 0 26px,#fff7e0 26px 52px) left top/100% 10px no-repeat}
-#plinkoOverlay[data-vtheme="carnival"] .pk-card{color:#451a03;box-shadow:inset 0 0 0 3px #dc2626}
-#plinkoOverlay[data-vtheme="carnival"] .pk-head{border-bottom:3px solid #dc2626}
-#plinkoOverlay[data-vtheme="carnival"] .si-name{color:#b91c1c;text-shadow:0 3px 0 #fde68a}
-#plinkoOverlay[data-vtheme="carnival"] .va-identity{color:#92400e}
-#plinkoOverlay[data-vtheme="carnival"] .pk-stat,#plinkoOverlay[data-vtheme="carnival"] .pk-config,
-#plinkoOverlay[data-vtheme="carnival"] .va-tabs{background:#fff7e0;border:2.5px solid #dc2626;box-shadow:0 4px 0 #b45309}
-#plinkoOverlay[data-vtheme="carnival"] .va-tabs button{color:#92400e}
-#plinkoOverlay[data-vtheme="carnival"] .va-tabs button.active{background:#dc2626;color:#fff7e0;box-shadow:0 3px 0 #7f1d1d}
-#plinkoOverlay[data-vtheme="carnival"] .pk-stat span,#plinkoOverlay[data-vtheme="carnival"] .pk-cfg label,
-#plinkoOverlay[data-vtheme="carnival"] .pk-cfg-sub,#plinkoOverlay[data-vtheme="carnival"] .pk-total span,
-#plinkoOverlay[data-vtheme="carnival"] .pk-status{color:#92400e}
-#plinkoOverlay[data-vtheme="carnival"] .pk-stat b,#plinkoOverlay[data-vtheme="carnival"] .pk-total b{color:#451a03}
-#plinkoOverlay[data-vtheme="carnival"] #plinkoCanvas,#plinkoOverlay[data-vtheme="carnival"] #minesCanvas,
-#plinkoOverlay[data-vtheme="carnival"] #wheelCanvas{background:#641414;border:3px solid #dc2626;box-shadow:0 5px 0 #b45309}
-#plinkoOverlay[data-vtheme="carnival"] .pk-card .pk-play{background:#dc2626;border:3px solid #7f1d1d;color:#fff7e0;box-shadow:0 5px 0 #7f1d1d;border-radius:8px}
-#plinkoOverlay[data-vtheme="carnival"] .pk-seg button.active{background:#dc2626;color:#fff7e0}
-#plinkoOverlay[data-vtheme="carnival"] .va-plays-pill{background:#dc2626;color:#fff7e0;border-color:#7f1d1d}
-#plinkoOverlay[data-vtheme="carnival"] [data-vtheme-btn="carnival"]{background:#dc2626;color:#fff7e0}
-#plinkoOverlay[data-vtheme="carnival"] .pk-subtitle{color:#92400e}
-#plinkoOverlay[data-vtheme="carnival"] .pk-cfg label b{color:#b91c1c}
+/* ---------- 3 · GOLDEN VAULT LOBBY ----------
+   Midnight teal/copper/champagne, concentric vault rings,
+   poker-chip tabs, thumb-cluster controls, vertical PLAY slab. */
+#plinkoOverlay[data-vtheme="lobby"]{background:#041a1f}
+#plinkoOverlay[data-vtheme="lobby"]::before{background:
+  repeating-radial-gradient(circle at 50% 34%,transparent 0 46px,rgba(184,115,51,.20) 46px 50px,transparent 50px 96px,rgba(232,197,145,.13) 96px 99px)}
+#plinkoOverlay[data-vtheme="lobby"]::after{background:none}
+#plinkoOverlay[data-vtheme="lobby"] .pk-card{color:#f3e5c8;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto auto auto auto minmax(0,1fr);
+  grid-template-areas:"head" "theme" "tabs" "hud" "hint" "pane";
+  box-shadow:inset 0 0 0 3px #b87333,inset 0 0 60px rgba(0,0,0,.65)}
+#plinkoOverlay[data-vtheme="lobby"] .pk-head{border-bottom:3px double #b87333;padding-bottom:8px}
+#plinkoOverlay[data-vtheme="lobby"] .si-name{color:#e8c591;text-shadow:0 3px 0 #000;letter-spacing:1.4px}
+#plinkoOverlay[data-vtheme="lobby"] .pk-subtitle{color:#7fb3b0}
+#plinkoOverlay[data-vtheme="lobby"] .pk-exit{background:#072a30;color:#e8c591;border:2.5px solid #b87333;border-radius:50%}
+#plinkoOverlay[data-vtheme="lobby"] .va-identity{display:none}
+#plinkoOverlay[data-vtheme="lobby"] .va-theme-row button{background:#072a30;color:#e8c591;border-color:#b87333;box-shadow:0 3px 0 #000;border-radius:999px}
+#plinkoOverlay[data-vtheme="lobby"] .va-theme-row button.active{background:#b87333;color:#041a1f}
+/* poker-chip tabs */
+#plinkoOverlay[data-vtheme="lobby"] .va-tabs{display:flex;justify-content:center;gap:14px;background:transparent;border:none;box-shadow:none;padding:2px 0}
+#plinkoOverlay[data-vtheme="lobby"] .va-tabs button{flex:none;width:72px;height:72px;border-radius:50%;
+  background:#0b3b42;color:#f3e5c8;border:5px dashed #e8c591;box-shadow:0 4px 0 #000,inset 0 0 0 3px #041a1f;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px}
+#plinkoOverlay[data-vtheme="lobby"] .va-tab-name{font-size:9.5px}
+#plinkoOverlay[data-vtheme="lobby"] .va-tab-sub{display:none}
+#plinkoOverlay[data-vtheme="lobby"] .va-tab-ico{font-size:17px}
+#plinkoOverlay[data-vtheme="lobby"] .va-tabs button.active{background:#b87333;color:#041a1f;border-color:#fff3d6;transform:translateY(-3px)}
+#plinkoOverlay[data-vtheme="lobby"] .pk-hud{background:#072a30;border:2.5px solid #b87333;border-radius:999px;box-shadow:0 4px 0 #000}
+#plinkoOverlay[data-vtheme="lobby"] .pk-stat{background:transparent;border:none;box-shadow:none}
+#plinkoOverlay[data-vtheme="lobby"] .pk-stat span{color:#7fb3b0}
+#plinkoOverlay[data-vtheme="lobby"] .pk-stat b{color:#e8c591}
+#plinkoOverlay[data-vtheme="lobby"] .va-board-wrap{background:#041a1f;border:3px solid #b87333;border-radius:50%/12%;
+  box-shadow:inset 0 0 0 3px #000,inset 0 0 34px rgba(0,0,0,.7);padding:5px}
+#plinkoOverlay[data-vtheme="lobby"] canvas{background:#072a30;border:2px solid #0b3b42;border-radius:14px;box-shadow:none}
+/* thumb cluster: chunky round steppers */
+#plinkoOverlay[data-vtheme="lobby"] .pk-config{background:#072a30;border:2.5px solid #b87333;border-radius:18px;box-shadow:0 4px 0 #000}
+#plinkoOverlay[data-vtheme="lobby"] .pk-cfg label,#plinkoOverlay[data-vtheme="lobby"] .pk-total span,
+#plinkoOverlay[data-vtheme="lobby"] .pk-status{color:#7fb3b0}
+#plinkoOverlay[data-vtheme="lobby"] .pk-cfg-row b{background:#041a1f;border-color:#b87333;color:#e8c591;border-radius:999px}
+#plinkoOverlay[data-vtheme="lobby"] .pk-mini{min-width:44px;min-height:40px;border-radius:50%;
+  background:#0b3b42;border:2.5px solid #b87333;color:#e8c591;box-shadow:0 3px 0 #000}
+#plinkoOverlay[data-vtheme="lobby"] .pk-seg{background:#041a1f;border-color:#b87333;border-radius:999px}
+#plinkoOverlay[data-vtheme="lobby"] .pk-seg button{color:#a8c8c5;border-radius:999px;min-height:38px}
+#plinkoOverlay[data-vtheme="lobby"] .pk-seg button.active{background:#e8c591;color:#041a1f}
+#plinkoOverlay[data-vtheme="lobby"] .pk-total b{color:#e8c591}
+/* vertical PLAY slab on the right of the total */
+#plinkoOverlay[data-vtheme="lobby"] .pk-total-row{align-items:stretch;gap:10px}
+#plinkoOverlay[data-vtheme="lobby"] .pk-total{align-self:center}
+#plinkoOverlay[data-vtheme="lobby"] .pk-card .pk-play{flex:none;width:58px;min-height:104px;border-radius:12px;
+  writing-mode:vertical-rl;background:#b87333;border:3px solid #5c3a17;color:#fff8e7;font-size:15px;
+  letter-spacing:2px;box-shadow:0 5px 0 #5c3a17;padding:8px 2px;white-space:normal}
+#plinkoOverlay[data-vtheme="lobby"] .pk-card .pk-cash{writing-mode:horizontal-tb;width:auto;min-height:52px;background:#e8c591;color:#041a1f}
+#plinkoOverlay[data-vtheme="lobby"] .va-plays-pill{background:#e8c591;color:#041a1f;border-color:#5c3a17}
+#plinkoOverlay[data-vtheme="lobby"] #pkBestBadge{background:#041a1f;color:#e8c591;border-color:#b87333}
+
+@media (max-width:380px){
+  #plinkoOverlay[data-vtheme="cabinet"] .pk-card{grid-template-columns:minmax(0,1fr) 48px}
+  #plinkoOverlay[data-vtheme="cabinet"] .pk-card .pk-play{width:66px;height:66px}
+  #plinkoOverlay[data-vtheme="lobby"] .va-tabs{gap:8px}
+  #plinkoOverlay[data-vtheme="lobby"] .va-tabs button{width:62px;height:62px}
+  #plinkoOverlay[data-vtheme="lobby"] .pk-card .pk-play{min-height:88px;width:52px}
+}
+@media (max-height:700px){
+  #plinkoOverlay[data-vtheme="lobby"] .va-tabs button{width:56px;height:56px}
+  #plinkoOverlay[data-vtheme="cabinet"] .pk-card .pk-play{width:62px;height:62px}
+  #plinkoOverlay[data-vtheme="penthouse"] .pk-card .pk-play{min-height:48px}
+}
+/* overhaul fit fixes */
+#plinkoOverlay .va-3games-pill{display:none}
+#plinkoOverlay[data-vtheme="penthouse"] .pk-cfg label b{color:#1e40af}
+#plinkoOverlay[data-vtheme="cabinet"] .pk-cfg label b,#plinkoOverlay[data-vtheme="lobby"] .pk-cfg label b{color:#ffd60a}
+#plinkoOverlay[data-vtheme="lobby"] .va-tabs button{width:60px;height:60px}
+#plinkoOverlay[data-vtheme="lobby"] .pk-config{padding:9px 12px;gap:7px 10px}
+#plinkoOverlay[data-vtheme="lobby"] .pk-card .pk-play{min-height:72px}
+#plinkoOverlay[data-vtheme="lobby"] .va-board-wrap{min-height:0}
+#plinkoOverlay[data-vtheme="lobby"] canvas{height:100%;width:auto;max-height:100%}
+#plinkoOverlay[data-vtheme="lobby"] .pk-hud{padding:6px 10px}
+@media (max-height:700px){
+ #plinkoOverlay[data-vtheme="lobby"] .va-tabs button{width:50px;height:50px}
+ #plinkoOverlay[data-vtheme="lobby"] .pk-card .pk-play{min-height:60px}
+ #plinkoOverlay[data-vtheme="lobby"] .pk-config{padding:7px 10px;gap:5px 8px}
+ #plinkoOverlay[data-vtheme="cabinet"] .pk-config{padding:8px 10px;gap:6px 8px}
+}
+@media (max-height:700px){
+ #plinkoOverlay[data-vtheme="lobby"] .va-tabs button{width:46px;height:46px}
+ #plinkoOverlay[data-vtheme="lobby"] .pk-card .pk-play{min-height:52px}
+ #plinkoOverlay[data-vtheme="lobby"] .pk-hud{padding:4px 8px}
+}

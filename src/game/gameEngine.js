@@ -3149,13 +3149,13 @@ function rrect(c,x,y,w,h,r){
   if(c.roundRect)c.roundRect(x,y,w,h,r);
   else c.rect(x,y,w,h);
 }
-// Vault board palette per LOOK option (A royal purple+gold,
-// B navy+neon, C red+cream carnival). No green felt.
+// Vault board palette per layout concept (1 brass cabinet,
+// 2 penthouse cream/cobalt, 3 teal vault lobby). No green felt.
 function vaultBgBoard(){
   const th=(document.getElementById("plinkoOverlay")||{}).dataset?.vtheme;
-  if(th==="neon")return["#0b1e3a","#081426","#050d1a","rgba(34,211,238,0.22)"];
-  if(th==="carnival")return["#7f1d1d","#641414","#4a0e0e","rgba(254,243,199,0.22)"];
-  return["#3b1470","#2c0f57","#1e0a3d","rgba(250,204,21,0.20)"];
+  if(th==="penthouse")return["#1e40af","#17337f","#10245c","rgba(255,209,102,0.25)"];
+  if(th==="lobby")return["#0b3b42","#072a30","#041a1f","rgba(232,197,145,0.22)"];
+  return["#2a0f16","#1c0a10","#0d0508","rgba(212,175,55,0.22)"];
 }
 function drawVaultCelebration(c,run,W,H){
   // Big-word celebration overlay (non-blocking)
@@ -3909,7 +3909,7 @@ function openPlinkoModal(){
       Sound.unlock();
       switchVaultGame(b.dataset.vgame);
     }));
-     const _applyVaTheme=(th)=>{const v=["royal","neon","carnival"].includes(th)?th:"royal";ov.dataset.vtheme=v;try{localStorage.setItem("theseHands.vaultTheme",v)}catch{}document.querySelectorAll("[data-vtheme-btn]").forEach((b)=>b.classList.toggle("active",b.dataset.vthemeBtn===v))};
+     const _applyVaTheme=(th)=>{const _mig={royal:"cabinet",neon:"penthouse",carnival:"lobby"};const v=["cabinet","penthouse","lobby"].includes(th)?th:(_mig[th]||"cabinet");ov.dataset.vtheme=v;try{localStorage.setItem("theseHands.vaultTheme",v)}catch{}document.querySelectorAll("[data-vtheme-btn]").forEach((b)=>b.classList.toggle("active",b.dataset.vthemeBtn===v))};
      _applyVaTheme((()=>{try{return localStorage.getItem("theseHands.vaultTheme")}catch{return null}})());
      document.querySelectorAll("[data-vtheme-btn]").forEach((b)=>b.addEventListener("click",()=>{Sound.unlock();_applyVaTheme(b.dataset.vthemeBtn)}));
     $("vaHint")?.addEventListener("click",()=>{Sound.unlock();vaultDismissHint()});
