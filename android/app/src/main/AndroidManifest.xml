@@ -27,6 +27,13 @@
 
         </activity>
 
+        <!-- Google Play Games Services app id (@string/play_games_app_id;
+             placeholder "0" until the PGS project is created in Play
+             Console — see PLAY_GAMES_SETUP.md) -->
+        <meta-data
+            android:name="com.google.android.gms.games.APP_ID"
+            android:value="@string/play_games_app_id" />
+
         <!-- Google AdMob Application ID -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"

@@ -4,4 +4,9 @@
     <string name="title_activity_main">Idle Slapper</string>
     <string name="package_name">com.idleslapper.game</string>
     <string name="custom_url_scheme">idleslapper</string>
+    <!-- Google Play Games Services app id (numeric, from Play Console ->
+         Play Games Services -> Configuration). "0" = not set up yet:
+         PlayGamesPlugin stays dormant and Firebase cloud save is used.
+         See PLAY_GAMES_SETUP.md. -->
+    <string name="play_games_app_id" translatable="false">0</string>
 </resources>
