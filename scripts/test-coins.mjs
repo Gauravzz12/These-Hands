@@ -6,6 +6,7 @@ import { createMinesRun, startMinesRun, slapMinesTile, cashOutMinesRun, minesMul
 import { dailyChallengeForDate, recordDailyChallengeWin, ensureDailyChallengeState } from '../src/game/challenges.js';
 import { ensureWeeklyBoards, normalizeWeeklySubmissions, WEEKLY_QUALIFY } from '../src/game/events.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
+import { lossSlapCoinCap, pendingSlapCoins } from '../src/game/config.js';
 
 const engine = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
 const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -23,7 +24,7 @@ test('Endless + Attribute Trials removed from UI/engine/leaderboard', () => {
 });
 
 test('coin HUD syncs dynamically on every frame + all displays', () => {
-  assert.match(engine, /if\(!G\.coinsFx\.length&&G\.shownCoins!==G\.totalCoins\)\{G\.shownCoins=G\.totalCoins;updateCoinHud\(\)\}\n  if\(!Ads\.isAdPlaying/);
+  assert.match(engine, /if\(!G\.coinsFx\.length&&G\.shownCoins!==bankedCoins\(\)\)\{G\.shownCoins=bankedCoins\(\);updateCoinHud\(\)\}\n  if\(!Ads\.isAdPlaying/);
   for (const id of ['hubCoinCount', 'shopCoinsEl', 'skillCoinsEl', 'specCoins']) assert.ok(engine.includes(id), id);
 });
 
@@ -78,4 +79,23 @@ test('Campaign/Hard/Worlds: hard repeat pays 0, expected display = KO+slapCap', 
   assert.match(engine, /hardRepeatPayout\?0:/);
   assert.match(engine, /if\(hard&&hardAlreadyCleared\(def\.idx,def\.world,def\.wslot\)\)return\{ko:0,slapCap:0,total:0/);
   assert.ok(engine.includes(`(e.hard||G.hardMode))return 0`));
+});
+
+test('slap coins: banked to loss cap, excess pending win-to-keep, no counter drop', () => {
+  // Stage-28-style numbers: bounty 2.0M, coinMult 2 => loss cap 1.6M kept,
+  // slap gains above it are pending and forfeited on loss.
+  const cap = lossSlapCoinCap({ bounty: 2000000, coinMult: 2, worldMult: 1 });
+  assert.equal(cap, 1600000);
+  assert.equal(pendingSlapCoins(3200000, cap), 1600000);
+  assert.equal(pendingSlapCoins(1000000, cap), 0);
+  assert.equal(pendingSlapCoins(0, cap), 0);
+  // 8.0M shown in battle -> 6.4M after loss was exactly this clawback:
+  // banked display now excludes the 1.6M pending excess all along.
+  assert.equal(8000000 - pendingSlapCoins(3200000, cap), 6400000);
+  assert.ok(engine.includes('function pendingFightCoins()') && engine.includes('function bankedCoins()'));
+  assert.ok(engine.includes('PENDING · WIN TO KEEP'), 'pending chip labelled');
+  assert.ok(app.includes('pendingCoinChip'));
+  assert.ok(engine.includes('G.lossPendingForfeit=_ex'), 'forfeit recorded for defeat card');
+  assert.ok(engine.includes('PENDING +"+fmtNum(G.lossPendingForfeit)+" FORFEITED'), 'defeat card explains forfeit');
+  assert.ok(engine.includes('coins=bankedCoins()'), 'upgrades spend banked coins only');
 });

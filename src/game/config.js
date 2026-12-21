@@ -2054,6 +2054,17 @@ export function calculateSlapCoins({
   return Math.max(1, Math.round(rawCoins));
 }
 
+// Slap coins bank instantly up to this cap; anything above it is PENDING
+// (win to keep, forfeited on loss). The HUD shows banked coins plus a
+// separate pending chip, so the counter never drops unexplained on defeat.
+export function lossSlapCoinCap({ bounty = 0, coinMult = 1, worldMult = 1, frac = null } = {}) {
+  const f = frac != null ? frac : ((CONFIG.fx && CONFIG.fx.lossSlapCoinCapFrac != null) ? CONFIG.fx.lossSlapCoinCapFrac : 0.40);
+  return Math.max(0, Math.floor((bounty || 0) * f * (coinMult || 1) * (worldMult || 1)));
+}
+export function pendingSlapCoins(fightHitCoins = 0, cap = 0) {
+  return Math.max(0, Math.floor(fightHitCoins || 0) - Math.max(0, Math.floor(cap || 0)));
+}
+
 export function getPlayerMaxHP(state) {
   const level = Math.max(1, state.level || state.playerLevel || 1);
 

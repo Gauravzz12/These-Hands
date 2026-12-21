@@ -78,6 +78,8 @@ font-size: 19px;
 line-height: 1;
 min-width: 104px;
 }
+#hud #coinPill { position: relative; overflow: visible; }
+#pendingCoinChip { position: fixed; z-index: 999; left: 10px; bottom: 126px; white-space: nowrap; background: #7c2d12; color: #ffedd5; border: 2px solid #431407; border-radius: 999px; padding: 2px 8px; font-family: "Nunito", sans-serif; font-weight: 900; font-size: 9px; letter-spacing: .04em; pointer-events: none; }
 .pill.level {
 background: var(--accent);
 color: #fff;
@@ -108,7 +110,7 @@ padding: 6px 12px;
 .pill.mini .coin-ico { width: 18px; height: 18px; }
 .pill.mini .gem-ico { width: 16px; height: 16px; }
 #app[data-screen="home"] #hudHomeBtn { display: none; }
-#hud { gap: 5px; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 6px; flex-wrap: nowrap; overflow: hidden; }
+#hud { position: relative; z-index: 60; gap: 5px; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 6px; flex-wrap: nowrap; overflow: visible; }
 #hud .pill { min-width: 0; flex: 0 1 auto; font-size: 14px; padding: 5px 8px 5px 5px; gap: 4px; white-space: nowrap; overflow: hidden; }
 #hud .pill.embers { background: #43180b; color: #ffedd5; font-size: 13px; padding: 5px 8px; }
 #hud .ember-ico { font-size: 13px; line-height: 1; }

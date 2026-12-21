@@ -756,74 +756,104 @@ export const NativeBridge = {
   },
 
   // Banner: shown on all menu screens (every tab except Battle/gameplay).
-  // Native show/hide are serialized through one promise chain and tagged
-  // with a generation counter: a slow showBanner() that completes after
-  // the player entered battle can never leave the banner up in gameplay,
-  // and hideBanner() ALWAYS reaches the native plugin (the old early
-  // return on bannerVisible===false made hide a no-op whenever JS state
-  // desynced from the native view, stranding the banner over the fight).
-  _queueBannerOp(op) {
-    this._bannerChain = (this._bannerChain || Promise.resolve()).then(op, op);
+  // Desired-state reconciler: show/hide only record intent (_wantBanner)
+  // and a single coalesced loop drives the native view to match, so rapid
+  // hub->battle->hub flips can never strand a banner over gameplay.
+  // Hide = hideBanner + removeBanner (destroy the native view): a merely
+  // hidden AdView can be resurrected by the plugin/activity lifecycle
+  // (auto-refresh, interstitial dismiss, resume) with no JS event, which
+  // is how the banner kept reappearing over the fight covering player HP.
+  // Show always creates a fresh view, so reshow after destroy is reliable.
+  // Force (gameplay entry + 1s battle watchdog) re-runs the native
+  // hide/remove even when JS believes the banner is already gone.
+  _reconcileBanner() {
+    if (this._bannerReconciling) {
+      this._bannerReconcileAgain = true;
+      return this._bannerChain;
+    }
+    this._bannerReconciling = true;
+    this._bannerChain = (async () => {
+      try {
+        do {
+          this._bannerReconcileAgain = false;
+          await this._applyBannerState();
+        } while (this._bannerReconcileAgain);
+      } finally {
+        this._bannerReconciling = false;
+      }
+    })();
     return this._bannerChain;
   },
 
-  async showBanner() {
-    if (!this.isNative) return false;
-    this._wantBanner = true;
-    const gen = (this._bannerGen = (this._bannerGen || 0) + 1);
-    const margin = this.computeBannerMargin();
-    if (this.bannerVisible && Math.abs(margin - (this._bannerMargin || 60)) <= 2) return true;
-    const isDev = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
-    const adId = BANNER_AD_UNIT_ID || (isDev ? TEST_BANNER_AD_UNIT_ID : '');
-    if (!adId) return false;
-    return this._queueBannerOp(async () => {
-      if (!this._wantBanner || gen !== this._bannerGen) return false; // superseded by hide/newer show
+  async _applyBannerState() {
+    if (this._wantBanner) {
+      const margin = this.computeBannerMargin();
       if (this.bannerVisible && Math.abs(margin - (this._bannerMargin || 60)) <= 2) return true;
+      const isDev = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
+      const adId = BANNER_AD_UNIT_ID || (isDev ? TEST_BANNER_AD_UNIT_ID : '');
+      if (!adId) return false;
+      if (this.bannerVisible) await this._destroyBanner(); // margin changed: recreate
       this._bannerPending = true;
       this._bannerMargin = margin;
       try {
         await AdMob.showBanner({ adId, adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin });
         this.bannerVisible = true;
-        if (!this._wantBanner || gen !== this._bannerGen) {
-          await AdMob.hideBanner().catch(() => {});
-          this.bannerVisible = false;
-          this.syncBannerHeightCss(0);
+        if (!this._wantBanner) {
+          await this._destroyBanner();
           return false;
         }
         this.syncBannerHeightCss(this.bannerHeight || 56);
         return true;
       } catch (err) {
+        this.bannerVisible = false;
         this.syncBannerHeightCss(0);
         console.warn('Native AdMob banner error:', err);
         return false;
       } finally {
         this._bannerPending = false;
       }
-    });
+    }
+    return this._destroyBanner();
   },
 
-  async hideBanner() {
+  async _destroyBanner() {
+    this.syncBannerHeightCss(0);
+    try { await AdMob.hideBanner(); } catch { /* never shown / already gone */ }
+    try {
+      await AdMob.removeBanner();
+      this.bannerVisible = false;
+      this.bannerHeight = 0;
+      return true;
+    } catch {
+      // One retry: a failed native remove must not strand the banner.
+      try {
+        await new Promise((r) => setTimeout(r, 400));
+        if (this._wantBanner) return false;
+        await AdMob.removeBanner();
+        this.bannerVisible = false;
+        this.bannerHeight = 0;
+        return true;
+      } catch { return false; }
+    }
+  },
+
+  async showBanner(force) {
+    if (!this.isNative) return false;
+    this._wantBanner = true;
+    this._bannerGen = (this._bannerGen || 0) + 1;
+    if (!force && this.bannerVisible && !this._bannerReconciling) return true;
+    return this._reconcileBanner();
+  },
+
+  async hideBanner(force) {
     if (!this.isNative) return false;
     this._wantBanner = false;
     this._bannerGen = (this._bannerGen || 0) + 1;
     this.syncBannerHeightCss(0);
-    return this._queueBannerOp(async () => {
-      if (this._wantBanner) return false; // a newer show superseded this hide
-      try {
-        await AdMob.hideBanner();
-        this.bannerVisible = false;
-        return true;
-      } catch {
-        // One retry: a failed native hide must not strand the banner.
-        try {
-          await new Promise((r) => setTimeout(r, 400));
-          if (this._wantBanner) return false;
-          await AdMob.hideBanner();
-          this.bannerVisible = false;
-          return true;
-        } catch { return false; }
-      }
-    });
+    // Non-force hide when already destroyed is a no-op; force (battle
+    // entry/watchdog/resume) always reaches native to kill a desynced view.
+    if (!force && !this.bannerVisible && !this._bannerPending && !this._bannerReconciling) return true;
+    return this._reconcileBanner();
   },
 
   // RevenueCat / Google Play Billing
