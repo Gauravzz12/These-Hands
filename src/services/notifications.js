@@ -91,6 +91,10 @@ export function applyQuietHours(date) {
   return d;
 }
 
+// All reminders are hour-scale, so every payload sets
+// isExactNotification:false — inexact alarms only, no
+// SCHEDULE_EXACT_ALARM permission (stripped in AndroidManifest) and
+// no exact-alarm settings prompt from the plugin.
 function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
   const list = [];
   const now = new Date(nowMs);
@@ -121,6 +125,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
         body: chestBody,
         channelId: 'th_rewards',
         extra: { target: 'chest' },
+        isExactNotification: false,
         schedule: { at: chestAt },
       });
     }
@@ -138,6 +143,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
         body: 'New daily quests are ready to earn coins & gems.',
         channelId: 'th_rewards',
         extra: { target: 'quests' },
+        isExactNotification: false,
         schedule: { at: nextReset },
       });
     }
@@ -154,6 +160,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
           body: 'Your Golden Blitz charge is recharged — slap for rewards!',
           channelId: 'th_modes',
           extra: { target: 'blitz' },
+          isExactNotification: false,
           schedule: { at },
         });
       }
@@ -167,6 +174,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
           body: 'Prize Fight cooldown finished. Pick your contract and win big!',
           channelId: 'th_modes',
           extra: { target: 'prize' },
+          isExactNotification: false,
           schedule: { at },
         });
       }
@@ -180,6 +188,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
           body: 'Vault Arcade Ready! Plinko, Mines & Wheel are recharged — come win big!',
           channelId: 'th_modes',
           extra: { target: 'plinko' },
+          isExactNotification: false,
           schedule: { at },
         });
       }
@@ -197,6 +206,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
         body: 'Your hands filled the 8-hour stash. Tap in to collect!',
         channelId: 'th_rewards',
         extra: { target: 'offline' },
+        isExactNotification: false,
         schedule: { at },
       });
     }
@@ -231,7 +241,8 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
           body: eventBody,
           channelId: 'th_events',
           extra: { target: hasActiveEvent ? 'event' : 'home' },
-          schedule: { at: eventAt },
+          isExactNotification: false,
+        schedule: { at: eventAt },
         });
       }
     }
@@ -246,6 +257,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
           body: 'Your hands are rested and ready! Jump back in for coins & bosses.',
           channelId: 'th_events',
           extra: { target: 'home' },
+          isExactNotification: false,
           schedule: { at: comebackAt },
         });
       }
@@ -379,6 +391,7 @@ export const NotificationService = {
             body: 'Notifications are active for These Hands!',
             channelId: 'th_rewards',
             extra: { target: 'home' },
+            isExactNotification: false,
             schedule: { at: new Date(scheduledAt) },
           },
         ],

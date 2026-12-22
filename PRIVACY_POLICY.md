@@ -31,8 +31,6 @@ Your game progression, unlocked hands, coin/gem balances, attribute levels, and 
 #### D. Weekly Leaderboards (Firebase)
 Weekly Prize Fight and Golden Blitz leaderboards use **Firebase Authentication** (anonymous session) and **Cloud Firestore**. Only the leaderboard entry is stored: generated in-game handle (no free-text name), score, tier, prestige, title/emblem, week. No save data is stored in Firebase.
 
-#### E. Crash Reporting (Firebase Crashlytics)
-Crash logs and basic device/diagnostic info (model, OS, app version, stack traces) are collected when the game crashes. No user ID or save data is attached.
 
 ---
 
@@ -55,7 +53,7 @@ The Game uses the following third-party SDKs:
 - **Google AdMob**: [Google AdMob Privacy Policy](https://policies.google.com/technologies/ads)
 - **RevenueCat**: [RevenueCat Privacy Policy](https://www.revenuecat.com/privacy)
 - **Google Play Games**: [Google Privacy Policy](https://policies.google.com/privacy)
-- **Google Firebase (Authentication, Cloud Firestore & Crashlytics)**: [Firebase Privacy & Security](https://firebase.google.com/support/privacy)
+- **Google Firebase (Authentication & Cloud Firestore)**: [Firebase Privacy & Security](https://firebase.google.com/support/privacy)
 
 ---
 

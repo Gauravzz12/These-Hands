@@ -14,7 +14,7 @@
 | Local save | Progress on device | localStorage/WebView storage |
 | Google Play Games | Player ID, display name, avatar; save snapshot file | Optional sign-in; guest play available |
 | Firebase Auth + Firestore | Anonymous (or existing) UID; leaderboard entry: generated handle, score, tier, prestige, title/emblem, week | Leaderboards ONLY — no save data in Firebase |
-| Firebase Crashlytics (new v40) | Crash logs, stack traces, device model/OS, app version | No user ID/custom keys set |
+| Firebase Crashlytics | REMOVED in v41 (v40 launch crash: SDK without its Gradle plugin) | Re-add only with plugin + mapping upload, then restore Data Safety crash rows |
 | Google AdMob (+UMP consent) | Advertising ID, IP/approx location, ad interactions, device info | Banner/interstitial/rewarded; Privacy Options entry in Settings |
 | Play Billing + RevenueCat | Purchase tokens/receipts, entitlement state; Play Games player ID as RevenueCat app-user ID when signed in | No card data |
 | Play In-App Review (new v40) | Handled by Google Play; app learns nothing about rating | Prompt after boss wins, quota-gated, never incentivised |
@@ -34,11 +34,7 @@ Permissions: INTERNET, POST_NOTIFICATIONS (+ AD_ID merged by AdMob SDK).
 - **App activity → Other actions / Game progress**: cloud-save snapshot
   (Play Games) + leaderboard entry (Firestore). Collected, linked,
   App functionality. Not shared.
-- **App info & performance → Crash logs**: Crashlytics. Collected, NOT
-  linked to identity (no user ID set), Analytics/App functionality.
-  Shared with Google (Firebase) as processor.
-- **App info & performance → Diagnostics**: Crashlytics device/OS info.
-  Same as crash logs.
+- **App info & performance → Crash logs / Diagnostics**: none collected in v41 (Crashlytics removed after v40 launch crash). Declare only if re-added properly.
 - **Device or other IDs**: Advertising ID via AdMob. Collected + shared,
   Advertising. Advertising ID declaration: **Yes**.
 - **Location → Approximate**: AdMob (IP-derived). Collected + shared,
@@ -79,9 +75,9 @@ Permissions: INTERNET, POST_NOTIFICATIONS (+ AD_ID merged by AdMob SDK).
 ## Manual console actions (after review approval)
 
 1. Publish updated `firestore.rules` in Firebase Console.
-2. Update Data Safety per table above (Play Games + Crashlytics rows).
+2. Update Data Safety per table above (Play Games row; no Crashlytics in v41).
 3. Content rating: simulated gambling = Yes.
-4. Enable Crashlytics in Firebase Console if prompted on first report.
+4. Crashlytics: removed in v41; re-adding needs the Gradle plugin + mapping upload + Data Safety update.
 5. Apply PLAY_STORE_LISTING.md copy; set AI-generated-asset label for
    listing art if applicable.
 6. Account deletion URL field: privacy policy URL (section 5).

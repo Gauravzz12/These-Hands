@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { loadNotifPrefs, saveNotifPrefs, normalizeNotifPrefs, NotificationService } from '../src/services/notifications.js';
+import { loadNotifPrefs, saveNotifPrefs, normalizeNotifPrefs, NotificationService, buildNotificationPayloads } from '../src/services/notifications.js';
 import { fetchWeeklyTop, getCachedWeeklyTop, prefetchWeeklyBoards, _setLbSessionForTest, invalidateWeeklyCache } from '../src/game/leaderboard.js';
 
 const engine = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
@@ -77,4 +77,19 @@ test('leaderboard: cache makes repeat loads instant, prefetch parallel', async (
   invalidateWeeklyCache('prize',wk);
   assert.equal(getCachedWeeklyTop({board:'prize',weekKey:wk}),null);
   _setLbSessionForTest(null);
+});
+
+test('reminders are inexact: no SCHEDULE_EXACT_ALARM needed', () => {
+  const now = new Date(2026, 11, 22, 10, 0, 0).getTime();
+  const payloads = buildNotificationPayloads({
+    chestUnlocked: true, chestClaimedToday: true, questsUnlocked: true,
+    blitzChargeAt: now + 3600_000, prizeReadyAt: now + 3600_000,
+    plinkoReadyAt: now + 3600_000, offlineUnlocked: true,
+    dailyChallengeUnlocked: true, defeatedCount: 5,
+  }, now);
+  assert.ok(payloads.length >= 6, `payloads ${payloads.length}`);
+  assert.ok(payloads.every(p => p.isExactNotification === false));
+  assert.match(notif, /isExactNotification: false,\n\s+schedule: \{ at: new Date\(scheduledAt\) \}/);
+  const manifest = fs.readFileSync(new URL('../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8');
+  assert.match(manifest, /SCHEDULE_EXACT_ALARM"\s+tools:node="remove"/);
 });

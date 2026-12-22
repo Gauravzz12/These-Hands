@@ -78,9 +78,10 @@ dependencies {
     implementation "com.google.android.gms:play-services-games-v2:$playServicesGamesV2Version"
     // Google Play In-App Review (official library, in-house bridge).
     implementation "com.google.android.play:review:2.0.2"
-    // Firebase Crashlytics: crash reporting only. No custom keys, no user
-    // ID set; declared in Data Safety (crash logs + diagnostics).
-    implementation "com.google.firebase:firebase-crashlytics:19.4.4"
+    // NOTE: Firebase Crashlytics was removed in v41 — v40 shipped the SDK
+    // without the Crashlytics Gradle plugin (no generated build-ID
+    // resource), which crashed the app on launch during Firebase
+    // auto-init. Re-add only together with the plugin + mapping upload.
 }
 
 apply from: 'capacitor.build.gradle'
