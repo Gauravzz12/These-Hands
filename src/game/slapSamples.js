@@ -22,6 +22,11 @@ export const SLAP_GAIN_JITTER = 0;
 // 22 taps/sec × ~0.45s tail ≈ 10 live voices worst case; 16 leaves headroom.
 export const SLAP_MAX_VOICES = 16;
 
+// Very slight dampening (2026-12-22): candidate 02 raw was a touch too
+// crisp/ear-irritating. Gentle high shelf only — attack and body untouched,
+// still a sharp slap, just less fizz on top.
+export const SLAP_TONE_SHELF = { type: 'highshelf', frequency: 6500, gainDb: -3 };
+
 let buffers = null; // Map<id, AudioBuffer> once decoded
 let loadPromise = null;
 let loadCtx = null;
@@ -112,7 +117,16 @@ export function playSampledSlap(sound, kind, rand = Math.random) {
     const g = ctx.createGain();
     g.gain.value = gain;
     src.connect(g);
-    g.connect(sound.master); // dry: no reverb send, no bass layer
+    // Shared gentle high-shelf (created once per context), then dry to master.
+    if (!sound._slapToneFilter && typeof ctx.createBiquadFilter === 'function') {
+      const f = ctx.createBiquadFilter();
+      f.type = SLAP_TONE_SHELF.type;
+      f.frequency.value = SLAP_TONE_SHELF.frequency;
+      f.gain.value = SLAP_TONE_SHELF.gainDb;
+      f.connect(sound.master);
+      sound._slapToneFilter = f;
+    }
+    g.connect(sound._slapToneFilter || sound.master); // dry: no reverb, no bass
     liveVoices += 1;
     src.onended = () => { liveVoices = Math.max(0, liveVoices - 1); };
     src.start(ctx.currentTime);
