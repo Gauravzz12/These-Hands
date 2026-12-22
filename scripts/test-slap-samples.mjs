@@ -23,7 +23,7 @@ function seeded(seed) {
   };
 }
 
-test('main sample carries ~85%, other two rare ~15% total', () => {
+test('only candidate 02, every pick', () => {
   const rand = seeded(42);
   const counts = {};
   const N = 20000;
@@ -32,18 +32,14 @@ test('main sample carries ~85%, other two rare ~15% total', () => {
     counts[def.id] = (counts[def.id] || 0) + 1;
   }
   const main = SLAP_SAMPLE_DEFS.find((d) => d.main);
-  assert.equal(main.id, 'slap-06');
-  const mainFrac = counts[main.id] / N;
-  assert.ok(mainFrac > 0.83 && mainFrac < 0.87, `main frac ${mainFrac}`);
-  for (const def of SLAP_SAMPLE_DEFS.filter((d) => !d.main)) {
-    const frac = counts[def.id] / N;
-    assert.ok(frac > 0.055 && frac < 0.095, `${def.id} frac ${frac}`);
-  }
+  assert.equal(main.id, 'slap-02');
+  assert.equal(SLAP_SAMPLE_DEFS.length, 1);
+  assert.equal(counts[main.id], N);
   const totalWeight = SLAP_SAMPLE_DEFS.reduce((s, d) => s + d.weight, 0);
   assert.ok(Math.abs(totalWeight - 1) < 1e-9);
 });
 
-test('jitter is tiny: pitch ±2%, gain ±5% around the variant', () => {
+test('no jitter or variation', () => {
   const rand = seeded(7);
   for (const kind of [undefined, 'crit', 'heavy', 'ultimate', 'barrage', 1.12]) {
     const base = slapVariant(kind);
@@ -55,15 +51,10 @@ test('jitter is tiny: pitch ±2%, gain ±5% around the variant', () => {
   }
 });
 
-test('crit brighter, heavy/ultimate deeper and louder than normal', () => {
-  const normal = slapVariant(undefined);
-  const crit = slapVariant('crit');
-  const heavy = slapVariant('heavy');
-  const ult = slapVariant('ultimate');
-  assert.ok(crit.pitch > normal.pitch && crit.gain >= normal.gain);
-  assert.ok(heavy.pitch < normal.pitch && heavy.gain > normal.gain);
-  assert.ok(ult.pitch < heavy.pitch && ult.gain > heavy.gain);
-  assert.equal(slapVariant(1.12).pitch, 1.12);
+test('all kinds identical pitch/gain', () => {
+  for (const kind of [undefined, 'crit', 'heavy', 'ultimate', 'barrage', 1.12]) {
+    assert.deepEqual(slapVariant(kind), { pitch: 1.0, gain: 0.9 });
+  }
 });
 
 function mockSound() {
@@ -99,8 +90,8 @@ test('sampled path plays a buffer; no buffers -> false (synth fallback)', () => 
   let i = 0;
   assert.equal(playSampledSlap(sound, 'crit', () => seq[i++ % seq.length]), true);
   assert.equal(started.length, 1);
-  assert.equal(started[0].buffer.id, 'slap-06');
-  assert.ok(Math.abs(started[0].rate - 1.18) < 0.001);
+  assert.equal(started[0].buffer.id, 'slap-02');
+  assert.equal(started[0].rate, 1.0);
   _setSlapBuffersForTest(null);
 });
 
@@ -130,7 +121,5 @@ test('sample assets + licence README exist in repo', () => {
   }
   const readme = fs.readFileSync(new URL('../public/sfx/README-licences.md', import.meta.url), 'utf8');
   assert.match(readme, /CC0/);
-  assert.match(readme, /582265/);
   assert.match(readme, /206115/);
-  assert.match(readme, /opengameart\.org\/content\/thwack-sounds/);
 });

@@ -1,12 +1,8 @@
 // Sampled slap SFX — real recorded CC0 slaps (see public/sfx/README-licences.md).
 //
-// Gaurav's pick (2026-12-22): candidates 02, 06 and 08, but slaps must NOT
-// sound different all the time. So one main sample carries ~85% of hits and
-// the other two are rare (~7.5% each), with only tiny pitch/gain jitter
-// (±2% pitch, ±5% gain) so repeats don't feel machine-identical.
-//
-// Main = 06 (rocketpancake face-slap body, most mid-heavy 1–4 kHz).
-// Rare = 02 (Blazerdragoon sharp palm smack), 08 (OpenGameArt thwack).
+// Gaurav's pick (2026-12-22): candidate 02 ONLY (Blazerdragoon sharp palm
+// smack, crispest). No randomizer, no variation: every slap is this exact
+// sample at the same pitch and gain.
 //
 // Playback is one BufferSource + one Gain per hit against pre-decoded
 // buffers — no fetch/decode/allocation of sample data per tap, so Slap
@@ -15,14 +11,12 @@
 // to the synth slap.
 
 export const SLAP_SAMPLE_DEFS = [
-  { id: 'slap-06', url: '/sfx/slap-06.wav', weight: 0.85, main: true },
-  { id: 'slap-02', url: '/sfx/slap-02.wav', weight: 0.075, main: false },
-  { id: 'slap-08', url: '/sfx/slap-08.wav', weight: 0.075, main: false },
+  { id: 'slap-02', url: '/sfx/slap-02.wav', weight: 1, main: true },
 ];
 
-// Tiny jitter only — a slap should sound like the same slap.
-export const SLAP_PITCH_JITTER = 0.02; // ±2%
-export const SLAP_GAIN_JITTER = 0.05; // ±5%
+// No jitter: identical slap every time.
+export const SLAP_PITCH_JITTER = 0;
+export const SLAP_GAIN_JITTER = 0;
 
 // Cap overlapping voices so barrage stacking can't pile up unboundedly.
 // 22 taps/sec × ~0.45s tail ≈ 10 live voices worst case; 16 leaves headroom.
@@ -43,19 +37,9 @@ export function pickSlapSample(rand = Math.random) {
   return SLAP_SAMPLE_DEFS[0];
 }
 
-// Pitch/gain per hit kind. Crit = brighter/faster, heavy/ult = deeper/louder.
-// Numeric kind (Vault) is a direct pitch multiplier, as before.
+// Same pitch/gain for every hit kind — no variation.
 export function slapVariant(kind) {
-  if (typeof kind === 'number') {
-    return { pitch: Math.max(0.6, Math.min(1.8, kind)), gain: 0.85 };
-  }
-  switch (kind) {
-    case 'crit': return { pitch: 1.18, gain: 1.0 };
-    case 'heavy': return { pitch: 0.82, gain: 1.05 };
-    case 'ultimate': return { pitch: 0.72, gain: 1.15 };
-    case 'barrage': return { pitch: 1.0, gain: 0.8 };
-    default: return { pitch: 1.0, gain: 0.9 };
-  }
+  return { pitch: 1.0, gain: 0.9 };
 }
 
 export function jitteredVariant(kind, rand = Math.random) {
