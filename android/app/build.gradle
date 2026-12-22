@@ -76,6 +76,11 @@ dependencies {
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
     implementation "com.google.android.gms:play-services-games-v2:$playServicesGamesV2Version"
+    // Google Play In-App Review (official library, in-house bridge).
+    implementation "com.google.android.play:review:2.0.2"
+    // Firebase Crashlytics: crash reporting only. No custom keys, no user
+    // ID set; declared in Data Safety (crash logs + diagnostics).
+    implementation "com.google.firebase:firebase-crashlytics:19.4.4"
 }
 
 apply from: 'capacitor.build.gradle'

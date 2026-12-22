@@ -1,6 +1,6 @@
 # Privacy Policy for Idle Slapper
 
-**Last updated: October 30, 2026**
+**Last updated: December 22, 2026**
 
 This Privacy Policy applies to the mobile game **Idle Slapper** ("the Game", "we", "us", or "our"). We are committed to protecting your privacy and ensuring transparency about how data is handled.
 
@@ -25,10 +25,17 @@ Google's privacy practices regarding advertising are governed by the [Google Pri
 When you purchase optional in-game items (such as gems, bundles, or VIP passes), payments are processed directly by Google Play. We do not have access to or store your credit card, debit card, or banking details.
 - Transaction tokens, order IDs, and entitlement states are processed to deliver your purchased virtual items.
 
-#### C. Local & Cloud Game Save Data (Firebase)
-Your game progression, unlocked hands, coin/gem balances, attribute levels, and achievements are stored locally on your device using Android app storage. When cloud save is active, the Game also uses **Firebase Authentication** (an anonymous session by default, or optional Google Sign-In if you link your Google account) and **Cloud Firestore** to back up and restore your save file. If you play Endless or Golden Blitz, your weekly high score, selected seasonal emblem, Ascension rank, and a preset in-game Slap Title (chosen from curated word combinations, with no free-text personal information) may also be stored in Cloud Firestore for the Weekly Leaderboards.
+#### C. Local & Cloud Game Save Data (Google Play Games)
+Your game progression, unlocked hands, coin/gem balances, attribute levels, and achievements are stored locally on your device. If you sign in with **Google Play Games**, your save file and Play Games profile (player ID, display name, avatar) are stored by Google as a Play Games snapshot for cross-device sync. Sign-in is optional; guest play is on-device only.
+
+#### D. Weekly Leaderboards (Firebase)
+Weekly Prize Fight and Golden Blitz leaderboards use **Firebase Authentication** (anonymous session) and **Cloud Firestore**. Only the leaderboard entry is stored: generated in-game handle (no free-text name), score, tier, prestige, title/emblem, week. No save data is stored in Firebase.
+
+#### E. Crash Reporting (Firebase Crashlytics)
+Crash logs and basic device/diagnostic info (model, OS, app version, stack traces) are collected when the game crashes. No user ID or save data is attached.
 
 ---
+
 
 ### 2. How Information is Used
 
@@ -47,7 +54,8 @@ The Game uses the following third-party SDKs:
 - **Google Play Services & Billing**: [Google Privacy Policy](https://policies.google.com/privacy)
 - **Google AdMob**: [Google AdMob Privacy Policy](https://policies.google.com/technologies/ads)
 - **RevenueCat**: [RevenueCat Privacy Policy](https://www.revenuecat.com/privacy)
-- **Google Firebase (Authentication & Cloud Firestore)**: [Firebase Privacy & Security](https://firebase.google.com/support/privacy)
+- **Google Play Games**: [Google Privacy Policy](https://policies.google.com/privacy)
+- **Google Firebase (Authentication, Cloud Firestore & Crashlytics)**: [Firebase Privacy & Security](https://firebase.google.com/support/privacy)
 
 ---
 
@@ -59,8 +67,10 @@ The Game uses the following third-party SDKs:
 
 ### 5. Data Retention & Deletion
 
-Because game data is stored locally on your device, you can delete your data at any time by clearing the application storage via:
+In-game: **Settings > Account & Data > DELETE MY DATA** deletes your Play Games cloud-save snapshot, weekly leaderboard entries + leaderboard account, and all local progress. Purchases stay on your Google Play account and can be restored. You can also email us (below) to request leaderboard-data deletion, or clear local data via:
 **Settings > Apps > Idle Slapper > Storage > Clear Data**.
+
+Ad consent choices can be changed in-game under **Settings > Privacy Options** (where required).
 
 To reset your advertising identifier, you can do so in your Android device settings under:
 **Settings > Google > Ads > Reset advertising ID**.

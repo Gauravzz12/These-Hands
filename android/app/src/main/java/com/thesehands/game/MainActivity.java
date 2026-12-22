@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(PlayGamesPlugin.class);
+        registerPlugin(ReviewPlugin.class);
         // PGS v2: initialise in Activity.onCreate so automatic sign-in
         // starts at launch (Google docs). Plugin also calls it lazily.
         try { PlayGamesSdk.initialize(this); } catch (Exception ignored) {}

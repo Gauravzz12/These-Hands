@@ -1,7 +1,7 @@
 import { CONFIG, GROUPS, ENEMIES, calcAttrCost, calcPlayerMaxHp, BELT_RANKS, getLevelUpCost, getLevelMasteryMultiplier, calculateSlapCoins, calcAvgUpgradeCost, STAR_COIN_MULTS, getStageStarScenarios, getRequiredStarsForStageGems, getGroupStarReq, getWorldStarReq, getWorldClearReward, evaluateFightStars, getWorldSlotGemReward, getStageVictoryBaseGems, getStageChestGems, campaignAtkMult, hardCampaignTarget, fightTimeLimitFor, berserkAtFor, enemyTier, isBossTierEnemy, SIG_FX, mergeKeptProgress, migrateCampaignInsertSave, FINISHER_PRICE_FIRST, FINISHER_PRICE_NEXT, finisherBuyState, skinTrialPracticePolicy, interstitialEligibility, canShowTimedInterstitial, cappedBossDamageMult, lossSlapCoinCap, pendingSlapCoins } from './config.js';
 import { compareSaveObjs } from './saveCompare.js';
-import { firebaseBoot, firebaseGetUid } from './firebaseSession.js';
-import { playGamesBoot, playGamesSignIn, playGamesSignOut, playGamesSwitchAccount, playGamesSyncNow, playGamesNotifySaved, playGamesFlush, playGamesGetStatus, playGamesFlushPendingApply } from './playGames.js';
+import { firebaseBoot, firebaseGetUid, firebaseDeleteAccount } from './firebaseSession.js';
+import { playGamesBoot, playGamesSignIn, playGamesSignOut, playGamesSwitchAccount, playGamesSyncNow, playGamesNotifySaved, playGamesFlush, playGamesGetStatus, playGamesFlushPendingApply, playGamesDeleteCloudSave } from './playGames.js';
 import { displayHandle, resolveTitleChoice, unlockedParts, titleEmblemIcon } from './titles.js';
 import { getV2Sprite, preloadV2Sprites, healV2Sprites, whenV2SpriteReady } from './enemySpritesV2.js';
 import { WORLDS, worldEnemyDef } from './worlds.js';
@@ -13,7 +13,8 @@ import { normalizeAutoMode, nextAutoMode, autoModeMeta, resolveEndAutoAction, pr
 import { playStageWhiff, playStageKo, playComboMilestone, stepStageMusic, resolveStageMusicKey, resolveStageSpace, COMBO_MILESTONES } from './stageAudio.js';
 import { STAR_MILESTONES, GEM_COIN_BOOST_COST, GEM_COIN_BOOST_DURATION_MS, claimableStarMilestones, codexCompletionStats, prestigeBonusMults, eligibleAnomalies, defaultWeeklyBoards, ensureWeeklyBoards, queueWeeklySubmission, removeWeeklySubmission, WEEKLY_QUALIFY } from './events.js';
 import { SPECIAL_EVENTS, defaultSpecialEventState, ensureSpecialEventState, recordEventCounter, missionProgress, claimEventMission, buyEventShopItem, shopItemState, costumeForEnemy, eventCountdownLabel, testEventDefinition, eventWindow } from './specialEvents.js';
-import { submitWeeklyScore, fetchWeeklyTop, getCachedWeeklyTop, prefetchWeeklyBoards, emblemIcon, HANDLE_ADJS, HANDLE_NOUNS, formatSlapHandle, parseSlapHandle, randomSlapHandle, sanitizeName } from './leaderboard.js';
+import { submitWeeklyScore, fetchWeeklyTop, getCachedWeeklyTop, prefetchWeeklyBoards, emblemIcon, HANDLE_ADJS, HANDLE_NOUNS, formatSlapHandle, parseSlapHandle, randomSlapHandle, sanitizeName, deleteMyLeaderboardEntries } from './leaderboard.js';
+import { noteBossWinForReview } from './reviewPrompt.js';
 import { HAND_URI } from './handArt.js';
 import { CRANK_HAND_URI } from './crankHandArt.js';
 import { traitForIdx, initTraitState, traitSlapGate, traitDamageMult, traitReflect, traitCounterDamage, traitStealCoins, traitHoardDrop, traitCheckEnrage, traitAtkMult, traitIntervalMult, traitFlurryExtra, traitOnEnemyAttack, traitTick, traitSlapIntervalMult, traitComboGain } from './traits.js';
@@ -311,6 +312,27 @@ applyCloudRaw:(raw)=>{try{if(raw===SafeStore.get(SAVE_KEY))return;let h=0;for(le
 allowApply:()=>!applied&&G.tab!=="battle"&&!Ads.isAdPlaying,
 onStatus:(st)=>{syncAccountUi(st);maybeShowGoogleWelcome();},
 onAccountChange:(u)=>{if(u&&u.playerId){if(_identifiedRcUid!==u.playerId){_identifiedRcUid=u.playerId;try{window.__nativeBridge?.identifyUser?.(u.playerId)}catch{}}}else if(_identifiedRcUid){_identifiedRcUid=null;try{window.__nativeBridge?.logoutUser?.()}catch{}}syncAccountUi();}};
+const ppBtn=$("privacyOptionsBtn");
+if(ppBtn&&!ppBtn.dataset.wired){ppBtn.dataset.wired="1";ppBtn.addEventListener("click",async()=>{Sound.unlock();const b=window.__nativeBridge;if(!b||!b.isNative){toast("Privacy options are available in the Android app.",3000);return}try{if(b.privacyOptionsRequired&&b.privacyOptionsRequired()){await b.showPrivacyOptions()}else{toast("No ad-consent choices to change in your region.",3200)}}catch{toast("Could not open privacy options.",3000)}});}
+const polBtn=$("privacyPolicyBtn");
+if(polBtn&&!polBtn.dataset.wired){polBtn.dataset.wired="1";polBtn.addEventListener("click",()=>{Sound.unlock();try{window.open("https://these-hands.vercel.app/privacy.html","_blank")}catch{}});}
+let deleteArmT=0;
+const delBtn=$("deleteDataBtn");
+if(delBtn&&!delBtn.dataset.wired){delBtn.dataset.wired="1";delBtn.addEventListener("click",async()=>{
+  Sound.unlock();
+  if(!delBtn.classList.contains("armed")){delBtn.classList.add("armed");delBtn.textContent="TAP AGAIN TO DELETE ALL";clearTimeout(deleteArmT);deleteArmT=setTimeout(()=>{delBtn.classList.remove("armed");delBtn.textContent="DELETE"},4000);toast("This deletes cloud save, leaderboard entries and local progress. Tap again to confirm.",4200);return}
+  clearTimeout(deleteArmT);delBtn.classList.remove("armed");delBtn.disabled=true;delBtn.textContent="DELETING\u2026";
+  const problems=[];
+  try{const weeks=[];for(let i=0;i<8;i++)weeks.push(mondayKey(new Date(Date.now()-i*7*86400000)));const lb=await deleteMyLeaderboardEntries(weeks);if(!lb.ok)problems.push("leaderboard")}catch{problems.push("leaderboard")}
+  try{const fb=await firebaseDeleteAccount();if(!fb.ok)problems.push("leaderboard account")}catch{problems.push("leaderboard account")}
+  try{const pg=await playGamesDeleteCloudSave();if(!pg.ok)problems.push("cloud save")}catch{problems.push("cloud save")}
+  try{window.__nativeBridge?.logoutUser?.()}catch{}
+  try{SafeStore.remove(__pgOwnerKey);const keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.indexOf("thPlayGamesSlot.v1.")===0||k.indexOf("thLbCache.v1.")===0))keys.push(k)}keys.forEach((k)=>SafeStore.remove(k))}catch{}
+  if(problems.length){delBtn.disabled=false;delBtn.textContent="DELETE";toast("⚠️ Could not delete: "+problems.join(", ")+". Check connection and try again — local progress kept.",5200);return}
+  toast("🗑️ Your data was deleted. Starting fresh\u2026",3000);
+  try{Save.clear()}catch{}
+  __pgReload("DELETING YOUR DATA\u2026");
+});}
 try{firebaseBoot()}catch{}
 playGamesBoot(__pgHooks);
 syncAccountUi();}
@@ -7268,6 +7290,7 @@ function showEndOverlay(win){
   if(!e||G.over)return;
   const _fm=G.fightMode;const _runEnd=_fm&&!(_fm.type==="prize"&&win);if(_runEnd&&!G.__meAdBypass&&!G.__meAdPending){const _runDur=_fm.startedAt?(Date.now()-_fm.startedAt)/1000:0;G.__meAdPending=true;Ads.onModeRunEnd(_runDur,()=>{G.__meAdPending=false;if(G.tab!=="battle")return;G.__meAdBypass=true;try{showEndOverlay(win)}finally{G.__meAdBypass=false}});return}
   G.over=win?"victory":"lose";if(win){try{if(G.enemy&&(G.enemy.boss||G.enemy.miniBoss||G.enemy.worldBoss))Sound.bossVictory();else Sound.victory()}catch{}}
+  if(win&&!G.fightMode&&G.enemy&&(G.enemy.boss||G.enemy.miniBoss||G.enemy.worldBoss)&&!G.autoAdvance){setTimeout(()=>{try{if(G.over==="victory"&&G.tab==="battle"&&!Ads.isAdPlaying&&!G.pendingSpecialUnlock&&!G.pendingSkillReward)noteBossWinForReview()}catch{}},2600)}
   atkRowEl.classList.remove("warn","imminent");
   if(endTrophyEl)endTrophyEl.style.display="none";
   endOverlayEl.className="open "+(win?"win":"lose");

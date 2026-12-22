@@ -272,3 +272,26 @@ export function prefetchWeeklyBoards(weekKey) {
     fetchWeeklyTop({ board: 'blitz', weekKey }),
   ]);
 }
+
+// Account/data deletion: remove this player's leaderboard entries for the
+// given week keys (both boards). Firestore rules allow delete only for
+// the owning uid. Missing docs delete cleanly.
+export async function deleteMyLeaderboardEntries(weekKeys = []) {
+  const sess = lbSession();
+  if (!sess || !sess.user || !sess.db || !sess.fb) return { ok: true, deleted: 0, reason: 'offline' };
+  let deleted = 0;
+  const errors = [];
+  for (const wk of weekKeys) {
+    for (const board of ['prize', 'blitz']) {
+      try {
+        const ref = sess.fb.fsM.doc(sess.db, 'leaderboards', boardKeyFor(wk, board), 'entries', sess.user.uid);
+        await sess.fb.fsM.deleteDoc(ref);
+        deleted += 1;
+        invalidateWeeklyCache(board, wk);
+      } catch (e) {
+        errors.push((e && (e.code || e.message)) || 'delete-failed');
+      }
+    }
+  }
+  return { ok: errors.length === 0, deleted, errors };
+}

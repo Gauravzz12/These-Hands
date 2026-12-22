@@ -10,7 +10,7 @@ service cloud.firestore {
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly(['uid', 'board', 'weekKey', 'name', 'score', 'tier', 'prestige', 'emblem', 'title', 'titleEmblem', 'updatedAt'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.board in ['prize', 'endless', 'blitz']
+        && request.resource.data.board in ['prize', 'blitz']
         && request.resource.data.weekKey is string
         && request.resource.data.weekKey.size() == 10
         && request.resource.data.weekKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -33,9 +33,7 @@ service cloud.firestore {
         ]
         && request.resource.data.score is number
         && request.resource.data.score >= 1
-        && (request.resource.data.board == 'endless'
-            ? request.resource.data.score <= 500
-            : request.resource.data.score <= 1000000000000000)
+        && request.resource.data.score <= 1000000000000000
         && request.resource.data.tier is int
         && request.resource.data.tier >= 0
         && request.resource.data.tier <= 20
@@ -52,6 +50,9 @@ service cloud.firestore {
         && request.resource.data.updatedAt < 4102444800000
         && (!exists(/databases/$(database)/documents/leaderboards/$(boardKey)/entries/$(userId))
             || request.resource.data.score >= resource.data.score);
+      // Account/data deletion: owner may delete their own entry.
+      allow delete: if request.auth != null
+        && request.auth.uid == userId;
     }
   }
 }

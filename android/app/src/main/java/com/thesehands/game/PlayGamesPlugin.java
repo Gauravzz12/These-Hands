@@ -313,6 +313,51 @@ public class PlayGamesPlugin extends Plugin {
     }
 
     /**
+     * Delete the cloud-save snapshot (account/data deletion path).
+     * Missing snapshot counts as already deleted.
+     */
+    @PluginMethod
+    public void deleteSnapshot(PluginCall call) {
+        if (!ensureSdk()) { call.resolve(notConfigured()); return; }
+        String name = call.getString("name", "idle-slapper-save");
+        openSnapshot(name, false, new SnapshotCallback() {
+            @Override public void onSnapshot(Snapshot snapshot) {
+                if (snapshot == null) {
+                    JSObject ret = new JSObject();
+                    ret.put("configured", true);
+                    ret.put("deleted", true);
+                    call.resolve(ret);
+                    return;
+                }
+                SnapshotMetadata meta = snapshot.getMetadata();
+                PlayGames.getSnapshotsClient(getActivity()).discardAndClose(snapshot)
+                    .addOnCompleteListener(discarded -> {
+                        PlayGames.getSnapshotsClient(getActivity()).delete(meta)
+                            .addOnSuccessListener(id -> {
+                                JSObject ret = new JSObject();
+                                ret.put("configured", true);
+                                ret.put("deleted", true);
+                                call.resolve(ret);
+                            })
+                            .addOnFailureListener(e -> reject(call, e));
+                    });
+            }
+            @Override public void onError(Exception e) {
+                String msg = errText(e);
+                if (msg != null && (msg.contains("not found") || msg.contains("NOT_FOUND")
+                        || msg.contains("Snapshot not found"))) {
+                    JSObject ret = new JSObject();
+                    ret.put("configured", true);
+                    ret.put("deleted", true);
+                    call.resolve(ret);
+                } else {
+                    reject(call, e);
+                }
+            }
+        });
+    }
+
+    /**
      * Open where Google keeps Play Games account choice: the Play Games
      * app if installed, else Android Settings. The JS layer shows the
      * exact path (Settings > Google > All services > Play Games >

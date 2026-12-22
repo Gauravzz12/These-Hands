@@ -871,6 +871,18 @@ export default function App() {
               </div>
             </div>
           </div>
+          <div className="set-row" id="privacyOptionsRow">
+            <div className="set-main"><div className="set-name">🔒 PRIVACY OPTIONS</div><div className="set-desc">Review or change your ad consent choices.</div></div>
+            <button className="set-toggle" id="privacyOptionsBtn" type="button">OPEN</button>
+          </div>
+          <div className="set-row">
+            <div className="set-main"><div className="set-name">📄 PRIVACY POLICY</div><div className="set-desc">What data the game uses and why.</div></div>
+            <button className="set-toggle" id="privacyPolicyBtn" type="button">VIEW</button>
+          </div>
+          <div className="set-row danger">
+            <div className="set-main"><div className="set-name">🗑️ DELETE MY DATA</div><div className="set-desc">Delete cloud save, leaderboard entries &amp; local progress permanently.</div></div>
+            <button className="set-toggle danger-btn" id="deleteDataBtn" type="button">DELETE</button>
+          </div>
           <div className="set-row">
             <div className="set-main"><div className="set-name">🐞 DEBUG MODE</div><div className="set-desc">Full testing console — edit resources, build, stages, modes, combat &amp; saves.</div></div>
             <div className="dbg-row-btns">

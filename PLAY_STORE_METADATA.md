@@ -2,14 +2,18 @@
 
 Use the text and assets below when filling out your Google Play Console store presence.
 
-> **ASO update 2026-12-03:** Title and short description replaced with the ASO-optimized copy (see the ASO pass doc). Full description scrubbed of IP character names and stale claims (the removed counter mechanic, the inflated boss count), then replaced with the ASO pass's fully rewritten description (regenerated 2026-12-03; 2,398/4,000 chars).
+> **ASO refresh 2026-12-22:** superseded by `PLAY_STORE_LISTING.md`
+> (current modes only — Endless/Boss Rush removed; live title
+> "Idle Slapper: Slap Idle RPG"). Data Safety source of truth:
+> `PLAY_STORE_COMPLIANCE.md`. Do not edit the Console listing while
+> closed-test review is pending.
 
 ---
 
 ## 1. Store Text & Descriptions
 
 ### App Name (Max 30 characters)
-`Idle Slapper: Clicker RPG`  *(25 / 30 chars)*
+`Idle Slapper: Slap Idle RPG`  *(27 / 30 chars, live title)*
 
 ### Short Description (Max 80 characters)
 `A silly idle slap game: big bosses, belt ranks and coins while you're away`  *(74 / 80 chars)*
@@ -27,7 +31,7 @@ Work through 60 stages in 12 groups, from a humble Training Dummy all the way up
 Finish the campaign and the portals open. The Asura Realm and the Shadow Verse add 12 more enemies, including a ten-headed demon king and the Dark Slapper himself. They hit much harder. By then, so do you. World fights also pay out in embers, the worlds' own currency.
 
 ⚡ MODES FOR EVERY MOOD
-Blitz for pure speed. Boss Rush for back-to-back bosses. Endless to find out how long you last. And daily Dojo contracts when you want a bounty with your name on it — they refresh every day and pay out properly.
+Daily Challenge for a seeded foe with a wild condition. Prize Fight to climb floors and cash out the pot. Golden Blitz for a 20-second damage race. Vault Arcade — Plinko, Mines and the Wheel — for coin risk-takers.
 
 📈 NUMBERS THAT GO SILLY
 Level up 12 attributes, unlock skills and abilities, and climb the belt ranks from Yellow all the way to Grandmaster. Counter-Block turns incoming hits into free counter-slaps, crits land in the billions, and your coin pile stops making sense in the best way.
@@ -82,7 +86,7 @@ So — ready to climb from dummy-slapper to legend? If your perfect idle slap ga
 When completing the Content Rating questionnaire:
 - **Violence**: Mild Cartoon / Fantasy Violence (characters are cartoon hands slapping each other; no blood, no gore, no realistic dismemberment).
 - **Fear / Horror**: None.
-- **Gambling**: None (no real money gambling or simulated casino games).
+- **Simulated gambling**: Yes — Vault Arcade (Plinko/Mines/Wheel) with in-game coins only; no real-money gambling or prizes.
 - **In-App Purchases**: Yes (Digital currency & character skins).
 - **Shares Location / Personal Info**: No.
 - **Expected Rating**: Everyone 10+ (ESRB) / PEGI 7.
@@ -91,17 +95,7 @@ When completing the Content Rating questionnaire:
 
 ## 5. Data Safety Form Answers
 
-> Updated 2026-12-08 to include Firebase Cloud Save (Auth + Firestore), which was
-> added after this template was first written — see `FIREBASE_SETUP.md` §8.
-> The full entry-by-entry sheet (collected/shared, purposes, SDK source) is in
-> `play-console-readiness-2026-12-08.md` in the goal files.
-
-- **Does your app collect or share user data?**: Yes — via Google AdMob, Google Play Billing / RevenueCat, and Firebase (Authentication + Cloud Firestore).
-- **Personal info → User IDs**: Firebase Authentication user ID (anonymous device session, or Google account ID if the player links Google Sign-In). Collected, linked to the user's identity, used for App functionality (cloud save sync). Not shared.
-- **App activity → Other actions**: The cloud save document (game progress: stages cleared, currencies, unlocks) stored in Cloud Firestore under the user's ID. Collected, linked to the user's identity, used for App functionality. Not shared.
-- **Location**: Approximate location (collected and shared by AdMob for ad serving; not linked to user identity).
-- **Financial Info → Purchase history**: Managed by Google Play for in-app billing; RevenueCat processes purchase receipts/tokens to credit items. Collected, used for App functionality.
-- **Device or other IDs**: Device / Advertising ID (collected and shared by AdMob for ads and analytics; the release manifest merges `com.google.android.gms.permission.AD_ID` from the AdMob SDK, so the separate **Advertising ID declaration must be answered "Yes"**).
-- **Is data encrypted in transit?**: Yes (all traffic via HTTPS).
-- **Can users request data deletion?**: Yes (reset the advertising ID or clear app data for local/ad data; contact us to delete the cloud save stored for your account).
-
+See `PLAY_STORE_COMPLIANCE.md` (2026-12-22) — Play Games profile +
+snapshot, Firebase leaderboard-only, Crashlytics, AdMob, RevenueCat,
+in-app deletion. The old Firebase-cloud-save answers below the
+2026-12-08 note are obsolete: cloud save is Play Games Snapshots.

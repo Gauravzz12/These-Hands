@@ -538,3 +538,33 @@ export async function playGamesSwitchAccount() {
   });
   return { ok: true, opened, guidance: SWITCH_GUIDANCE };
 }
+
+// Account/data deletion: delete the Play Games cloud-save snapshot, then
+// local-disconnect WITHOUT flushing (a flush would recreate it). The
+// caller wipes the local save; the Google account itself is Google's.
+export async function playGamesDeleteCloudSave() {
+  if (!isNativePlatform()) return { ok: true, deleted: false, reason: 'web' };
+  try { await getPlugin(); } catch { return { ok: false, error: 'bridge' }; }
+  if (!status.configured || !status.signedIn) {
+    return { ok: true, deleted: false, reason: 'not-signed-in' };
+  }
+  if (pushTimer) { clearTimeout(pushTimer); pushTimer = 0; }
+  try {
+    const res = await withTimeout(plugin.deleteSnapshot({ name: SNAPSHOT_NAME }), 20000, 'Play Games delete');
+    const deleted = !!(res && res.deleted);
+    setDisconnected(status.playerId || '1');
+    reconciled = false;
+    lastPushedRaw = null;
+    pendingApplyRaw = null;
+    accountBlocked = false;
+    setStatus({
+      signedIn: false, disconnected: true, playerId: null, displayName: null, avatarUrl: null,
+      state: 'guest',
+      text: 'Cloud save deleted. Progress on this device is local only.',
+    });
+    notifyAccount();
+    return { ok: deleted, deleted };
+  } catch (e) {
+    return { ok: false, error: shortErr(e) };
+  }
+}
