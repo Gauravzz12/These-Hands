@@ -6498,7 +6498,7 @@ function maybeShowAwayCard(force){
   if(!p||!(p.coins>0)||G.menuOpen)return;
   if(p.lockedTeaser&&!G.offlineUnlocked&&p.teaserClaimed)return;
   if(!force&&isOfflineSnoozed(p,trustedNowMs()))return;
-  awayCardEl.classList.toggle("teaser",!!(p.lockedTeaser&&!G.offlineUnlocked));
+  awayCardEl.classList.toggle("teaser",!!(p.lockedTeaser&&!G.offlineUnlocked));awayCardEl.classList.remove("boosted");
   const awayMinerEl=$("awayMinerInfo");
   const isTeaser=!!(p.lockedTeaser&&!G.offlineUnlocked);
   const awayDoubleBtn=$("awayDoubleBtn");
@@ -6506,42 +6506,42 @@ function maybeShowAwayCard(force){
   const awayUnlockBtn=$("awayUnlockBtn");
   if(isTeaser){
     const halfCoins=Math.max(1,Math.floor(p.coins*0.5));
-    awayTextEl.textContent="While you were away ("+fmtAway(p.away)+"), your hands earned:";
-    awayAmtEl.innerHTML=COIN_SVG+" +"+fmtNum(p.coins)+' <span class="away-amt-sub">coins</span>';
+    awayTextEl.textContent="While you were away · "+fmtAway(p.away);
+    awayAmtEl.innerHTML=COIN_SVG+" +"+fmtNum(p.coins);
     if(awayMinerEl){
       awayMinerEl.style.display="";
-      awayMinerEl.innerHTML="<b>⛏️ Offline Miner · 💎 "+fmtNum(CONFIG.offline.price)+"</b> — claim 100%, no ad.<br>Without it: 50% via ad.";
+      awayMinerEl.innerHTML="⛏️ Miner 💎"+fmtNum(CONFIG.offline.price)+" · 100%, no ad";
     }
     if(awayDoubleBtn){
-      awayDoubleBtn.textContent="🎬 CLAIM +"+fmtNum(halfCoins)+" · WATCH AD";
+      awayDoubleBtn.innerHTML="📺 CLAIM +"+fmtNum(halfCoins)+'<span class="away-btn-sub">Watch ad · 50%</span>';
       awayDoubleBtn.disabled=false;
     }
     if(awayUnlockBtn){
       awayUnlockBtn.style.display="";
       const canBuy=G.gems>=CONFIG.offline.price;
-      awayUnlockBtn.textContent=(canBuy?"🔓 UNLOCK MINER · 💎 ":"⛏️ OFFLINE MINER · 💎 ")+fmtNum(CONFIG.offline.price);
+      awayUnlockBtn.textContent="⛏️ UNLOCK MINER · 💎"+fmtNum(CONFIG.offline.price);
       awayUnlockBtn.disabled=false;
     }
-    if(awayClaimBtn)awayClaimBtn.textContent="LATER";
+    if(awayClaimBtn)awayClaimBtn.textContent="Later";
   }else{
-    awayTextEl.textContent="Your Miner earned while you were away ("+fmtAway(p.away)+", up to "+Math.round(CONFIG.offline.capSeconds/3600)+"h):";
-    awayAmtEl.innerHTML=COIN_SVG+" +"+fmtNum(p.coins)+' <span class="away-amt-sub">coins</span>';
+    awayTextEl.textContent="While you were away · "+fmtAway(p.away);
+    awayAmtEl.innerHTML=COIN_SVG+" +"+fmtNum(p.coins);
     if(awayMinerEl)awayMinerEl.style.display="none";
     if(awayUnlockBtn)awayUnlockBtn.style.display="none";
-    if(awayClaimBtn)awayClaimBtn.textContent="CLAIM";
+    if(awayClaimBtn)awayClaimBtn.textContent="Claim +"+fmtNum(p.coins);
     if(awayDoubleBtn){
       const alreadyBoosted=(p.boostedSecs||0)>=p.away;
       if(alreadyBoosted){
-        awayDoubleBtn.textContent="✓ 2× BOOST ALREADY APPLIED";
+        awayDoubleBtn.textContent="✓ 2× APPLIED";awayCardEl.classList.add("boosted");
         awayDoubleBtn.disabled=true;
       }else{
         const max2xTotal=Math.min(Math.round((p.baseCoins||p.coins)*2.0),p.capCoins||Infinity);
         const addBonus=Math.max(0,max2xTotal-p.coins);
         if(addBonus<=0){
-          awayDoubleBtn.textContent="✓ 2× BOOST ALREADY APPLIED";
+          awayDoubleBtn.textContent="✓ 2× APPLIED";awayCardEl.classList.add("boosted");
           awayDoubleBtn.disabled=true;
         }else{
-          awayDoubleBtn.textContent="📺 DOUBLE TO +"+fmtNum(max2xTotal)+" · WATCH AD";
+          awayDoubleBtn.innerHTML="📺 DOUBLE IT"+'<span class="away-btn-sub">Get +'+fmtNum(max2xTotal)+" instead</span>";
           awayDoubleBtn.disabled=false;
         }
       }
@@ -10615,7 +10615,7 @@ if (awayDoubleBtn) {
       p.coins = max2xTotal;
       p.boostedSecs = p.away;
       awayAmtEl.innerHTML = COIN_SVG + " +" + fmtNum(max2xTotal);
-      awayDoubleBtn.textContent = "✓ DOUBLED (2× MAX)";
+      awayDoubleBtn.textContent = "✓ DOUBLED"; awayCardEl.classList.add("boosted"); const _ac=$("awayClaim"); if(_ac)_ac.textContent="Claim +"+fmtNum(max2xTotal);
       awayDoubleBtn.disabled = true;
       Save.store();
       toast("🎉 Offline earnings doubled to 2× max! Tap Collect to claim.", 3000);

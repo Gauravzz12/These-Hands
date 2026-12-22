@@ -13123,3 +13123,24 @@ html, body { overflow-x: clip; }
 #slapBarrage .sb-bar i{display:block;height:100%;width:100%;background:#22d3ee;border-radius:999px;transform-origin:left center}
 @keyframes sbPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.07)}}
 @media (prefers-reduced-motion:reduce){#slapBarrage .sb-title{animation:none}}
+
+/* Welcome Back — A Cream (2026-12-22): minimal text, ad button is the hero */
+#awayCard .away-inner{background:#fff8ea;border:4px solid var(--ap-ink);border-radius:24px;box-shadow:8px 8px 0 var(--ap-ink);max-width:340px;padding:22px 20px 14px}
+#awayCard .away-ico{display:flex;justify-content:center;gap:10px;font-size:40px;line-height:1;margin-bottom:10px}
+#awayCard .away-head{font-size:26px;color:#221407;letter-spacing:.01em}
+#awayCard .away-sub{font-size:13.5px;font-weight:800;color:#8a6d3b;margin-top:5px}
+#awayCard .away-amt{font-size:42px;color:#221407;margin-top:16px;gap:10px;max-width:100%}
+#awayCard .away-amt .coin-ico{width:40px;height:40px;flex:none}
+#awayCard .away-miner-info{margin-top:14px;text-align:center;font-size:13px;font-weight:800;color:#14607f;background:rgba(56,189,248,.14);border:2.5px dashed #2b7ea8;border-radius:12px;padding:9px 10px}
+#awayCard .away-btns{gap:8px;margin-top:18px}
+#awayCard .away-btns button{border-radius:16px}
+#awayCard .away-double-btn{order:1;background:#22c55e;color:#fff;min-height:76px;font-size:23px;flex-direction:column;gap:2px;padding:12px 14px}
+#awayCard .away-btn-sub{font-family:"Nunito",sans-serif;font-size:13.5px;font-weight:800;opacity:.92}
+#awayCard .away-unlock-btn{order:2;background:#38bdf8;color:#082f49;min-height:52px;font-size:14px}
+#awayCard #awayClaim{order:3;background:transparent;color:#9a7b4f;border:none;box-shadow:none;min-height:44px;font-family:"Nunito",sans-serif;font-size:15px;font-weight:800;padding:8px}
+#awayCard #awayClaim:active{transform:none;box-shadow:none}
+#awayCard.teaser #awayClaim{order:3;min-height:44px;font-size:15px;background:transparent;color:#9a7b4f;border:none;box-shadow:none}
+#awayCard:not(.teaser) .away-double-btn{order:1;background:#22c55e;color:#fff}
+#awayCard.boosted #awayClaim{background:var(--gold);color:#221407;border:3px solid var(--ap-ink);box-shadow:4px 4px 0 var(--ap-ink);font-family:"Bungee","Nunito",sans-serif;font-size:18px;min-height:58px;border-radius:16px}
+#awayCard .away-double-btn:disabled{opacity:.55}
+@media (max-width:380px){#awayCard .away-amt{font-size:34px}#awayCard .away-head{font-size:23px}#awayCard .away-double-btn{font-size:20px;min-height:70px}}

@@ -1159,7 +1159,7 @@ export default function App() {
 
       <div id="awayCard" role="dialog" aria-label="Offline earnings">
         <div className="away-inner">
-          <div className="away-ico">🌙</div>
+          <div className="away-ico" aria-hidden="true"><span>🪙</span><span>🪙</span><span>🪙</span></div>
           <div className="away-head">WELCOME BACK!</div>
           <div className="away-sub" id="awayText"></div>
           <div className="away-amt" id="awayAmt"></div>
