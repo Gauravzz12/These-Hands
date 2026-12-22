@@ -391,7 +391,7 @@ export function computeMusicStepPlan({ step = 0, pat = {}, state = {} } = {}) {
 
 // ---------- Low-level safe WebAudio helpers ----------
 
-function safeOsc(ctx, dest, freqA, freqB, dur, type, vol, t0) {
+function safeOsc(ctx, dest, freqA, freqB, dur, type, vol, t0, dry) {
   if (!ctx || !dest) return;
   try {
     const o = ctx.createOscillator();
@@ -404,18 +404,18 @@ function safeOsc(ctx, dest, freqA, freqB, dur, type, vol, t0) {
     if (Math.abs(fB - fA) > 0.5) {
       o.frequency.exponentialRampToValueAtTime(fB, t0 + Math.max(0.01, dur));
     }
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(v, t0 + 0.002);
+    g.gain.setValueAtTime(dry ? v : 0.0001, t0);
+    if (!dry) g.gain.exponentialRampToValueAtTime(v, t0 + 0.0005);
     g.gain.exponentialRampToValueAtTime(0.0008, t0 + Math.max(0.015, dur));
     o.connect(g);
     g.connect(dest);
-    if (ctx._thVerbSend) { try { g.connect(ctx._thVerbSend); } catch {} }
+    if (!dry && ctx._thVerbSend) { try { g.connect(ctx._thVerbSend); } catch {} }
     o.start(t0);
     o.stop(t0 + dur + 0.03);
   } catch {}
 }
 
-function safeNoise(ctx, dest, dur, filterType, freqA, freqB, q, vol, t0) {
+function safeNoise(ctx, dest, dur, filterType, freqA, freqB, q, vol, t0, dry) {
   if (!ctx || !dest) return;
   try {
     const sr = ctx.sampleRate || 44100;
@@ -437,13 +437,13 @@ function safeNoise(ctx, dest, dur, filterType, freqA, freqB, q, vol, t0) {
       fl.frequency.exponentialRampToValueAtTime(fB, t0 + Math.max(0.01, dur));
     }
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(clampGain(vol), t0 + 0.002);
+    g.gain.setValueAtTime(dry ? clampGain(vol) : 0.0001, t0);
+    if (!dry) g.gain.exponentialRampToValueAtTime(clampGain(vol), t0 + 0.0005);
     g.gain.exponentialRampToValueAtTime(0.0008, t0 + Math.max(0.015, dur));
     src.connect(fl);
     fl.connect(g);
     g.connect(dest);
-    if (ctx._thVerbSend) { try { g.connect(ctx._thVerbSend); } catch {} }
+    if (!dry && ctx._thVerbSend) { try { g.connect(ctx._thVerbSend); } catch {} }
     src.start(t0, Math.random() * 0.7, dur + 0.03);
   } catch {}
 }
@@ -575,8 +575,8 @@ export function playStageSlap(sound, kind, ctxState) {
   // Numeric call (e.g., Vault Mines/Wheel Sound.slap(1.12)) -> crisp clean slap
   if (typeof kind === 'number') {
     const p = Math.max(0.6, Math.min(1.8, kind));
-    safeNoise(ctx, dest, 0.075, 'bandpass', 1800 * p, 950 * p, 0.85, 0.62, t0);
-    safeOsc(ctx, dest, 175 * p, 40, 0.11, 'sine', 0.68, t0);
+    safeNoise(ctx, dest, 0.075, 'bandpass', 2000 * p, 1000 * p, 0.9, 0.68, t0, true);
+    safeOsc(ctx, dest, 175 * p, 40, 0.11, 'sine', 0.68, t0, true);
     return;
   }
 
@@ -593,9 +593,9 @@ export function playStageSlap(sound, kind, ctxState) {
 
   // Core tactile slap transient
   const dur = ult ? 0.16 : heavy ? 0.13 : 0.085;
-  const bpFreq = (ult ? 740 : heavy ? 980 : crit ? 2550 : 1780) * pitch;
-  const nVol = ult ? 0.95 : heavy ? 0.88 : crit ? 0.82 : 0.56;
-  safeNoise(ctx, dest, dur, 'bandpass', bpFreq, bpFreq * 0.55, 0.82, nVol, t0);
+  const bpFreq = (ult ? 740 : heavy ? 980 : crit ? 2600 : 2000) * pitch;
+  const nVol = ult ? 0.98 : heavy ? 0.92 : crit ? 0.88 : 0.68;
+  safeNoise(ctx, dest, dur, 'bandpass', bpFreq, bpFreq * 0.55, 0.9, nVol, t0, true);
   safeOsc(
     ctx,
     dest,
@@ -604,7 +604,8 @@ export function playStageSlap(sound, kind, ctxState) {
     ult ? 0.24 : 0.13,
     'sine',
     ult ? 0.92 : heavy ? 0.84 : crit ? 0.72 : 0.64,
-    t0
+    t0,
+    true
   );
 
   // Iconic enemy / stage material foley layer
