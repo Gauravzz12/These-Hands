@@ -1,4 +1,4 @@
-import { CONFIG, GROUPS, ENEMIES, calcAttrCost, calcPlayerMaxHp, BELT_RANKS, getLevelUpCost, getLevelMasteryMultiplier, calculateSlapCoins, calcAvgUpgradeCost, STAR_COIN_MULTS, getStageStarScenarios, getRequiredStarsForStageGems, getGroupStarReq, getWorldStarReq, getWorldClearReward, evaluateFightStars, getWorldSlotGemReward, getStageVictoryBaseGems, getStageChestGems, campaignAtkMult, hardCampaignTarget, fightTimeLimitFor, berserkAtFor, enemyTier, isBossTierEnemy, SIG_FX, mergeKeptProgress, migrateCampaignInsertSave, FINISHER_PRICE_FIRST, FINISHER_PRICE_NEXT, finisherBuyState, skinTrialPracticePolicy, interstitialEligibility, canShowTimedInterstitial, cappedBossDamageMult, lossSlapCoinCap, pendingSlapCoins } from './config.js';
+import { CONFIG, GROUPS, ENEMIES, calcAttrCost, calcPlayerMaxHp, BELT_RANKS, getLevelUpCost, getLevelMasteryMultiplier, calculateSlapCoins, calcAvgUpgradeCost, calcDailyChestReward, calcCappedBasisCoins, STAR_COIN_MULTS, getStageStarScenarios, getRequiredStarsForStageGems, getGroupStarReq, getWorldStarReq, getWorldClearReward, evaluateFightStars, getWorldSlotGemReward, getStageVictoryBaseGems, getStageChestGems, campaignAtkMult, hardCampaignTarget, fightTimeLimitFor, berserkAtFor, enemyTier, isBossTierEnemy, SIG_FX, mergeKeptProgress, migrateCampaignInsertSave, FINISHER_PRICE_FIRST, FINISHER_PRICE_NEXT, finisherBuyState, skinTrialPracticePolicy, interstitialEligibility, canShowTimedInterstitial, cappedBossDamageMult, lossSlapCoinCap, pendingSlapCoins } from './config.js';
 import { compareSaveObjs } from './saveCompare.js';
 import { firebaseBoot, firebaseGetUid, firebaseDeleteAccount } from './firebaseSession.js';
 import { playGamesBoot, playGamesSignIn, playGamesSignOut, playGamesSwitchAccount, playGamesSyncNow, playGamesNotifySaved, playGamesFlush, playGamesGetStatus, playGamesFlushPendingApply, playGamesDeleteCloudSave } from './playGames.js';
@@ -5568,7 +5568,7 @@ function maybeShowStarterSpotlight() {
 }
 
 function needFundsCoinAmt() {
-  return Math.max(150, Math.round(upgradeRewardBasis() * 1.4 * Math.sqrt(Math.max(1, stats().coinMult))));
+  return calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:1.4,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:3});
 }
 function needFundsGemAmt() {
   return (CONFIG.daily && CONFIG.daily.needGemsReward) || 5;
@@ -5822,21 +5822,21 @@ function allUpgradesMaxed(){if((G.level||1)<(CONFIG.levelCap||50))return false;f
 function anySpecialOwned(){return (CONFIG.specials||[]).some((sp)=>specLevel(sp.id)>0)}
 const QUEST_ICONS=UPGRADED_QUEST_SVGS;
 const QUEST_DEFS={
-  defeats:{label:(t)=>"Defeat "+t+" enemies today",targets:[8,16,28,45],dynamicCoins:true,reward:()=>({coins:Math.max(150,Math.round(upgradeRewardBasis()*0.85*Math.sqrt(stats().coinMult))),gems:0})},
+  defeats:{label:(t)=>"Defeat "+t+" enemies today",targets:[8,16,28,45],dynamicCoins:true,reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.85,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
   battleCoins:{label:(t)=>"Earn "+fmtNum(t)+" coins in battle today",targets:null,reward:()=>({coins:0,gems:2})},
-  crits:{label:(t)=>"Land "+t+" critical slaps today",targets:[20,45,90,180],dynamicCoins:true,reward:()=>({coins:Math.max(150,Math.round(upgradeRewardBasis()*0.75*Math.sqrt(stats().coinMult))),gems:0})},
-  slaps:{label:(t)=>"Land "+fmtNum(t)+" slaps today",targets:[60,130,240,400],maxTarget:1200,gentleScale:true,dynamicCoins:true,reward:()=>({coins:Math.max(150,Math.round(upgradeRewardBasis()*0.70*Math.sqrt(stats().coinMult))),gems:0})},
+  crits:{label:(t)=>"Land "+t+" critical slaps today",targets:[20,45,90,180],dynamicCoins:true,reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.75,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
+  slaps:{label:(t)=>"Land "+fmtNum(t)+" slaps today",targets:[60,130,240,400],maxTarget:1200,gentleScale:true,dynamicCoins:true,reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.70,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
   hardClear:{label:(t)=>"Clear "+t+" HARD fight"+(t>1?"s":"")+" today",targets:[1,2,3,4],maxTarget:5,gentleScale:true,unlocked:()=>G.defeated.size>0,reward:()=>({coins:0,gems:3})},
   frenzies:{label:(t)=>"Trigger FRENZY "+t+"× today",targets:[2,4,7,10],maxTarget:15,gentleScale:true,unlocked:()=>hasSkill("frenzy"),reward:()=>({coins:0,gems:3})},
-  buys:{label:(t)=>"Buy "+t+" upgrades today",targets:[5,10,18,28],maxTarget:40,gentleScale:true,unlocked:()=>!allUpgradesMaxed(),reward:()=>({coins:Math.max(150,Math.round(upgradeRewardBasis()*0.65*Math.sqrt(stats().coinMult))),gems:0})},
+  buys:{label:(t)=>"Buy "+t+" upgrades today",targets:[5,10,18,28],maxTarget:40,gentleScale:true,unlocked:()=>!allUpgradesMaxed(),reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.65,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
   bossKills:{label:(t)=>"Defeat "+t+" Bosses or Elites today",targets:[2,3,5,7],maxTarget:12,gentleScale:true,unlocked:()=>G.defeated.size>=5,reward:()=>({coins:0,gems:3})},
-  specials:{label:(t)=>"Cast Special Skills "+t+"× today",targets:[4,8,12,18],maxTarget:28,gentleScale:true,unlocked:()=>anySpecialOwned(),dynamicCoins:true,reward:()=>({coins:Math.max(150,Math.round(upgradeRewardBasis()*0.75*Math.sqrt(stats().coinMult))),gems:0})},
+  specials:{label:(t)=>"Cast Special Skills "+t+"× today",targets:[4,8,12,18],maxTarget:28,gentleScale:true,unlocked:()=>anySpecialOwned(),dynamicCoins:true,reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.75,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
   weakHits:{label:(t)=>"Hit "+t+" Enemy Weak Spot"+(t>1?"s":"")+" today",targets:[3,5,8,12],maxTarget:18,gentleScale:true,unlocked:()=>hasPrecision(),reward:()=>({coins:0,gems:3})},
-  stuns:{label:(t)=>"Stun enemies "+t+"× today",targets:[3,6,10,15],maxTarget:24,gentleScale:true,unlocked:()=>(G.attrs.stun||0)>=1||hasSkill("thunderclap")||specLevel("uppercut")>0,dynamicCoins:true,reward:()=>({coins:Math.max(150,Math.round(upgradeRewardBasis()*0.70*Math.sqrt(stats().coinMult))),gems:0})},
-  parries:{label:(t)=>"Block or Counter-Block "+t+" hit"+(t>1?"s":"")+" today",targets:[3,6,10,15],maxTarget:24,gentleScale:true,unlocked:()=>hasSkill("deflect")||specLevel("barrier")>0,dynamicCoins:true,reward:()=>({coins:Math.max(150,Math.round(upgradeRewardBasis()*0.75*Math.sqrt(stats().coinMult))),gems:0})},
-  heavies:{label:(t)=>"Land "+t+" Heavy or Ultimate slaps today",targets:[6,14,25,40],maxTarget:80,gentleScale:true,unlocked:()=>hasSkill("heavySlap")||hasSkill("ultimateSlap"),dynamicCoins:true,reward:()=>({coins:Math.max(150,Math.round(upgradeRewardBasis()*0.80*Math.sqrt(stats().coinMult))),gems:0})},
+  stuns:{label:(t)=>"Stun enemies "+t+"× today",targets:[3,6,10,15],maxTarget:24,gentleScale:true,unlocked:()=>(G.attrs.stun||0)>=1||hasSkill("thunderclap")||specLevel("uppercut")>0,dynamicCoins:true,reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.70,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
+  parries:{label:(t)=>"Block or Counter-Block "+t+" hit"+(t>1?"s":"")+" today",targets:[3,6,10,15],maxTarget:24,gentleScale:true,unlocked:()=>hasSkill("deflect")||specLevel("barrier")>0,dynamicCoins:true,reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.75,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
+  heavies:{label:(t)=>"Land "+t+" Heavy or Ultimate slaps today",targets:[6,14,25,40],maxTarget:80,gentleScale:true,unlocked:()=>hasSkill("heavySlap")||hasSkill("ultimateSlap"),dynamicCoins:true,reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.80,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
   starClears:{label:(t)=>"Earn ≥2★ in "+t+" battle"+(t>1?"s":"")+" today",targets:[2,3,5,7],maxTarget:10,gentleScale:true,reward:()=>({coins:0,gems:3})},
-  luckyHits:{label:(t)=>"Land "+t+" Lucky Strike"+(t>1?"s":"")+" today",targets:[3,6,10,16],maxTarget:30,gentleScale:true,unlocked:()=>(G.attrs.luck||0)>=1||skinBonus("luck")>0,dynamicCoins:true,reward:()=>({coins:Math.max(150,Math.round(upgradeRewardBasis()*0.75*Math.sqrt(stats().coinMult))),gems:0})},
+  luckyHits:{label:(t)=>"Land "+t+" Lucky Strike"+(t>1?"s":"")+" today",targets:[3,6,10,16],maxTarget:30,gentleScale:true,unlocked:()=>(G.attrs.luck||0)>=1||skinBonus("luck")>0,dynamicCoins:true,reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.75,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
   worldKills:{label:(t)=>"Defeat "+t+" World Realm foe"+(t>1?"s":"")+" today",targets:[2,4,6,8],maxTarget:12,gentleScale:true,unlocked:()=>G.defeated.has(59)||!!G.gameCompleted||(G.prestigeCount||0)>0,reward:()=>({coins:0,gems:4})},
   watchAds:{label:(t)=>"Watch "+t+" rewarded ad"+(t>1?"s":"")+" today",targets:[2,3,4,5]}
 };
@@ -6137,11 +6137,7 @@ function claimWeeklyCompletion(){
 }
 const _qdb=$("questsDoneBtn");if(_qdb)_qdb.addEventListener("click",()=>{Sound.unlock();switchTab("home")});function chestUnlocked(){return G.defeated.has(4)}
 function getDayReward(d){
-  const basis=upgradeRewardBasis();
-  if(d===7)return{coins:Math.max(1000,Math.round(basis*(CONFIG.daily.chestDay7Mult||7.5)*Math.sqrt(stats().coinMult))),gems:CONFIG.daily.chestDay7Gems||25};
-  const coins=Math.max(CONFIG.daily.chestMinCoins||150,Math.round(basis*(CONFIG.daily.chestDayMult||1.5)*(1+(CONFIG.daily.chestDayRamp||0.26)*(d-1))*Math.sqrt(stats().coinMult)));
-  const gems=d===2?5:d===4?10:d===6?15:0;
-  return{coins,gems};
+  return calcDailyChestReward({day:d,basis:upgradeRewardBasis(),coinMult:stats().coinMult,bounty:highestDefeatedBounty()});
 }
 function chestPreview(){
   return evaluateChestState(G.chest,todayKey(),todayKey(-1),mondayKey());

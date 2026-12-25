@@ -1486,7 +1486,7 @@ export const CONFIG = {
       "cdMax": 18,
       "kind": "barrier",
       "maxLevel": 3,
-      "upgCosts": [25000000, 150000000],
+      "upgCosts": [100000000, 1000000000],
       "desc": "Block 100% of the next normal attack. Signatures pierce it."
     },
     {
@@ -1696,9 +1696,11 @@ export const CONFIG = {
     "speedMult": 1.5
   },
   "daily": {
-    "chestDayMult": 1.5,
-    "chestDayRamp": 0.26,
-    "chestDay7Mult": 7.5,
+    "chestDayMult": 0.6,
+    "chestDayRamp": 0.15,
+    "chestDay7Mult": 2.5,
+    "chestBountyCapMult": 4,
+    "chestDay7BountyCapMult": 10,
     "chestDay7Gems": 25,
     "chestMinCoins": 150,
     "adQuestBoardChance": 0.4,
@@ -2898,6 +2900,42 @@ export function calcAvgUpgradeCost(playerLevel = 1, attrs = {}) {
     avgAttrCost = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   }
   return Math.max(100, Math.round((lvCost + avgAttrCost) / 2));
+}
+
+/* Daily login chest (owner 2026-12-25: 310M reward cheesed 5 stages).
+   Basis (avg upgrade cost) explodes far past bounty income late game, so
+   the old 1.5x-7.5x basis paid ~50-100x a stage bounty. Now: smaller
+   multipliers AND a hard cap vs highest defeated bounty -- normal days
+   max 4x bounty (~1-2 stages of progress), day 7 max 10x. Ad-double
+   still doubles the capped amount. */
+export function calcDailyChestReward({ day = 1, basis = 0, coinMult = 1, bounty = 0 } = {}) {
+  const d = Math.max(1, Math.min(7, Math.round(day) || 1));
+  const cfg = CONFIG.daily || {};
+  const mult = Math.sqrt(Math.max(1, coinMult || 1));
+  const cap = Math.max(0, bounty || 0) * (d === 7 ? (cfg.chestDay7BountyCapMult ?? 10) : (cfg.chestBountyCapMult ?? 4));
+  if (d === 7) {
+    const raw = Math.round((basis || 0) * (cfg.chestDay7Mult ?? 2.5) * mult);
+    return { coins: Math.max(1000, cap > 0 ? Math.min(raw, Math.round(cap)) : raw), gems: cfg.chestDay7Gems ?? 25 };
+  }
+  const raw = Math.round((basis || 0) * (cfg.chestDayMult ?? 0.6) * (1 + (cfg.chestDayRamp ?? 0.15) * (d - 1)) * mult);
+  const gems = d === 2 ? 5 : d === 4 ? 10 : d === 6 ? 15 : 0;
+  return { coins: Math.max(cfg.chestMinCoins ?? 150, cap > 0 ? Math.min(raw, Math.round(cap)) : raw), gems };
+}
+
+/* Same cheese, other faucets (audit 2026-12-25): daily-quest coins
+   (0.65x-0.85x basis, 3/day, one ad-doublable) and the need-coins
+   rewarded ad (1.4x basis, 3/day) used the uncapped basis the daily
+   chest was just capped for. At stage 40 (basis 40.7M, bounty 6.8M)
+   that was ~26-35M per quest and ~57M per need-coins ad -- up to
+   ~270M/day, the same 310M cheese through a side door. Cap both vs
+   highest defeated bounty (quests 2x each, need-coins ad 3x each);
+   multipliers unchanged, cap only binds when basis has inflated
+   past bounty income. Weekly missions already scale off bounty
+   (2.4-3.5x, retention.js) and need no cap. */
+export function calcCappedBasisCoins({ basis = 0, mult = 1, coinMult = 1, bounty = 0, capMult = 2 } = {}) {
+  const raw = Math.round((basis || 0) * mult * Math.sqrt(Math.max(1, coinMult || 1)));
+  const cap = Math.round(Math.max(0, bounty || 0) * capMult);
+  return Math.max(150, cap > 0 ? Math.min(raw, cap) : raw);
 }
 
 /* ---------- Fight time limits ----------

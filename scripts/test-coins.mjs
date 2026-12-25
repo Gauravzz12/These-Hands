@@ -6,7 +6,7 @@ import { createMinesRun, startMinesRun, slapMinesTile, cashOutMinesRun, minesMul
 import { dailyChallengeForDate, recordDailyChallengeWin, ensureDailyChallengeState } from '../src/game/challenges.js';
 import { ensureWeeklyBoards, normalizeWeeklySubmissions, WEEKLY_QUALIFY } from '../src/game/events.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
-import { lossSlapCoinCap, pendingSlapCoins } from '../src/game/config.js';
+import { lossSlapCoinCap, pendingSlapCoins, calcDailyChestReward, calcCappedBasisCoins, CONFIG } from '../src/game/config.js';
 
 const engine = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
 const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -98,4 +98,30 @@ test('slap coins: banked to loss cap, excess pending win-to-keep, no counter dro
   assert.ok(engine.includes('G.lossPendingForfeit=_ex'), 'forfeit recorded for defeat card');
   assert.ok(engine.includes('PENDING +"+fmtNum(G.lossPendingForfeit)+" FORFEITED'), 'defeat card explains forfeit');
   assert.ok(engine.includes('coins=bankedCoins()'), 'upgrades spend banked coins only');
+});
+
+test('daily chest capped vs bounty + Guard upgrade prices (2026-12-25 cheese fix)', () => {
+  // Stage-40-like: basis 40.7M, bounty 6.8M -- old day7 paid ~305M.
+  const basis = 40_700_000, bounty = 6_800_000;
+  assert.equal(calcDailyChestReward({ day: 1, basis, bounty }).coins, 24_420_000);
+  assert.equal(calcDailyChestReward({ day: 6, basis, bounty }).coins, 27_200_000); // 4x bounty cap
+  assert.deepEqual(calcDailyChestReward({ day: 7, basis, bounty }), { coins: 68_000_000, gems: 25 }); // 10x cap
+  assert.equal(calcDailyChestReward({ day: 2, basis: 800, bounty: 450 }).gems, 5);
+  assert.ok(calcDailyChestReward({ day: 1, basis: 800, bounty: 450 }).coins >= 150);
+  const guard = CONFIG.specials.find((sp) => sp.id === 'barrier');
+  assert.deepEqual(guard.upgCosts, [100_000_000, 1_000_000_000]);
+  assert.match(engine, /calcDailyChestReward\(\{day:d,basis:upgradeRewardBasis\(\),coinMult:stats\(\)\.coinMult,bounty:highestDefeatedBounty\(\)\}\)/);
+});
+
+test('daily quest + need-coins ad capped vs bounty (2026-12-25 cheese audit)', () => {
+  const basis = 40_700_000, bounty = 6_800_000; // stage-40-like, as above
+  // Quest 0.85x basis was 34.6M; capped at 2x bounty.
+  assert.equal(calcCappedBasisCoins({ basis, mult: 0.85, bounty, capMult: 2 }), 13_600_000);
+  // Need-coins ad 1.4x basis was 57M; capped at 3x bounty.
+  assert.equal(calcCappedBasisCoins({ basis, mult: 1.4, bounty, capMult: 3 }), 20_400_000);
+  // Early game: cap does not bind when basis is still near bounty income.
+  assert.equal(calcCappedBasisCoins({ basis: 800, mult: 0.85, bounty: 450, capMult: 2 }), 680);
+  assert.ok(calcCappedBasisCoins({ basis: 10, mult: 0.65, bounty: 0, capMult: 2 }) >= 150);
+  assert.match(engine, /capMult:2\}\)/);
+  assert.match(engine, /capMult:3\}\)/);
 });
