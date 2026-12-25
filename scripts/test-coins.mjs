@@ -110,7 +110,7 @@ test('daily chest capped vs bounty + Guard upgrade prices (2026-12-25 cheese fix
   assert.ok(calcDailyChestReward({ day: 1, basis: 800, bounty: 450 }).coins >= 150);
   const guard = CONFIG.specials.find((sp) => sp.id === 'barrier');
   assert.deepEqual(guard.upgCosts, [100_000_000, 1_000_000_000]);
-  assert.match(engine, /calcDailyChestReward\(\{day:d,basis:upgradeRewardBasis\(\),coinMult:stats\(\)\.coinMult,bounty:highestDefeatedBounty\(\)\}\)/);
+  assert.match(engine, /calcDailyChestReward\(\{day:d,basis:upgradeRewardBasis\(\),coinMult:baseCoinMultNoBoost\(\),bounty:highestDefeatedBounty\(\)\}\)/);
 });
 
 test('daily quest + need-coins ad capped vs bounty (2026-12-25 cheese audit)', () => {

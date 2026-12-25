@@ -224,11 +224,12 @@ public class PlayGamesPlugin extends Plugin {
                 .addOnFailureListener(cb::onError);
     }
 
+    private static final String SNAPSHOT_NAME = "idle-slapper-save";
+
     @PluginMethod
     public void loadSnapshot(PluginCall call) {
         if (!ensureSdk()) { call.resolve(notConfigured()); return; }
-        String name = call.getString("name", "idle-slapper-save");
-        openSnapshot(name, false, new SnapshotCallback() {
+        openSnapshot(SNAPSHOT_NAME, false, new SnapshotCallback() {
             @Override public void onSnapshot(Snapshot snapshot) {
                 JSObject ret = new JSObject();
                 ret.put("configured", true);
@@ -279,13 +280,12 @@ public class PlayGamesPlugin extends Plugin {
     @PluginMethod
     public void saveSnapshot(PluginCall call) {
         if (!ensureSdk()) { call.resolve(notConfigured()); return; }
-        String name = call.getString("name", "idle-slapper-save");
         String data = call.getString("data");
         if (data == null || data.isEmpty()) { call.reject("saveSnapshot: data is required"); return; }
         String description = call.getString("description", "Idle Slapper save");
         Long progress = call.getLong("progressValue");
         Long played = call.getLong("playedTimeMillis");
-        openSnapshot(name, true, new SnapshotCallback() {
+        openSnapshot(SNAPSHOT_NAME, true, new SnapshotCallback() {
             @Override public void onSnapshot(Snapshot snapshot) {
                 if (snapshot == null) { call.reject("saveSnapshot: could not open snapshot"); return; }
                 try {
@@ -305,6 +305,7 @@ public class PlayGamesPlugin extends Plugin {
                             })
                             .addOnFailureListener(e -> reject(call, e));
                 } catch (Exception e) {
+                    try { PlayGames.getSnapshotsClient(getActivity()).discardAndClose(snapshot); } catch (Exception ignored) {}
                     call.reject(errText(e));
                 }
             }
@@ -319,8 +320,7 @@ public class PlayGamesPlugin extends Plugin {
     @PluginMethod
     public void deleteSnapshot(PluginCall call) {
         if (!ensureSdk()) { call.resolve(notConfigured()); return; }
-        String name = call.getString("name", "idle-slapper-save");
-        openSnapshot(name, false, new SnapshotCallback() {
+        openSnapshot(SNAPSHOT_NAME, false, new SnapshotCallback() {
             @Override public void onSnapshot(Snapshot snapshot) {
                 if (snapshot == null) {
                     JSObject ret = new JSObject();

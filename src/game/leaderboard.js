@@ -11,7 +11,6 @@ export const EMBLEM_ICONS = {
   emblem_pinata_26: '🪅',
   emblem_storm_26: '⚡',
   emblem_infernal_26: '🔥',
-  emblem_event_test: '🧪',
 };
 
 export function sanitizeEmblem(raw) {
@@ -114,19 +113,21 @@ export async function submitWeeklyScore({ board, weekKey, score, tier = 0, name 
   }
   const b = normalizeBoard(board);
   const bk = boardKeyFor(weekKey, b);
+  const safeScore = b === 'prize' ? Math.min(200, s) : Math.min(1000000000000000, s);
+  const safeTier = b === 'prize' ? 0 : Math.max(0, Math.min(20, Math.floor(Number(tier) || 0)));
   try {
     const docRef = sess.fb.fsM.doc(sess.db, 'leaderboards', bk, 'entries', sess.user.uid);
     const prevSnap = await sess.fb.fsM.getDoc(docRef);
     const prevScore = prevSnap.exists() ? (Number(prevSnap.data().score) || 0) : 0;
-    if (prevScore > s) return { ok: true, skippedLower: true };
+    if (prevScore > safeScore) return { ok: true, skippedLower: true };
     await sess.fb.fsM.setDoc(docRef, {
       uid: sess.user.uid,
       board: b,
       weekKey: String(weekKey).slice(0, 10),
       name: sanitizeName(name),
-      score: s,
-      tier: Math.max(0, Math.min(20, Math.floor(Number(tier) || 0))),
-      prestige: Math.max(0, Math.min(1000, Math.floor(Number(prestigeCount) || 0))),
+      score: safeScore,
+      tier: safeTier,
+      prestige: Math.max(0, Math.min(50, Math.floor(Number(prestigeCount) || 0))),
       emblem: sanitizeEmblem(emblem),
       title: sanitizeTitle(title),
       titleEmblem: sanitizeTitleEmblem(titleEmblem),
@@ -278,7 +279,7 @@ export function prefetchWeeklyBoards(weekKey) {
 // the owning uid. Missing docs delete cleanly.
 export async function deleteMyLeaderboardEntries(weekKeys = []) {
   const sess = lbSession();
-  if (!sess || !sess.user || !sess.db || !sess.fb) return { ok: true, deleted: 0, reason: 'offline' };
+  if (!sess || !sess.user || !sess.db || !sess.fb) return { ok: false, deleted: 0, reason: 'offline' };
   let deleted = 0;
   const errors = [];
   for (const wk of weekKeys) {

@@ -464,7 +464,7 @@ test('Vault Plinko summary: math visibly adds up, max 2 decimals, clean unit rol
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(!eng.includes('Real-physics'), 'physics copy removed from summary');
   assert.ok(eng.includes('sess.balls+=(run.totalBallsDropped'), 'session tracks balls dropped, not just plays');
-  assert.ok(eng.includes('vaultSessionEmbers(sess,worldsUnlocked(),vaultFrontierBounty())'), 'ember bonus once per session at end, wager-gated (min-bet farm)');
+  assert.ok(eng.includes('vaultSessionEmbers(sess,worldsUnlocked(),vaultFrontierBounty(),_dcV.vaultEmbers||0)'), 'ember bonus once per session at end, wager-gated and daily-capped');
 });
 
 test('Vault Plinko ads: interstitial after every 3rd PLAY press in a session', () => {
@@ -1023,6 +1023,7 @@ test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', (
     maxSessionGems: 6,
     maxDailyGems: 12,
     maxSessionEmbers: 3,
+    maxDailyEmbers: 6,
     minBet: 5000,
     maxMinesMult: 400,
     cooldownMs: 3600000,
@@ -1043,12 +1044,14 @@ test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', (
   assert.equal(vaultCappedGems({ requested: 2, wager: 25000, frontierBounty: 100000, sessionGems: 0, dailyGems: 12 }), 0, 'daily cap exhausted');
 
   // Single-shot Ember grants
-  assert.equal(vaultSessionEmbers({ runs: 1, jackpotsHit: 0 }, false), 0, 'locked worlds earn 0 embers');
-  assert.equal(vaultSessionEmbers({ runs: 0, jackpotsHit: 1 }, true), 0, '0-play visit earns 0 embers');
-  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 0, totalCost: 5000 }, true), 1);
-  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2, totalCost: 5000 }, true), 3);
-  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2, totalCost: 50000 }, true, 1000000), 0, 'min-bet session at endgame frontier earns 0 embers');
-  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2, totalCost: 250000 }, true, 1000000), 3, 'wager-gated session earns embers');
+  assert.equal(vaultSessionEmbers({ runs: 1, qualifiedJackpotsHit: 0 }, false), 0, 'locked worlds earn 0 embers');
+  assert.equal(vaultSessionEmbers({ runs: 0, qualifiedJackpotsHit: 1 }, true), 0, '0-play visit earns 0 embers');
+  assert.equal(vaultSessionEmbers({ runs: 3, qualifiedJackpotsHit: 0, totalCost: 5000 }, true), 1);
+  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2, qualifiedJackpotsHit: 0, totalCost: 250000 }, true, 1000000), 1, 'min-bet jackpot cannot unlock +3 ember bonus');
+  assert.equal(vaultSessionEmbers({ runs: 3, qualifiedJackpotsHit: 2, totalCost: 5000 }, true), 3);
+  assert.equal(vaultSessionEmbers({ runs: 3, qualifiedJackpotsHit: 2, totalCost: 50000 }, true, 1000000), 0, 'min-bet session at endgame frontier earns 0 embers');
+  assert.equal(vaultSessionEmbers({ runs: 3, qualifiedJackpotsHit: 2, totalCost: 250000 }, true, 1000000), 3, 'wager-gated session earns embers');
+  assert.equal(vaultSessionEmbers({ runs: 3, qualifiedJackpotsHit: 2, totalCost: 250000 }, true, 1000000, 6), 0, 'daily ember cap respected');
 
   // Engine & UI wiring guards
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
@@ -1057,7 +1060,7 @@ test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', (
   assert.ok(eng.includes('function consumeVaultPlay(') && eng.includes('function grantVaultCappedGems('), 'anti-exploit play/gem gates wired');
   assert.ok(eng.includes('vaultSessionEmbers(') && eng.includes('wrun._recorded=true'), 'once-per-session embers & single-record Wheel guard wired');
   assert.ok(eng.includes('minesCfg:G.minesCfg') && eng.includes('wheelCfg:G.wheelCfg'), 'Mines & Wheel configs persisted in Save.store()');
-  assert.ok(eng.includes('if(!G.testMode&&!(G.plinkoReadyAt>Date.now()))'), '1h cooldown armed immediately on first play');
+  assert.ok(eng.includes('if(!G.testMode&&!(G.plinkoReadyAt>trustedNowMs()))'), '1h cooldown armed immediately on first play');
 });
 
 test('Vault ads: Mines every 3 cashouts or 5 losses, Wheel every 5th spin', () => {
@@ -1291,7 +1294,7 @@ test('Audit regressions: back button overlays, Prize bust/revive, Daily stabilit
 
   // 4. Daily Challenge World foe preview, stability mid-day, badge visibility, refill wiring & midnight guard
   assert.ok(eng.includes('const fo=modeEnemyDef(dc.challengerIdx);'), 'Daily modal resolves World foes');
-  assert.ok(eng.includes('const tfo=modeEnemyDef(tm.challengerIdx);'), 'Daily tomorrow preview resolves World foes');
+  assert.ok(eng.includes('const tm=miniGameForDate(todayKey(1));'), 'Daily tomorrow preview resolves mini-game');
   assert.ok(eng.includes('triggerDailyRetryAd()'), 'hubChallengeRefill wired to retry ad');
   assert.ok(eng.includes('_nb(chCard,null,challengeUnlocked()&&!modeWasPlayed("challenge"))'), 'hubChallengeBadge stays visible after first play');
   assert.ok(eng.includes('function modeNeedsRefill(mode)'), 'refillModeWithAd guards already-ready modes');

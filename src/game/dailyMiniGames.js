@@ -105,10 +105,7 @@ export function knifeCheckHit(x) {
     }
   }
   const nearInnerGap = KNIFE_GAPS.slice(1, 5).some((gx) => Math.abs(x - gx) <= 10);
-  const minDist = Math.min(
-    ...KNIFE_FINGERS.map((f) => (y < f.yTop - 4 ? 99 : Math.max(0, Math.min(Math.abs(x - f.x0), Math.abs(x - f.x1))))),
-  );
-  return { hit: false, fingerIdx: -1, y, perfect: nearInnerGap || minDist >= 11 };
+  return { hit: false, fingerIdx: -1, y, perfect: nearInnerGap };
 }
 
 const ASSET_NAMES = [
@@ -174,13 +171,9 @@ function knifeCheckHitPixel(x) {
   if (hit) {
     return { hit: true, fingerIdx: knifeFingerIndexAt(x), y, perfect: false };
   }
-  // Check clearance for PERFECT bonus (safe margin around blade + inner gaps preferred)
-  let close = false;
-  for (let dx = -11; dx <= 11 && !close; dx += 3) {
-    if (sampleHandSolid(x + dx, y)) close = true;
-  }
+  // Only the 4 inner gaps between fingers qualify for PERFECT +2 (outer margins give +1).
   const nearInnerGap = KNIFE_GAPS.slice(1, 5).some((gx) => Math.abs(x - gx) <= 10);
-  return { hit: false, fingerIdx: -1, y, perfect: nearInnerGap || !close };
+  return { hit: false, fingerIdx: -1, y, perfect: nearInnerGap };
 }
 
 if (typeof Image !== 'undefined') {
@@ -298,12 +291,34 @@ export function startMiniGame({ game, level = 1, onFinish }) {
   let lastScoreTxt = '', lastComboTxt = '', lastLivesTxt = '', lastTimeTxt = '', lastBarW = '';
 
   let score = 0, lives = 3, combo = 0;
-  const t0 = performance.now();
+  let t0 = performance.now();
+  let hiddenAt = 0;
   const dur = game.secs * 1000;
   let done = false, ending = false, raf = 0, last = 0, shake = 0, freezeUntil = 0;
   let flashAlpha = 0, flashColor = '#fff';
   const timers = new Set();
   const rnd = (a, b) => a + Math.random() * (b - a);
+
+  function onVis() {
+    if (done) return;
+    if (document.hidden) {
+      if (!hiddenAt) hiddenAt = performance.now();
+    } else if (hiddenAt) {
+      const gap = Math.max(0, performance.now() - hiddenAt);
+      hiddenAt = 0;
+      t0 += gap;
+      last = performance.now();
+      if (seqShow) seqShow += gap;
+      if (spawnAt) spawnAt += gap;
+      for (const it of items) {
+        if (it.born) it.born += gap;
+        if (it.hitAt) it.hitAt += gap;
+      }
+      if (clearBanner) clearBanner.t += gap;
+      for (const pa of padAnims) { if (pa) pa.t += gap; }
+    }
+  }
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
 
   function later(fn, ms) {
     const id = setTimeout(() => {
@@ -316,6 +331,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
   function clearTimers() {
     for (const id of timers) clearTimeout(id);
     timers.clear();
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis);
   }
 
   // Shared VFX pools
@@ -402,7 +418,11 @@ export function startMiniGame({ game, level = 1, onFinish }) {
 
   function newRound() {
     round++;
-    pads = [...MEM].sort(() => Math.random() - 0.5);
+    pads = [...MEM];
+    for (let i = pads.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pads[i]; pads[i] = pads[j]; pads[j] = tmp;
+    }
     seq = Array.from({ length: round + 2 }, () => Math.floor(Math.random() * 9));
     seqShow = performance.now();
     seqIdx = 0;
@@ -501,8 +521,11 @@ export function startMiniGame({ game, level = 1, onFinish }) {
       stabImpacted = false;
       stabFingerIdx = res.fingerIdx;
     } else if (game.id === 'bell') {
+      if (goldAnim < 0.45) return; // ignore spam during slide transition
+      const ge = 1 - Math.pow(1 - goldAnim, 3);
+      const gcNow = goldFrom + (goldC - goldFrom) * ge;
       const ph = bellPhase();
-      const d = Math.abs(ph - goldC);
+      const d = Math.abs(ph - gcNow);
       const ang = Math.PI * (1.12 + 0.76 * ph);
       const mx = W / 2 + Math.cos(ang) * 154;
       const my = 320 + Math.sin(ang) * 154;
@@ -1432,7 +1455,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
     raf = requestAnimationFrame(frame);
   }
 
-  if (typeof location !== 'undefined' && /^(localhost|127\.)/.test(location.hostname)) {
+  if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV) {
     window.__miniState = () => ({
       score,
       lives,

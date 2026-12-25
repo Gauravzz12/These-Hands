@@ -6,6 +6,7 @@ export const VAULT_LIMITS = {
   maxSessionGems: 6,
   maxDailyGems: 12,
   maxSessionEmbers: 3,
+  maxDailyEmbers: 6,
   minBet: 5000, // minimum bet (owner 2026-12-21); MAX stays all-in
   maxMinesMult: 400,
   cooldownMs: 3600000,
@@ -42,13 +43,14 @@ export function vaultCappedGems({ requested = 0, wager = 0, frontierBounty = 0, 
 }
 
 // Embers are premium currency (World Arts cost 12-35): like gems, they
-// need a real wager behind them. Session must wager at least the gem
-// gate (25% of frontier bounty, min one min-bet) or no embers —
-// min-bet sessions at endgame frontier earn none.
-export function vaultSessionEmbers(sess, unlockedWorlds = false, frontierBounty = 0) {
+// need a real wager behind them. Jackpot ember bonus requires a jackpot
+// hit ON a play meeting the wager gate (prevents min-bet Wheel farming).
+export function vaultSessionEmbers(sess, unlockedWorlds = false, frontierBounty = 0, dailyEmbers = 0) {
   if (!unlockedWorlds || !sess || !(sess.runs > 0)) return 0;
   if ((Number(sess.totalCost) || 0) < vaultMinGemWager(frontierBounty)) return 0;
-  return (sess.jackpotsHit || 0) > 0 ? VAULT_LIMITS.maxSessionEmbers : 1;
+  const raw = (sess.qualifiedJackpotsHit || 0) > 0 ? VAULT_LIMITS.maxSessionEmbers : 1;
+  const dayLeft = Math.max(0, VAULT_LIMITS.maxDailyEmbers - Math.max(0, Math.floor(Number(dailyEmbers) || 0)));
+  return Math.min(raw, dayLeft);
 }
 
 // No per-play wager cap (owner 2026-12-21: remove gamble money limits).

@@ -34,10 +34,12 @@ test('difficulty scales capped', () => {
   assert.ok(miniDifficulty(99) <= 1.9);
 });
 
-test('knife gaps are safe and fingers register hits', () => {
-  for (const gx of KNIFE_GAPS) {
+test('knife gaps are safe (inner gaps only are PERFECT) and fingers register hits', () => {
+  for (let i = 0; i < KNIFE_GAPS.length; i++) {
+    const gx = KNIFE_GAPS[i];
     const res = knifeCheckHit(gx);
     assert.equal(res.hit, false, `gap x=${gx} should be safe`);
+    assert.equal(res.perfect, i >= 1 && i <= 4, `gap x=${gx} perfect flag mismatch`);
     assert.ok(knifeStabY(gx) > 180 && knifeStabY(gx) < 330);
   }
   for (const fx of [75, 136, 196, 256, 332]) {

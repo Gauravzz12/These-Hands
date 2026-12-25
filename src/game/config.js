@@ -74,7 +74,7 @@ export const CONFIG = {
       "name": "Life Leech",
       "baseCost": 540,
       "growth": 1.5822,
-      "maxLevel": 40
+      "maxLevel": 22
     },
     "luck": {
       "name": "Fortune Luck",
@@ -1751,11 +1751,6 @@ export const CONFIG = {
       "id": "bundle_cosmic",
       "kind": "bundle",
       "ref": "cosmic"
-    },
-    {
-      "id": "feature_offline",
-      "kind": "feature",
-      "ref": "offline"
     },
     {
       "id": "feature_vip",

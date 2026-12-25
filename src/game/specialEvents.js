@@ -256,7 +256,7 @@ export function ensureSpecialEventState(saved, defs, nowMs, coinValueFor) {
       state.active = null;
     }
   }
-  if (resolved && resolved.phase === 'active' && !state.active) {
+  if (resolved && resolved.phase === 'active' && !state.active && !state.archive[resolved.def.id]) {
     state.active = freshActiveState(resolved.def.id, nowMs);
   }
   return { state, resolved, conversions };
@@ -303,7 +303,9 @@ export function claimEventMission(state, def, missionId, nowMs) {
   if ((state.active.counters[m.counter] || 0) < m.target) return { ok: false, reason: 'incomplete' };
   const cap = Number(def.dailyTokenCap) || 0;
   const today = localDateKeyOf(nowMs);
-  if (state.active.dailyEarned.dateKey !== today) state.active.dailyEarned = { dateKey: today, amount: 0 };
+  if (!state.active.dailyEarned.dateKey || today > state.active.dailyEarned.dateKey) {
+    state.active.dailyEarned = { dateKey: today, amount: 0 };
+  }
   if (cap > 0 && state.active.dailyEarned.amount + m.tokens > cap) return { ok: false, reason: 'daily-cap' };
   state.active.missionsClaimed[m.id] = true;
   state.active.tokens += m.tokens;
@@ -326,7 +328,9 @@ export function buyEventShopItem(state, def, itemId, nowMs, opts = {}) {
     return { ok: false, reason: 'owned' };
   }
   if (it.kind === 'emblem' && state.emblems.includes(it.emblemId)) return { ok: false, reason: 'owned' };
-  if (bought >= (it.limit || 1)) return { ok: false, reason: 'sold-out' };
+  if (it.kind === 'finisherTrial' && opts.canArmFinisherTrial === false) return { ok: false, reason: 'unavailable' };
+  const lim = it.limit != null ? Math.max(0, Math.floor(Number(it.limit) || 0)) : 1;
+  if (bought >= lim) return { ok: false, reason: 'sold-out' };
   if (state.active.tokens < it.cost) return { ok: false, reason: 'insufficient' };
   state.active.tokens -= it.cost;
   state.active.shopClaims[it.id] = bought + 1;
@@ -344,7 +348,9 @@ export function shopItemState(state, def, opts = {}) {
     const bought = a && a.eventId === def.id ? (a.shopClaims[it.id] || 0) : 0;
     const owned = (it.kind === 'skin' && (grantedSkins.includes(it.skinId) || ownedSkins.includes(it.skinId))) ||
       (it.kind === 'emblem' && emblems.includes(it.emblemId));
-    const capped = owned || bought >= (it.limit || 1);
+    const lim = it.limit != null ? Math.max(0, Math.floor(Number(it.limit) || 0)) : 1;
+    const unavailable = it.kind === 'finisherTrial' && opts.canArmFinisherTrial === false;
+    const capped = owned || unavailable || bought >= lim;
     const tokens = a && a.eventId === def.id ? a.tokens : 0;
     return { ...it, bought, owned, capped, affordable: !capped && tokens >= it.cost };
   });

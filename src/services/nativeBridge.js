@@ -22,10 +22,11 @@ const BANNER_AD_UNIT_ID = ADMOB_CFG.bannerId || '';
 const TEST_BANNER_AD_UNIT_ID = 'ca-app-pub-3940256099942544/6300978111';
 
 // RevenueCat Public API Key (Google Play)
-// Configurable via VITE_REVENUECAT_KEY or window.__REVENUECAT_KEY__
+// Configurable via VITE_REVENUECAT_KEY (DEV builds also allow window.__REVENUECAT_KEY__).
+const _IS_DEV_BRIDGE = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
 export const REVENUECAT_GOOGLE_API_KEY =
   (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_REVENUECAT_KEY) ||
-  (typeof window !== 'undefined' && window.__REVENUECAT_KEY__) ||
+  (_IS_DEV_BRIDGE && typeof window !== 'undefined' && window.__REVENUECAT_KEY__) ||
   'goog_XVNXRkjWHUFevwPwrsXdRaCjVwj';
 
 export function getCandidateIds(id) {
@@ -35,15 +36,14 @@ export function getCandidateIds(id) {
     .replace(/^bundle_bundle_/, 'bundle_')
     .replace(/^feature_feature_/, 'feature_');
   const set = new Set([id, clean]);
-
-  const stripped = clean.replace(/^(gem|bundle|feature)_/, '');
-  set.add(stripped);
-  set.add(`gem_${stripped}`);
-  set.add(`bundle_${stripped}`);
-  set.add(`feature_${stripped}`);
-  set.add(`com.idleslapper.game.${clean}`);
-  set.add(`com.idleslapper.game.${stripped}`);
-
+  const m = /^(gem|bundle|feature)_(.+)$/.exec(clean);
+  if (m) {
+    set.add(m[2]);
+    set.add(`com.idleslapper.game.${clean}`);
+    set.add(`com.idleslapper.game.${m[2]}`);
+  } else {
+    set.add(`com.idleslapper.game.${clean}`);
+  }
   return Array.from(set);
 }
 
@@ -76,6 +76,16 @@ export const NativeBridge = {
   _productsLoadPromise: null,
   _onlineBillingBound: false,
   _pendingUserId: null,
+  _hooks: {},
+
+  setHooks(hooks) {
+    if (hooks && typeof hooks === 'object') this._hooks = { ...this._hooks, ...hooks };
+  },
+
+  canRequestAds() {
+    if (this.consentInfo && this.consentInfo.canRequestAds === false) return false;
+    return true;
+  },
 
   settleReward(ok) {
     if (this.activeRewardDismissTimer) { clearTimeout(this.activeRewardDismissTimer); this.activeRewardDismissTimer = null; }
@@ -225,7 +235,7 @@ export const NativeBridge = {
         const moreSheet = document.getElementById('moreSheetOverlay');
         if (moreSheet && moreSheet.style.display !== 'none') {
           moreSheet.style.display = 'none';
-          if (window.__th?.Ads?.refreshBanner) window.__th.Ads.refreshBanner();
+          if (this._hooks?.refreshBanner) this._hooks.refreshBanner();
           return;
         }
 
@@ -254,7 +264,7 @@ export const NativeBridge = {
 
         const tutOverlay = document.getElementById('tutOverlay');
         if (tutOverlay && tutOverlay.classList.contains('on')) {
-          if (window.__th?.tutEnd) window.__th.tutEnd();
+          if (this._hooks?.tutEnd) this._hooks.tutEnd();
           else tutOverlay.classList.remove('on');
           return;
         }
@@ -352,7 +362,7 @@ export const NativeBridge = {
             pzBack.click();
           } else {
             // Mid-run with cleared floors: never silently forfeit the pot on Back
-            if (window.__th?.toast) window.__th.toast('💰 Tap CASH OUT or pick a contract to continue.', 2200);
+            if (this._hooks?.toast) this._hooks.toast('💰 Tap CASH OUT or pick a contract to continue.', 2200);
           }
           return;
         }
@@ -381,7 +391,7 @@ export const NativeBridge = {
           return;
         }
 
-        const gState = window.__th?.G;
+        const gState = this._hooks?.getState ? this._hooks.getState() : null;
         if (gState && gState.tab === 'battle' && !gState.menuOpen) {
           const attrPanel = document.getElementById('attrPanel');
           if (attrPanel && attrPanel.classList.contains('open')) {
@@ -393,16 +403,16 @@ export const NativeBridge = {
             const pauseBtn = document.getElementById('pauseBtn');
             if (pauseBtn) { pauseBtn.click(); return; }
           }
-          if (window.__th?.switchTab) {
-            window.__th.switchTab('home');
+          if (this._hooks?.switchTab) {
+            this._hooks.switchTab('home');
             return;
           }
         }
 
         // Navigate back to Home if on another menu tab
         const activePage = document.querySelector('.page.active');
-        if (activePage && activePage.id !== 'pageHome' && window.__th?.switchTab) {
-          window.__th.switchTab('home');
+        if (activePage && activePage.id !== 'pageHome' && this._hooks?.switchTab) {
+          this._hooks.switchTab('home');
           return;
         }
 
@@ -430,6 +440,12 @@ export const NativeBridge = {
       // SDK errors/times out, this resolves quietly and ads proceed exactly
       // as before. It must never break boot or ad loading.
       await this.requestConsent();
+      if (!this.canRequestAds()) {
+        console.warn('[AdMob] UMP consent does not allow ad requests — skipping AdMob initialization.');
+        this.adUnits = { rewarded: 'disabled', interstitial: 'disabled', banner: 'disabled' };
+        await purchasesPromise;
+        return;
+      }
 
       // 5. Initialize AdMob (Production Mode - test mode disabled)
       await AdMob.initialize({
@@ -439,9 +455,9 @@ export const NativeBridge = {
       this.admobInitialized = true;
       // Say loudly which formats are earning (live) vs on Google test units.
       this.adUnits = {
-        rewarded: REWARDED_AD_UNIT_ID ? 'live' : 'test',
-        interstitial: INTERSTITIAL_AD_UNIT_ID ? 'live' : 'test',
-        banner: BANNER_AD_UNIT_ID ? 'live' : 'test',
+        rewarded: REWARDED_AD_UNIT_ID ? 'live' : (_IS_DEV_BRIDGE ? 'test' : 'disabled'),
+        interstitial: INTERSTITIAL_AD_UNIT_ID ? 'live' : (_IS_DEV_BRIDGE ? 'test' : 'disabled'),
+        banner: BANNER_AD_UNIT_ID ? 'live' : (_IS_DEV_BRIDGE ? 'test' : 'disabled'),
       };
       const onTest = Object.keys(this.adUnits).filter((k) => this.adUnits[k] === 'test');
       if (onTest.length) console.warn('[AdMob] Running on Google TEST ad units (no revenue) for: ' + onTest.join(', ') + '. Paste live unit IDs into CONFIG.ads.admob in src/game/config.js.');
@@ -466,7 +482,7 @@ export const NativeBridge = {
         this.activeRewardDismissTimer = setTimeout(() => {
           this.activeRewardDismissTimer = null;
           if (this.activeRewardCallback) this.settleReward(false);
-        }, 350);
+        }, 650);
         this.prepareRewardedAd(); // Pre-load next rewarded ad
       });
 
@@ -523,8 +539,8 @@ export const NativeBridge = {
   },
 
   // Google UMP consent flow (@capacitor-community/admob consent API).
-  // Native-only: on web this is a complete no-op. Every failure path resolves
-  // to null/false so callers can always proceed with ads as before.
+  // Native-only: on web this is a complete no-op. On timeout or error we fail
+  // closed (canRequestAds: false) so ads never initialize without consent.
   async requestConsent() {
     if (!this.isNative) return null;
     const withTimeout = (p, ms) => Promise.race([
@@ -534,8 +550,9 @@ export const NativeBridge = {
     try {
       const info = await withTimeout(AdMob.requestConsentInfo(), 8000);
       if (!info) {
-        console.warn('[AdMob] Consent info unavailable (timeout) — continuing without it.');
-        return null;
+        console.warn('[AdMob] Consent info unavailable (timeout) — failing closed for GDPR safety.');
+        this.consentInfo = { status: 'UNKNOWN', canRequestAds: false };
+        return this.consentInfo;
       }
       this.consentInfo = info;
       console.log('[AdMob] Consent status:', info.status, '| canRequestAds:', info.canRequestAds);
@@ -546,13 +563,14 @@ export const NativeBridge = {
           const after = await withTimeout(AdMob.showConsentForm(), 120000);
           if (after) this.consentInfo = after;
         } catch (formErr) {
-          console.warn('[AdMob] Consent form failed — continuing without it:', formErr);
+          console.warn('[AdMob] Consent form failed — keeping prior consent state:', formErr);
         }
       }
       return this.consentInfo;
     } catch (err) {
-      console.warn('[AdMob] Consent flow error — continuing without it:', err);
-      return null;
+      console.warn('[AdMob] Consent flow error — failing closed for GDPR safety:', err);
+      this.consentInfo = { status: 'UNKNOWN', canRequestAds: false };
+      return this.consentInfo;
     }
   },
 
@@ -575,7 +593,7 @@ export const NativeBridge = {
   },
 
   async prepareRewardedAd() {
-    if (!this.isNative || !this.admobInitialized) return;
+    if (!this.isNative || !this.admobInitialized || !this.canRequestAds()) return;
     const isDev = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
     try {
       const adId = REWARDED_AD_UNIT_ID || (isDev ? TEST_REWARDED_AD_UNIT_ID : '');
@@ -610,9 +628,12 @@ export const NativeBridge = {
   },
 
   async showRewardedAd(onComplete, _placement = 'default') {
-    if (!this.isNative) {
-      // Fallback to web modal simulator
-      return false; // Handled by web fallback
+    if (!this.isNative || !this.canRequestAds()) {
+      return false;
+    }
+    if (this.activeRewardShowing || this.activeRewardCallback) {
+      console.warn('AdMob: Rewarded ad already in progress — ignoring overlapping request.');
+      return false;
     }
 
     try {
@@ -650,7 +671,7 @@ export const NativeBridge = {
 
   // Interstitial: pre-caches next interstitial for instant playback (shown every 4 campaign wins)
   async prepareInterstitialAd() {
-    if (!this.isNative || !this.admobInitialized) return;
+    if (!this.isNative || !this.admobInitialized || !this.canRequestAds()) return;
     if (this.interstitialPrepared) return;
     if (this._interstitialPreparePromise) return this._interstitialPreparePromise;
     const isDev = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
@@ -749,9 +770,9 @@ export const NativeBridge = {
 
   adUnitStatus() {
     return this.adUnits || {
-      rewarded: REWARDED_AD_UNIT_ID ? 'live' : 'test',
-      interstitial: INTERSTITIAL_AD_UNIT_ID ? 'live' : 'test',
-      banner: BANNER_AD_UNIT_ID ? 'live' : 'test',
+      rewarded: REWARDED_AD_UNIT_ID ? 'live' : (_IS_DEV_BRIDGE ? 'test' : 'disabled'),
+      interstitial: INTERSTITIAL_AD_UNIT_ID ? 'live' : (_IS_DEV_BRIDGE ? 'test' : 'disabled'),
+      banner: BANNER_AD_UNIT_ID ? 'live' : (_IS_DEV_BRIDGE ? 'test' : 'disabled'),
     };
   },
 
@@ -787,6 +808,7 @@ export const NativeBridge = {
 
   async _applyBannerState() {
     if (this._wantBanner) {
+      if (!this.canRequestAds()) return false;
       const margin = this.computeBannerMargin();
       if (this.bannerVisible && Math.abs(margin - (this._bannerMargin || 60)) <= 2) return true;
       const isDev = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
@@ -937,7 +959,7 @@ export const NativeBridge = {
         const baseIds = productIds || (CONFIG && CONFIG.products ? CONFIG.products.map(p => p.id) : [
           'bundle_starter', 'bundle_weapon_x', 'bundle_inferno', 'bundle_dragon', 'bundle_cosmic',
           'gem_pouch', 'gem_sack', 'gem_chest', 'gem_vault', 'gem_treasury', 'gem_mountain',
-          'feature_offline', 'feature_vip', 'feature_remove_ads', 'feature_vip_noads', 'feature_frenzy_boost'
+          'feature_vip', 'feature_remove_ads', 'feature_vip_noads', 'feature_frenzy_boost'
         ]);
 
         const allCandidatesSet = new Set();
@@ -1004,10 +1026,11 @@ export const NativeBridge = {
           console.warn('[RevenueCat] getOfferings fallback error:', offErr);
         }
 
-        if (Object.keys(this.productsMap).length > 0 && typeof window !== 'undefined' && window.__th) {
-          if (typeof window.__th.renderShop === 'function') window.__th.renderShop();
-          if (window.__th.G && window.__th.G.tab === 'home' && typeof window.__th.updateAdBoostersUi === 'function') {
-            window.__th.updateAdBoostersUi();
+        if (Object.keys(this.productsMap).length > 0 && this._hooks) {
+          if (typeof this._hooks.renderShop === 'function') this._hooks.renderShop();
+          const st = typeof this._hooks.getState === 'function' ? this._hooks.getState() : null;
+          if (st && st.tab === 'home' && typeof this._hooks.updateAdBoostersUi === 'function') {
+            this._hooks.updateAdBoostersUi();
           }
         }
 
