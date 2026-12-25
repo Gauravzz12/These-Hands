@@ -1302,9 +1302,9 @@ export default function App() {
             <div className="ch-info-card">
               <div className="ch-info-head">💎 REWARD TIERS</div>
               <div className="ch-tier-row" id="chTierRow">
-                <span data-tier="normal">NORMAL<b>+20</b></span>
-                <span data-tier="hard">HARD<b>+25</b></span>
-                <span data-tier="brutal">BRUTAL<b>+35</b></span>
+                <span data-tier="normal">NORMAL<b>+10</b></span>
+                <span data-tier="hard">HARD<b>+15</b></span>
+                <span data-tier="brutal">BRUTAL<b>+20</b></span>
               </div>
               <div className="ch-info-line" id="chRecordLine">🔥 —</div>
             </div>
@@ -1371,7 +1371,7 @@ export default function App() {
           </div>
 
           <div className="va-hint" id="vaHint" role="note" style={{ display: 'none' }}>
-            <span className="va-hint-txt">👆 <b>3 games in here!</b> Tap a tab above to switch — 🪙 Plinko · 💣 Mines · 🎡 Wheel</span>
+            <span className="va-hint-txt">👆 <b>3 games in here!</b> Tap a tab below to switch — 🪙 Plinko · 💣 Mines · 🎡 Wheel</span>
             <span className="va-hint-ok">GOT IT ✓</span>
           </div>
           <div className="va-coin-layer" id="vaCoinLayer" aria-hidden="true"></div>
