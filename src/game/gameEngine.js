@@ -19,6 +19,7 @@ import { noteBossWinForReview } from './reviewPrompt.js';
 import { HAND_URI } from './handArt.js';
 import { CRANK_HAND_URI } from './crankHandArt.js';
 import { traitForIdx, initTraitState, traitSlapGate, traitDamageMult, traitReflect, traitCounterDamage, traitStealCoins, traitHoardDrop, traitCheckEnrage, traitAtkMult, traitIntervalMult, traitFlurryExtra, traitOnEnemyAttack, traitTick, traitSlapIntervalMult, traitComboGain } from './traits.js';
+import { MINI_GAMES, miniGameForDate, startMiniGame } from './dailyMiniGames.js';
 import { CHALLENGE_CONDITIONS, conditionById, conditionSlapGate, conditionDpsFactor, MODE_EFF_DPS_FACTOR, dailyChallengeForDate, computeScaledEnemyStats, defaultDailyChallengeState, ensureDailyChallengeState, recordDailyChallengeWin, tipsForCondition } from './challenges.js';
 import { PRIZE_BOONS, prizeBoonById, prizeStreakMult, generatePrizeContracts, prizeCashOutPayout, prizeBustConsolation } from './prizeFight.js';
 import { tryManualSlap, availableHands, autoSlapUnlocked, effectiveComboCap, resolveAutoSlapDefault, perfectDamageMult, perfectDemoActive, DEMO_PERFECT_WINDOW_SEC } from './manualSlap.js';
@@ -2118,7 +2119,7 @@ function openDailyChallengeModal(){
   const es=$("chEnemyStats");if(es)es.textContent="LV "+G.level+" SCALED · "+fmtNum(sc.hp)+" HP · "+fmtNum(sc.atkDmg)+" ATK · "+sc.atkInterval.toFixed(2)+"s";
   const ci=$("chCondIcon");if(ci)ci.textContent=dc.cond.icon||"⚔️";
   const cn=$("chCondName");if(cn)cn.textContent=condFlavourName(dc.cond,dc.challengerIdx);
-  const cd=$("chCondDesc");if(cd)cd.textContent=dc.cond.desc;
+  const cd=$("chCondDesc");if(cd)cd.textContent=dc.cond.desc;try{const mg=miniGameForDate(dc.dateKey);const nm2=$("chEnemyName");if(nm2)nm2.textContent=mg.icon+" "+mg.name;const es2=$("chEnemyStats");if(es2)es2.textContent="TODAY'S MINI-GAME · "+mg.secs+"s";const ci2=$("chCondIcon");if(ci2)ci2.textContent=mg.icon;const cn2=$("chCondName");if(cn2)cn2.textContent="HOW TO PLAY";if(cd)cd.textContent=mg.how;const rw2=$("chRewardVal");if(rw2)rw2.textContent="💎 up to +10";const rn=$("chRulesNote");if(rn)rn.textContent="New mini-game daily · score tiers 🥉+3 🥈+6 🥇+10 gems · 1 free try/day, ad to retry.";const tr=$("chTierRow");if(tr)tr.innerHTML="<span>🥉 "+mg.tiers[0]+"<b>+3</b></span><span>🥈 "+mg.tiers[1]+"<b>+6</b></span><span>🥇 "+mg.tiers[2]+"<b>+10</b></span>";}catch(e){}
   try{
     const mods=dc.cond.mods||{};
     const condFactor=conditionDpsFactor(mods);
@@ -2168,7 +2169,7 @@ function openDailyChallengeModal(){
     }
   }else{
     if(sn)sn.style.display="none";
-    if(sb){sb.disabled=false;sb.textContent="⚔️ FIGHT →"}
+    if(sb){sb.disabled=false;sb.textContent="🎮 PLAY →"}
   }
   if(!ov.dataset.w){
     ov.dataset.w="1";
@@ -2203,14 +2204,16 @@ function startDailyChallenge(isRetry){
 function startDailyChallengeNow(isRetry){
   const ov=$("challengeOverlay");if(ov)ov.classList.remove("open");
   const dc=currentDailyChallenge();
-  G.dailyChallenge.attempted=true;
-  SP.cd={};modeSnapshot();G.runBuffs=null;
-  G.fightMode={type:"challenge",dateKey:dc.dateKey,cond:dc.cond,difficulty:dc.difficulty,gems:dc.gems,challengerIdx:dc.challengerIdx,isRetry:!!isRetry,startedAt:Date.now()};
-  markModePlayed("challenge");
-  G.worldFight=null;G.current=dc.challengerIdx;G.hardMode=false;G.pendingRespawn=false;G.carryHp=null;G.modeAdvance=true;
-  Save.store();switchTab("battle");
+  G.dailyChallenge.attempted=true;markModePlayed("challenge");Save.store();
+  const game=miniGameForDate(dc.dateKey);
+  startMiniGame({game,level:G.level,onFinish:({score,tier,gems})=>{
+    if(gems>0){G.gems=(G.gems||0)+gems;G.dailyChallenge.won=true;
+      try{Object.assign(G.dailyChallenge,recordDailyChallengeWin(G.dailyChallenge,dc.dateKey))}catch(e){}
+      toast("🎉 "+game.name+" +"+gems+" 💎",2600);}
+    else toast("😖 No tier reached — ad retry or tomorrow!",2400);
+    Save.store();renderHub&&renderHub();Ads.refreshBanner(true);
+  }});
 }
-
 function prizeUnlocked(){return G.testMode||G.defeated.has(9)}
 function prizeFrontierBounty(){return (ENEMIES[frontierIdx()]&&ENEMIES[frontierIdx()].bounty)||100}
 function openPrizeFightModal(existingRun){
@@ -2276,7 +2279,7 @@ function renderPrizeModal(run){
     wrap.innerHTML=(run.contracts||[]).map((c,i)=>{
       const fo=modeEnemyDef(c.enemyIdx);
       const boon=c.boonId?prizeBoonById(c.boonId):null;
-      const condTxt=c.tier==="safe"?"🟢 Heal 25% · 1.0× pot":c.tier==="risky"?"🟠 Heal 15% · 2.2× pot + boon":"🔴 No heal · 4.0× pot + boon";
+      const condTxt=c.tier==="safe"?"🟢 Heal 15% · 0.6× pot":c.tier==="risky"?"🟠 Heal 8% · 1.2× pot + boon":"🔴 No heal · 2.0× pot + boon";
       const healTxt=(c.healFrac||0)>0?("+"+Math.round(c.healFrac*100)+"% HP"):"";
       const boonLine=boon?('<div class="pz-c-line pz-c-boon">'+(boon.img?'<img class="pz-boon-ico" src="'+escHtml(boon.img)+'" alt="">':'<span class="pz-boon-emoji">'+escHtml(boon.icon)+'</span>')+'<span class="pz-boon-txt"><b>'+escHtml(boonFlavourName(boon,c.enemyIdx))+'</b><span>'+escHtml(boon.short||boon.desc)+'</span></span></div>'):('<div class="pz-c-line pz-c-boon"><span class="pz-boon-emoji">💚</span><span class="pz-boon-txt"><b>RECOVER</b><span>'+healTxt+' on win</span></span></div>');
       const payTxt="+"+fmtNum(c.coinAdd)+"🪙"+(c.gemAdd?" +"+c.gemAdd+"💎":"")+(c.emberAdd?" +"+c.emberAdd+"🔥":"");
@@ -10486,7 +10489,7 @@ function openEventModal(){
 $("hubEventBtn")?.addEventListener("click",()=>{Sound.unlock();openEventModal();});
 $("hubLeaderboardBtn")?.addEventListener("click",()=>{Sound.unlock();openLeaderboardModal("prize");});
 $("hubAscendCard")?.addEventListener("click",()=>{Sound.unlock();openAscendModal();});
-if(Save.corrupted)$("saveNotice").style.display="";try{initPlayGamesSave()}catch{}try{if(NotificationService&&typeof NotificationService.init==="function")NotificationService.init(handleNotificationTap)}catch{}window.__th={playGames:{status:playGamesGetStatus,signIn:playGamesSignIn,signOut:playGamesSignOut,switchAccount:playGamesSwitchAccount,syncNow:playGamesSyncNow,flush:playGamesFlush,compare:compareSaveObjs},Ads,Music,hardUnlocked,G,CONFIG,ENEMIES,stats,progressionCaps,attrCap,tickCharges,shopPackCoins,frontierIdx,currentTarget,currentTargetIdx,currentTargetDef,enterHubTarget,levelUpCost,attrCost,fireSkinPower,procEvery,counterBlockInfo:()=>({chance:counterBlockChance(),mult:counterBlockMult()}),tryStunEnemy,trySpecialStun,slapCoinTaper,DamageCalculator,playerMaxHp,fightMaxHp,openSigIntel,openSigIntelWorld,castSpecial,activateFrenzy,specUpgCost,SP,Save,switchTab,PFX,openDailyChallengeModal,startDailyChallenge,openPrizeFightModal,cashOutPrizeFight,openPlinkoModal,closePlinkoModal,getPlinkoRun:()=>_plinkoRun,getPlinkoSession:()=>_plinkoSession,startBlitz,maybeShowModeUnlock,pendingModeUnlocks,modeWasPlayed,markModePlayed,rerollQuest,questProg,buildQuest,openDraft,evaluateFightStars,getStageStarScenarios,getGroupStarReq,getWorldStarReq,groupStarsCount,worldStarsCount,totalCampaignStars,updateStarLiveHud,renderPauseEffects,effLevel,ANOMALIES,BUFFS,CHALLENGE_CONDITIONS,PRIZE_BOONS,createPlinkoRun,computeScaledEnemyStats,dailyChallengeForDate,tickWeakSpot,precisionSlap,hurtPlayer,skillDef,enemyGeom,renderHub,renderAttrs,renderChest,renderStartShowcase,hasSkill,killEnemy,spawnEnemy,showEndOverlay,hideEndOverlay,renderShop,updateAdBoostersUi,StoreProvider,startStorePurchase,tutEnd,ensureWeekly,chestPreview,applyStreakFreezeUI,openNeedFundsOffer,refillModeWithAd,maybeShowStarterSpotlight,maybeOpenRemoveAdsOffer,doubleQuestWithAd,doubleChestWithAd,trialFinisher,finisherAvailable,startFinisherPrompt,triggerFinisher,maybeShowAwayCard,NotificationService,localDateKey,mondayKey,DAILY_CAPS,stageReadinessFor,upgradeDeltaInfo,STAR_MILESTONES,claimableStarMilestones,codexCompletionStats,prestigeBonusMults,performDragonAscension,openAscendModal,openLeaderboardModal,openEventModal,currentSpecialEvent,recordEventProgress,startEventFight,startSkinTrial,buyGemCoinBoost,recordWeeklyBoardScore,openDebugModal,closeDebugModal};requestAnimationFrame(frame);if(window.__bootSet)window.__bootSet(80,"Sharpening the slaps…");(function finishBoot(){
+if(Save.corrupted)$("saveNotice").style.display="";try{initPlayGamesSave()}catch{}try{if(NotificationService&&typeof NotificationService.init==="function")NotificationService.init(handleNotificationTap)}catch{}window.__th={playGames:{status:playGamesGetStatus,signIn:playGamesSignIn,signOut:playGamesSignOut,switchAccount:playGamesSwitchAccount,syncNow:playGamesSyncNow,flush:playGamesFlush,compare:compareSaveObjs},Ads,Music,hardUnlocked,G,CONFIG,ENEMIES,stats,progressionCaps,attrCap,tickCharges,shopPackCoins,frontierIdx,currentTarget,currentTargetIdx,currentTargetDef,enterHubTarget,levelUpCost,attrCost,fireSkinPower,procEvery,counterBlockInfo:()=>({chance:counterBlockChance(),mult:counterBlockMult()}),tryStunEnemy,trySpecialStun,slapCoinTaper,DamageCalculator,playerMaxHp,fightMaxHp,openSigIntel,openSigIntelWorld,castSpecial,activateFrenzy,specUpgCost,SP,Save,switchTab,PFX,openDailyChallengeModal,startDailyChallenge,MINI_GAMES,miniGameForDate,startMiniGame,openPrizeFightModal,cashOutPrizeFight,openPlinkoModal,closePlinkoModal,getPlinkoRun:()=>_plinkoRun,getPlinkoSession:()=>_plinkoSession,startBlitz,maybeShowModeUnlock,pendingModeUnlocks,modeWasPlayed,markModePlayed,rerollQuest,questProg,buildQuest,openDraft,evaluateFightStars,getStageStarScenarios,getGroupStarReq,getWorldStarReq,groupStarsCount,worldStarsCount,totalCampaignStars,updateStarLiveHud,renderPauseEffects,effLevel,ANOMALIES,BUFFS,CHALLENGE_CONDITIONS,PRIZE_BOONS,createPlinkoRun,computeScaledEnemyStats,dailyChallengeForDate,tickWeakSpot,precisionSlap,hurtPlayer,skillDef,enemyGeom,renderHub,renderAttrs,renderChest,renderStartShowcase,hasSkill,killEnemy,spawnEnemy,showEndOverlay,hideEndOverlay,renderShop,updateAdBoostersUi,StoreProvider,startStorePurchase,tutEnd,ensureWeekly,chestPreview,applyStreakFreezeUI,openNeedFundsOffer,refillModeWithAd,maybeShowStarterSpotlight,maybeOpenRemoveAdsOffer,doubleQuestWithAd,doubleChestWithAd,trialFinisher,finisherAvailable,startFinisherPrompt,triggerFinisher,maybeShowAwayCard,NotificationService,localDateKey,mondayKey,DAILY_CAPS,stageReadinessFor,upgradeDeltaInfo,STAR_MILESTONES,claimableStarMilestones,codexCompletionStats,prestigeBonusMults,performDragonAscension,openAscendModal,openLeaderboardModal,openEventModal,currentSpecialEvent,recordEventProgress,startEventFight,startSkinTrial,buyGemCoinBoost,recordWeeklyBoardScore,openDebugModal,closeDebugModal};requestAnimationFrame(frame);if(window.__bootSet)window.__bootSet(80,"Sharpening the slaps…");(function finishBoot(){
   if(typeof initHandCanvases==="function")initHandCanvases();if(typeof initLeftCanvases==="function")initLeftCanvases();
   if(typeof buildSkinArt==="function")buildSkinArt();
   if(typeof updateAutoAdvanceBtn==="function")updateAutoAdvanceBtn();

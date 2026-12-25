@@ -239,22 +239,22 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
     assert.ok(![2, 10, 22].includes(idx), 'avoids recent enemies');
   }
   assert.ok(contracts.every(c=>c.condId===null), 'Prize is decisions only: no conditions on any contract');
-  assert.deepEqual(contracts.map(c=>c.healFrac),[0.25,0.15,0]);
+  assert.deepEqual(contracts.map(c=>c.healFrac),[0.15,0.08,0]);
   assert.ok(!['cornerShield', 'vampTape'].includes(contracts[1].boonId));
   assert.ok(!['cornerShield', 'vampTape'].includes(contracts[2].boonId));
   assert.ok(contracts[2].coinAdd > contracts[1].coinAdd && contracts[1].coinAdd > contracts[0].coinAdd);
-  assert.ok(contracts[2].gemAdd >= 2);
+  assert.ok(contracts[2].gemAdd >= 1);
   assert.ok(contracts[2].emberAdd > 0, 'unlockedWorlds grants embers');
 
   const pot = { coins: 1000, gems: 4, embers: 2 };
   const cash = prizeCashOutPayout(pot, 4, 2);
-  assert.equal(cash.mult, 2.1);
-  assert.equal(cash.coins, 4200);
+  assert.equal(cash.mult, 1.6);
+  assert.equal(cash.coins, 3200);
   assert.equal(cash.gems, 4);
   assert.equal(cash.embers, 2);
 
   const bust = prizeBustConsolation(pot, 2);
-  assert.equal(bust.coins, 400, 'bust pays 20% consolation coins');
+  assert.equal(bust.coins, 200, 'bust pays 10% consolation coins');
   assert.equal(bust.gems, 0, 'bust forfeits gems');
   assert.equal(bust.embers, 0, 'bust forfeits embers');
 });
@@ -739,8 +739,8 @@ test('Mode scaling: calibrated tiers (25/27/29s DPS, kills in 4.8/4.5/4.2 swings
   assert.ok(conditionDpsFactor({ disableSpecials: true }) < 1, 'disabled specials counted');
   // Contract multipliers on top of base tiers (Safe ~75% floor 1 target).
   const cs = generatePrizeContracts({ floor: 1, frontierBounty: 100, opponentPool: [1, 2, 3], rng: mulberry32(3) });
-  assert.deepEqual(cs.map((c) => c.hpMult), [0.95, 1.02, 1.06]);
-  assert.deepEqual(cs.map((c) => c.atkMult), [0.95, 1.02, 1.04]);
+  assert.deepEqual(cs.map((c) => c.hpMult), [1.15, 1.32, 1.55]); // 2026-12-26 harder
+  assert.deepEqual(cs.map((c) => c.atkMult), [1.10, 1.26, 1.42]);
 });
 
 test('Wiring guards: defeated pool, asset preload gate, Daily card wrap', () => {

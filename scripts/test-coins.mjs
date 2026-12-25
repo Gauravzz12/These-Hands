@@ -28,12 +28,12 @@ test('coin HUD syncs dynamically on every frame + all displays', () => {
   for (const id of ['hubCoinCount', 'shopCoinsEl', 'skillCoinsEl', 'specCoins']) assert.ok(engine.includes(id), id);
 });
 
-test('Prize: pot only paid on cashout (streak x coinMult), bust = 20%, double-cashout guarded', () => {
-  assert.deepEqual(prizeCashOutPayout({ coins: 1000, gems: 3, embers: 1 }, 3, 2), { mult: 1.65, coins: 3300, gems: 3, embers: 1 });
+test('Prize: pot only paid on cashout (streak x coinMult), bust = 10%, double-cashout guarded', () => {
+  assert.deepEqual(prizeCashOutPayout({ coins: 1000, gems: 3, embers: 1 }, 3, 2), { mult: 1.35, coins: 2700, gems: 3, embers: 1 });
   assert.equal(prizeCashOutPayout({ coins: 1000 }, 0, 2).coins, 0);
-  assert.equal(prizeBustConsolation({ coins: 1000 }, 2).coins, 400);
+  assert.equal(prizeBustConsolation({ coins: 1000 }, 2).coins, 200);
   const cs = generatePrizeContracts({ floor: 1, frontierBounty: 10000, rng: () => 0.5 });
-  assert.deepEqual(cs.map((c) => c.coinAdd), [10000, 22000, 40000]);
+  assert.deepEqual(cs.map((c) => c.coinAdd), [6000, 12000, 20000]);
   assert.match(engine, /run\._cashedOut/);
   assert.match(engine, /settlePrizeBust\(\)\{const pb=G\._pendingPrizeBust;if\(!pb\)return 0;G\._pendingPrizeBust=null/);
 });

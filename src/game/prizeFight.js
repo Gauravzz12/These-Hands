@@ -20,11 +20,11 @@ export function prizeStreakMult(floorsCleared) {
   const n = Math.max(0, Math.floor(Number(floorsCleared) || 0));
   if (n <= 0) return 0;
   if (n === 1) return 1.0;
-  if (n === 2) return 1.3;
-  if (n === 3) return 1.65;
-  if (n === 4) return 2.1;
-  if (n === 5) return 2.6;
-  return Math.round((2.6 + (n - 5) * 0.55) * 100) / 100;
+  if (n === 2) return 1.15;
+  if (n === 3) return 1.35;
+  if (n === 4) return 1.6;
+  if (n === 5) return 1.9;
+  return Math.round((1.9 + (n - 5) * 0.3) * 100) / 100;
 }
 
 function pickRandom(arr, rng) {
@@ -68,9 +68,9 @@ export function generatePrizeContracts({
     boonBrutal = pickRandom(altB, rng) || boonBrutal;
   }
 
-  const hpRamp = Math.pow(1.14, safeFloor - 1);
-  const atkRamp = Math.pow(1.09, safeFloor - 1);
-  const bountyScale = 1 + (safeFloor - 1) * 0.35;
+  const hpRamp = Math.pow(1.22, safeFloor - 1); // owner 2026-12-26: was too easy
+  const atkRamp = Math.pow(1.16, safeFloor - 1);
+  const bountyScale = 1 + (safeFloor - 1) * 0.2;
   const baseBounty = Math.max(30, Number(frontierBounty) || 30);
 
   return [
@@ -79,46 +79,46 @@ export function generatePrizeContracts({
       label: 'SAFE',
       badge: '🟢 SAFE',
       enemyIdx: pickedIdxs[0],
-      hpMult: +(0.95 * hpRamp).toFixed(3),
-      atkMult: +(0.95 * atkRamp).toFixed(3),
-      intervalMult: 1.0,
+      hpMult: +(1.15 * hpRamp).toFixed(3),
+      atkMult: +(1.10 * atkRamp).toFixed(3),
+      intervalMult: 0.92,
       difficulty: 'normal',
       condId: null,
       boonId: null,
-      coinAdd: Math.max(50, Math.round(baseBounty * 1.0 * bountyScale)),
+      coinAdd: Math.max(30, Math.round(baseBounty * 0.6 * bountyScale)),
       gemAdd: 0,
       emberAdd: 0,
-      healFrac: 0.25,
+      healFrac: 0.15,
     },
     {
       tier: 'risky',
       label: 'RISKY',
       badge: '🟠 RISKY',
       enemyIdx: pickedIdxs[1],
-      hpMult: +(1.02 * hpRamp).toFixed(3),
-      atkMult: +(1.02 * atkRamp).toFixed(3),
-      intervalMult: 0.97,
+      hpMult: +(1.32 * hpRamp).toFixed(3),
+      atkMult: +(1.26 * atkRamp).toFixed(3),
+      intervalMult: 0.88,
       difficulty: 'hard',
       condId: null,
       boonId: boonRisky ? boonRisky.id : null,
-      coinAdd: Math.max(110, Math.round(baseBounty * 2.2 * bountyScale)),
+      coinAdd: Math.max(60, Math.round(baseBounty * 1.2 * bountyScale)),
       gemAdd: safeFloor % 2 === 0 ? 1 : 0,
       emberAdd: unlockedWorlds ? 1 : 0,
-      healFrac: 0.15,
+      healFrac: 0.08,
     },
     {
       tier: 'brutal',
       label: 'BRUTAL',
       badge: '🔴 BRUTAL',
       enemyIdx: pickedIdxs[2],
-      hpMult: +(1.06 * hpRamp).toFixed(3),
-      atkMult: +(1.04 * atkRamp).toFixed(3),
-      intervalMult: 0.96,
+      hpMult: +(1.55 * hpRamp).toFixed(3),
+      atkMult: +(1.42 * atkRamp).toFixed(3),
+      intervalMult: 0.84,
       difficulty: 'brutal',
       condId: null,
       boonId: boonBrutal ? boonBrutal.id : null,
-      coinAdd: Math.max(200, Math.round(baseBounty * 4.0 * bountyScale)),
-      gemAdd: 2,
+      coinAdd: Math.max(100, Math.round(baseBounty * 2.0 * bountyScale)),
+      gemAdd: 1,
       emberAdd: unlockedWorlds ? 2 : 0,
       healFrac: 0,
     },
@@ -139,7 +139,7 @@ export function prizeCashOutPayout(pot, floorsCleared, coinMult = 1) {
 export function prizeBustConsolation(pot, coinMult = 1) {
   const rawCoins = (pot && pot.coins) || 0;
   return {
-    coins: Math.round(rawCoins * 0.20 * Math.max(1, Number(coinMult) || 1)),
+    coins: Math.round(rawCoins * 0.10 * Math.max(1, Number(coinMult) || 1)),
     gems: 0,
     embers: 0,
   };

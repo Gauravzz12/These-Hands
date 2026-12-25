@@ -1331,7 +1331,7 @@ export default function App() {
             <div className="si-name" id="pzFloorTitle">🎰 PRIZE FIGHT · FLOOR 1</div>
             <span className="pz-mult-badge" id="pzPotMult">×1.0</span>
           </div>
-          <div className="mode-identity">No conditions — pure decisions: Safe heal 25% · 1.0× pot / Risky heal 15% · 2.2× + boon / Brutal no heal · 4.0× + boon</div>
+          <div className="mode-identity">No conditions — pure decisions: Safe heal 15% · 0.6× pot / Risky heal 8% · 1.2× + boon / Brutal no heal · 2.0× + boon</div>
           <div className="pz-hp-wrap">
             <div className="pz-hp-lbl"><span>YOUR HP</span><b id="pzHpText">100 / 100</b></div>
             <div className="pz-hp-track"><i id="pzHpFill" style={{ width: '100%' }}></i></div>
