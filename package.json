@@ -1,7 +1,7 @@
 {
   "name": "these-hands",
   "private": true,
-  "version": "3.5.1",
+  "version": "3.5.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.3.0",
+    "@capacitor-firebase/app-check": "^8.7.0",
     "@capacitor/android": "^8.6.0",
     "@capacitor/app": "^8.1.2",
     "@capacitor/cli": "^8.6.0",

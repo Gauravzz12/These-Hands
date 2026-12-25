@@ -1803,7 +1803,7 @@ export const CONFIG = {
       "ref": "gem_mountain"
     }
   ],
-  "appVersion": "3.5.1 · Grind, Hard Mode & Ad-Pull Balance"
+  "appVersion": "3.5.3 · Daily Mini-Games & Hardening"
 };
 
 export const GROUPS = [

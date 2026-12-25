@@ -25,6 +25,50 @@ export function firebaseGetUid() {
   return (user && user.uid) || '';
 }
 
+// Firebase App Check (monitor-first): on Android the native plugin attests
+// with Play Integrity and the token is forwarded to the Firebase JS SDK via
+// a CustomProvider, so Firestore/Auth requests carry X-Firebase-AppCheck.
+// On web, reCAPTCHA v3 is used only when VITE_FIREBASE_RECAPTCHA_SITE_KEY is
+// set at build time. Never blocks the game: if attestation is not yet
+// registered in the Firebase Console, requests simply go without a token
+// (fine while enforcement is OFF; see docs/HARDENING.md for the sequence).
+async function initAppCheck(app) {
+  try {
+    const acM = await import('firebase/app-check');
+    const isNative = !!(typeof window !== 'undefined' && window.Capacitor
+      && typeof window.Capacitor.isNativePlatform === 'function'
+      && window.Capacitor.isNativePlatform());
+    if (isNative) {
+      const { FirebaseAppCheck } = await import('@capacitor-firebase/app-check');
+      await FirebaseAppCheck.initialize();
+      await FirebaseAppCheck.setTokenAutoRefreshEnabled({ enabled: true }).catch(() => {});
+      acM.initializeAppCheck(app, {
+        provider: new acM.CustomProvider({
+          getToken: async () => {
+            const r = await FirebaseAppCheck.getToken({ forceRefresh: false });
+            return {
+              token: r.token,
+              expireTimeMillis: r.expireTimeMillis || (Date.now() + 50 * 60 * 1000),
+            };
+          },
+        }),
+        isTokenAutoRefreshEnabled: true,
+      });
+    } else {
+      const siteKey = (typeof import.meta !== 'undefined' && import.meta.env
+        && import.meta.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY) || '';
+      if (siteKey) {
+        acM.initializeAppCheck(app, {
+          provider: new acM.ReCaptchaV3Provider(siteKey),
+          isTokenAutoRefreshEnabled: true,
+        });
+      }
+    }
+  } catch {
+    // App Check is hardening, not gameplay — degrade silently.
+  }
+}
+
 export async function firebaseBoot() {
   if (booted || !FIREBASE_CONFIG) return;
   booted = true;
@@ -36,6 +80,7 @@ export async function firebaseBoot() {
     ]);
     fb = { appM, authM, fsM };
     const app = appM.initializeApp(FIREBASE_CONFIG);
+    await initAppCheck(app);
     auth = authM.getAuth(app);
     db = fsM.getFirestore(app);
     authM.onAuthStateChanged(auth, (u) => {

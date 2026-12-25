@@ -1,9 +1,14 @@
+// DEV-ONLY tooling: reads window.__th / window.__miniState, which exist only
+// under `npm run dev` (import.meta.env.DEV) — NOT in dist/ or `vite preview`.
+// Usage: npm run dev -- --port 4173   (in another terminal)
+//        MINI_URL=http://localhost:4173/ node scripts/record-minigames.mjs
+// Env: MINI_OUT (output dir), CHROME_PATH (Chromium binary), MINI_URL.
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 
-const OUT = process.env.MINI_OUT || '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/b8d0bcd3-15d2-40cf-8752-47968025cb35/recordings';
-const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
+const OUT = process.env.MINI_OUT || new URL('../recordings/minigames/', import.meta.url).pathname;
+const CHROME = process.env.CHROME_PATH || process.env.CHROME || '/usr/bin/google-chrome';
 const URL = process.env.MINI_URL || 'http://localhost:4173/';
 const MAX_SEC = Number(process.env.MINI_MAX_SEC || 10);
 
@@ -22,6 +27,10 @@ p.on('console', (msg) => {
 });
 await p.goto(URL, { waitUntil: 'networkidle2', timeout: 60000 });
 await new Promise((r) => setTimeout(r, 2000));
+if (!(await p.evaluate(() => !!window.__th?.startMiniGame))) {
+  console.error('DEV-ONLY: window.__th missing — point MINI_URL at `npm run dev`, not dist/preview.');
+  await b.close(); process.exit(2);
+}
 
 // In-page human-like bot: exercises hits, misses, combos, and band-aids
 const BOT = (id) => {
