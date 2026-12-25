@@ -2150,9 +2150,8 @@ function openDailyChallengeModal(){
     const rec=$("chRecordLine");if(rec)rec.textContent="🔥 Streak "+(dc.streak|0)+" · Best "+(dc.bestStreak|0)+" · Total wins "+(dc.totalWins|0);
     const TIPS={hands:"Alternate hands to keep combo climbing — perfect slaps still count.",tempo:"Time perfect slaps on the flash; specials ignore slap speed.",damage:"Weak spots and specials carry your damage here — don't waste them.",accuracy:"Slow down: fewer, cleaner slaps beat wild tapping.",stun:"Save Guard/stuns for right after each stun ends.",combo:"Short bursts, then reset your rhythm before combo drops.",shadow:"Watch the foe's wind-up animation, not the timer.",seal:"Your base slaps must do the work — upgrade Power first.",enemy:"Stun and Guard on his wind-up to break his pattern.",clock:"Go all-out from second one — no time to play safe.",hazard:"End it fast: every second costs you HP.",chaos:"Perfect slaps and weak spots are your biggest edge.",rhythm:"Alternate left-right-left-right — never tap the same hand twice.",precision:"Wait for the white flash: perfect timing is your damage.",phase:"Push him past the HP threshold, then unload everything.",budget:"Every slap counts — perfects and specials stretch the budget."};
     const tip=$("chTipLine");if(tip){const _tips=tipsForCondition(dc.cond);const _pool=_tips.length?_tips:[TIPS[dc.cond.category]||"Perfect slaps, weak spots and timed specials win duels."];let _ti=_pool.length>1?(dc.dateKey.split("-").join("")|0)%_pool.length:0;const _show=()=>{tip.textContent="💡 "+_pool[_ti%_pool.length]+(_pool.length>1?"  ("+((_ti%_pool.length)+1)+"/"+_pool.length+" · tap for more)":"")};_show();tip.style.cursor=_pool.length>1?"pointer":"";tip.onclick=_pool.length>1?()=>{_ti+=1;_show()}:null}
-    const tm=dailyChallengeForDate(todayKey(1),defeatedOpponentPool());
-    const tfo=modeEnemyDef(tm.challengerIdx);
-    const tl=$("chTomorrowLine");if(tl)tl.textContent=tm.cond.icon+" "+String(tm.difficulty).toUpperCase()+" · +"+tm.gems+" 💎 vs "+(tfo?tfo.name:"???")+" — resets at midnight";
+    const tm=miniGameForDate(todayKey(1));
+    const tl=$("chTomorrowLine");if(tl)tl.textContent=tm.icon+" "+tm.name+" · "+tm.secs+"s · up to +10 💎 — resets at midnight";
   }catch{}
   const sn=$("chStatusNote"),sb=$("chStartBtn");
   const retriesLeft=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);
@@ -2198,8 +2197,7 @@ function openDailyChallengeModal(){
   Ads.refreshBanner(true);
 }
 function startDailyChallenge(isRetry){
-  const dc0=currentDailyChallenge();
-  withModeLoading([dc0.challengerIdx],()=>startDailyChallengeNow(isRetry));
+  startDailyChallengeNow(isRetry);
 }
 function startDailyChallengeNow(isRetry){
   const ov=$("challengeOverlay");if(ov)ov.classList.remove("open");
