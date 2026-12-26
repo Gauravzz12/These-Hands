@@ -1,11 +1,12 @@
 // Daily mini-games: 4 polished arcade games (Whack-a-Mole, Memory Sequence,
+import { iconTokenText } from './uiIcons.js';
 // Knife Between Fingers, Golden Bell). Pure helpers exported for Node unit tests.
 
 export const MINI_GAMES = [
-  { id: 'whack', name: 'WHACK-A-MOLE', icon: '🔨', how: 'Whack moles! Gold mole +3. Avoid bombs!', secs: 30, tiers: [24, 38, 55], bg: 'bg-garden' },
-  { id: 'memory', name: 'MEMORY SEQUENCE', icon: '🧠', how: 'Watch the sequence, then tap it back!', secs: 75, tiers: [5, 7, 9], bg: 'bg-carnival' },
-  { id: 'knife', name: 'KNIFE BETWEEN FINGERS', icon: '🔪', how: 'Tap to stab between the fingers. Never hit one!', secs: 45, tiers: [16, 28, 42], bg: 'bg-woodtable' },
-  { id: 'bell', name: 'GOLDEN BELL', icon: '🔔', how: 'Tap when the needle hits the gold zone!', secs: 30, tiers: [24, 38, 52], bg: 'bg-carnival' },
+  { id: 'whack', name: 'WHACK-A-MOLE', icon: '[[ico:hammer]]', how: 'Whack moles! Gold mole +3. Avoid bombs!', secs: 30, tiers: [24, 38, 55], bg: 'bg-garden' },
+  { id: 'memory', name: 'MEMORY SEQUENCE', icon: '[[ico:brain]]', how: 'Watch the sequence, then tap it back!', secs: 75, tiers: [5, 7, 9], bg: 'bg-carnival' },
+  { id: 'knife', name: 'KNIFE BETWEEN FINGERS', icon: '[[ico:knife]]', how: 'Tap to stab between the fingers. Never hit one!', secs: 45, tiers: [16, 28, 42], bg: 'bg-woodtable' },
+  { id: 'bell', name: 'GOLDEN BELL', icon: '[[ico:bell]]', how: 'Tap when the needle hits the gold zone!', secs: 30, tiers: [24, 38, 52], bg: 'bg-carnival' },
 ];
 
 export const MINI_GEM_TIERS = [0, 3, 6, 10];
@@ -271,8 +272,8 @@ export function startMiniGame({ game, level = 1, onFinish }) {
   if (ov._cancel) ov._cancel();
   ov.className = 'mini-overlay open';
   ov.innerHTML = `<div class="mini-card"><div class="mini-head"><b>${game.icon} ${game.name}</b><span id="miniTime"></span></div>
-  <div class="mini-power"><span id="miniScore">⭐ 0</span><span id="miniCombo"></span><span id="miniLives">❤️❤️❤️</span></div>
-  <div class="mini-bar"><i id="miniBar"></i><em style="left:${(game.tiers[0] / game.tiers[2]) * 100}%">🥉</em><em style="left:${(game.tiers[1] / game.tiers[2]) * 100}%">🥈</em><em style="right:2px">🥇${game.tiers[2]}</em></div>
+  <div class="mini-power"><span id="miniScore">[[ico:star]] 0</span><span id="miniCombo"></span><span id="miniLives">[[ico:heart]][[ico:heart]][[ico:heart]]</span></div>
+  <div class="mini-bar"><i id="miniBar"></i><em style="left:${(game.tiers[0] / game.tiers[2]) * 100}%">[[ico:medal-bronze]]</em><em style="left:${(game.tiers[1] / game.tiers[2]) * 100}%">[[ico:medal-silver]]</em><em style="right:2px">[[ico:medal-gold]]${game.tiers[2]}</em></div>
   <div class="mini-how">${game.how}</div><canvas id="miniCanvas" width="${W}" height="${H}"></canvas>
   <button class="ctl-btn" id="miniQuit" type="button">QUIT</button></div>`;
 
@@ -440,7 +441,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
     cancelAnimationFrame(raf);
     const tier = miniTierForScore(game, score);
     const gems = MINI_GEM_TIERS[tier];
-    ov.querySelector('.mini-card').innerHTML = `<div class="mini-result"><div class="mini-big">${['😖', '🥉', '🥈', '🥇'][tier]}</div><h2>${game.name}</h2><p>Score <b>${score}</b> · ${['No tier', 'BRONZE', 'SILVER', 'GOLD'][tier]}</p><p class="mini-gems">${gems ? `+${gems} 💎` : 'No gems — ad retry or tomorrow'}</p><button class="ctl-btn primary" id="miniDone" type="button">CLAIM</button></div>`;
+    ov.querySelector('.mini-card').innerHTML = `<div class="mini-result"><div class="mini-big">${['[[ico:scared]]', '[[ico:medal-bronze]]', '[[ico:medal-silver]]', '[[ico:medal-gold]]'][tier]}</div><h2>${game.name}</h2><p>Score <b>${score}</b> · ${['No tier', 'BRONZE', 'SILVER', 'GOLD'][tier]}</p><p class="mini-gems">${gems ? `+${gems} [[ico:gem]]` : 'No gems — ad retry or tomorrow'}</p><button class="ctl-btn primary" id="miniDone" type="button">CLAIM</button></div>`;
     ov.querySelector('#miniDone').onclick = () => {
       ov.classList.remove('open');
       if (onFinish) onFinish({ score, tier, gems });
@@ -488,7 +489,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
           mallet.hitType = 'bomb';
           score = Math.max(0, score - 4);
           freezeUntil = now + 70;
-          hurt(hx, hy - 16, '💣 -4');
+          hurt(hx, hy - 16, '[[ico:bomb]] -4');
           burst(hx, hy, '#ff9800', 26, 1.4, 0.14);
           burst(hx, hy, '#333', 14, 1.1, -0.04);
           screenFlash('#ff7b00', 0.45);
@@ -496,7 +497,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
           mallet.hitType = 'gold';
           freezeUntil = now + 45;
           shake = Math.max(shake, 7);
-          add(3, hx, hy - 22, '👑 +3', '#ffe066');
+          add(3, hx, hy - 22, '[[ico:crown]] +3', '#ffe066');
           screenFlash('#ffe066', 0.22);
           stars.push({ x: hx, y: hy, r: 10, maxR: 58, life: 1, c: '#ffe066', rot: rnd(0, 6) });
           burst(hx, hit.y - 4, '#8b5a2b', 10, 0.85, 0.25, 'chip');
@@ -536,7 +537,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
         bellGlow = 1;
         freezeUntil = now + 38;
         shake = Math.max(shake, 6);
-        add(2, W / 2, 232, '🔔 GOLD +2', '#ffe066');
+        add(2, W / 2, 232, '[[ico:bell]] GOLD +2', '#ffe066');
         ring(W / 2, 336, '#ffd23f', 36, 175, 6, 0.032);
         ring(W / 2, 336, '#fff3b0', 22, 130, 4, 0.042);
         burst(W / 2, 286, '#ffd23f', 20, 1.25, 0.14, 'confetti');
@@ -594,7 +595,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
       } else {
         roundLocked = true;
         padAnims[pad] = { kind: 'bad', t: now };
-        hurt(px, py - 10, '✖ WRONG');
+        hurt(px, py - 10, '[[ico:x]] WRONG');
         if (lives > 0) later(newRound, 700);
       }
     }
@@ -688,10 +689,10 @@ export function startMiniGame({ game, level = 1, onFinish }) {
     const dt = now < freezeUntil ? rawDt * 0.12 : rawDt;
 
     const left = Math.max(0, dur - (now - t0));
-    const scoreTxt = '⭐ ' + score;
-    const comboTxt = combo >= 3 ? `🔥 x${combo} COMBO` : '';
-    const livesTxt = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(3 - Math.max(0, lives));
-    const timeTxt = '⏱ ' + Math.ceil(left / 1000) + 's';
+    const scoreTxt = '[[ico:star]] ' + score;
+    const comboTxt = combo >= 3 ? `[[ico:flame]] x${combo} COMBO` : '';
+    const livesTxt = '[[ico:heart]]'.repeat(Math.max(0, lives)) + '[[ico:heart-black]]'.repeat(3 - Math.max(0, lives));
+    const timeTxt = '[[ico:timer]] ' + Math.ceil(left / 1000) + 's';
     const barW = Math.min(100, (score / game.tiers[2]) * 100) + '%';
     if (scoreTxt !== lastScoreTxt) { elScore.textContent = scoreTxt; lastScoreTxt = scoreTxt; }
     if (comboTxt !== lastComboTxt) { elCombo.textContent = comboTxt; lastComboTxt = comboTxt; }
@@ -962,8 +963,8 @@ export function startMiniGame({ game, level = 1, onFinish }) {
       ctx.fillStyle = '#fff8ea';
       ctx.font = '900 22px Nunito,sans-serif';
       ctx.textAlign = 'center';
-      const label = clearBanner ? `🎉 ROUND ${round}!` : showing ? '👀 WATCH THE ORDER' : `👆 TAP ${seqIdx + 1} / ${seq.length}`;
-      ctx.fillText(label, W / 2, 57);
+      const label = clearBanner ? `[[ico:party]] ROUND ${round}!` : showing ? '[[ico:eye]] WATCH THE ORDER' : `[[ico:tap]] TAP ${seqIdx + 1} / ${seq.length}`;
+      ctx.fillText(iconTokenText(label), W / 2, 57);
       ctx.restore();
 
       // Sequence progress pips
@@ -993,7 +994,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
         ctx.lineWidth = 9;
         ctx.strokeText(clearBanner.text, 0, 0);
         ctx.fillStyle = '#ffe066';
-        ctx.fillText(clearBanner.text, 0, 0);
+        ctx.fillText(iconTokenText(clearBanner.text), 0, 0);
         ctx.restore();
       }
     }
@@ -1113,7 +1114,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
               handRecoil = 1;
               flinchDir = stabX < W / 2 ? 1 : -1;
               freezeUntil = now + 55;
-              hurt(stabX, stabY - 26, '✖ FINGER!');
+              hurt(stabX, stabY - 26, '[[ico:x]] FINGER!');
               stars.push({ x: stabX, y: stabY, r: 10, maxR: 54, life: 1, c: '#ff6b6b', rot: rnd(0, 6) });
               const f = KNIFE_FINGERS[stabFingerIdx];
               if (f && !bandaids.some((b) => b.name === f.name)) {
@@ -1129,7 +1130,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
               burst(stabX, stabY, '#f7e1b5', 6, 0.6, -0.02, 'dot');
               if (stabPerfect) {
                 stars.push({ x: stabX, y: stabY - 4, r: 7, maxR: 38, life: 1, c: '#ffe066', rot: rnd(0, 6) });
-                add(2, stabX, stabY - 58, '🎯 PERFECT +2', '#ffe066');
+                add(2, stabX, stabY - 58, '[[ico:target]] PERFECT +2', '#ffe066');
               } else {
                 add(1, stabX, stabY - 54, '+1', '#ffe9a8');
               }
@@ -1439,7 +1440,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
       ctx.lineWidth = 6;
       ctx.strokeText(f.t, 0, 0);
       ctx.fillStyle = f.c;
-      ctx.fillText(f.t, 0, 0);
+      ctx.fillText(iconTokenText(f.t), 0, 0);
       ctx.restore();
     }
 

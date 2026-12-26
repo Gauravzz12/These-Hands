@@ -103,7 +103,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
   // 101. Daily chest ready / evening streak-saver
   if (state.chestUnlocked && cats.rewards !== false) {
     let chestAt;
-    let chestTitle = '🎁 Daily Chest Ready!';
+    let chestTitle = 'Daily Chest Ready!';
     let chestBody = 'Claim your streak reward and keep your 7-day bonus alive.';
     if (state.chestClaimedToday) {
       chestAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0, 0);
@@ -111,7 +111,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
       const tonight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 20, 0, 0);
       if (tonight.getTime() > nowMs + 60_000) {
         chestAt = tonight;
-        chestTitle = '🎁 Save Your Daily Streak!';
+        chestTitle = 'Save Your Daily Streak!';
         chestBody = 'Your Daily Chest is still waiting — claim it before midnight!';
       } else {
         chestAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0, 0);
@@ -139,7 +139,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
     if (nextReset.getTime() > nowMs + 60_000) {
       list.push({
         id: 102,
-        title: '📜 Fresh Daily Quests!',
+        title: 'Fresh Daily Quests!',
         body: 'New daily quests are ready to earn coins & gems.',
         channelId: 'th_rewards',
         extra: { target: 'quests' },
@@ -156,7 +156,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
       if (at.getTime() > nowMs + 60_000) {
         list.push({
           id: 103,
-          title: '⏱ Golden Blitz Ready!',
+          title: 'Golden Blitz Ready!',
           body: 'Your Golden Blitz charge is recharged — slap for rewards!',
           channelId: 'th_modes',
           extra: { target: 'blitz' },
@@ -170,7 +170,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
       if (at.getTime() > nowMs + 60_000) {
         list.push({
           id: 104,
-          title: '🎰 Prize Fight Ready!',
+          title: 'Prize Fight Ready!',
           body: 'Prize Fight cooldown finished. Pick your contract and win big!',
           channelId: 'th_modes',
           extra: { target: 'prize' },
@@ -184,7 +184,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
       if (at.getTime() > nowMs + 60_000) {
         list.push({
           id: 105,
-          title: '🪙 Vault Arcade Ready!',
+          title: 'Vault Arcade Ready!',
           body: 'Vault Arcade Ready! Plinko, Mines & Wheel are recharged — come win big!',
           channelId: 'th_modes',
           extra: { target: 'plinko' },
@@ -202,7 +202,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
     if (at.getTime() > nowMs + 60_000) {
       list.push({
         id: 106,
-        title: '💰 Offline Coins Maxed Out!',
+        title: 'Offline Coins Maxed Out!',
         body: 'Your hands filled the 8-hour stash. Tap in to collect!',
         channelId: 'th_rewards',
         extra: { target: 'offline' },
@@ -225,13 +225,13 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
           ? state.eventEndsAt - 4 * 3600_000
           : nowMs + Math.floor(remaining * 0.5);
         eventAt = applyQuietHours(new Date(rawTime));
-        eventTitle = '⚡ Special Event Ending Soon!';
+        eventTitle = 'Special Event Ending Soon!';
         eventBody = 'Jump back in to claim your Special Event rewards before time runs out!';
       } else {
         eventAt = applyQuietHours(
           new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 11, 0, 0)
         );
-        eventTitle = '🏆 Daily Challenge Ready!';
+        eventTitle = 'Daily Challenge Ready!';
         eventBody = 'A fresh Daily Challenge modifier awaits — test your hands!';
       }
       if (eventAt.getTime() > nowMs + 60_000 && (!hasActiveEvent || eventAt.getTime() < state.eventEndsAt)) {
@@ -253,7 +253,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
       if (comebackAt.getTime() > nowMs + 60_000) {
         list.push({
           id: 108,
-          title: '🥊 Ready for Round Two?',
+          title: 'Ready for Round Two?',
           body: 'Your hands are rested and ready! Jump back in for coins & bosses.',
           channelId: 'th_events',
           extra: { target: 'home' },
@@ -387,7 +387,7 @@ export const NotificationService = {
         notifications: [
           {
             id: TEST_NOTIFICATION_ID,
-            title: '🥊 Test Notification',
+            title: 'Test Notification',
             body: 'Notifications are active for These Hands!',
             channelId: 'th_rewards',
             extra: { target: 'home' },

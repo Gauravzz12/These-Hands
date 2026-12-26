@@ -1,4 +1,5 @@
 // These Hands — Modular Retro-Arcade Combat & Arena VFX Engine
+import { iconTokenText } from './uiIcons.js';
 // Pooled, bounded, zero-per-frame-allocation canvas VFX with reduced-motion support.
 
 const SPARK_CAP = 72;
@@ -1101,7 +1102,7 @@ export function drawCombatVfxFront(ctx, vfx, state) {
       ctx.lineWidth = 2;
       ctx.stroke();
       ctx.fillStyle = st.fill;
-      ctx.fillText(st.text, 0, 0.5);
+      ctx.fillText(iconTokenText(st.text), 0, 0.5);
       ctx.restore();
     }
   }

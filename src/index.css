@@ -1308,7 +1308,7 @@ transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease;
 .tnode.locked { background: #efe4cc; border-color: #7c6852; }
 .tnode.locked img { filter: grayscale(.35) brightness(.92); opacity: .78; }
 .tnode.locked::after {
-  content: "🔒";
+  content: "";
   position: absolute;
   right: -4px;
   bottom: -4px;
@@ -13257,3 +13257,11 @@ html, body { overflow-x: clip; }
 .hub-card.mode-daily .hc-banner{position:absolute;right:10px;top:10px}
 .hub-card.mode-daily .hub-daily-art{width:118px;height:118px}
 .hub-card.mode-daily{min-height:144px}
+
+/* Emoji-free UI icons (uiIcons.js tokens) */
+.ui-ico-wrap{display:inline-flex;align-items:center;justify-content:center;vertical-align:-0.18em;margin:0 0.08em;line-height:0}
+.ui-ico{width:1.15em;height:1.15em;flex:none}
+.ui-ico-img{width:1.25em;height:1.25em;object-fit:contain;flex:none;vertical-align:-0.25em}
+.ico-green{color:#22c55e}.ico-red{color:#ef4444}.ico-orange{color:#f97316}
+.ico-yellow{color:#eab308}.ico-purple{color:#a855f7}.ico-gold{color:#d97706}
+.ico-silver{color:#9ca3af}.ico-bronze{color:#b45309}.ico-black{color:#374151}

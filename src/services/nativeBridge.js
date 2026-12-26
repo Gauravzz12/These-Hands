@@ -362,7 +362,7 @@ export const NativeBridge = {
             pzBack.click();
           } else {
             // Mid-run with cleared floors: never silently forfeit the pot on Back
-            if (this._hooks?.toast) this._hooks.toast('💰 Tap CASH OUT or pick a contract to continue.', 2200);
+            if (this._hooks?.toast) this._hooks.toast('[[ico:bag]] Tap CASH OUT or pick a contract to continue.', 2200);
           }
           return;
         }

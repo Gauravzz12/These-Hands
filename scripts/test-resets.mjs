@@ -394,7 +394,7 @@ test('P1: leaderboard emblem whitelist drops payloads and legacy values', () => 
   assert.equal(sanitizeEmblem('<img src=x onerror=alert(1)>'), '');
   assert.equal(sanitizeEmblem('emblem_p'), '');
   assert.equal(sanitizeEmblem(''), '');
-  assert.equal(emblemIcon('emblem_storm_26'), '⚡');
+  assert.equal(emblemIcon('emblem_storm_26'), '[[ico:bolt]]');
   assert.equal(emblemIcon('<script>alert(1)</script>'), '');
 });
 

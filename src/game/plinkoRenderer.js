@@ -9,6 +9,7 @@ import {
   plinkoDispenserGeom,
   plinkoWallHalfAtY,
 } from './plinko.js';
+import { drawCanvasIcon } from './uiIcons.js';
 
 function defaultRrect(c, x, y, w, h, r) {
   c.beginPath();
@@ -445,7 +446,7 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
   // Top-left Jackpot badge (clear of hopper box & LED counter)
   const topOuterLbl = (run.buckets && run.buckets[0] && run.buckets[0].label) || '40×';
   c.save();
-  const pillTxt = `MAX ${topOuterLbl} · +2💎`;
+  const pillTxt = `MAX ${topOuterLbl} · +2[[ico:gem]]`;
   c.font = '900 10px Nunito, sans-serif';
   const pw = c.measureText(pillTxt).width + 16;
   c.fillStyle = 'rgba(253,230,138,0.76)';
@@ -593,13 +594,13 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
       c.restore();
       if (bk.jackpot) {
         c.font = '800 9px Nunito, sans-serif';
-        c.fillText('💎', cx, by - 8);
+        drawCanvasIcon(c, 'gem', cx, by - 8, 11);
       }
     } else if (bw >= 44 && bk.jackpot) {
       c.font = '900 13px Nunito, sans-serif';
       c.fillText(bk.label, cx, by + tileH * 0.36, w - 2);
       c.font = '800 9.5px Nunito, sans-serif';
-      c.fillText(`+${bk.gems}💎`, cx, by + tileH * 0.74, w - 2);
+      c.fillText(`+${bk.gems} gems`, cx, by + tileH * 0.74, w - 2);
     } else {
       const lbl = bk.label;
       const fs = Math.min(13, (w - 3) / Math.max(2.2, lbl.length * 0.60));
@@ -607,7 +608,7 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
       c.fillText(lbl, cx, cy);
       if (bk.jackpot) {
         c.font = '800 9px Nunito, sans-serif';
-        c.fillText('💎', cx, by - 8);
+        drawCanvasIcon(c, 'gem', cx, by - 8, 11);
       }
     }
   }

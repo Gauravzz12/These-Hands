@@ -8,9 +8,9 @@ import { sanitizeTitle, sanitizeTitleEmblem } from './titles.js';
 // including legacy truncated values or attacker-supplied strings — is
 // dropped, never rendered. Firestore rules enforce the same enum.
 export const EMBLEM_ICONS = {
-  emblem_pinata_26: '🪅',
-  emblem_storm_26: '⚡',
-  emblem_infernal_26: '🔥',
+  emblem_pinata_26: '[[ico:party]]',
+  emblem_storm_26: '[[ico:bolt]]',
+  emblem_infernal_26: '[[ico:flame]]',
 };
 
 export function sanitizeEmblem(raw) {

@@ -220,7 +220,7 @@ export const WEEKLY_MISSION_DEFS = [
   },
   {
     id: 'starClears',
-    label: (t) => `Earn ≥2★ in ${t} battles this week`,
+    label: (t) => `Earn ≥2[[ico:star]] in ${t} battles this week`,
     targets: [18, 35, 55, 80],
     coinsMult: 2.6,
     gems: 12,

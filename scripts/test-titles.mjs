@@ -24,7 +24,7 @@ test('builder: parts unlock by feats, locked choice falls back to earned', () =>
   assert.equal(parts.adjs.find((p) => p.id === 'banana').unlocked, true);
   assert.equal(parts.adjs.find((p) => p.id === 'dragon').unlocked, false);
   const custom = resolveTitleChoice({ adj: 'banana', noun: 'peeler', emblem: 'banana' }, { maxStage: 10 });
-  assert.equal(custom.title, 'Banana Peeler'); assert.equal(custom.emblem, '🍌'); assert.equal(custom.custom, true);
+  assert.equal(custom.title, 'Banana Peeler'); assert.equal(custom.emblem, '[[ico:banana]]'); assert.equal(custom.custom, true);
   const locked = resolveTitleChoice({ adj: 'dragon', noun: 'slayer', emblem: 'dragon' }, { maxStage: 10 });
   assert.equal(locked.title, 'Monkey Slayer'); assert.equal(locked.custom, false);
   assert.equal(resolveTitleChoice(null, { prizeBestFloor: 6 }).title, 'Prize King');

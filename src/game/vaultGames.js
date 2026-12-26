@@ -325,7 +325,7 @@ export function slapMinesTile(run, idx, rng = Math.random) {
       x: rect.cx,
       y: rect.cy - 10,
       vy: -44,
-      text: '💥 TRAP!',
+      text: '[[ico:burst]] TRAP!',
       color: '#b91c1c',
       life: 1.05,
       maxLife: 1.05,
@@ -440,13 +440,20 @@ export function stepMinesRun(run, dtRaw) {
 }
 
 // =====================================================================
-// SLAP WHEEL — Gilded Prize Wheel (87.5% EV, 15%-18.75% profit rate)
+// SLAP WHEEL — Gilded Prize Wheel (92% EV at every risk, owner
+// 2026-12-26: match Plinko, bigger top prize, better distribution).
+// Weighted slices: the jackpot is a narrow slice (15x/30x/50x at
+// 1.0%/0.8%/0.8%) so the rest of the wheel can pay often — profit
+// rate 28%/20%/10%, any-return rate 45%/29%/17% (was 15-19% profit,
+// everything else a skull). Outcome is picked by weighted RNG at
+// spin start and never altered; edge lives only in this table.
 // =====================================================================
 
+// [multiplier, slice weight] — weights sum to 1, sum(mult*weight)=0.92
 const WHEEL_PATTERNS = {
-  low: [6, 0, 1, 0, 0, 2.5, 0, 1, 0, 0, 2.5, 0, 0, 1, 0, 0],
-  medium: [9, 0, 0, 0, 0, 3, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0],
-  high: [12, 0, 0, 0, 0, 0, 3.5, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0],
+  low: [[15,0.010],[0,0.090],[0.5,0.050],[2,0.050],[0,0.090],[1,0.035],[3,0.030],[0,0.090],[0.5,0.050],[1.5,0.040],[0,0.090],[5,0.030],[1,0.035],[0,0.090],[2,0.050],[3,0.030],[1.5,0.040],[0,0.100]],
+  medium: [[30,0.008],[0,0.088],[0.5,0.030],[2,0.040],[0,0.088],[4,0.025],[0,0.088],[1,0.030],[8,0.025],[0,0.088],[0.5,0.030],[2,0.040],[0,0.088],[1.5,0.040],[0,0.088],[4,0.025],[0,0.089],[0,0.090]],
+  high: [[50,0.008],[0,0.090],[0.5,0.020],[2,0.015],[0,0.090],[4,0.020],[0,0.090],[1,0.015],[10,0.025],[0,0.090],[0.5,0.020],[2,0.015],[0,0.090],[4,0.020],[0,0.090],[1,0.015],[0,0.090],[0,0.098],[0,0.099]],
 };
 
 function wheelRisk(risk) {
@@ -460,55 +467,54 @@ export function normalizeWheelConfig(cfg = {}, minBet) {
 }
 
 function wheelSliceStyle(mult, idx) {
-  if (mult >= 6) return { tier: 'jackpot', jackpot: true, bg: '#f5b83d', color: '#451a03' };
-  if (mult >= 3) return { tier: 'high', jackpot: false, bg: '#e85d4a', color: '#fffaf0' };
-  if (mult > 1) return { tier: 'good', jackpot: false, bg: '#fbbf24', color: '#451a03' };
-  if (mult === 1) return { tier: 'even', jackpot: false, bg: '#6ee7b7', color: '#064e3b' };
+  if (mult >= 15) return { tier: 'jackpot', jackpot: true, bg: '#ffd60a', color: '#451a03' };
+  if (mult >= 5) return { tier: 'high', jackpot: false, bg: '#e85d4a', color: '#fffaf0' };
+  if (mult >= 2.5) return { tier: 'good', jackpot: false, bg: '#f59e0b', color: '#451a03' };
+  if (mult > 1) return { tier: 'good', jackpot: false, bg: '#3ecf9b', color: '#064e3b' };
+  if (mult === 1) return { tier: 'even', jackpot: false, bg: '#a7e8c5', color: '#064e3b' };
+  if (mult > 0) return { tier: 'partial', jackpot: false, bg: '#fde68a', color: '#713f12' };
   const alt = idx % 2 === 0;
-  return {
-    tier: 'miss',
-    jackpot: false,
-    bg: alt ? '#ede2cb' : '#dfd0b3',
-    color: '#6b543a',
-  };
+  return { tier: 'miss', jackpot: false, bg: alt ? '#ede2cb' : '#dfd0b3', color: '#6b543a' };
 }
 
 export function wheelSegments(risk = 'medium') {
   const rk = wheelRisk(risk);
-  const pattern = WHEEL_PATTERNS[rk];
-  return pattern.map((mult, idx) => {
+  let acc = 0;
+  return WHEEL_PATTERNS[rk].map(([mult, weight], idx) => {
     const st = wheelSliceStyle(mult, idx);
+    const start = acc;
+    acc += weight;
     return {
-      idx,
-      mult,
-      label: mult > 0 ? `${mult}×` : '💀',
-      tier: st.tier,
-      jackpot: st.jackpot,
+      idx, mult, weight, start, end: acc,
+      label: mult > 0 ? `${mult}×` : '[[ico:skull]]',
+      tier: st.tier, jackpot: st.jackpot,
       gems: st.jackpot ? WHEEL_JACKPOT_GEMS : 0,
-      bg: st.bg,
-      color: st.color,
+      bg: st.bg, color: st.color,
     };
   });
 }
 
 export function wheelExpectedValue(risk = 'medium') {
-  const segs = wheelSegments(risk);
-  return segs.reduce((sum, s) => sum + s.mult, 0) / segs.length;
+  return wheelSegments(risk).reduce((sum, s) => sum + s.mult * s.weight, 0);
 }
 
 export function wheelProfitRate(risk = 'medium') {
-  const segs = wheelSegments(risk);
-  return segs.filter((s) => s.mult > 1).length / segs.length;
+  return wheelSegments(risk).filter((s) => s.mult > 1).reduce((sum, s) => sum + s.weight, 0);
 }
 
+export function wheelReturnRate(risk = 'medium') {
+  return wheelSegments(risk).filter((s) => s.mult > 0).reduce((sum, s) => sum + s.weight, 0);
+}
+
+// Slice under the top (12 o'clock) pointer for a wheel rotation.
+// Weighted: slice i spans [start, end) of the circle.
 export function wheelSegmentAtAngle(angle, segments) {
   const segs = Array.isArray(segments) && segments.length ? segments : wheelSegments('medium');
-  const n = segs.length;
-  const step = (Math.PI * 2) / n;
   const twoPi = Math.PI * 2;
   const rel = (((-Math.PI / 2 - (Number(angle) || 0)) % twoPi) + twoPi) % twoPi;
-  const idx = Math.floor(rel / step) % n;
-  return segs[idx];
+  const frac = rel / twoPi;
+  for (const s of segs) if (frac >= s.start && frac < s.end) return s;
+  return segs[segs.length - 1];
 }
 
 export function createWheelRun(cfg = {}) {
@@ -516,50 +522,37 @@ export function createWheelRun(cfg = {}) {
   return {
     config,
     segments: wheelSegments(config.risk),
-    angle: 0,
-    startAngle: 0,
-    targetAngle: 0,
-    targetIdx: 0,
-    spinT: 0,
-    spinDur: 0,
-    spinSpeed: 0,
-    spinU: 0,
-    spinning: false,
-    slapAnim: null,
-    pointerFlick: 0,
-    tickImpulse: 0,
-    lastTickAt: -1,
-    winT: 99,
-    lastSegIdx: 0,
-    lastResult: null,
-    history: [],
-    particles: [],
-    popups: [],
-    shakeT: 0,
-    elapsed: 0,
-    unlockedWorlds: !!cfg.unlockedWorlds,
-    startedAt: Date.now(),
+    angle: 0, startAngle: 0, targetAngle: 0, targetIdx: 0,
+    spinT: 0, spinDur: 0, spinSpeed: 0, spinU: 0,
+    spinning: false, slapAnim: null, pointerFlick: 0, tickImpulse: 0,
+    lastTickAt: -1, winT: 99, lastSegIdx: 0, lastResult: null,
+    history: [], particles: [], popups: [], shakeT: 0, elapsed: 0,
+    unlockedWorlds: !!cfg.unlockedWorlds, startedAt: Date.now(),
   };
 }
 
 export function startWheelSpin(run, rng = Math.random) {
   if (!run || run.spinning) return { ok: false, reason: 'already_spinning' };
   const segs = run.segments || wheelSegments(run.config.risk);
-  const n = segs.length;
-  const step = (Math.PI * 2) / n;
-  const targetIdx = Math.floor(rng() * n);
-  const sliceOffset = (targetIdx + 0.18 + rng() * 0.64) * step;
+  // Weighted pick: roll a point on the circle, land in its slice.
+  const roll = rng();
+  let target = segs[segs.length - 1];
+  for (const s of segs) if (roll >= s.start && roll < s.end) { target = s; break; }
+  const targetIdx = target.idx;
+  // Land inside the slice, clear of its edges (narrow jackpot incl.).
+  const landFrac = target.start + target.weight * (0.22 + rng() * 0.56);
   const twoPi = Math.PI * 2;
+  const sliceOffset = landFrac * twoPi;
   const desiredMod = ((-Math.PI / 2 - sliceOffset) % twoPi + twoPi) % twoPi;
   const curMod = ((run.angle % twoPi) + twoPi) % twoPi;
   const deltaMod = (desiredMod - curMod + twoPi) % twoPi;
-  const extraSpins = (5 + Math.floor(rng() * 3)) * twoPi;
+  const extraSpins = (6 + Math.floor(rng() * 3)) * twoPi;
 
   run.startAngle = run.angle;
   run.targetIdx = targetIdx;
   run.targetAngle = run.angle + extraSpins + deltaMod;
   run.spinT = 0;
-  run.spinDur = 3.5 + rng() * 0.6;
+  run.spinDur = 4.3 + rng() * 0.7;
   run.spinSpeed = 0;
   run.spinU = 0;
   run.tickImpulse = 0;
@@ -591,19 +584,14 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
       run.slapAnim.impacted = true;
       run.shakeT = 0.18;
       out.slapImpact = true;
-      // Rim slap sparks at 3 o'clock edge of the wheel
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 14; i++) {
         const ang = -Math.PI * 0.35 + rng() * Math.PI * 0.7;
-        const spd = 70 + rng() * 90;
+        const spd = 80 + rng() * 110;
         run.particles.push({
-          x: 376,
-          y: 224,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 30,
+          x: 378, y: 234,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 30,
           color: i % 2 ? '#fde047' : '#f59e0b',
-          r: 2.6,
-          life: 0.45,
-          maxLife: 0.45,
+          r: 2.8, life: 0.5, maxLife: 0.5,
         });
       }
     }
@@ -612,8 +600,7 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
 
   for (let i = run.particles.length - 1; i >= 0; i--) {
     const p = run.particles[i];
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
     p.vy += (p.shape === 'rect' ? 430 : 290) * dt;
     if (p.vr) p.rot = (p.rot || 0) + p.vr * dt;
     p.life -= dt;
@@ -632,7 +619,9 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
     if (run.spinT > impactDelay) {
       const spinElapsed = run.spinT - impactDelay;
       const u = Math.min(1, spinElapsed / Math.max(0.5, run.spinDur - impactDelay));
-      const eased = 1 - Math.pow(1 - u, 4);
+      // Quintic ease-out: fast launch, long crawling finish so the
+      // last slices tick past the pointer one by one (tension).
+      const eased = 1 - Math.pow(1 - u, 5);
       const prevAngle = run.angle;
       run.angle = run.startAngle + (run.targetAngle - run.startAngle) * eased;
       run.spinU = u;
@@ -646,8 +635,7 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
           run.tickImpulse = 1;
           run.lastTickAt = run.elapsed;
           out.tickEvents.push({
-            x: 210,
-            y: 58,
+            x: 196, y: 40,
             speedFrac: Math.max(0.2, Math.min(1.5, run.spinSpeed / 18)),
           });
         }
@@ -662,38 +650,35 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
         const seg = wheelSegmentAtAngle(run.angle, run.segments);
         const coinsWon = Math.round(run.config.bet * seg.mult);
         const gemsWon = seg.jackpot ? WHEEL_JACKPOT_GEMS : 0;
-        const embersWon = 0;
-        const result = { seg, coinsWon, gemsWon, embersWon, jackpot: seg.jackpot };
+        // Honest near-miss: landed in a slice touching the jackpot.
+        const n = run.segments.length;
+        const nearMiss = !seg.jackpot
+          && (run.segments[(seg.idx + 1) % n].jackpot || run.segments[(seg.idx - 1 + n) % n].jackpot);
+        const result = { seg, coinsWon, gemsWon, embersWon: 0, jackpot: seg.jackpot, nearMiss };
         run.lastResult = result;
         run.winT = 0;
         run.history.push({ label: seg.label, mult: seg.mult, tier: seg.tier, jackpot: seg.jackpot });
         if (run.history.length > 8) run.history.shift();
         if (seg.mult >= 2 || seg.jackpot) {
-          run.shakeT = seg.jackpot ? 0.30 : 0.15;
-          const pCount = seg.jackpot ? 24 : 12;
+          run.shakeT = seg.jackpot ? 0.34 : 0.15;
+          const pCount = seg.jackpot ? 36 : 14;
           for (let i = 0; i < pCount; i++) {
             const ang = -Math.PI * (0.1 + 0.8 * rng());
-            const spd = 85 + rng() * 140;
+            const spd = 95 + rng() * 160;
             run.particles.push({
-              x: 210,
-              y: 66,
-              vx: Math.cos(ang) * spd,
-              vy: Math.sin(ang) * spd,
+              x: 196, y: 48,
+              vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
               color: seg.jackpot ? '#f59e0b' : seg.bg,
-              r: seg.jackpot ? 3.5 : 2.6,
-              life: 0.65 + rng() * 0.25,
-              maxLife: 0.9,
+              r: seg.jackpot ? 3.6 : 2.6,
+              life: 0.7 + rng() * 0.3, maxLife: 1.0,
             });
           }
         }
         const winPop = {
-          x: 210,
-          y: 62,
-          vy: -36,
-          text: seg.jackpot ? `🎰 ${seg.label}` : seg.mult > 0 ? `${seg.label}` : '💀 MISS',
-          color: seg.jackpot ? '#b45309' : seg.mult > 1 ? '#15803d' : seg.mult === 1 ? '#047857' : '#b91c1c',
-          life: 1.05,
-          maxLife: 1.05,
+          x: 196, y: 44, vy: -36,
+          text: seg.jackpot ? `[[ico:slot]] ${seg.label}` : nearMiss ? '[[ico:scared]] SO CLOSE!' : seg.mult > 0 ? `${seg.label}` : '[[ico:skull]] MISS',
+          color: seg.jackpot ? '#b45309' : nearMiss ? '#dc2626' : seg.mult > 1 ? '#15803d' : seg.mult > 0 ? '#047857' : '#b91c1c',
+          life: 1.15, maxLife: 1.15,
         };
         run.popups.push(winPop);
         result.popup = winPop;
@@ -707,32 +692,31 @@ export function stepWheelRun(run, dtRaw, rng = Math.random) {
 }
 
 // =====================================================================
-// VAULT AD CADENCE — Mines & Wheel interstitials (owner 2026-12-18)
-// Session-scoped like the Plinko every-3rd-PLAY ad: counters live on
-// the shared Vault session object and die with it on exit (the exit
-// ad is the one that fires then, never stacked). Ads-removed players
-// never queue; a genuine no-fill spends the trigger (engine side).
+// VAULT AD CADENCE — per-game interstitials (owner 2026-12-26)
+// Each game counts ONLY its own plays: an interstitial after every
+// 5th Plinko PLAY press (plinko.js), every 5th completed Mines round
+// and every 5th Wheel spin. Counters are separate fields on the
+// shared Vault session object, so switching tabs never mixes or
+// resets another game's count; they die with the session on exit
+// (the exit ad fires then, never stacked). Ads-removed players never
+// queue; a genuine no-fill spends the trigger (engine side).
 // =====================================================================
 
-export const MINES_AD_EVERY_CASHOUTS = 3;
-export const MINES_AD_EVERY_LOSSES = 5;
+export const MINES_AD_EVERY_PLAYS = 5;
 export const WHEEL_AD_EVERY_SPINS = 5;
 
 export function createVaultAdCadence() {
-  return { minesCashouts: 0, minesLosses: 0, wheelSpins: 0 };
+  return { minesPlays: 0, wheelSpins: 0 };
 }
 
-// outcome: 'cashout' (cashed out or full clear) or 'loss' (bust).
-// Queues one ad when either counter hits its threshold, whichever
-// first, and resets BOTH counters. Returns 1 if an ad was queued.
+// outcome: 'cashout' (cashed out or full clear) or 'loss' (bust) —
+// either way it is one completed Mines play. Queues one ad on every
+// 5th Mines play. Returns 1 if an ad was queued.
 export function noteMinesResult(cadence, outcome, adsAllowed = true) {
   if (!cadence) return 0;
-  if (outcome === 'cashout') cadence.minesCashouts = Math.max(0, Math.floor(cadence.minesCashouts || 0)) + 1;
-  else if (outcome === 'loss') cadence.minesLosses = Math.max(0, Math.floor(cadence.minesLosses || 0)) + 1;
-  else return 0;
-  if (cadence.minesCashouts < MINES_AD_EVERY_CASHOUTS && cadence.minesLosses < MINES_AD_EVERY_LOSSES) return 0;
-  cadence.minesCashouts = 0;
-  cadence.minesLosses = 0;
+  if (outcome !== 'cashout' && outcome !== 'loss') return 0;
+  cadence.minesPlays = Math.max(0, Math.floor(cadence.minesPlays || 0)) + 1;
+  if (cadence.minesPlays % MINES_AD_EVERY_PLAYS !== 0) return 0;
   if (!adsAllowed) return 0;
   cadence.pendingAds = Math.max(0, Math.floor(cadence.pendingAds || 0)) + 1;
   return 1;

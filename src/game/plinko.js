@@ -1,7 +1,7 @@
 // Vault Plinko (Coin Drop): genuine 2D Newtonian physics engine,
 // geometrically similar Galton pyramid across 8-16 rows, centre drop
 // (no aim, like Stake), and Stake-shaped multiplier tile strips
-// scaled to ~85% EV:
+// scaled to ~92% EV:
 // risk level x row count determines the exact tiles (rows+1 tiles).
 
 export const PLINKO_W = 460;
@@ -57,21 +57,22 @@ export function grantPlinkoDailyGems(counters, amount) {
   }
   return granted;
 }
-// Owner cadence (2026-12-17, corrected same day): an interstitial after
-// every 3rd PLAY press / ball-drop batch in a Plinko session — NOT every
-// 3rd ball. Balls per play do not matter. The counter lives on the
+// Owner cadence (2026-12-26): an interstitial after every 5th PLAY
+// press / ball-drop batch in a Plinko session — NOT every 5th ball,
+// and counted for Plinko only (Mines/Wheel have their own counters).
+// Balls per play do not matter. The counter lives on the
 // session object, so it persists across plays inside one visit and resets
 // when a new session is created (exit / close / tab switch). The ad is
 // queued at press time but only shown once that play's balls have all
 // landed and any celebration has finished, before the next play.
-export const PLINKO_AD_EVERY_PLAYS = 3;
+export const PLINKO_AD_EVERY_PLAYS = 5;
 
 export function createPlinkoAdCadence() {
   return { plays: 0, pendingAds: 0, adShowing: false, adWaitUntil: 0 };
 }
 
-// Count one PLAY press and queue an ad on every 3rd press (3rd, 6th,
-// 9th...). Presses are counted even when ads are not allowed (ads
+// Count one PLAY press and queue an ad on every 5th press (5th, 10th,
+// 15th...). Presses are counted even when ads are not allowed (ads
 // removed / ads disabled) so the cadence stays aligned, but no ad is
 // queued for those players. Returns 1 when this press queued an ad.
 export function notePlinkoPlayPress(cadence, adsAllowed = true) {
@@ -83,7 +84,7 @@ export function notePlinkoPlayPress(cadence, adsAllowed = true) {
 }
 
 // Consume one queued ad at attempt time. A no-fill therefore spends that
-// trigger instead of blocking gameplay: the next attempt is the next 3rd
+// trigger instead of blocking gameplay: the next attempt is the next 5th
 // PLAY press. Returns false when nothing is queued or an ad is up.
 export function consumePlinkoPendingAd(cadence) {
   if (!cadence || cadence.adShowing) return false;
@@ -98,60 +99,60 @@ export function finishPlinkoPendingAd(cadence) {
   if (cadence) cadence.adShowing = false;
 }
 
-// Stake Plinko multiplier strips scaled to ~85% EV (owner call
-// 2026-12-17: at Stake's ~99% RTP players earned on average, no gamble
-// feel). Full left -> right tile row for every (rows x risk), tiles =
-// rows + 1, mirrored, hot edges / cool centre. Uniform ~0.85x scale of
-// the Stake strips preserves their shape/ratios (850x headline edge,
-// 0.2x centre) instead of gutting only the centre tiles, which would
-// make most drops feel dead; per-combo rounding corrections land every
-// combo at 83-87% EV under the binomial centre drop our physics is
-// tuned to match.
+// Stake Plinko multiplier strips scaled to ~92% EV (owner call
+// 2026-12-26: raised from ~85% -- players never felt they could win;
+// 92% keeps a house edge while short sessions win far more often).
+// Full left -> right tile row for every (rows x risk), tiles =
+// rows + 1, mirrored, hot edges / cool centre. Edge tiles are kept
+// at their previous values (850x headline intact); the extra return
+// went into the frequent mid/centre tiles. Per-combo rounding
+// corrections land every combo at 91.7-92.2% EV under the binomial
+// centre drop our physics is tuned to match.
 const PLINKO_TABLES = {
   8: {
-    low: [4.8, 1.8, 0.9, 0.9, 0.4, 0.9, 0.9, 1.8, 4.8],
-    medium: [11, 2.6, 1.1, 0.6, 0.4, 0.6, 1.1, 2.6, 11],
-    high: [24, 3.3, 1.3, 0.3, 0.2, 0.3, 1.3, 3.3, 24],
+    low: [4.8, 1.9, 1, 1, 0.4, 1, 1, 1.9, 4.8],
+    medium: [11, 2.8, 1.3, 0.6, 0.4, 0.6, 1.3, 2.8, 11],
+    high: [24, 3.8, 1.4, 0.3, 0.2, 0.3, 1.4, 3.8, 24],
   },
   9: {
-    low: [4.8, 1.7, 1.4, 0.9, 0.6, 0.6, 0.9, 1.4, 1.7, 4.8],
-    medium: [15, 3.4, 1.5, 0.8, 0.4, 0.4, 0.8, 1.5, 3.4, 15],
-    high: [36, 5.9, 1.7, 0.5, 0.2, 0.2, 0.5, 1.7, 5.9, 36],
+    low: [4.8, 1.9, 1.5, 1, 0.6, 0.6, 1, 1.5, 1.9, 4.8],
+    medium: [15, 3.7, 1.7, 0.9, 0.4, 0.4, 0.9, 1.7, 3.7, 15],
+    high: [36, 6.7, 2, 0.5, 0.2, 0.2, 0.5, 2, 6.7, 36],
   },
   10: {
-    low: [7.7, 2.6, 1.2, 0.9, 0.9, 0.4, 0.9, 0.9, 1.2, 2.6, 7.7],
-    medium: [19, 4.4, 1.8, 1.2, 0.5, 0.4, 0.5, 1.2, 1.8, 4.4, 19],
-    high: [63, 8.3, 2.5, 0.8, 0.3, 0.2, 0.3, 0.8, 2.5, 8.3, 63],
+    low: [7.7, 2.9, 1.2, 1, 1, 0.4, 1, 1, 1.2, 2.9, 7.7],
+    medium: [19, 5.1, 2, 1.3, 0.5, 0.4, 0.5, 1.3, 2, 5.1, 19],
+    high: [63, 9, 2.7, 0.9, 0.3, 0.2, 0.3, 0.9, 2.7, 9, 63],
   },
   11: {
-    low: [7.2, 2.6, 1.6, 1.1, 0.9, 0.6, 0.6, 0.9, 1.1, 1.6, 2.6, 7.2],
-    medium: [21, 5.3, 2.6, 1.6, 0.6, 0.4, 0.4, 0.6, 1.6, 2.6, 5.3, 21],
-    high: [105, 12, 4.4, 1.2, 0.3, 0.2, 0.2, 0.3, 1.2, 4.4, 12, 105],
+    low: [7.2, 2.8, 1.8, 1.2, 1, 0.6, 0.6, 1, 1.2, 1.8, 2.8, 7.2],
+    medium: [21, 5.9, 2.9, 1.7, 0.7, 0.4, 0.4, 0.7, 1.7, 2.9, 5.9, 21],
+    high: [105, 15, 4.8, 1.3, 0.3, 0.2, 0.2, 0.3, 1.3, 4.8, 15, 105],
   },
   12: {
-    low: [8.6, 2.6, 1.4, 1.2, 0.9, 0.9, 0.4, 0.9, 0.9, 1.2, 1.4, 2.6, 8.6],
-    medium: [28, 9.5, 3.5, 1.7, 0.9, 0.5, 0.3, 0.5, 0.9, 1.7, 3.5, 9.5, 28],
-    high: [140, 20, 6.7, 1.7, 0.6, 0.2, 0.2, 0.2, 0.6, 1.7, 6.7, 20, 140],
+    low: [8.6, 2.7, 1.3, 1.3, 1, 1, 0.4, 1, 1, 1.3, 1.3, 2.7, 8.6],
+    medium: [28, 11, 3.9, 2, 1, 0.5, 0.3, 0.5, 1, 2, 3.9, 11, 28],
+    high: [140, 22, 7.4, 1.8, 0.7, 0.2, 0.2, 0.2, 0.7, 1.8, 7.4, 22, 140],
   },
   13: {
-    low: [6.9, 3.4, 2.6, 1.6, 1, 0.8, 0.6, 0.6, 0.8, 1, 1.6, 2.6, 3.4, 6.9],
-    medium: [37, 11, 5.2, 2.6, 1.1, 0.6, 0.3, 0.3, 0.6, 1.1, 2.6, 5.2, 11, 37],
-    high: [220, 31, 9.2, 3.4, 0.8, 0.2, 0.2, 0.2, 0.2, 0.8, 3.4, 9.2, 31, 220],
+    low: [6.9, 3.5, 2.9, 1.8, 1.1, 0.9, 0.6, 0.6, 0.9, 1.1, 1.8, 2.9, 3.5, 6.9],
+    medium: [37, 13, 5.9, 2.9, 1.2, 0.7, 0.3, 0.3, 0.7, 1.2, 2.9, 5.9, 13, 37],
+    high: [220, 36, 10, 3.7, 0.9, 0.2, 0.2, 0.2, 0.2, 0.9, 3.7, 10, 36, 220],
   },
   14: {
-    low: [6.1, 3.5, 1.6, 1.2, 1.1, 0.9, 0.9, 0.4, 0.9, 0.9, 1.1, 1.2, 1.6, 3.5, 6.1],
-    medium: [50, 13, 6, 3.4, 1.6, 0.9, 0.4, 0.2, 0.4, 0.9, 1.6, 3.4, 6, 13, 50],
-    high: [350, 47, 15, 4.2, 1.6, 0.3, 0.2, 0.2, 0.2, 0.3, 1.6, 4.2, 15, 47, 350],
+    low: [6.1, 4, 1.6, 1.2, 1.2, 1, 1, 0.4, 1, 1, 1.2, 1.2, 1.6, 4, 6.1],
+    medium: [50, 15, 6.7, 3.9, 1.7, 1, 0.4, 0.2, 0.4, 1, 1.7, 3.9, 6.7, 15, 50],
+    high: [350, 51, 17, 4.6, 1.7, 0.3, 0.2, 0.2, 0.2, 0.3, 1.7, 4.6, 17, 51, 350],
   },
   15: {
-    low: [13, 6.8, 2.6, 1.7, 1.3, 0.9, 0.9, 0.6, 0.6, 0.9, 0.9, 1.3, 1.7, 2.6, 6.8, 13],
-    medium: [75, 15, 9.4, 4.2, 2.6, 1.1, 0.4, 0.3, 0.3, 0.4, 1.1, 2.6, 4.2, 9.4, 15, 75],
-    high: [520, 69, 23, 6.7, 2.5, 0.4, 0.2, 0.2, 0.2, 0.2, 0.4, 2.5, 6.7, 23, 69, 520],
+    low: [13, 7.4, 2.9, 1.9, 1.4, 1, 1, 0.6, 0.6, 1, 1, 1.4, 1.9, 2.9, 7.4, 13],
+    medium: [75, 17, 11, 4.6, 2.9, 1.2, 0.4, 0.3, 0.3, 0.4, 1.2, 2.9, 4.6, 11, 17, 75],
+    high: [520, 76, 26, 7.4, 2.8, 0.4, 0.2, 0.2, 0.2, 0.2, 0.4, 2.8, 7.4, 26, 76, 520],
   },
   16: {
-    low: [14, 7.7, 1.7, 1.2, 1.2, 1, 0.9, 0.9, 0.4, 0.9, 0.9, 1, 1.2, 1.2, 1.7, 7.7, 14],
-    medium: [94, 35, 8.5, 4.3, 2.6, 1.3, 0.9, 0.4, 0.3, 0.4, 0.9, 1.3, 2.6, 4.3, 8.5, 35, 94],
-    high: [850, 105, 21, 7.4, 3.3, 1.7, 0.2, 0.2, 0.2, 0.2, 0.2, 1.7, 3.3, 7.4, 21, 105, 850],
+    low: [14, 8.4, 1.7, 1.4, 1.2, 1.1, 1, 1, 0.4, 1, 1, 1.1, 1.2, 1.4, 1.7, 8.4, 14],
+    medium: [94, 37, 9.2, 4.7, 2.8, 1.4, 1, 0.4, 0.3, 0.4, 1, 1.4, 2.8, 4.7, 9.2, 37, 94],
+    high: [850, 124, 25, 8.1, 3.7, 1.8, 0.2, 0.2, 0.2, 0.2, 0.2, 1.8, 3.7, 8.1, 25, 124, 850],
   },
 };
 
@@ -776,7 +777,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
       if (celeb) {
         run.celebration = {
           word: celeb.word,
-          sub: `${bucket.label} · +${formatPlinkoSummaryCoins(coins)} 🪙${gems ? ` +${gems}💎` : ''}`,
+          sub: `${bucket.label} · +${formatPlinkoSummaryCoins(coins)} [[ico:coin]]${gems ? ` +${gems}[[ico:gem]]` : ''}`,
           tier: celeb.tier,
           mult: bucket.mult,
           x: b.x,
@@ -790,7 +791,7 @@ export function stepPlinkoRun(run, dtRaw, rng = Math.random) {
           x: Math.max(38, Math.min(PLINKO_W - 38, b.x)),
           y: PLINKO_BUCKET_Y - 12,
           vy: celeb ? -58 : -42,
-          text: bucket.jackpot ? `🎰 ${bucket.label}${gems ? ` +${gems}💎` : ''}` : bucket.label,
+          text: bucket.jackpot ? `[[ico:slot]] ${bucket.label}${gems ? ` +${gems}[[ico:gem]]` : ''}` : bucket.label,
           color: bucket.jackpot ? '#b45309' : bucket.color,
           size: celeb ? 15 + celeb.tier * 3 : 12,
           life: celeb ? 1.15 : 0.9,
@@ -920,8 +921,8 @@ export function plinkoSummary(sess = {}) {
     [ballsCount > 0 ? 'BALLS DROPPED' : 'ROUNDS PLAYED', String(ballsCount > 0 ? ballsCount : (sess.runs || 0))],
   ];
   if (ballsCount > 0 && (sess.runs || 0) > 1) stats.push(['PLAYS', String(sess.runs)]);
-  stats.push([ballsCount > 0 && !mixedGames ? 'BEST BALL' : 'BEST HIT', `${f(sess.bestBallCoins || 0)} 🪙`]);
-  if (sess.gemsWon) stats.push(['JACKPOT GEMS', `+${sess.gemsWon} 💎`]);
+  stats.push([ballsCount > 0 && !mixedGames ? 'BEST BALL' : 'BEST HIT', `${f(sess.bestBallCoins || 0)} [[ico:coin]]`]);
+  if (sess.gemsWon) stats.push(['JACKPOT GEMS', `+${sess.gemsWon} [[ico:gem]]`]);
   // A jackpot paid fewer/no gems because today's cap ran out: say so
   // plainly instead of leaving the missing gems unexplained.
   if (sess.gemsDailyCapped) {
@@ -930,15 +931,15 @@ export function plinkoSummary(sess = {}) {
       && sess.plinkoDailyGemsUsed < PLINKO_MAX_DAILY_GEMS
       && (sess.gemsWon || 0) >= PLINKO_MAX_RUN_GEMS;
     const capLbl = vaultMaxed
-      ? `${VAULT_MAX_DAILY_GEMS}/${VAULT_MAX_DAILY_GEMS} 💎 MAX`
+      ? `${VAULT_MAX_DAILY_GEMS}/${VAULT_MAX_DAILY_GEMS} [[ico:gem]] MAX`
       : sessionMaxed
-        ? `${sess.gemsWon}/${PLINKO_MAX_RUN_GEMS} SESSION 💎 MAX`
-        : `${PLINKO_MAX_DAILY_GEMS}/${PLINKO_MAX_DAILY_GEMS} 💎 MAX`;
+        ? `${sess.gemsWon}/${PLINKO_MAX_RUN_GEMS} SESSION [[ico:gem]] MAX`
+        : `${PLINKO_MAX_DAILY_GEMS}/${PLINKO_MAX_DAILY_GEMS} [[ico:gem]] MAX`;
     stats.push(['JACKPOT GEMS TODAY', capLbl]);
   } else if (sess.gemsRunCapped) {
-    stats.push(['JACKPOT GEMS RUN', `${Math.min(PLINKO_MAX_RUN_GEMS, sess.gemsWon || 0)}/${PLINKO_MAX_RUN_GEMS} 💎 MAX`]);
+    stats.push(['JACKPOT GEMS RUN', `${Math.min(PLINKO_MAX_RUN_GEMS, sess.gemsWon || 0)}/${PLINKO_MAX_RUN_GEMS} [[ico:gem]] MAX`]);
   }
-  if (sess.gemsWagerGated) stats.push(['JACKPOT GEMS', 'BET TOO SMALL 💎']);
-  if (sess.embersWon) stats.push(['EMBER BONUS', `+${sess.embersWon} 🔥`]);
+  if (sess.gemsWagerGated) stats.push(['JACKPOT GEMS', 'BET TOO SMALL [[ico:gem]]']);
+  if (sess.embersWon) stats.push(['EMBER BONUS', `+${sess.embersWon} [[ico:flame]]`]);
   return { coins, cost, net, sub, stats };
 }

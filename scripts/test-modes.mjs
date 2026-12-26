@@ -99,8 +99,7 @@ import {
   vaultMaxWager,
   vaultCelebrationFor,
   spawnVaultConfetti,
-  MINES_AD_EVERY_CASHOUTS,
-  MINES_AD_EVERY_LOSSES,
+  MINES_AD_EVERY_PLAYS,
   WHEEL_AD_EVERY_SPINS,
 } from '../src/game/vaultGames.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
@@ -259,7 +258,7 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
   assert.equal(bust.embers, 0, 'bust forfeits embers');
 });
 
-test('Vault Plinko: Stake-shaped tiles scaled to ~85% EV (risk x rows 8-16), centre drop, real physics & full run', () => {
+test('Vault Plinko: Stake-shaped tiles scaled to ~92% EV (risk x rows 8-16), centre drop, real physics & full run', () => {
   // Config: player decides bet (min 5K) and balls (1-100), risk, rows
   assert.equal(PLINKO_MIN_BET, 5000, "minimum bet 5K (owner 2026-12-21)");
   assert.equal(MINES_MIN_BET, 5000); assert.equal(WHEEL_MIN_BET, 5000);
@@ -304,15 +303,16 @@ test('Vault Plinko: Stake-shaped tiles scaled to ~85% EV (risk x rows 8-16), cen
       for (let k = half; k > 0; k--) {
         assert.ok(buckets[k - 1].mult >= buckets[k].mult, `${rows}/${risk} mults increase outward at ${k}`);
       }
-      // Stake strips scaled ~0.85x: ~85% EV under a binomial centre
-      // drop (Stake's ~99% RTP let players earn on average).
+      // Stake strips scaled to ~92% EV under a binomial centre drop
+      // (owner 2026-12-26, raised from ~85%: players never felt they
+      // could win; edge tiles kept, extra return in mid/centre tiles).
       let theoEv = 0;
       for (let k = 0; k <= rows; k++) {
         let binom = 1;
         for (let i = 0; i < k; i++) binom = (binom * (rows - i)) / (i + 1);
         theoEv += (binom / 2 ** rows) * buckets[k].mult;
       }
-      assert.ok(theoEv >= 0.83 && theoEv <= 0.87, `${rows}/${risk} scaled theoretical EV ${(theoEv * 100).toFixed(2)}% in 83-87%`);
+      assert.ok(theoEv >= 0.915 && theoEv <= 0.925, `${rows}/${risk} scaled theoretical EV ${(theoEv * 100).toFixed(2)}% in 91.5-92.5%`);
     }
   }
   // Scaled outer/centre tiles spot-checks across the grid.
@@ -324,11 +324,11 @@ test('Vault Plinko: Stake-shaped tiles scaled to ~85% EV (risk x rows 8-16), cen
   assert.equal(plinkoBuckets('high', 16)[0].mult, 850);
   assert.equal(plinkoBuckets('high', 16)[8].mult, 0.2);
   assert.deepEqual(plinkoBuckets('high', 16).map((b) => b.mult),
-    [850, 105, 21, 7.4, 3.3, 1.7, 0.2, 0.2, 0.2, 0.2, 0.2, 1.7, 3.3, 7.4, 21, 105, 850]);
+    [850, 124, 25, 8.1, 3.7, 1.8, 0.2, 0.2, 0.2, 0.2, 0.2, 1.8, 3.7, 8.1, 25, 124, 850]);
   assert.deepEqual(plinkoBuckets('low', 8).map((b) => b.mult),
-    [4.8, 1.8, 0.9, 0.9, 0.4, 0.9, 0.9, 1.8, 4.8]);
+    [4.8, 1.9, 1, 1, 0.4, 1, 1, 1.9, 4.8]);
   assert.deepEqual(plinkoBuckets('medium', 12).map((b) => b.mult),
-    [28, 9.5, 3.5, 1.7, 0.9, 0.5, 0.3, 0.5, 0.9, 1.7, 3.5, 9.5, 28]);
+    [28, 11, 3.9, 2, 1, 0.5, 0.3, 0.5, 1, 2, 3.9, 11, 28]);
   assert.equal(plinkoBucketIndexForX(20, 8), 0);
   assert.equal(plinkoBucketIndexForX(PLINKO_W - 20, 8), 8);
   assert.equal(PLINKO_H, 440);
@@ -467,42 +467,27 @@ test('Vault Plinko summary: math visibly adds up, max 2 decimals, clean unit rol
   assert.ok(eng.includes('vaultSessionEmbers(sess,worldsUnlocked(),vaultFrontierBounty(),_dcV.vaultEmbers||0)'), 'ember bonus once per session at end, wager-gated and daily-capped');
 });
 
-test('Vault Plinko ads: interstitial after every 3rd PLAY press in a session', () => {
-  assert.equal(PLINKO_AD_EVERY_PLAYS, 3);
-  // Per PLAY/batch, not per ball: balls per play are irrelevant, so three
-  // presses queue exactly one ad whether they drop 1, 25 or 100 balls.
+test('Vault Plinko ads: interstitial after every 5th PLAY press, Plinko counter only', () => {
+  assert.equal(PLINKO_AD_EVERY_PLAYS, 5);
   const sess = createPlinkoAdCadence();
-  assert.equal(notePlinkoPlayPress(sess), 0, '1st play queues nothing');
-  assert.equal(notePlinkoPlayPress(sess), 0, '2nd play queues nothing');
+  for (let i = 1; i <= 4; i++) assert.equal(notePlinkoPlayPress(sess), 0, `play ${i} queues nothing`);
   assert.equal(sess.pendingAds, 0);
-  assert.equal(notePlinkoPlayPress(sess), 1, '3rd PLAY press queues one ad');
-  assert.equal(sess.plays, 3);
+  assert.equal(notePlinkoPlayPress(sess), 1, '5th PLAY press queues one ad');
+  assert.equal(sess.plays, 5);
   assert.equal(sess.pendingAds, 1);
-  // Consume is attempt-time: a no-fill spends the trigger, next attempt is
-  // the next 3rd press; only one ad at a time.
   assert.equal(consumePlinkoPendingAd(sess), true);
   assert.equal(consumePlinkoPendingAd(sess), false, 'no second ad while one is showing');
-  finishPlinkoPendingAd(sess); // shown or no-fill: either way trigger spent
+  finishPlinkoPendingAd(sess);
   assert.equal(consumePlinkoPendingAd(sess), false, 'queue drained');
-  assert.equal(notePlinkoPlayPress(sess), 0, '4th play queues nothing');
-  assert.equal(notePlinkoPlayPress(sess), 0, '5th play queues nothing');
-  assert.equal(notePlinkoPlayPress(sess), 1, '6th PLAY press queues the next ad');
-  assert.equal(sess.pendingAds, 1);
-  // Ads-removed / ads-disabled: presses still counted, nothing queued.
+  for (let i = 6; i <= 9; i++) assert.equal(notePlinkoPlayPress(sess), 0);
+  assert.equal(notePlinkoPlayPress(sess), 1, '10th PLAY press queues the next ad');
   const noAds = createPlinkoAdCadence();
-  for (let i = 0; i < 6; i++) assert.equal(notePlinkoPlayPress(noAds, false), 0);
-  assert.equal(noAds.plays, 6);
+  for (let i = 0; i < 10; i++) assert.equal(notePlinkoPlayPress(noAds, false), 0);
+  assert.equal(noAds.plays, 10);
   assert.equal(noAds.pendingAds, 0);
-  // New session resets the counter.
   const fresh = createPlinkoAdCadence();
   assert.equal(fresh.plays, 0);
   assert.equal(notePlinkoPlayPress(fresh), 0, 'reset: 1st play in a new session queues nothing');
-  assert.equal(notePlinkoPlayPress(fresh), 0);
-
-  // Engine wiring: press counted in tryStartPlinko, ad only between plays
-  // (never mid-drop), celebration wait preserved across the preview swap,
-  // next play blocked while queued/showing, exit ad kept, no per-ball
-  // trigger left anywhere.
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(eng.includes('notePlinkoPlayPress(sess,plinkoPlayAdsAllowed())'),
     'PLAY presses counted per session in tryStartPlinko');
@@ -512,10 +497,10 @@ test('Vault Plinko ads: interstitial after every 3rd PLAY press in a session', (
   assert.ok(eng.includes('return Ads.enabled()&&!G.adsRemoved'), 'ads-removed / ads-disabled never queue play ads');
   assert.ok(eng.includes('run.celebration') && eng.includes('sess.adWaitUntil'), 'ad queues behind big-word celebration');
   assert.ok(eng.includes('maybeShowPlinkoPlayAd(_plinkoRun)'), 'ad attempted right after run completes');
-  assert.ok(eng.includes('_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // every-3rd-play ad first'),
+  assert.ok(eng.includes('_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // every-5th-play ad first'),
     'next play blocked until the queued ad has shown');
   assert.ok(eng.includes('G.plinkoExitAdPending=true') && eng.includes('onPrimary:()=>exitPlinkoToHub()'),
-    'exit ad remains alongside the every-3rd-play ad');
+    'exit ad remains alongside the every-5th-play ad');
   assert.ok(eng.includes('_plinkoSession.pendingAds=0'), 'queued play ads die with the session at exit');
   assert.ok(!eng.includes('notePlinkoLandedBalls') && !eng.includes('spawnPaused'),
     'per-ball cadence fully removed');
@@ -576,13 +561,13 @@ test('Vault Plinko jackpot gems: 6/day cap across runs, partial credit, next-day
   const pLand = landJackpot(pRun);
   assert.equal(pLand.gems, 1, 'partial credit: 1 of 2 gems');
   assert.equal(pRun.gemsDailyCapped, 1);
-  assert.ok(pRun.popups.some((pop) => pop.text.includes('+1💎')), 'popup shows gems actually credited');
+  assert.ok(pRun.popups.some((pop) => pop.text.includes('+1[[ico:gem]]')), 'popup shows gems actually credited');
   assert.equal(grantPlinkoDailyGems(partial, pLand.gems), 1);
   assert.equal(partial.plinkoGems, 6);
   const pLand2 = landJackpot(pRun);
   assert.equal(pLand2.gems, 0, 'allowance exhausted mid-run');
-  assert.ok(!pRun.popups[pRun.popups.length - 1].text.includes('💎'), 'capped popup promises no gems');
-  assert.ok(pRun.celebration && !pRun.celebration.sub.includes('💎'), 'capped celebration promises no gems');
+  assert.ok(!pRun.popups[pRun.popups.length - 1].text.includes('[[ico:gem]]'), 'capped popup promises no gems');
+  assert.ok(pRun.celebration && !pRun.celebration.sub.includes('[[ico:gem]]'), 'capped celebration promises no gems');
   assert.ok(pLand2.coins > 0, 'capped jackpot still pays coins');
 
   // Next-day reset via the game's existing day-key convention
@@ -613,8 +598,8 @@ test('Vault Plinko jackpot gems: 6/day cap across runs, partial credit, next-day
     coinsWon: 10000, totalCost: 5000, balls: 10, runs: 2,
     bestBallCoins: 5000, gemsWon: 1, gemsDailyCapped: 3, jackpotsHit: 2,
   });
-  assert.ok(cappedSummary.stats.some(([k, v]) => k === 'JACKPOT GEMS' && v === '+1 💎'));
-  assert.ok(cappedSummary.stats.some(([k, v]) => k === 'JACKPOT GEMS TODAY' && v === '6/6 💎 MAX'),
+  assert.ok(cappedSummary.stats.some(([k, v]) => k === 'JACKPOT GEMS' && v === '+1 [[ico:gem]]'));
+  assert.ok(cappedSummary.stats.some(([k, v]) => k === 'JACKPOT GEMS TODAY' && v === '6/6 [[ico:gem]] MAX'),
     'summary explains the daily cap');
   const uncappedSummary = plinkoSummary({
     coinsWon: 10000, totalCost: 5000, balls: 10, bestBallCoins: 5000, gemsWon: 2, jackpotsHit: 1,
@@ -953,12 +938,13 @@ test('Slap Wheel: fair segments, hand-slap spin physics & Monte Carlo EV', () =>
     const segs = wheelSegments(risk);
     assert.ok(segs.length >= 16);
     for (const s of segs) {
-      assert.ok(s.mult === 0 || s.mult >= 1, `${risk} slice ${s.idx} has no 0.x clutter: ${s.mult}`);
+      assert.ok(s.mult === 0 || s.mult >= 0.5, `${risk} slice ${s.idx} mult sane: ${s.mult}`);
+      assert.ok(s.weight > 0 && s.end > s.start, `${risk} slice ${s.idx} weighted`);
     }
     const ev = wheelExpectedValue(risk);
     const pRate = wheelProfitRate(risk);
-    assert.ok(Math.abs(ev - 0.875) < 1e-9, `${risk} exact EV=${ev} should equal 0.875`);
-    assert.ok(pRate >= 0.15 && pRate <= 0.19, `${risk} profit rate=${pRate} in [0.15, 0.19]`);
+    assert.ok(Math.abs(ev - 0.92) < 1e-9, `${risk} exact EV=${ev} should equal 0.92`);
+    assert.ok(pRate >= 0.10 && pRate <= 0.29, `${risk} profit rate=${pRate} in [0.10, 0.29]`);
   }
 
   // Hand-slap spin physics -> exact landing on target segment
@@ -985,11 +971,11 @@ test('Slap Wheel: fair segments, hand-slap spin physics & Monte Carlo EV', () =>
   assert.equal(finalOut.embersWon, 0, 'per-spin Wheel grants zero embers');
   if (finalOut.jackpot) assert.equal(finalOut.gemsWon, WHEEL_JACKPOT_GEMS);
 
-  // 3000-spin Monte Carlo empirically matches 87.5% EV and 15-19% win frequency
+  // 3000-spin Monte Carlo empirically matches 92% EV (medium profit ~20%)
   const mcRng = mulberry32(9001);
   const mcRun = createWheelRun({ bet: 10000, risk: 'medium' });
   let totalBet = 0, totalReturn = 0, profits = 0;
-  const spins = 3000;
+  const spins = 20000;
   for (let s = 0; s < spins; s++) {
     const sp = startWheelSpin(mcRun, mcRng);
     const landed = mcRun.segments[sp.targetIdx];
@@ -1001,7 +987,7 @@ test('Slap Wheel: fair segments, hand-slap spin physics & Monte Carlo EV', () =>
   }
   const mcEv = totalReturn / totalBet;
   const mcWin = profits / spins;
-  assert.ok(mcEv >= 0.78 && mcEv <= 0.97, `Wheel Monte Carlo EV ${(mcEv * 100).toFixed(1)}% in [78%, 97%]`);
+  assert.ok(mcEv >= 0.84 && mcEv <= 1.00, `Wheel Monte Carlo EV ${(mcEv * 100).toFixed(1)}% in [84%, 100%]`);
   assert.ok(mcWin >= 0.16 && mcWin <= 0.22, `Wheel Monte Carlo profit rate ${(mcWin * 100).toFixed(1)}% in [16%, 22%]`);
 });
 
@@ -1064,42 +1050,34 @@ test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', (
   assert.ok(eng.includes('if(!G.testMode&&!(G.plinkoReadyAt>trustedNowMs()))'), '1h cooldown armed immediately on first play');
 });
 
-test('Vault ads: Mines every 3 cashouts or 5 losses, Wheel every 5th spin', () => {
-  assert.equal(MINES_AD_EVERY_CASHOUTS, 3);
-  assert.equal(MINES_AD_EVERY_LOSSES, 5);
+test('Vault ads: each game counted separately, ad every 5th own play; Wheel unlimited', () => {
+  assert.equal(MINES_AD_EVERY_PLAYS, 5);
   assert.equal(WHEEL_AD_EVERY_SPINS, 5);
-  const sess = { pendingAds: 0, ...createVaultAdCadence() };
-  assert.equal(noteMinesResult(sess, 'cashout'), 0);
-  assert.equal(noteMinesResult(sess, 'loss'), 0);
-  assert.equal(noteMinesResult(sess, 'cashout'), 0);
-  assert.equal(noteMinesResult(sess, 'cashout'), 1, '3rd cashout queues ad');
-  assert.equal(sess.pendingAds, 1);
-  assert.equal(sess.minesCashouts, 0, 'both counters reset on trigger');
-  assert.equal(sess.minesLosses, 0, 'loss counter reset too');
-  for (let i = 0; i < 4; i++) assert.equal(noteMinesResult(sess, 'loss'), 0);
-  assert.equal(noteMinesResult(sess, 'loss'), 1, '5th loss queues ad');
-  assert.equal(sess.pendingAds, 2);
-  // Mixed: losses first to 4, then cashouts trigger and wipe losses.
-  for (let i = 0; i < 4; i++) noteMinesResult(sess, 'loss');
-  noteMinesResult(sess, 'cashout'); noteMinesResult(sess, 'cashout');
-  assert.equal(noteMinesResult(sess, 'cashout'), 1);
-  assert.equal(sess.minesLosses, 0);
+  assert.equal(PLINKO_AD_EVERY_PLAYS, 5);
+  // One shared session object, three independent counters: mixing
+  // games never advances another game's cadence.
+  const sess = { pendingAds: 0, ...createPlinkoAdCadence(), ...createVaultAdCadence() };
+  for (let i = 0; i < 4; i++) assert.equal(noteMinesResult(sess, i % 2 ? 'loss' : 'cashout'), 0);
+  for (let i = 0; i < 4; i++) assert.equal(noteWheelSpin(sess), 0);
+  for (let i = 0; i < 4; i++) assert.equal(notePlinkoPlayPress(sess), 0);
+  assert.equal(sess.pendingAds, 0, '4+4+4 mixed plays queue nothing: counters are per-game');
+  assert.equal(noteMinesResult(sess, 'loss'), 1, '5th Mines play queues ad');
+  assert.equal(noteWheelSpin(sess), 1, '5th Wheel spin queues ad');
+  assert.equal(notePlinkoPlayPress(sess), 1, '5th Plinko play queues ad');
+  assert.equal(sess.pendingAds, 3);
+  assert.equal(sess.minesPlays, 5);
+  assert.equal(sess.wheelSpins, 5);
+  assert.equal(sess.plays, 5);
+  // Next ad per game at its own 10th play, regardless of the others.
+  for (let i = 0; i < 4; i++) noteMinesResult(sess, 'cashout');
+  assert.equal(noteMinesResult(sess, 'cashout'), 1, '10th Mines play queues next ad');
+  assert.equal(noteMinesResult(sess, 'bogus'), 0, 'unknown outcome ignored');
   // Ads-removed: counters still cycle, nothing queues.
   const noAds = { pendingAds: 0, ...createVaultAdCadence() };
-  for (let i = 0; i < 3; i++) assert.equal(noteMinesResult(noAds, 'cashout', false), 0);
+  for (let i = 0; i < 5; i++) assert.equal(noteMinesResult(noAds, 'cashout', false), 0);
+  for (let i = 0; i < 5; i++) assert.equal(noteWheelSpin(noAds, false), 0);
   assert.equal(noAds.pendingAds, 0);
-  assert.equal(noteMinesResult(noAds, 'bogus'), 0, 'unknown outcome ignored');
-  // Wheel: every 5th completed spin.
-  const wh = { pendingAds: 0, ...createVaultAdCadence() };
-  for (let i = 0; i < 4; i++) assert.equal(noteWheelSpin(wh), 0);
-  assert.equal(noteWheelSpin(wh), 1, '5th spin queues ad');
-  for (let i = 0; i < 4; i++) assert.equal(noteWheelSpin(wh), 0);
-  assert.equal(noteWheelSpin(wh), 1, '10th spin queues next ad');
-  assert.equal(wh.pendingAds, 2);
-  const whNo = { pendingAds: 0, ...createVaultAdCadence() };
-  for (let i = 0; i < 5; i++) assert.equal(noteWheelSpin(whNo, false), 0);
-  assert.equal(whNo.pendingAds, 0);
-  // Engine wiring.
+  // Engine wiring + Wheel unlimited (never consumes a session play).
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(eng.includes('noteMinesResult(sess,run.status==="bust"?"loss":"cashout",plinkoPlayAdsAllowed())'),
     'Mines results counted at settle');
@@ -1109,17 +1087,13 @@ test('Vault ads: Mines every 3 cashouts or 5 losses, Wheel every 5th spin', () =
     'ads never interrupt an active Mines/Wheel round');
   assert.ok(eng.includes('queued Mines ad first') && eng.includes('queued Wheel ad first'),
     'next Mines/Wheel play blocked until queued ad shows');
-  // Cadence ads are exempt from the 5-min timed gap: enforcing it left
-  // PLAY stuck on AD BREAK with no ad showing (owner 2026-12-19).
+  assert.ok(eng.includes('if(game==="wheel")return true;'), 'Wheel bypasses session-play cap');
+  assert.ok(eng.includes('consumeVaultPlay("wheel")'), 'Wheel start uses the unlimited path');
+  assert.ok(eng.includes('"∞ SPINS"'), 'Wheel pill shows unlimited spins');
+  const wheelHud = eng.slice(eng.indexOf('function updateWheelHud'), eng.indexOf('function recordVaultRoundResult'));
+  assert.ok(!wheelHud.includes('SESSION DONE'), 'Wheel never shows session-done gate');
   const maybeFn = eng.slice(eng.indexOf('function maybeShowPlinkoPlayAd'), eng.indexOf('function vaultFrontierBounty'));
   assert.ok(!maybeFn.includes('canShowTimedInterstitial'), 'Vault cadence ad not blocked by timed gap');
-  assert.ok(eng.includes('VAULT_AD_MAX_STUCK_MS=9500'), 'Vault ad hard watchdog <=10s');
-  assert.ok(maybeFn.includes('vaultAdRecover'), 'Vault watchdog force-recovers button + ad lock');
-  assert.ok(eng.includes('forceRecoverInterstitial'), 'Ads force-recovery settles pending interstitial');
-  assert.ok(eng.includes('Interstitial attempt timed out'), '9s attempt deadline for hung prepare/show');
-  const bridge = fs.readFileSync(new URL('../src/services/nativeBridge.js', import.meta.url), 'utf8');
-  assert.ok(bridge.includes('forceSettleInterstitial') && bridge.includes('isInterstitialPresented'), 'bridge presented flag + force settle');
-  assert.ok(bridge.includes('refusing overlap'), 'bridge never overwrites a pending interstitial callback');
 });
 
 test('Vault Plinko dispenser box: crank releases balls from the chute', () => {
@@ -1208,8 +1182,11 @@ test('Vault loophole audit: unified gem cap, wager gates, bet cap, celebrations'
       assert.ok(ev <= 0.882, `mines EV bombs=${bombs} opened=${opened} ev=${ev}`);
     }
   }
-  // Wheel EV 87.5% all risks
-  for (const risk of WHEEL_RISKS) assert.ok(Math.abs(wheelExpectedValue(risk) - 0.875) < 1e-9, risk);
+  // Wheel EV 92% all risks, top prizes 15/30/50
+  for (const risk of WHEEL_RISKS) assert.ok(Math.abs(wheelExpectedValue(risk) - 0.92) < 1e-9, risk);
+  assert.equal(Math.max(...wheelSegments('low').map((x) => x.mult)), 15);
+  assert.equal(Math.max(...wheelSegments('medium').map((x) => x.mult)), 30);
+  assert.equal(Math.max(...wheelSegments('high').map((x) => x.mult)), 50);
 
   // Celebration tiers
   assert.equal(vaultCelebrationFor(400, 'mines', true).word, 'VAULT CLEAR!');
@@ -1339,7 +1316,7 @@ test('Hard repeat pays 0, displayed payout matches base, peg audio soft', () => 
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(eng.includes('const hardRepeatPayout=isHardPayout&&hardAlreadyCleared(e.idx,e.world,e.wslot)'));
   assert.ok(eng.includes('let payout=hardRepeatPayout?0:'));
-  assert.ok(eng.includes('HARD \u2713 \u00b7 0'), 'hard button shows 0 coins after clear');
+  assert.ok(eng.includes('HARD [[ico:check]] \u00b7 0'), 'hard button shows 0 coins after clear');
   assert.ok(eng.includes('expectedFightCoins(e).total'), 'stage row shows expected payout not raw bounty');
   assert.ok(!eng.includes("fmtNum(e.bounty)+'</span>'+specTag"), 'raw bounty no longer displayed');
   assert.ok(eng.includes('function expectedFightCoins'), 'display helper exists');

@@ -73,19 +73,19 @@ function makeMockG() {
 }
 
 test('Post-event mood & emblem classifiers map win/jackpot/loss/flee cleanly', () => {
-  assert.equal(inferResultMood({ badge: '🪙 VAULT PLINKO', head: '🪙 PLINKO PAYOUT!' }), 'win');
-  assert.equal(inferResultMood({ badge: '🪙 VAULT PLINKO', head: '🎰 VAULT JACKPOT!' }), 'jackpot');
-  assert.equal(inferResultMood({ badge: '⏱ GOLDEN DUMMY BLITZ', head: '🏆 NEW PERSONAL BEST!' }), 'jackpot');
-  assert.equal(inferResultMood({ badge: '🎰 PRIZE FIGHT · BUSTED', head: 'BUSTED ON FLOOR 3', loss: true }), 'loss');
-  assert.equal(inferResultMood({ badge: '🪅 STREET BRAWL', head: '💨 IT FLED!' }), 'flee');
+  assert.equal(inferResultMood({ badge: '[[ico:coin]] VAULT PLINKO', head: '[[ico:coin]] PLINKO PAYOUT!' }), 'win');
+  assert.equal(inferResultMood({ badge: '[[ico:coin]] VAULT PLINKO', head: '[[ico:slot]] VAULT JACKPOT!' }), 'jackpot');
+  assert.equal(inferResultMood({ badge: '[[ico:timer]] GOLDEN DUMMY BLITZ', head: '[[ico:trophy]] NEW PERSONAL BEST!' }), 'jackpot');
+  assert.equal(inferResultMood({ badge: '[[ico:slot]] PRIZE FIGHT · BUSTED', head: 'BUSTED ON FLOOR 3', loss: true }), 'loss');
+  assert.equal(inferResultMood({ badge: '[[ico:party]] STREET BRAWL', head: '[[ico:wind]] IT FLED!' }), 'flee');
 
-  assert.equal(resultEmblemFor({ badge: '🪙 VAULT PLINKO', head: '🎰 VAULT JACKPOT!' }), '🎰');
-  assert.equal(resultEmblemFor({ badge: '🪙 VAULT PLINKO', head: '🪙 PLINKO PAYOUT!' }), '🪙');
-  assert.equal(resultEmblemFor({ badge: '🎰 PRIZE FIGHT · CASHED OUT!', head: 'CASHED OUT AT FLOOR 3!' }), '💰');
-  assert.equal(resultEmblemFor({ badge: '⏱ GOLDEN DUMMY BLITZ', head: '⏱ TIME UP!' }), '⚡');
-  assert.equal(resultEmblemFor({ badge: '⚔️ DAILY CHALLENGE', head: 'CHALLENGE LOST', loss: true }), '💀');
-  assert.equal(resultEmblemFor({ badge: '🪅 STREET BRAWL', head: '💨 IT FLED!' }), '💨');
-  assert.equal(resultEmblemFor({ emblem: '🐉', badge: 'CUSTOM', head: 'WIN' }), '🐉');
+  assert.equal(resultEmblemFor({ badge: '[[ico:coin]] VAULT PLINKO', head: '[[ico:slot]] VAULT JACKPOT!' }), '[[ico:slot]]');
+  assert.equal(resultEmblemFor({ badge: '[[ico:coin]] VAULT PLINKO', head: '[[ico:coin]] PLINKO PAYOUT!' }), '[[ico:coin]]');
+  assert.equal(resultEmblemFor({ badge: '[[ico:slot]] PRIZE FIGHT · CASHED OUT!', head: 'CASHED OUT AT FLOOR 3!' }), '[[ico:bag]]');
+  assert.equal(resultEmblemFor({ badge: '[[ico:timer]] GOLDEN DUMMY BLITZ', head: '[[ico:timer]] TIME UP!' }), '[[ico:bolt]]');
+  assert.equal(resultEmblemFor({ badge: '[[ico:swords]] DAILY CHALLENGE', head: 'CHALLENGE LOST', loss: true }), '[[ico:skull]]');
+  assert.equal(resultEmblemFor({ badge: '[[ico:party]] STREET BRAWL', head: '[[ico:wind]] IT FLED!' }), '[[ico:wind]]');
+  assert.equal(resultEmblemFor({ emblem: '[[ico:dragon]]', badge: 'CUSTOM', head: 'WIN' }), '[[ico:dragon]]');
 });
 
 test('Debug tools: resource, level, prestige, mastery, attributes, skills & specials mutations', () => {

@@ -1036,56 +1036,56 @@ export const CONFIG = {
   "worldArts": [
     {
       "id": "echoPalm",
-      "icon": "🔁",
+      "icon": "[[ico:repeat]]",
       "name": "Echo Palm",
       "cost": 20,
       "desc": "Every 8th slap echoes at 60% damage."
     },
     {
       "id": "frenzyHeart",
-      "icon": "💓",
+      "icon": "[[ico:heart]]",
       "name": "Frenzy Heart",
       "cost": 15,
       "desc": "Your frenzy meter fills 30% faster."
     },
     {
       "id": "phoenixHeart",
-      "icon": "🕊️",
+      "icon": "[[ico:dove]]",
       "name": "Phoenix Heart",
       "cost": 35,
       "desc": "Once per fight: survive a fatal blow at 25% HP."
     },
     {
       "id": "battleTrance",
-      "icon": "⚡",
+      "icon": "[[ico:bolt]]",
       "name": "Battle Trance",
       "cost": 25,
       "desc": "+12% slap speed, +25% crit damage."
     },
     {
       "id": "giantsGrip",
-      "icon": "✊",
+      "icon": "[[ico:fist]]",
       "name": "Giant's Grip",
       "cost": 15,
       "desc": "+1 max precision crits per fight (weak-spot cap)."
     },
     {
       "id": "eagleEye",
-      "icon": "👁️",
+      "icon": "[[ico:eye]]",
       "name": "Eagle Eye",
       "cost": 12,
       "desc": "Weak-spot window +0.5s"
     },
     {
       "id": "greedMantra",
-      "icon": "🪙",
+      "icon": "[[ico:coin]]",
       "name": "Greed Mantra",
       "cost": 18,
       "desc": "+25% coins from world fights."
     },
     {
       "id": "bossHunter",
-      "icon": "🏹",
+      "icon": "[[ico:bow]]",
       "name": "Sovereign's Bane",
       "cost": 25,
       "desc": "+15% damage against all bosses."
@@ -1094,7 +1094,7 @@ export const CONFIG = {
   "relics": [
     {
       "id": "warBell",
-      "icon": "🔔",
+      "icon": "[[ico:bell]]",
       "name": "Bronze War Bell",
       "srcW": 0,
       "srcS": 0,
@@ -1108,7 +1108,7 @@ export const CONFIG = {
     },
     {
       "id": "rakshasaFang",
-      "icon": "🗡️",
+      "icon": "[[ico:dagger]]",
       "name": "Rakshasa Fang",
       "srcW": 0,
       "srcS": 1,
@@ -1122,7 +1122,7 @@ export const CONFIG = {
     },
     {
       "id": "stampedeHorn",
-      "icon": "📯",
+      "icon": "[[ico:horn]]",
       "name": "Horn of the Stampede",
       "srcW": 0,
       "srcS": 3,
@@ -1136,7 +1136,7 @@ export const CONFIG = {
     },
     {
       "id": "graveChill",
-      "icon": "🔔",
+      "icon": "[[ico:bell]]",
       "name": "Slumber Bell",
       "srcW": 0,
       "srcS": 2,
@@ -1150,7 +1150,7 @@ export const CONFIG = {
     },
     {
       "id": "skullWhispers",
-      "icon": "💀",
+      "icon": "[[ico:skull]]",
       "name": "Skull of Whispers",
       "srcW": 0,
       "srcS": 4,
@@ -1164,7 +1164,7 @@ export const CONFIG = {
     },
     {
       "id": "tenKingsCrown",
-      "icon": "👑",
+      "icon": "[[ico:crown]]",
       "name": "Crown of Ten Kings",
       "srcW": 0,
       "srcS": 5,
@@ -1178,7 +1178,7 @@ export const CONFIG = {
     },
     {
       "id": "firstFoeSplinter",
-      "icon": "🪵",
+      "icon": "[[ico:wood]]",
       "name": "Splinter of the First Foe",
       "srcW": 1,
       "srcS": 0,
@@ -1192,7 +1192,7 @@ export const CONFIG = {
     },
     {
       "id": "silentGlove",
-      "icon": "🧤",
+      "icon": "[[ico:glove]]",
       "name": "Silent Glove",
       "srcW": 1,
       "srcS": 1,
@@ -1206,7 +1206,7 @@ export const CONFIG = {
     },
     {
       "id": "eclipseSigil",
-      "icon": "🎭",
+      "icon": "[[ico:mask]]",
       "name": "Puppet Strings",
       "srcW": 1,
       "srcS": 2,
@@ -1220,7 +1220,7 @@ export const CONFIG = {
     },
     {
       "id": "venomfangCoil",
-      "icon": "🐍",
+      "icon": "[[ico:snake]]",
       "name": "Venomfang Coil",
       "srcW": 1,
       "srcS": 3,
@@ -1234,7 +1234,7 @@ export const CONFIG = {
     },
     {
       "id": "beadsVoid",
-      "icon": "📿",
+      "icon": "[[ico:beads]]",
       "name": "Beads of the Void",
       "srcW": 1,
       "srcS": 4,
@@ -1248,7 +1248,7 @@ export const CONFIG = {
     },
     {
       "id": "mirrorPalm",
-      "icon": "🪞",
+      "icon": "[[ico:mirror]]",
       "name": "Mirror Palm",
       "srcW": 1,
       "srcS": 5,
@@ -2442,7 +2442,7 @@ export { ALL_ENEMIES, ENEMIES } from './enemies.js';
 
 
 // ============================================================================
-// 6. CLEARANCE STARS (1★ / 2★ / 3★) & GROUP / WORLD STAR GATES
+// 6. CLEARANCE STARS (1[[ico:star]] / 2[[ico:star]] / 3[[ico:star]]) & GROUP / WORLD STAR GATES
 // ============================================================================
 export const STAR_COIN_MULTS = {
   1: 0.80,
@@ -2685,7 +2685,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = m.hpFrac * 100 >= v - 1e-6;
       return {
         met,
-        hud: `❤️${hpPct}%/${v}%`,
+        hud: `[[ico:heart]]${hpPct}%/${v}%`,
         result: `${cond.shortLabel} (${hpPct}%)`,
       };
     }
@@ -2693,7 +2693,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = (m.fightTime || 0) <= v + 1e-6;
       return {
         met,
-        hud: `⏱${tDisp}s/${v}s`,
+        hud: `[[ico:timer]]${tDisp}s/${v}s`,
         result: `${cond.shortLabel} (${tDisp}s)`,
       };
     }
@@ -2701,7 +2701,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = ((m.damageTaken || 0) / Math.max(1, m.maxHp || 1)) * 100 <= v + 1e-6;
       return {
         met,
-        hud: `🛡️${dmgTakenPct}%/${v}% DMG`,
+        hud: `[[ico:shield]]${dmgTakenPct}%/${v}% DMG`,
         result: `${cond.shortLabel} (${dmgTakenPct}%)`,
       };
     }
@@ -2709,7 +2709,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = enemyAtks <= v;
       return {
         met,
-        hud: `👊${enemyAtks}/${v} Swings`,
+        hud: `[[ico:fist]]${enemyAtks}/${v} Swings`,
         result: `${cond.shortLabel} (${enemyAtks})`,
       };
     }
@@ -2717,7 +2717,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = slaps <= v;
       return {
         met,
-        hud: `🖐️${slaps}/${v} Slaps`,
+        hud: `[[ico:hand]]${slaps}/${v} Slaps`,
         result: `${cond.shortLabel} (${slaps})`,
       };
     }
@@ -2725,7 +2725,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = misses <= v;
       return {
         met,
-        hud: v === 0 ? `🎯${misses}/0 Miss` : `🎯${misses}/${v} Miss`,
+        hud: v === 0 ? `[[ico:target]]${misses}/0 Miss` : `[[ico:target]]${misses}/${v} Miss`,
         result: `${cond.shortLabel} (${misses})`,
       };
     }
@@ -2733,39 +2733,39 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = maxCombo >= v || autoPass;
       return {
         met,
-        hud: `🔥${maxCombo}/${v} Combo`,
-        result: autoPass && maxCombo < v ? `${cond.shortLabel} (${maxCombo}×) ⚡ Blitz KO` : `${cond.shortLabel} (${maxCombo}×)`,
+        hud: `[[ico:flame]]${maxCombo}/${v} Combo`,
+        result: autoPass && maxCombo < v ? `${cond.shortLabel} (${maxCombo}×) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${maxCombo}×)`,
       };
     }
     case 'critsMin': {
       const met = crits >= v || autoPass;
       return {
         met,
-        hud: `💥${crits}/${v} Crits`,
-        result: autoPass && crits < v ? `${cond.shortLabel} (${crits}) ⚡ Blitz KO` : `${cond.shortLabel} (${crits})`,
+        hud: `[[ico:burst]]${crits}/${v} Crits`,
+        result: autoPass && crits < v ? `${cond.shortLabel} (${crits}) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${crits})`,
       };
     }
     case 'powerHitsMin': {
       const met = powerHits >= v || autoPass;
       return {
         met,
-        hud: `💢${powerHits}/${v} Power`,
-        result: autoPass && powerHits < v ? `${cond.shortLabel} (${powerHits}) ⚡ Blitz KO` : `${cond.shortLabel} (${powerHits})`,
+        hud: `[[ico:anger]]${powerHits}/${v} Power`,
+        result: autoPass && powerHits < v ? `${cond.shortLabel} (${powerHits}) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${powerHits})`,
       };
     }
     case 'specialsMin': {
       const met = specialsUsed >= v || autoPass;
       return {
         met,
-        hud: `⚡${specialsUsed}/${v} Spec`,
-        result: autoPass && specialsUsed < v ? `${cond.shortLabel} (${specialsUsed}) ⚡ Blitz KO` : `${cond.shortLabel} (${specialsUsed})`,
+        hud: `[[ico:bolt]]${specialsUsed}/${v} Spec`,
+        result: autoPass && specialsUsed < v ? `${cond.shortLabel} (${specialsUsed}) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${specialsUsed})`,
       };
     }
     case 'noSpecials': {
       const met = specialsUsed === 0;
       return {
         met,
-        hud: met ? '✊0 Spec' : `✊${specialsUsed} Spec!`,
+        hud: met ? '[[ico:fist]]0 Spec' : `[[ico:fist]]${specialsUsed} Spec!`,
         result: met ? '0 Specials' : `0 Specials (used ${specialsUsed})`,
       };
     }
@@ -2773,24 +2773,24 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = weakHits >= v || autoPass;
       return {
         met,
-        hud: `🎯${weakHits}/${v} Weak`,
-        result: autoPass && weakHits < v ? `${cond.shortLabel} (${weakHits}) ⚡ Blitz KO` : `${cond.shortLabel} (${weakHits})`,
+        hud: `[[ico:target]]${weakHits}/${v} Weak`,
+        result: autoPass && weakHits < v ? `${cond.shortLabel} (${weakHits}) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${weakHits})`,
       };
     }
     case 'stunsMin': {
       const met = stuns >= v || autoPass;
       return {
         met,
-        hud: `💫${stuns}/${v} Stun`,
-        result: autoPass && stuns < v ? `${cond.shortLabel} (${stuns}) ⚡ Blitz KO` : `${cond.shortLabel} (${stuns})`,
+        hud: `[[ico:sparkles]]${stuns}/${v} Stun`,
+        result: autoPass && stuns < v ? `${cond.shortLabel} (${stuns}) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${stuns})`,
       };
     }
     case 'parriesMin': {
       const met = parries >= v || autoPass;
       return {
         met,
-        hud: `🛡️${parries}/${v} Block`,
-        result: autoPass && parries < v ? `${cond.shortLabel} (${parries}) ⚡ Blitz KO` : `${cond.shortLabel} (${parries})`,
+        hud: `[[ico:shield]]${parries}/${v} Block`,
+        result: autoPass && parries < v ? `${cond.shortLabel} (${parries}) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${parries})`,
       };
     }
     default:

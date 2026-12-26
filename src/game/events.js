@@ -4,10 +4,10 @@
 // Zero DOM dependencies so gameEngine.js and Node unit tests run identical logic.
 
 export const STAR_MILESTONES = [
-  { stars: 30, gems: 15, label: '30★ Explorer' },
-  { stars: 60, gems: 25, label: '60★ Brawler' },
-  { stars: 90, gems: 40, label: '90★ Champion' },
-  { stars: 120, gems: 60, label: '120★ Grandmaster' },
+  { stars: 30, gems: 15, label: '30[[ico:star]] Explorer' },
+  { stars: 60, gems: 25, label: '60[[ico:star]] Brawler' },
+  { stars: 90, gems: 40, label: '90[[ico:star]] Champion' },
+  { stars: 120, gems: 60, label: '120[[ico:star]] Grandmaster' },
 ];
 
 export const GEM_COIN_BOOST_COST = 200;

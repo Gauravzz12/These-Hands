@@ -5,6 +5,7 @@ import { playGamesBoot, playGamesSignIn, playGamesSignOut, playGamesSwitchAccoun
 import { displayHandle, resolveTitleChoice, unlockedParts, titleEmblemIcon } from './titles.js';
 import { getV2Sprite, preloadV2Sprites, healV2Sprites, whenV2SpriteReady } from './enemySpritesV2.js';
 import { WORLDS, worldEnemyDef } from './worlds.js';
+import { drawCanvasIcon, iconTokenText } from './uiIcons.js';
 import { getIconDataUrl, UPGRADED_ATTR_SVGS, UPGRADED_QUEST_SVGS, FIN_FLAVOR_SVGS, generatedIconImg } from './icons.js';
 import { DAILY_CAPS, STREAK_FREEZE_GEM_COST, localDateKey, mondayKey, genDailyQuestSet, defaultWeeklyCounters, defaultWeekly, WEEKLY_MISSION_DEFS, buildWeeklyMissions, dailyCounterLeft, consumeDailyCounter, evaluateChestState, applyStreakFreeze, isForwardKey, grantCappedStageGems, stageGemsLeft, offlineSnoozeUntil, isOfflineSnoozed, claimOfflineTeaserOnce, refreshPendingOffline, completedUnclaimedWeeklyMissions, weeklyCompletionState, ensureWatchAdsMission, WEEKLY_COMPLETION_GEMS, monotonicNowMs, extendBoostUntil, trialSurvivesLoad, recordRewardedAdWatch, minerTapAction, liveWeeklyCoins, weeklyTierFor } from './retention.js';
 import { NotificationService, loadNotifPrefs, saveNotifPrefs } from '../services/notifications.js';
@@ -29,7 +30,7 @@ import {
   VAULT_LIMITS, vaultSessionPlaysLeft, vaultCappedGems, vaultSessionEmbers, vaultMinGemWager, vaultEffectiveMinBet, vaultCelebrationFor, spawnVaultConfetti,
   MINES_W, MINES_H, MINES_TILES, MINES_MIN_BET, minesBoardGeom, minesTileRect, minesTileAtPoint,
   normalizeMinesConfig, minesMultiplier, minesMultiplierLadder, createMinesRun, startMinesRun, slapMinesTile, cashOutMinesRun, stepMinesRun,
-  WHEEL_W, WHEEL_H, WHEEL_MIN_BET, normalizeWheelConfig, wheelSegments, createWheelRun, startWheelSpin, stepWheelRun,
+  WHEEL_W, WHEEL_H, WHEEL_MIN_BET, normalizeWheelConfig, wheelSegments, wheelSegmentAtAngle, createWheelRun, startWheelSpin, stepWheelRun,
   createVaultAdCadence, noteMinesResult, noteWheelSpin
 } from './vaultGames.js';
 import {
@@ -159,7 +160,7 @@ function syncAccountUi(st){
     const linked=!!pg.signedIn;
     const signingIn=pg.state==="signing-in";
     const who=pg.displayName||"PLAY GAMES";
-    const el=$("cloudStatus");if(el)el.textContent=(pg.text||"Progress lives on this device only.")+(pg.lastError?" ⚠️ "+pg.lastError:"");
+    const el=$("cloudStatus");if(el)el.textContent=(pg.text||"Progress lives on this device only.")+(pg.lastError?" [[ico:alert]] "+pg.lastError:"");
     const g2=$("cloudGoogleBtn");if(g2){g2.style.display=linked?"none":"";g2.disabled=signingIn;g2.textContent=signingIn?"SIGNING IN\u2026":"SIGN IN WITH GOOGLE PLAY";}
     const o2=$("cloudOutBtn");if(o2)o2.style.display=pg.canSignOut?"":"none";
     const syncing=!!pg.syncing;
@@ -194,13 +195,13 @@ async function triggerGoogleSignIn(fromPrompt){
       Save.store();
       const ov=$("googleWelcomeOverlay");
       if(ov)ov.style.display="none";
-      toast("☁️ Signed in with Play Games! Cloud save synced.",2800);
+      toast("[[ico:cloud]] Signed in with Play Games! Cloud save synced.",2800);
     }else if(pgRes&&pgRes.error&&pgRes.error!=="not-signed-in"){
-      toast("⚠️ Play Games sign-in: "+pgRes.error,3200);
+      toast("[[ico:alert]] Play Games sign-in: "+pgRes.error,3200);
     }else if(!fromPrompt){
       toast("Play Games sign-in was not completed.",2200);
     }
-  }catch(e){const msg=(e&&e.message)?String(e.message):String(e||"unknown error");try{const el=$("cloudStatus");if(el)el.textContent="Play Games sign-in failed. \u26a0\ufe0f "+msg;}catch{}toast("\u26a0\ufe0f Play Games sign-in: "+msg,3600);}
+  }catch(e){const msg=(e&&e.message)?String(e.message):String(e||"unknown error");try{const el=$("cloudStatus");if(el)el.textContent="Play Games sign-in failed. [[ico:alert]] "+msg;}catch{}toast("[[ico:alert]] Play Games sign-in: "+msg,3600);}
   syncAccountUi();
 }
 async function triggerPlayGamesSignOut(){
@@ -214,14 +215,14 @@ async function triggerPlayGamesSignOut(){
 async function triggerPlayGamesSync(){
   Sound.unlock();
   const b=$("cloudSyncBtn");
-  try{if(b){b.disabled=true;b.classList.add("syncing");b.textContent="SYNCING\u2026";}const el=$("cloudStatus");if(el)el.textContent="Syncing with Play Games\u2026";toast("☁️ Syncing Play Games save\u2026",1800);}catch{}
+  try{if(b){b.disabled=true;b.classList.add("syncing");b.textContent="SYNCING\u2026";}const el=$("cloudStatus");if(el)el.textContent="Syncing with Play Games\u2026";toast("[[ico:cloud]] Syncing Play Games save\u2026",1800);}catch{}
   let ok=false;
-  try{ok=await playGamesSyncNow();}catch(e){try{toast("⚠️ Sync failed: "+((e&&e.message)||e),3400);}catch{}}
+  try{ok=await playGamesSyncNow();}catch(e){try{toast("[[ico:alert]] Sync failed: "+((e&&e.message)||e),3400);}catch{}}
   syncAccountUi();
   try{
     const pg=playGamesGetStatus();
-    if(ok){const t=pg.lastSyncAt?new Date(pg.lastSyncAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";toast("✅ Cloud save synced"+(t?" · "+t:""),2600);}
-    else if(pg.state==="error")toast("⚠️ Sync failed — progress is safe on this device. "+(pg.lastError||""),3600);
+    if(ok){const t=pg.lastSyncAt?new Date(pg.lastSyncAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";toast("[[ico:check]] Cloud save synced"+(t?" · "+t:""),2600);}
+    else if(pg.state==="error")toast("[[ico:alert]] Sync failed — progress is safe on this device. "+(pg.lastError||""),3600);
   }catch{}
 }
 // Switch account: Google Play Games v2 has no in-game account picker, so
@@ -242,7 +243,7 @@ async function confirmPlayGamesSwitch(){
     window.__pgSwitchReturn=true;
     toast("Pick the other account in settings, then return here and tap SIGN IN WITH GOOGLE PLAY.",5200);
     const el=$("cloudStatus");if(el)el.textContent="Switched in settings? Return here and tap SIGN IN WITH GOOGLE PLAY — your other account's save loads, this account's save stays kept."+((res&&res.guidance)?" Path: "+res.guidance:"");
-  }catch(e){toast("⚠️ Could not open Play Games settings: "+((e&&e.message)||e),3400);}
+  }catch(e){toast("[[ico:alert]] Could not open Play Games settings: "+((e&&e.message)||e),3400);}
   syncAccountUi();
 }
 function cancelPlayGamesSwitch(){Sound.unlock();const guide=$("cloudSwitchGuide");if(guide)guide.style.display="none";syncAccountUi();}
@@ -279,7 +280,7 @@ if(ob&&!ob.dataset.wired){ob.dataset.wired="1";ob.addEventListener("click",()=>{
 if(swb&&!swb.dataset.wired){swb.dataset.wired="1";swb.addEventListener("click",()=>{triggerPlayGamesSwitch()})}
 const swGo=$("cloudSwitchGoBtn");if(swGo&&!swGo.dataset.wired){swGo.dataset.wired="1";swGo.addEventListener("click",()=>{confirmPlayGamesSwitch()});}
 const swCancel=$("cloudSwitchCancelBtn");if(swCancel&&!swCancel.dataset.wired){swCancel.dataset.wired="1";swCancel.addEventListener("click",()=>{cancelPlayGamesSwitch()});}
-if(!document.documentElement.dataset.pgReturnWired){document.documentElement.dataset.pgReturnWired="1";document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&window.__pgSwitchReturn){window.__pgSwitchReturn=false;setTimeout(()=>{try{const pg=playGamesGetStatus();if(pg&&!pg.signedIn){toast("👋 Back? Tap SIGN IN WITH GOOGLE PLAY to load the other account.",4600);const el=$("cloudStatus");if(el)el.textContent="Back from settings? Tap SIGN IN WITH GOOGLE PLAY below — the account you picked there will load its own save.";syncAccountUi();}}catch{}},600);}});}
+if(!document.documentElement.dataset.pgReturnWired){document.documentElement.dataset.pgReturnWired="1";document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&window.__pgSwitchReturn){window.__pgSwitchReturn=false;setTimeout(()=>{try{const pg=playGamesGetStatus();if(pg&&!pg.signedIn){toast("[[ico:hand]] Back? Tap SIGN IN WITH GOOGLE PLAY to load the other account.",4600);const el=$("cloudStatus");if(el)el.textContent="Back from settings? Tap SIGN IN WITH GOOGLE PLAY below — the account you picked there will load its own save.";syncAccountUi();}}catch{}},600);}});}
 const mgBtn=$("menuGoogleBtn");
 if(mgBtn&&!mgBtn.dataset.wired){mgBtn.dataset.wired="1";mgBtn.addEventListener("click",()=>{
   const pg=playGamesGetStatus();
@@ -328,8 +329,8 @@ if(delBtn&&!delBtn.dataset.wired){delBtn.dataset.wired="1";delBtn.addEventListen
   try{const weeks=[];for(let i=0;i<8;i++)weeks.push(mondayKey(new Date(Date.now()-i*7*86400000)));const lb=await deleteMyLeaderboardEntries(weeks);if(!lb.ok)problems.push("leaderboard")}catch{problems.push("leaderboard")}
   try{const fb=await firebaseDeleteAccount();if(!fb.ok)problems.push("leaderboard account")}catch{problems.push("leaderboard account")}
   try{const pg=await playGamesDeleteCloudSave();if(!pg.ok)problems.push("cloud save")}catch{problems.push("cloud save")}
-  if(problems.length){delBtn.disabled=false;delBtn.textContent="DELETE";toast("⚠️ Could not delete: "+problems.join(", ")+". Check connection and try again — local progress kept.",5200);return}
-  toast("🗑️ Your data was deleted. Starting fresh\u2026",3000);
+  if(problems.length){delBtn.disabled=false;delBtn.textContent="DELETE";toast("[[ico:alert]] Could not delete: "+problems.join(", ")+". Check connection and try again — local progress kept.",5200);return}
+  toast("[[ico:trash]] Your data was deleted. Starting fresh\u2026",3000);
   try{window.__nativeBridge?.logoutUser?.()}catch{}
   try{SafeStore.remove(__pgOwnerKey);SafeStore.remove("thPlayGamesDisconnected.v1");const keys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.indexOf("thLbCache.v1.")===0||k.indexOf("thPlayGamesSlot.v1.")===0))keys.push(k)}keys.forEach((k)=>SafeStore.remove(k))}catch{}
   try{Save.clear()}catch{}
@@ -340,7 +341,7 @@ playGamesBoot(__pgHooks);
 syncAccountUi();}
 
 function sigIco(id){try{return '<img class="sig-ico" src="'+iconUrl("sig",id)+'" alt="">'}catch{return ""}}
-function iconUrl(kind,id){return getIconDataUrl(kind,id)}const TREE_POS={basic:[50,94],secondHand:[30,83],twinMastery:[22,73],staminaTraining:[56,75],strongerHands:[78,74],quickReflexes:[26,65],deflect:[38,56],retaliation:[50,66],parry:[50,66],thunderclap:[50,66],criticalSlaps:[62,56],heavySlap:[86,57],precisionInstinct:[74,65],comboMastery:[14,40],dizzyPunisher:[31,48],clutchSurge:[50,39],coinMagnet:[69,48],bossHunter:[86,40],echoStrike:[13,19],dualHand:[24,29],unstoppable:[36,18],kineticShield:[64,18],goldenTouch:[50,30],frenzy:[76,29],titanSlayer:[87,19],rapidBarrage:[20,8],aegisBulwark:[50,8],ultimateSlap:[80,8],ironStance1:[50,18],ironStance2:[35,8],ironStance3:[65,8]};const SKILL_CATS={deflect:"Defense",basic:"Basic",secondHand:"Agility",twinMastery:"Agility",quickReflexes:"Agility",dualHand:"Agility",rapidBarrage:"Agility",comboMastery:"Combo",echoStrike:"Combo",dizzyPunisher:"Tactics",staminaTraining:"Defense",retaliation:"Tactics",parry:"Tactics",thunderclap:"Tactics",clutchSurge:"Defense",unstoppable:"Defense",kineticShield:"Defense",aegisBulwark:"Defense",ironStance1:"Defense",ironStance2:"Defense",ironStance3:"Defense",strongerHands:"Damage",heavySlap:"Damage",criticalSlaps:"Damage",bossHunter:"Damage",titanSlayer:"Damage",ultimateSlap:"Damage",coinMagnet:"Economy",goldenTouch:"Economy",frenzy:"Special",precisionInstinct:"Tactics"};const TREE_PILLARS=[{name:"⚡ AGILITY & COMBO",x:18,y:1.5},{name:"🛡 DEFENSE & BULWARK",x:50,y:1.5},{name:"💥 POWER & BOUNTY",x:82,y:1.5}];
+function iconUrl(kind,id){return getIconDataUrl(kind,id)}const TREE_POS={basic:[50,94],secondHand:[30,83],twinMastery:[22,73],staminaTraining:[56,75],strongerHands:[78,74],quickReflexes:[26,65],deflect:[38,56],retaliation:[50,66],parry:[50,66],thunderclap:[50,66],criticalSlaps:[62,56],heavySlap:[86,57],precisionInstinct:[74,65],comboMastery:[14,40],dizzyPunisher:[31,48],clutchSurge:[50,39],coinMagnet:[69,48],bossHunter:[86,40],echoStrike:[13,19],dualHand:[24,29],unstoppable:[36,18],kineticShield:[64,18],goldenTouch:[50,30],frenzy:[76,29],titanSlayer:[87,19],rapidBarrage:[20,8],aegisBulwark:[50,8],ultimateSlap:[80,8],ironStance1:[50,18],ironStance2:[35,8],ironStance3:[65,8]};const SKILL_CATS={deflect:"Defense",basic:"Basic",secondHand:"Agility",twinMastery:"Agility",quickReflexes:"Agility",dualHand:"Agility",rapidBarrage:"Agility",comboMastery:"Combo",echoStrike:"Combo",dizzyPunisher:"Tactics",staminaTraining:"Defense",retaliation:"Tactics",parry:"Tactics",thunderclap:"Tactics",clutchSurge:"Defense",unstoppable:"Defense",kineticShield:"Defense",aegisBulwark:"Defense",ironStance1:"Defense",ironStance2:"Defense",ironStance3:"Defense",strongerHands:"Damage",heavySlap:"Damage",criticalSlaps:"Damage",bossHunter:"Damage",titanSlayer:"Damage",ultimateSlap:"Damage",coinMagnet:"Economy",goldenTouch:"Economy",frenzy:"Special",precisionInstinct:"Tactics"};const TREE_PILLARS=[{name:"[[ico:bolt]] AGILITY & COMBO",x:18,y:1.5},{name:"[[ico:shield]] DEFENSE & BULWARK",x:50,y:1.5},{name:"[[ico:burst]] POWER & BOUNTY",x:82,y:1.5}];
 let _suppressMods=false;
 function activeChallengeCond(){if(_suppressMods||G.tab!=="battle"||!G.fightMode)return null;if(G.fightMode.type==="challenge")return G.fightMode.cond||null;return null}
 function activeChallengeMods(){const c=activeChallengeCond();return (c&&c.mods)?c.mods:null}
@@ -367,7 +368,7 @@ function pendingFightCoins(){const e=G.enemy;if(!e||G.fightMode||e.hard||G.hardM
 function bankedCoins(){return Math.max(0,(G.totalCoins||0)-pendingFightCoins())}
 function slapCoinTaper(e,coinScale){const room=slapCoinRoom(e,coinScale);if(room<=0)return Number.MAX_SAFE_INTEGER;const f=CONFIG.fx;return Math.max(1,Math.ceil(room*(f.slapTaperFrac!=null?f.slapTaperFrac:0.65)))}
 function stunReady(e){return (G.time||0)>=((e&&e.stunImmuneUntil)||0)}
-function tryStunEnemy(dur,fixed){if(activeModFlag("enemyStunImmune"))return false;const e=G.enemy;if(!e||e.dead||dur<=0||!stunReady(e))return false;if(G.anomaly&&G.anomaly.id==="berserk")return false;if(!fixed&&(e.boss||e.miniBoss))dur*= (CONFIG.fx.bossStunMult||0.5);e.lastStunAt=G.time||0;e.stunT=Math.max(e.stunT||0,dur);if(e.trait==="grappler"&&(e.traitLockT||0)>0){e.traitLockT=0;showCombatBanner("🤼 GRIP BROKEN!","proc");updateFxChips()}G.fightStuns=(G.fightStuns||0)+1;dailyAdd("stuns",1);return true}
+function tryStunEnemy(dur,fixed){if(activeModFlag("enemyStunImmune"))return false;const e=G.enemy;if(!e||e.dead||dur<=0||!stunReady(e))return false;if(G.anomaly&&G.anomaly.id==="berserk")return false;if(!fixed&&(e.boss||e.miniBoss))dur*= (CONFIG.fx.bossStunMult||0.5);e.lastStunAt=G.time||0;e.stunT=Math.max(e.stunT||0,dur);if(e.trait==="grappler"&&(e.traitLockT||0)>0){e.traitLockT=0;showCombatBanner("[[ico:wrestle]] GRIP BROKEN!","proc");updateFxChips()}G.fightStuns=(G.fightStuns||0)+1;dailyAdd("stuns",1);return true}
 function trySpecialStun(dur,fixed){if(activeModFlag("enemyStunImmune"))return false;const e=G.enemy;if(!e||e.dead||dur<=0||!stunReady(e))return false;if(G.anomaly&&G.anomaly.id==="berserk")return false;if(!fixed&&(e.boss||e.miniBoss))dur*= (CONFIG.fx.bossStunMult||0.5);e.lastStunAt=G.time||0;SP.stunT=Math.max(SP.stunT||0,dur);e.stunT=Math.max(e.stunT||0,dur);G.fightStuns=(G.fightStuns||0)+1;dailyAdd("stuns",1);return true}function slapCoinGain(e,dmgDealt,hpBefore,st,isCrit,isLucky){
   if(G._perfectPractice)return 0; // settings practice: no rewards
   if(!e||(e.hard||G.hardMode))return 0;
@@ -437,7 +438,7 @@ function playerMaxHp(){
 function isBossTier(e){if(!e||G.fightMode)return false;return isBossTierEnemy(e)}
 function fightMaxHp(){return Math.max(1,Math.round(playerMaxHp()))}
 const PFX={stunT:0,accT:0,accAmt:0.25,accName:"",slowT:0,slowAmt:0,lockT:0,burnT:0,burnPer:0,burnTickT:0,overheatT:0,dazeT:0,critDownT:0,defDownT:0,rotT:0,rotTickT:0,healCutT:0,healCutAmt:0,leechDownT:0,exposedT:0,exposedAtk:false,miteT:0,mudT:0,mudStart:0,recoilSlaps:0,recoilCount:0,thornsT:0,decayT:0,decayStart:0,dragT:0,overdriveT:0,webStacks:0,webShedT:0,webSlaps:0,abyssStacks:0,abyssT:0,critTaxT:0,critTaxPending:0,glassT:0,emberT:0,emberTickT:0};function resetPlayerDebuffs(){PFX.stunT=0;PFX.accT=0;PFX.accAmt=0.25;PFX.accName="";PFX.slowT=0;PFX.slowAmt=0;PFX.lockT=0;PFX.burnT=0;PFX.burnPer=0;PFX.burnTickT=0;PFX.overheatT=0;PFX.defDownT=0;PFX.overheatT=0;PFX.dazeT=0;PFX.critDownT=0;PFX.defDownT=0;PFX.rotT=0;PFX.rotTickT=0;PFX.healCutT=0;PFX.healCutAmt=0;PFX.leechDownT=0;PFX.exposedT=0;PFX.exposedAtk=false;PFX.miteT=0;PFX.mudT=0;PFX.mudStart=0;PFX.recoilSlaps=0;PFX.recoilCount=0;PFX.thornsT=0;PFX.decayT=0;PFX.decayStart=0;PFX.dragT=0;PFX.overdriveT=0;PFX.webStacks=0;PFX.webShedT=0;PFX.webSlaps=0;PFX.abyssStacks=0;PFX.abyssT=0;PFX.critTaxT=0;PFX.critTaxPending=0;PFX.glassT=0;PFX.emberT=0;PFX.emberTickT=0;}let bossFx=null;let sigFx=null;let voidCrits=0;
-function cycleInterval(){const perHandFloor=(CONFIG.fx&&CONFIG.fx.speedFloor)||0.80;const minCycle=hasSkill("secondHand")?perHandFloor/2:perHandFloor;let iv=stats().interval/(hasSkill("secondHand")?2:1)*(hasSkill("twinMastery")?0.875:1);if(effLevel()>=30&&G.playerHp/Math.max(1,fightMaxHp())<=0.40)iv*=0.85;iv=Math.max(minCycle,iv);const slowAmt=Math.max(PFX.slowT>0?PFX.slowAmt:0,PFX.dazeT>0?0.15:0,(PFX.webStacks||0)*SIG_FX.sands.slowPerStack,(PFX.abyssStacks||0)*SIG_FX.abyss.slowPerStack);const fatRate=activeModNum("fatiguePer8Slaps",0);const fatMult=fatRate>0?(1+Math.min(5,Math.floor((G.fightSlaps||0)/8))*fatRate):1;return (slowAmt>0?iv/(1-slowAmt):iv)*traitSlapIntervalMult(G.enemy)*activeModNum("playerIntervalMult",1)*fatMult}function decayFactor(){if(PFX.decayT<=0)return 1;const el=Math.max(0,(G.time||0)-(PFX.decayStart||0));return 1-Math.min(SIG_FX.wither.decayCap,SIG_FX.wither.decayPerSec*Math.floor(el))}function mudDipping(){if(PFX.mudT<=0)return false;const el=Math.max(0,(G.time||0)-(PFX.mudStart||0));return(el%SIG_FX.mud.cycle)>=(SIG_FX.mud.cycle-SIG_FX.mud.slipWindow)}function miteSiphon(gain){if(PFX.miteT>0&&gain>0){const stolen=Math.floor(gain*SIG_FX.mite.coinEatFrac);if(stolen>0){const geo=enemyGeom();G.coinNums.push({x:geo.cx+(Math.random()*20-10),y:geo.feetY-geo.h-16,vy:-58,t:0,life:0.8,text:"\u{1FAB2} \u2212"+fmtNum(stolen),gold:false});return gain-stolen}}return gain}function consumeCritTax(){if((PFX.critTaxPending||0)>0){const n=PFX.critTaxPending;PFX.critTaxPending=0;const e=G.enemy;if(e&&!e.dead&&e.hp>0){const heal=Math.max(1,Math.round(e.maxHp*SIG_FX.siphon.healFrac*n));e.hp=Math.min(e.maxHp,e.hp+heal);const geo=enemyGeom();G.dmgNums.push({x:geo.cx,y:geo.feetY-geo.h*0.8,vy:-44,t:0,life:0.9,text:"\u{1F3DC}\uFE0F +"+fmtNum(heal),tag:"heal",rot:0});updateEnemyBar()}}}function consumeModCritHeal(){const e=G.enemy;if(!e||e.dead||!(e._modCritHealPending>0))return;const n=e._modCritHealPending;e._modCritHealPending=0;const frac=activeModNum("critsHealEnemyFrac",0);if(frac>0&&e.hp>0){const heal=Math.max(1,Math.round(e.maxHp*frac*n));e.hp=Math.min(e.maxHp,e.hp+heal);const geo=enemyGeom();G.dmgNums.push({x:geo.cx,y:geo.feetY-geo.h*0.8,vy:-44,t:0,life:0.9,text:"🕯️ +"+fmtNum(heal),tag:"heal",rot:0});updateEnemyBar()}}const DamageCalculator={roll(kind){const st=stats(),sf=CONFIG.skillFx;const comboMult=activeModFlag("disableCombo")?1:(1+Math.min(G.comboStack,st.comboMax)*st.comboPer);let tag="normal",mult=1,crit=false;if(kind==="special"){crit=Math.random()<st.critChance;if(crit)tag="crit"}else if(kind!=="barrage"){if(G.ultReady&&hasSkill("ultimateSlap")){tag="ultimate";mult=sf.ultMult}else if(hasSkill("heavySlap")&&Math.random()<sf.heavyChance){tag="heavy";mult=sf.heavyMult}else{crit=(voidCrits>0?(voidCrits--,true):Math.random()<st.critChance);if(crit)tag="crit"}}if(activeModFlag("disableCrits")){crit=false;if(tag==="crit")tag="normal"}if(crit&&PFX.critTaxT>0){crit=false;if(tag==="crit")tag="normal";PFX.critTaxPending=(PFX.critTaxPending||0)+1}if(crit&&activeModNum("critsHealEnemyFrac",0)>0&&G.enemy){crit=false;if(tag==="crit")tag="normal";G.enemy._modCritHealPending=(G.enemy._modCritHealPending||0)+1}let modDecay=1;const _pdp=activeModNum("playerDecayPerSec",0);if(_pdp>0){modDecay=Math.max(0.2,1-Math.min(activeModNum("playerDecayCap",0.5),_pdp*Math.floor(G.fightTime||0)))}const _lowBonus=(activeModNum("lowHpBonusDmg",0)>0&&(G.playerHp/Math.max(1,fightMaxHp()))<=0.40)?(1+activeModNum("lowHpBonusDmg",0)):1;let dmg=st.damage*comboMult*mult*(crit?st.critMult:1)*decayFactor()*modDecay*(PFX.glassT>0?SIG_FX.glass.dmgMult:1)*activeModNum("playerDmgMult",1)*_lowBonus;if(hasSkill("bossHunter")&&G.enemy&&(G.enemy.elite||G.enemy.boss))dmg*=sf.bossMult;if(effLevel()>=25&&G.enemy&&(G.enemy.elite||G.enemy.boss||G.enemy.miniBoss||G.enemy.worldBoss))dmg*=((CONFIG.abilityFx&&CONFIG.abilityFx.purpleBeltDmgMult)||1.25);if(hasSkill("titanSlayer")&&G.enemy&&isColossus(G.enemy))dmg*=sf.titanMult;if(G.enemy&&(G.enemy.elite||G.enemy.boss))dmg*=cappedBossDamageMult(st.bossDmgMult*(1+skinBonus("boss")));if(kind==="barrage"){dmg*=(G.slapBarrage?G.slapBarrage.tapMult:sf.barrageMult);if(hasAbility("thunderFocus"))dmg*=(1+(CONFIG.abilityFx.thunderFocusCadencePct||0.25))}return{damage:Math.max(1,Math.round(dmg)),crit,tag}},theoreticalDPS(){const st=stats(),sf=CONFIG.skillFx;const comboMult=1+Math.min(G.comboStack,st.comboMax)*st.comboPer;const pH=hasSkill("heavySlap")?sf.heavyChance:0;let per=st.damage*comboMult*((1-pH)*(1+st.critChance*(st.critMult-1))+pH*sf.heavyMult);if(hasSkill("bossHunter")&&G.enemy&&(G.enemy.elite||G.enemy.boss))per*=sf.bossMult;if(effLevel()>=25&&G.enemy&&(G.enemy.elite||G.enemy.boss||G.enemy.miniBoss||G.enemy.worldBoss))per*=((CONFIG.abilityFx&&CONFIG.abilityFx.purpleBeltDmgMult)||1.25);if(hasSkill("titanSlayer")&&G.enemy&&isColossus(G.enemy))per*=sf.titanMult;if(G.enemy&&(G.enemy.elite||G.enemy.boss))per*=cappedBossDamageMult(st.bossDmgMult*(1+skinBonus("boss")));if(hasSkill("rapidBarrage"))per*=1+sf.barrageHits*sf.barrageMult/sf.barrageEvery;per*=1+st.luckChance*(CONFIG.fx.luckDmgMult-1);return per*st.hitChance/cycleInterval()}};var SKIN_ART=null;var HAND_MAIN=null,HAND_SLEEP=null;function effectiveSkinId(){return(G.skinTrial&&G.skinTrial.id&&G.skinTrial.active&&CONFIG.skins.some((s)=>s.id===G.skinTrial.id))?G.skinTrial.id:G.skin}function skinDef(id){return CONFIG.skins.find((s)=>s.id===(id||effectiveSkinId()))||CONFIG.skins[0]}function visibleSkinCount(){return CONFIG.skins.filter((sk)=>!sk.eventOnly||G.ownedSkins.indexOf(sk.id)>=0).length}function greyCopyOf(src){const g=document.createElement("canvas");g.width=src.width;g.height=src.height;const gx=g.getContext("2d");gx.drawImage(src,0,0);try{const id=gx.getImageData(0,0,g.width,g.height),d=id.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const lum=0.35*d[i]+0.45*d[i+1]+0.2*d[i+2];d[i]=(d[i]*0.35+lum*0.65)*0.74+10;d[i+1]=(d[i+1]*0.35+lum*0.65)*0.74+11;d[i+2]=(d[i+2]*0.35+lum*0.65)*0.74+16}gx.putImageData(id,0,0)}catch{}return g}function buildSkinArt(){if(!HAND_SPRITE||SKIN_ART)return;SKIN_ART={};SKIN_ART.classic={main:HAND_SPRITE,asleep:HAND_ASLEEP,url:null};for(const sk of CONFIG.skins){if(!sk.sprite)continue;SKIN_ART[sk.id]={main:null,asleep:null,url:sk.sprite,loading:false}}ensureSkinArt(G.skin);applySkinVisuals();if(typeof G==="object"&&G.tab==="shop")renderShop()}function ensureSkinArt(id){const entry=SKIN_ART&&SKIN_ART[id];if(!entry||entry.main||entry.loading||!entry.url)return;entry.loading=true;const img=new Image;img.onload=()=>{const c=document.createElement("canvas");c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext("2d").drawImage(img,0,0);entry.main=c;entry.asleep=greyCopyOf(c);entry.loading=false;applySkinVisuals();if(typeof G==="object"&&G.tab==="shop")renderShop()};img.onerror=()=>{entry.loading=false};setTimeout(()=>{entry.loading=false},6000);img.src=entry.url}function preloadAllSkins(){if(SKIN_ART)for(const id in SKIN_ART)ensureSkinArt(id)}function skinUrl(id){const sk=skinDef(id);if(sk.sprite)return sk.sprite;const art=SKIN_ART&&SKIN_ART[id];if(!art||!art.main)return HAND_URI;if(!art.url){try{art.url=art.main.toDataURL()}catch{art.url=HAND_URI}}return art.url}function applySkinVisuals(){const sk=skinDef();const art=SKIN_ART&&SKIN_ART[sk.id];HAND_MAIN=art&&art.main||HAND_SPRITE;HAND_SLEEP=art&&art.asleep||HAND_ASLEEP;const url=skinUrl(sk.id),size=sk.size||1;const mh=$("menuHand"),hl=$("hubHandL"),hr=$("hubHandR");if(mh){mh.src=url;mh.style.width=Math.round(38*size)+"%";mh.style.height="auto"}const ml=$("menuHandL");if(ml){if(sk.id==="classic"){ml.src=LEFT_URI;ml.classList.remove("flip")}else{ml.src=url;ml.classList.add("flip")}ml.style.width=Math.round(38*size)+"%";ml.style.height="auto"}if(hl){if(sk.id==="classic"){hl.src=LEFT_URI;hl.style.transform="none"}else{hl.src=url;hl.style.transform=""}hl.style.scale=(sk.id==="classic")?"":"-1 1";hl.style.width=Math.round(100*size)+"%"}if(hr){hr.src=url;hr.style.scale="";hr.style.width=Math.round(100*size)+"%"}}let pendingAttackTimeouts = [];
+function cycleInterval(){const perHandFloor=(CONFIG.fx&&CONFIG.fx.speedFloor)||0.80;const minCycle=hasSkill("secondHand")?perHandFloor/2:perHandFloor;let iv=stats().interval/(hasSkill("secondHand")?2:1)*(hasSkill("twinMastery")?0.875:1);if(effLevel()>=30&&G.playerHp/Math.max(1,fightMaxHp())<=0.40)iv*=0.85;iv=Math.max(minCycle,iv);const slowAmt=Math.max(PFX.slowT>0?PFX.slowAmt:0,PFX.dazeT>0?0.15:0,(PFX.webStacks||0)*SIG_FX.sands.slowPerStack,(PFX.abyssStacks||0)*SIG_FX.abyss.slowPerStack);const fatRate=activeModNum("fatiguePer8Slaps",0);const fatMult=fatRate>0?(1+Math.min(5,Math.floor((G.fightSlaps||0)/8))*fatRate):1;return (slowAmt>0?iv/(1-slowAmt):iv)*traitSlapIntervalMult(G.enemy)*activeModNum("playerIntervalMult",1)*fatMult}function decayFactor(){if(PFX.decayT<=0)return 1;const el=Math.max(0,(G.time||0)-(PFX.decayStart||0));return 1-Math.min(SIG_FX.wither.decayCap,SIG_FX.wither.decayPerSec*Math.floor(el))}function mudDipping(){if(PFX.mudT<=0)return false;const el=Math.max(0,(G.time||0)-(PFX.mudStart||0));return(el%SIG_FX.mud.cycle)>=(SIG_FX.mud.cycle-SIG_FX.mud.slipWindow)}function miteSiphon(gain){if(PFX.miteT>0&&gain>0){const stolen=Math.floor(gain*SIG_FX.mite.coinEatFrac);if(stolen>0){const geo=enemyGeom();G.coinNums.push({x:geo.cx+(Math.random()*20-10),y:geo.feetY-geo.h-16,vy:-58,t:0,life:0.8,text:"[[ico:bug]] \u2212"+fmtNum(stolen),gold:false});return gain-stolen}}return gain}function consumeCritTax(){if((PFX.critTaxPending||0)>0){const n=PFX.critTaxPending;PFX.critTaxPending=0;const e=G.enemy;if(e&&!e.dead&&e.hp>0){const heal=Math.max(1,Math.round(e.maxHp*SIG_FX.siphon.healFrac*n));e.hp=Math.min(e.maxHp,e.hp+heal);const geo=enemyGeom();G.dmgNums.push({x:geo.cx,y:geo.feetY-geo.h*0.8,vy:-44,t:0,life:0.9,text:"[[ico:desert]] +"+fmtNum(heal),tag:"heal",rot:0});updateEnemyBar()}}}function consumeModCritHeal(){const e=G.enemy;if(!e||e.dead||!(e._modCritHealPending>0))return;const n=e._modCritHealPending;e._modCritHealPending=0;const frac=activeModNum("critsHealEnemyFrac",0);if(frac>0&&e.hp>0){const heal=Math.max(1,Math.round(e.maxHp*frac*n));e.hp=Math.min(e.maxHp,e.hp+heal);const geo=enemyGeom();G.dmgNums.push({x:geo.cx,y:geo.feetY-geo.h*0.8,vy:-44,t:0,life:0.9,text:"[[ico:candle]] +"+fmtNum(heal),tag:"heal",rot:0});updateEnemyBar()}}const DamageCalculator={roll(kind){const st=stats(),sf=CONFIG.skillFx;const comboMult=activeModFlag("disableCombo")?1:(1+Math.min(G.comboStack,st.comboMax)*st.comboPer);let tag="normal",mult=1,crit=false;if(kind==="special"){crit=Math.random()<st.critChance;if(crit)tag="crit"}else if(kind!=="barrage"){if(G.ultReady&&hasSkill("ultimateSlap")){tag="ultimate";mult=sf.ultMult}else if(hasSkill("heavySlap")&&Math.random()<sf.heavyChance){tag="heavy";mult=sf.heavyMult}else{crit=(voidCrits>0?(voidCrits--,true):Math.random()<st.critChance);if(crit)tag="crit"}}if(activeModFlag("disableCrits")){crit=false;if(tag==="crit")tag="normal"}if(crit&&PFX.critTaxT>0){crit=false;if(tag==="crit")tag="normal";PFX.critTaxPending=(PFX.critTaxPending||0)+1}if(crit&&activeModNum("critsHealEnemyFrac",0)>0&&G.enemy){crit=false;if(tag==="crit")tag="normal";G.enemy._modCritHealPending=(G.enemy._modCritHealPending||0)+1}let modDecay=1;const _pdp=activeModNum("playerDecayPerSec",0);if(_pdp>0){modDecay=Math.max(0.2,1-Math.min(activeModNum("playerDecayCap",0.5),_pdp*Math.floor(G.fightTime||0)))}const _lowBonus=(activeModNum("lowHpBonusDmg",0)>0&&(G.playerHp/Math.max(1,fightMaxHp()))<=0.40)?(1+activeModNum("lowHpBonusDmg",0)):1;let dmg=st.damage*comboMult*mult*(crit?st.critMult:1)*decayFactor()*modDecay*(PFX.glassT>0?SIG_FX.glass.dmgMult:1)*activeModNum("playerDmgMult",1)*_lowBonus;if(hasSkill("bossHunter")&&G.enemy&&(G.enemy.elite||G.enemy.boss))dmg*=sf.bossMult;if(effLevel()>=25&&G.enemy&&(G.enemy.elite||G.enemy.boss||G.enemy.miniBoss||G.enemy.worldBoss))dmg*=((CONFIG.abilityFx&&CONFIG.abilityFx.purpleBeltDmgMult)||1.25);if(hasSkill("titanSlayer")&&G.enemy&&isColossus(G.enemy))dmg*=sf.titanMult;if(G.enemy&&(G.enemy.elite||G.enemy.boss))dmg*=cappedBossDamageMult(st.bossDmgMult*(1+skinBonus("boss")));if(kind==="barrage"){dmg*=(G.slapBarrage?G.slapBarrage.tapMult:sf.barrageMult);if(hasAbility("thunderFocus"))dmg*=(1+(CONFIG.abilityFx.thunderFocusCadencePct||0.25))}return{damage:Math.max(1,Math.round(dmg)),crit,tag}},theoreticalDPS(){const st=stats(),sf=CONFIG.skillFx;const comboMult=1+Math.min(G.comboStack,st.comboMax)*st.comboPer;const pH=hasSkill("heavySlap")?sf.heavyChance:0;let per=st.damage*comboMult*((1-pH)*(1+st.critChance*(st.critMult-1))+pH*sf.heavyMult);if(hasSkill("bossHunter")&&G.enemy&&(G.enemy.elite||G.enemy.boss))per*=sf.bossMult;if(effLevel()>=25&&G.enemy&&(G.enemy.elite||G.enemy.boss||G.enemy.miniBoss||G.enemy.worldBoss))per*=((CONFIG.abilityFx&&CONFIG.abilityFx.purpleBeltDmgMult)||1.25);if(hasSkill("titanSlayer")&&G.enemy&&isColossus(G.enemy))per*=sf.titanMult;if(G.enemy&&(G.enemy.elite||G.enemy.boss))per*=cappedBossDamageMult(st.bossDmgMult*(1+skinBonus("boss")));if(hasSkill("rapidBarrage"))per*=1+sf.barrageHits*sf.barrageMult/sf.barrageEvery;per*=1+st.luckChance*(CONFIG.fx.luckDmgMult-1);return per*st.hitChance/cycleInterval()}};var SKIN_ART=null;var HAND_MAIN=null,HAND_SLEEP=null;function effectiveSkinId(){return(G.skinTrial&&G.skinTrial.id&&G.skinTrial.active&&CONFIG.skins.some((s)=>s.id===G.skinTrial.id))?G.skinTrial.id:G.skin}function skinDef(id){return CONFIG.skins.find((s)=>s.id===(id||effectiveSkinId()))||CONFIG.skins[0]}function visibleSkinCount(){return CONFIG.skins.filter((sk)=>!sk.eventOnly||G.ownedSkins.indexOf(sk.id)>=0).length}function greyCopyOf(src){const g=document.createElement("canvas");g.width=src.width;g.height=src.height;const gx=g.getContext("2d");gx.drawImage(src,0,0);try{const id=gx.getImageData(0,0,g.width,g.height),d=id.data;for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const lum=0.35*d[i]+0.45*d[i+1]+0.2*d[i+2];d[i]=(d[i]*0.35+lum*0.65)*0.74+10;d[i+1]=(d[i+1]*0.35+lum*0.65)*0.74+11;d[i+2]=(d[i+2]*0.35+lum*0.65)*0.74+16}gx.putImageData(id,0,0)}catch{}return g}function buildSkinArt(){if(!HAND_SPRITE||SKIN_ART)return;SKIN_ART={};SKIN_ART.classic={main:HAND_SPRITE,asleep:HAND_ASLEEP,url:null};for(const sk of CONFIG.skins){if(!sk.sprite)continue;SKIN_ART[sk.id]={main:null,asleep:null,url:sk.sprite,loading:false}}ensureSkinArt(G.skin);applySkinVisuals();if(typeof G==="object"&&G.tab==="shop")renderShop()}function ensureSkinArt(id){const entry=SKIN_ART&&SKIN_ART[id];if(!entry||entry.main||entry.loading||!entry.url)return;entry.loading=true;const img=new Image;img.onload=()=>{const c=document.createElement("canvas");c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext("2d").drawImage(img,0,0);entry.main=c;entry.asleep=greyCopyOf(c);entry.loading=false;applySkinVisuals();if(typeof G==="object"&&G.tab==="shop")renderShop()};img.onerror=()=>{entry.loading=false};setTimeout(()=>{entry.loading=false},6000);img.src=entry.url}function preloadAllSkins(){if(SKIN_ART)for(const id in SKIN_ART)ensureSkinArt(id)}function skinUrl(id){const sk=skinDef(id);if(sk.sprite)return sk.sprite;const art=SKIN_ART&&SKIN_ART[id];if(!art||!art.main)return HAND_URI;if(!art.url){try{art.url=art.main.toDataURL()}catch{art.url=HAND_URI}}return art.url}function applySkinVisuals(){const sk=skinDef();const art=SKIN_ART&&SKIN_ART[sk.id];HAND_MAIN=art&&art.main||HAND_SPRITE;HAND_SLEEP=art&&art.asleep||HAND_ASLEEP;const url=skinUrl(sk.id),size=sk.size||1;const mh=$("menuHand"),hl=$("hubHandL"),hr=$("hubHandR");if(mh){mh.src=url;mh.style.width=Math.round(38*size)+"%";mh.style.height="auto"}const ml=$("menuHandL");if(ml){if(sk.id==="classic"){ml.src=LEFT_URI;ml.classList.remove("flip")}else{ml.src=url;ml.classList.add("flip")}ml.style.width=Math.round(38*size)+"%";ml.style.height="auto"}if(hl){if(sk.id==="classic"){hl.src=LEFT_URI;hl.style.transform="none"}else{hl.src=url;hl.style.transform=""}hl.style.scale=(sk.id==="classic")?"":"-1 1";hl.style.width=Math.round(100*size)+"%"}if(hr){hr.src=url;hr.style.scale="";hr.style.width=Math.round(100*size)+"%"}}let pendingAttackTimeouts = [];
 function clearAttackTimeouts(){
   for(const tid of pendingAttackTimeouts) clearTimeout(tid);
   pendingAttackTimeouts = [];
@@ -719,12 +720,12 @@ const Ads={
     const tagEl=document.getElementById("adTagline");
 
     adActiveIsInterstitial=true;
-    if(badgeEl)badgeEl.textContent="🎬 INTERSTITIAL AD";
-    if(iconEl)iconEl.textContent="⚡";
+    if(badgeEl)badgeEl.textContent="[[ico:clapper]] INTERSTITIAL AD";
+    if(iconEl)iconEl.textContent="[[ico:bolt]]";
     if(titleEl)titleEl.textContent="Slap Master 3D";
     if(tagEl)tagEl.textContent="Ad Break — Returning to Hub";
     if(claimBtn){
-      claimBtn.textContent="CONTINUE ✕";
+      claimBtn.textContent="CONTINUE [[ico:x]]";
       claimBtn.style.display="none";
       claimBtn.classList.remove("pulse-bounce");
     }
@@ -747,7 +748,7 @@ const Ads={
         if(countEl)countEl.textContent="Ad: "+remaining+"s";
       }else{
         clearInterval(adTimerInterval);
-        if(countEl)countEl.textContent="Finished ✓";
+        if(countEl)countEl.textContent="Finished [[ico:check]]";
         if(claimBtn){
           claimBtn.style.display="block";
           claimBtn.classList.add("pulse-bounce");
@@ -815,7 +816,7 @@ const ACHIEVEMENTS=[{id:"firstKo",name:"First Knockout",desc:"Win your first fig
   ["offline","Daily Grind",()=>G.stats.offlineClaims||0,[[1,"While You Slept","Claim offline earnings once.",2],[25,"Dream Earner","Claim offline earnings 25 times.",7],[100,"Slumber Tycoon","Claim offline earnings 100 times.",12]]],
   ["playtime","Time",()=>G.stats.playTime,[[18000,"Five Hours In","Play for 5 hours total.",4],[90000,"Twenty-Five Hours","Play for 25 hours total.",8],[360000,"Hundred Hours","Play for 100 hours total.",11]]],
   ["untouchableWins","Victories",()=>G.stats.untouchableWins,[[25,"Ghost Hands","Win 25 fights without taking any damage.",7],[100,"Untouchable Master","Win 100 fights without taking damage.",12]]]
-];const ACH_CAT_ORDER=["Victories","Slaps","Damage","Crits & Luck","Heavy & Ultimate","Frenzy & Combo","Hard Mode","Bosses & Elites","Riches","Level & Upgrades","Collection","Daily Grind","Time"];for(const L of ACH_LADDERS){const tiers=L[3];for(let ti=0;ti<tiers.length;ti++){const t=tiers[ti];ACHIEVEMENTS.push({id:"L_"+L[0]+"_"+(t[4]!=null?t[4]:t[0]),name:t[1],desc:t[2],target:t[0],gems:t[3],cat:L[1],tier:tiers.length===1?0:ti+1,val:t[5]||L[2]})}}let achToastTimer=0;function showAchToast(name,gems){const el=$("achToast");el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2zm-2 5a3 3 0 0 0 3 3V7H4zm16 0h-3v3a3 3 0 0 0 3-3z" fill="currentColor"/></svg><span>Achievement unlocked: <b>'+name+"</b>"+(gems?" · +"+gems+" gems":"")+"</span>";el.classList.add("show");clearTimeout(achToastTimer);achToastTimer=setTimeout(()=>el.classList.remove("show"),3400);Sound.levelup()}function grantGems(n){if(!(n>0))return;G.gems+=n;G.stats.gemsEarned=(G.stats.gemsEarned||0)+n;updateGemHud()}function updateMoreBadge(){try{const awUn=(G.achievements||[]).filter((id)=>!(G.claimedAchievements||[]).includes(id)).length+claimableStarMilestones(totalCampaignStars(),G.starMilestonesClaimed).length;const qReady=(typeof questClaimableCount==="function")?questClaimableCount():0;const mq=$("moreQuestsBadge");if(mq){mq.textContent=qReady;mq.style.display=qReady>0?"inline-flex":"none";}const bm=$("bnavMoreBadge");if(bm){const tot=awUn+qReady;bm.textContent=tot;bm.style.display=tot>0?"flex":"none";}}catch{}}function updateAwardsBadge(){if(!G.claimedAchievements)G.claimedAchievements=[];const unclaimed=G.achievements.filter((id)=>G.claimedAchievements.indexOf(id)<0);const msCount=claimableStarMilestones(totalCampaignStars(),G.starMilestonesClaimed).length;const count=unclaimed.length+msCount;const bnav=$("bnavAwardsBadge");if(bnav){bnav.textContent=count;bnav.style.display=count>0?"flex":"none";}const more=$("moreAwardsBadge");if(more){more.textContent=count;more.style.display=count>0?"flex":"none";}const hsc=$("hscClaimPill");if(hsc){hsc.textContent="🎁 "+count+" CLAIMABLE";hsc.style.display=count>0?"inline-flex":"none";}updateMoreBadge();}function checkAchievements(){for(const a of ACHIEVEMENTS){if(G.achievements.indexOf(a.id)>=0)continue;if(a.val()>=a.target){G.achievements.push(a.id);showAchToast(a.name,a.gems||0);Save.store();if(G.tab==="awards")renderAwards();}}updateAwardsBadge();}function spritesReady(def){try{const spr=def&&def.spr;if(!spr||!spr.poses)return true;const ps=spr.poses;for(const k of["idle","attack","dizzy"]){const p=ps[k];if(p&&p.ready===false)return false}return true}catch{return true}}
+];const ACH_CAT_ORDER=["Victories","Slaps","Damage","Crits & Luck","Heavy & Ultimate","Frenzy & Combo","Hard Mode","Bosses & Elites","Riches","Level & Upgrades","Collection","Daily Grind","Time"];for(const L of ACH_LADDERS){const tiers=L[3];for(let ti=0;ti<tiers.length;ti++){const t=tiers[ti];ACHIEVEMENTS.push({id:"L_"+L[0]+"_"+(t[4]!=null?t[4]:t[0]),name:t[1],desc:t[2],target:t[0],gems:t[3],cat:L[1],tier:tiers.length===1?0:ti+1,val:t[5]||L[2]})}}let achToastTimer=0;function showAchToast(name,gems){const el=$("achToast");el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v3h4v2a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 15.92V18h4v3H7v-3h4v-2.08A6 6 0 0 1 7.42 12H7a5 5 0 0 1-5-5V5h4V2zm-2 5a3 3 0 0 0 3 3V7H4zm16 0h-3v3a3 3 0 0 0 3-3z" fill="currentColor"/></svg><span>Achievement unlocked: <b>'+name+"</b>"+(gems?" · +"+gems+" gems":"")+"</span>";el.classList.add("show");clearTimeout(achToastTimer);achToastTimer=setTimeout(()=>el.classList.remove("show"),3400);Sound.levelup()}function grantGems(n){if(!(n>0))return;G.gems+=n;G.stats.gemsEarned=(G.stats.gemsEarned||0)+n;updateGemHud()}function updateMoreBadge(){try{const awUn=(G.achievements||[]).filter((id)=>!(G.claimedAchievements||[]).includes(id)).length+claimableStarMilestones(totalCampaignStars(),G.starMilestonesClaimed).length;const qReady=(typeof questClaimableCount==="function")?questClaimableCount():0;const mq=$("moreQuestsBadge");if(mq){mq.textContent=qReady;mq.style.display=qReady>0?"inline-flex":"none";}const bm=$("bnavMoreBadge");if(bm){const tot=awUn+qReady;bm.textContent=tot;bm.style.display=tot>0?"flex":"none";}}catch{}}function updateAwardsBadge(){if(!G.claimedAchievements)G.claimedAchievements=[];const unclaimed=G.achievements.filter((id)=>G.claimedAchievements.indexOf(id)<0);const msCount=claimableStarMilestones(totalCampaignStars(),G.starMilestonesClaimed).length;const count=unclaimed.length+msCount;const bnav=$("bnavAwardsBadge");if(bnav){bnav.textContent=count;bnav.style.display=count>0?"flex":"none";}const more=$("moreAwardsBadge");if(more){more.textContent=count;more.style.display=count>0?"flex":"none";}const hsc=$("hscClaimPill");if(hsc){hsc.textContent="[[ico:gift]] "+count+" CLAIMABLE";hsc.style.display=count>0?"inline-flex":"none";}updateMoreBadge();}function checkAchievements(){for(const a of ACHIEVEMENTS){if(G.achievements.indexOf(a.id)>=0)continue;if(a.val()>=a.target){G.achievements.push(a.id);showAchToast(a.name,a.gems||0);Save.store();if(G.tab==="awards")renderAwards();}}updateAwardsBadge();}function spritesReady(def){try{const spr=def&&def.spr;if(!spr||!spr.poses)return true;const ps=spr.poses;for(const k of["idle","attack","dizzy"]){const p=ps[k];if(p&&p.ready===false)return false}return true}catch{return true}}
 function showFightLoader(){const el=document.getElementById("fightLoader");if(el)el.classList.add("open")}
 function hideFightLoader(){const el=document.getElementById("fightLoader");if(el)el.classList.remove("open")}
 // Hard Mode campaign scaling (2026-12-11): derived from the NEXT stage —
@@ -865,13 +866,13 @@ if(_FM&&_FM.type==="blitz"){const fb=ENEMIES[Math.min(59,Math.max(0,G.unlocked-1
 const _forcedAnom=(!_FM&&!G.worldFight&&G.enemy.world==null&&G._debugForceAnomaly&&ANOMALIES[G._debugForceAnomaly])?G._debugForceAnomaly:null;const _evTrigChance=(G.enemy.hard||G.defeated.has(G.enemy.idx))?0.40:(G.defeated.size>=3&&!G.enemy.boss?0.20:0);if(!_FM&&!G.worldFight&&G.enemy.world==null&&(_forcedAnom||(_evTrigChance>0&&Math.random()<_evTrigChance))){const _starScens=getStageStarScenarios(G.enemy);const _needsStun=_starScens.some((sc)=>sc.type==="stunsMin");const _ids=eligibleAnomalies(null,{needsStun:_needsStun,hasPrecision:hasPrecision()});const _id=_forcedAnom||_ids[Math.floor(Math.random()*_ids.length)]||"pinata";G.anomaly={id:_id};const _an=ANOMALIES[_id];if(_id==="berserk")G.enemy.atkInterval=Math.max(0.5,Math.round(G.enemy.atkInterval*0.7*100)/100);if(_id==="pinata"){G.enemy.maxHp=Math.round(G.enemy.maxHp*0.6);G.enemy.hp=G.enemy.maxHp}if(_id==="storm"){G.weak.forced=true;G.weak.forceEvery=1.5;G.weak.next=0.8}G.pendingStageBanner={title:_an.banner,sub:_an.sub,tag:"anomaly"}}
 if(!activeModFlag("disableShields")){if(hasRunBoon("cornerShield"))G.kineticShield=Math.max(G.kineticShield||0,Math.round(fightMaxHp()*0.25));}
 if(hasRunBoon("bellRinger")&&!activeModFlag("enemyStunImmune"))G.enemy.stunT=Math.max(G.enemy.stunT||0,1.5);
-if(G.fightMode&&(G.fightMode.type==="challenge"||G.fightMode.type==="prize")){const _c=activeChallengeCond();if(_c){G.pendingStageBanner={title:_c.icon+" "+condFlavourName(_c,G.current),sub:_c.desc,tag:"anomaly"}}else if(G.fightMode.type==="prize"){G.pendingStageBanner={title:"🎰 PRIZE FIGHT · FLOOR "+G.fightMode.floor,sub:((G.fightMode.activeContract&&G.fightMode.activeContract.badge)||"CONTRACT")+" · WIN FOR "+fmtNum(G.fightMode.activeContract?G.fightMode.activeContract.coinAdd:0)+" 🪙 BASE",tag:"proc"}}}if(G.finisherTrial&&isBossTier(G.enemy)&&G.tab==="battle"&&!G.finisherTrial.started&&!currentSkinTrialPractice()){G.finisherTrial.started=true;Save.store()}G.spawnGate={t:0,def:def};if(!_FM){const _mr=milestoneRewardPreviewFor(G.enemy);if(_mr&&(!G.seenRewardNotices||G.seenRewardNotices.indexOf(_mr.key)<0)){G.pendingRewardNotice=_mr;}}if(typeof updateStarLiveHud==="function")updateStarLiveHud(true);if(typeof updateAutoAdvanceBtn==="function")updateAutoAdvanceBtn();showFightLoader();G.phase="loading";G.phaseT=0;if(!initial)Sound.pop();updateEnemyBar();updatePlayerBar();Music.sync()}function startBossIntro(def){G.phase="bossIntro";G.phaseT=0;biNameEl.textContent=def.name.toUpperCase();const biSpecEl=$("biSpec");if(biSpecEl){const bsi=bossSpecialFor(def);const lines=[];if(bsi&&bsi.bs)lines.push("\u{1F451} "+bsi.bs.name+" \u2014 "+(bsi.bs.blurb||bsi.bs.desc||""));if(bsi&&bsi.hb)lines.push("\u2625 "+bsi.hb.name+" \u2014 "+bsi.hb.blurb);const fallbackSig=!def.boss?sigSpecText(def):"";biSpecEl.textContent=lines.length?lines.join("\n"):fallbackSig;biSpecEl.style.display=(lines.length||fallbackSig)?"":"none"}biSpriteEl.src=def.spr.thumb;biSpriteEl.alt=def.name;const bs=Math.round(128*Math.min(def.scale||1,1.8));biSpriteEl.style.width=bs+"px";biSpriteEl.style.height=bs+"px";bossIntroEl.classList.add("open");G.shake=Math.max(G.shake,13);Sound.bossIntro()}function endBossIntro(){if(G.phase!=="bossIntro")return;bossIntroEl.classList.remove("open");G.phase="fighting";G.phaseT=0;G.slapT=0;G.damageDone=false;G.fightFlashT=0.55;flushPendingStageBanner();if(typeof updateStarLiveHud==="function")updateStarLiveHud(true);Sound.pop()}const $=(id)=>document.getElementById(id);const coinCountEl=$("coinCount"),dpsEl=$("dpsValue"),dpsActualEl=$("dpsActual"),dpsPillEl=$("dpsPill"),levelValEl=$("levelVal"),enemyNameEl=$("enemyName"),enemyMetaEl=$("enemyMeta"),hpFillEl=$("hpFill"),hpTextEl=$("hpText"),coinPillEl=$("coinPill"),comboTagEl=$("comboTag"),capNoteEl=$("capNote"),levelUpBtnEl=$("levelUpBtn"),attrListEl=$("attrList"),selListEl=$("selList"),selProgressEl=$("selProgress"),attrPanelEl=$("attrPanel"),attrToggleEl=$("attrToggle"),playerBarEl=$("playerBar"),playerFillEl=$("playerFill"),playerTextEl=$("playerText"),atkRowEl=$("atkRow"),atkFillEl=$("atkFill"),atkTimeEl=$("atkTime"),endOverlayEl=$("endOverlay"),endHeadEl=$("endHead"),endSubEl=$("endSub"),endSpriteEl=$("endSprite"),endStatsEl=$("endStats"),endUnlockEl=$("endUnlock"),againBtnEl=$("againBtn"),chooseBtnEl=$("chooseBtn"),nextBtnEl=$("nextBtn"),skillTreeEl=$("skillTreeWrap"),skillDetailEl=$("skillDetail"),skillCoinsEl=$("skillCoins"),skillOwnedEl=$("skillOwned"),statsGridEl=$("statsGrid"),achListEl=$("achList"),startMenuEl=$("startMenu"),gemCountEl=$("gemCount"),appEl=$("app"),shopListEl=$("shopList"),shopSubEl=$("shopSub"),shopCoinsEl=$("shopCoins"),shopGemsEl=$("shopGems"),awayCardEl=$("awayCard"),awayTextEl=$("awayText"),awayAmtEl=$("awayAmt"),hpTrackEl=$("hpTrack"),swTagEl=$("swTag"),bossIntroEl=$("bossIntro"),biSpriteEl=$("biSprite"),biNameEl=$("biName"),levelUpOverlayEl=$("levelUpOverlay"),luHeadEl=$("luHead"),luIconEl=$("luIcon"),luNewEl=$("luNew"),luNameEl=$("luName"),luFxEl=$("luFx"),luGainsEl=$("luGains"),endTrophyEl=$("endTrophy"),endHomeBtnEl=$("endHomeBtn"),abilitiesListEl=$("abilitiesList");const COIN_SVG='<svg class="coin-ico sm" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="coinGold" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#fff8c4"/><stop offset="0.45" stop-color="#ffdf4d"/><stop offset="1" stop-color="#f6ad1f"/></radialGradient></defs><circle cx="12" cy="12" r="9.3" fill="url(#coinGold)" stroke="#652b00" stroke-width="1.9"/><circle cx="12" cy="12" r="6.9" fill="#ffcf3d" stroke="#c47f0a" stroke-width="1"/><path d="M12.0 8.6L12.9 11.1L15.5 11.2L13.4 12.8L14.2 15.3L12.0 13.8L9.8 15.3L10.6 12.8L8.5 11.2L11.1 11.1z" fill="#fff3ae" stroke="#a16207" stroke-width="0.9" stroke-linejoin="round"/><ellipse cx="8.4" cy="7.4" rx="3.2" ry="1.9" fill="#ffffff" opacity="0.55" transform="rotate(-32 8.4 7.4)"/><path d="M19.4 1.9l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#ffffff" stroke="#d97706" stroke-width="0.6" stroke-linejoin="round"/></svg>';const GEM_SVG='<svg class="gem-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="#29b7d8"/><path d="M7 3h10l-1.6 2.4H8.6z" fill="#8fe9fb"/><path d="M7 3l1.6 2.4L5.8 9H3z" fill="#5fd7f2"/><path d="M17 3l4 6h-2.8L15.4 5.4z" fill="#1aa8cc"/><path d="M8.6 5.4h6.8L18.2 9H5.8z" fill="#cdf6ff"/><path d="M5.8 9h3.8L12 21z" fill="#17a2c6"/><path d="M9.6 9h4.8L12 21z" fill="#79e2f7"/><path d="M14.4 9h3.8L12 21z" fill="#0d84a8"/><path d="M3 9h18M9.6 9l2.4 12M14.4 9L12 21M5.8 9L7 3M18.2 9L17 3" fill="none" stroke="#0b4f63" stroke-width="0.7" opacity="0.5"/><path d="M9.6 6.1h2.3l-.8 2H9z" fill="#ffffff" opacity="0.85"/><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="none" stroke="#0b4f63" stroke-width="1.6" stroke-linejoin="round"/><path d="M20.7 1.3l.55 1.45L22.7 3.3l-1.45.55L20.7 5.3l-.55-1.45L18.7 3.3l1.45-.55z" fill="#ffffff" stroke="#0e7ea3" stroke-width="0.5" stroke-linejoin="round"/></svg>';const GEM_SVG_SM='<svg class="gem-ico sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="#29b7d8"/><path d="M7 3h10l-1.6 2.4H8.6z" fill="#8fe9fb"/><path d="M7 3l1.6 2.4L5.8 9H3z" fill="#5fd7f2"/><path d="M17 3l4 6h-2.8L15.4 5.4z" fill="#1aa8cc"/><path d="M8.6 5.4h6.8L18.2 9H5.8z" fill="#cdf6ff"/><path d="M5.8 9h3.8L12 21z" fill="#17a2c6"/><path d="M9.6 9h4.8L12 21z" fill="#79e2f7"/><path d="M14.4 9h3.8L12 21z" fill="#0d84a8"/><path d="M3 9h18M9.6 9l2.4 12M14.4 9L12 21M5.8 9L7 3M18.2 9L17 3" fill="none" stroke="#0b4f63" stroke-width="0.7" opacity="0.5"/><path d="M9.6 6.1h2.3l-.8 2H9z" fill="#ffffff" opacity="0.85"/><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="none" stroke="#0b4f63" stroke-width="1.6" stroke-linejoin="round"/><path d="M20.7 1.3l.55 1.45L22.7 3.3l-1.45.55L20.7 5.3l-.55-1.45L18.7 3.3l1.45-.55z" fill="#ffffff" stroke="#0e7ea3" stroke-width="0.5" stroke-linejoin="round"/></svg>';function fmtDPS(v){return fmtNum(v)}function fmtNum(v){v=Math.round(v);const a=Math.abs(v);if(a<1000)return ""+v;const units=[[1000000000000000000,"Qi"],[1000000000000000,"Qa"],[1000000000000,"T"],[1e9,"B"],[1e6,"M"],[1000,"K"]];for(const[u,s]of units){if(a>=u){const x=v/u;const str=x>=100?Math.round(x).toString():x>=10?(Math.round(x*10)/10).toString():(Math.round(x*100)/100).toString();return str+s}}return v.toLocaleString("en-US")}function fmtVal(v){return(Math.round(v*10)/10).toString()}function fmt2(v){return(Math.round(v*100)/100).toString()}function fmtTime(s){const m=Math.floor(s/60),ss=Math.floor(s%60);return m>0?m+":"+String(ss).padStart(2,"0"):ss+"s"}function updateEnemyBar(){const e=G.enemy;if(!e)return;if(enemyNameEl._v!==e.name){enemyNameEl._v=e.name;enemyNameEl.textContent=e.name}const _fmBar=G.fightMode;const _metaPrefix=_fmBar&&_fmBar.type==="challenge"?"⚔️ DAILY CHALLENGE":_fmBar&&_fmBar.type==="prize"?("🎰 PRIZE FIGHT · FLOOR "+(_fmBar.floor||1)):(e.world!=null?(WORLDS[e.world].name.toUpperCase()+" · "+(e.wslot+1)+" / 6"):(GROUPS[e.group].name.toUpperCase()+" · "+(e.idx+1)+" / 60"));const _metaHtml=_metaPrefix+(e.world!=null?(e.worldBoss?' · <span class="boss-tag">WORLD BOSS</span>':e.miniBoss?' · <span class="elite">MINI BOSS</span>':""):(e.boss?' · <span class="boss-tag">BOSS</span>':e.elite?' · <span class="elite">GROUP ELITE</span>':""))+(e.hard?' · <span class="hard-tag">HARD</span>':"")+(e.enraged||e._modEnraged?' · <span class="boss-tag">ENRAGED</span>':"")+(e.berserk?' · <span class="boss-tag">BERSERK</span>':"");if(enemyMetaEl._v!==_metaHtml){enemyMetaEl._v=_metaHtml;enemyMetaEl.innerHTML=_metaHtml}hpTrackEl.classList.toggle("boss",!!e.boss);hpTrackEl.classList.toggle("hard",!!e.hard);const pct=Math.max(0,e.hp/e.maxHp*100);hpFillEl.style.transform="scaleX("+(pct/100)+")";hpTextEl.textContent=fmtNum(Math.max(0,Math.ceil(e.hp)))+" / "+fmtNum(e.maxHp)+" ("+Math.ceil(pct)+"%)"}function updatePlayerBar(hurt){const max=fightMaxHp();playerFillEl.style.transform="scaleX("+Math.max(0,Math.min(1,G.playerHp/max))+")";playerFillEl.classList.toggle("low",G.playerHp/max<=0.3);const _pt=fmtNum(Math.max(0,Math.ceil(G.playerHp)))+" / "+fmtNum(max)+" HP";if(playerTextEl._v!==_pt){playerTextEl._v=_pt;playerTextEl.textContent=_pt}const precTagEl = $("precTag");
+if(G.fightMode&&(G.fightMode.type==="challenge"||G.fightMode.type==="prize")){const _c=activeChallengeCond();if(_c){G.pendingStageBanner={title:_c.icon+" "+condFlavourName(_c,G.current),sub:_c.desc,tag:"anomaly"}}else if(G.fightMode.type==="prize"){G.pendingStageBanner={title:"[[ico:slot]] PRIZE FIGHT · FLOOR "+G.fightMode.floor,sub:((G.fightMode.activeContract&&G.fightMode.activeContract.badge)||"CONTRACT")+" · WIN FOR "+fmtNum(G.fightMode.activeContract?G.fightMode.activeContract.coinAdd:0)+" [[ico:coin]] BASE",tag:"proc"}}}if(G.finisherTrial&&isBossTier(G.enemy)&&G.tab==="battle"&&!G.finisherTrial.started&&!currentSkinTrialPractice()){G.finisherTrial.started=true;Save.store()}G.spawnGate={t:0,def:def};if(!_FM){const _mr=milestoneRewardPreviewFor(G.enemy);if(_mr&&(!G.seenRewardNotices||G.seenRewardNotices.indexOf(_mr.key)<0)){G.pendingRewardNotice=_mr;}}if(typeof updateStarLiveHud==="function")updateStarLiveHud(true);if(typeof updateAutoAdvanceBtn==="function")updateAutoAdvanceBtn();showFightLoader();G.phase="loading";G.phaseT=0;if(!initial)Sound.pop();updateEnemyBar();updatePlayerBar();Music.sync()}function startBossIntro(def){G.phase="bossIntro";G.phaseT=0;biNameEl.textContent=def.name.toUpperCase();const biSpecEl=$("biSpec");if(biSpecEl){const bsi=bossSpecialFor(def);const lines=[];if(bsi&&bsi.bs)lines.push("[[ico:crown]] "+bsi.bs.name+" \u2014 "+(bsi.bs.blurb||bsi.bs.desc||""));if(bsi&&bsi.hb)lines.push("[[ico:ankh]] "+bsi.hb.name+" \u2014 "+bsi.hb.blurb);const fallbackSig=!def.boss?sigSpecText(def):"";biSpecEl.textContent=lines.length?lines.join("\n"):fallbackSig;biSpecEl.style.display=(lines.length||fallbackSig)?"":"none"}biSpriteEl.src=def.spr.thumb;biSpriteEl.alt=def.name;const bs=Math.round(128*Math.min(def.scale||1,1.8));biSpriteEl.style.width=bs+"px";biSpriteEl.style.height=bs+"px";bossIntroEl.classList.add("open");G.shake=Math.max(G.shake,13);Sound.bossIntro()}function endBossIntro(){if(G.phase!=="bossIntro")return;bossIntroEl.classList.remove("open");G.phase="fighting";G.phaseT=0;G.slapT=0;G.damageDone=false;G.fightFlashT=0.55;flushPendingStageBanner();if(typeof updateStarLiveHud==="function")updateStarLiveHud(true);Sound.pop()}const $=(id)=>document.getElementById(id);const coinCountEl=$("coinCount"),dpsEl=$("dpsValue"),dpsActualEl=$("dpsActual"),dpsPillEl=$("dpsPill"),levelValEl=$("levelVal"),enemyNameEl=$("enemyName"),enemyMetaEl=$("enemyMeta"),hpFillEl=$("hpFill"),hpTextEl=$("hpText"),coinPillEl=$("coinPill"),comboTagEl=$("comboTag"),capNoteEl=$("capNote"),levelUpBtnEl=$("levelUpBtn"),attrListEl=$("attrList"),selListEl=$("selList"),selProgressEl=$("selProgress"),attrPanelEl=$("attrPanel"),attrToggleEl=$("attrToggle"),playerBarEl=$("playerBar"),playerFillEl=$("playerFill"),playerTextEl=$("playerText"),atkRowEl=$("atkRow"),atkFillEl=$("atkFill"),atkTimeEl=$("atkTime"),endOverlayEl=$("endOverlay"),endHeadEl=$("endHead"),endSubEl=$("endSub"),endSpriteEl=$("endSprite"),endStatsEl=$("endStats"),endUnlockEl=$("endUnlock"),againBtnEl=$("againBtn"),chooseBtnEl=$("chooseBtn"),nextBtnEl=$("nextBtn"),skillTreeEl=$("skillTreeWrap"),skillDetailEl=$("skillDetail"),skillCoinsEl=$("skillCoins"),skillOwnedEl=$("skillOwned"),statsGridEl=$("statsGrid"),achListEl=$("achList"),startMenuEl=$("startMenu"),gemCountEl=$("gemCount"),appEl=$("app"),shopListEl=$("shopList"),shopSubEl=$("shopSub"),shopCoinsEl=$("shopCoins"),shopGemsEl=$("shopGems"),awayCardEl=$("awayCard"),awayTextEl=$("awayText"),awayAmtEl=$("awayAmt"),hpTrackEl=$("hpTrack"),swTagEl=$("swTag"),bossIntroEl=$("bossIntro"),biSpriteEl=$("biSprite"),biNameEl=$("biName"),levelUpOverlayEl=$("levelUpOverlay"),luHeadEl=$("luHead"),luIconEl=$("luIcon"),luNewEl=$("luNew"),luNameEl=$("luName"),luFxEl=$("luFx"),luGainsEl=$("luGains"),endTrophyEl=$("endTrophy"),endHomeBtnEl=$("endHomeBtn"),abilitiesListEl=$("abilitiesList");const COIN_SVG='<svg class="coin-ico sm" viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="coinGold" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#fff8c4"/><stop offset="0.45" stop-color="#ffdf4d"/><stop offset="1" stop-color="#f6ad1f"/></radialGradient></defs><circle cx="12" cy="12" r="9.3" fill="url(#coinGold)" stroke="#652b00" stroke-width="1.9"/><circle cx="12" cy="12" r="6.9" fill="#ffcf3d" stroke="#c47f0a" stroke-width="1"/><path d="M12.0 8.6L12.9 11.1L15.5 11.2L13.4 12.8L14.2 15.3L12.0 13.8L9.8 15.3L10.6 12.8L8.5 11.2L11.1 11.1z" fill="#fff3ae" stroke="#a16207" stroke-width="0.9" stroke-linejoin="round"/><ellipse cx="8.4" cy="7.4" rx="3.2" ry="1.9" fill="#ffffff" opacity="0.55" transform="rotate(-32 8.4 7.4)"/><path d="M19.4 1.9l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#ffffff" stroke="#d97706" stroke-width="0.6" stroke-linejoin="round"/></svg>';const GEM_SVG='<svg class="gem-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="#29b7d8"/><path d="M7 3h10l-1.6 2.4H8.6z" fill="#8fe9fb"/><path d="M7 3l1.6 2.4L5.8 9H3z" fill="#5fd7f2"/><path d="M17 3l4 6h-2.8L15.4 5.4z" fill="#1aa8cc"/><path d="M8.6 5.4h6.8L18.2 9H5.8z" fill="#cdf6ff"/><path d="M5.8 9h3.8L12 21z" fill="#17a2c6"/><path d="M9.6 9h4.8L12 21z" fill="#79e2f7"/><path d="M14.4 9h3.8L12 21z" fill="#0d84a8"/><path d="M3 9h18M9.6 9l2.4 12M14.4 9L12 21M5.8 9L7 3M18.2 9L17 3" fill="none" stroke="#0b4f63" stroke-width="0.7" opacity="0.5"/><path d="M9.6 6.1h2.3l-.8 2H9z" fill="#ffffff" opacity="0.85"/><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="none" stroke="#0b4f63" stroke-width="1.6" stroke-linejoin="round"/><path d="M20.7 1.3l.55 1.45L22.7 3.3l-1.45.55L20.7 5.3l-.55-1.45L18.7 3.3l1.45-.55z" fill="#ffffff" stroke="#0e7ea3" stroke-width="0.5" stroke-linejoin="round"/></svg>';const GEM_SVG_SM='<svg class="gem-ico sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="#29b7d8"/><path d="M7 3h10l-1.6 2.4H8.6z" fill="#8fe9fb"/><path d="M7 3l1.6 2.4L5.8 9H3z" fill="#5fd7f2"/><path d="M17 3l4 6h-2.8L15.4 5.4z" fill="#1aa8cc"/><path d="M8.6 5.4h6.8L18.2 9H5.8z" fill="#cdf6ff"/><path d="M5.8 9h3.8L12 21z" fill="#17a2c6"/><path d="M9.6 9h4.8L12 21z" fill="#79e2f7"/><path d="M14.4 9h3.8L12 21z" fill="#0d84a8"/><path d="M3 9h18M9.6 9l2.4 12M14.4 9L12 21M5.8 9L7 3M18.2 9L17 3" fill="none" stroke="#0b4f63" stroke-width="0.7" opacity="0.5"/><path d="M9.6 6.1h2.3l-.8 2H9z" fill="#ffffff" opacity="0.85"/><path d="M7 3h10l4 6-9 12L3 9l4-6z" fill="none" stroke="#0b4f63" stroke-width="1.6" stroke-linejoin="round"/><path d="M20.7 1.3l.55 1.45L22.7 3.3l-1.45.55L20.7 5.3l-.55-1.45L18.7 3.3l1.45-.55z" fill="#ffffff" stroke="#0e7ea3" stroke-width="0.5" stroke-linejoin="round"/></svg>';function fmtDPS(v){return fmtNum(v)}function fmtNum(v){v=Math.round(v);const a=Math.abs(v);if(a<1000)return ""+v;const units=[[1000000000000000000,"Qi"],[1000000000000000,"Qa"],[1000000000000,"T"],[1e9,"B"],[1e6,"M"],[1000,"K"]];for(const[u,s]of units){if(a>=u){const x=v/u;const str=x>=100?Math.round(x).toString():x>=10?(Math.round(x*10)/10).toString():(Math.round(x*100)/100).toString();return str+s}}return v.toLocaleString("en-US")}function fmtVal(v){return(Math.round(v*10)/10).toString()}function fmt2(v){return(Math.round(v*100)/100).toString()}function fmtTime(s){const m=Math.floor(s/60),ss=Math.floor(s%60);return m>0?m+":"+String(ss).padStart(2,"0"):ss+"s"}function updateEnemyBar(){const e=G.enemy;if(!e)return;if(enemyNameEl._v!==e.name){enemyNameEl._v=e.name;enemyNameEl.textContent=e.name}const _fmBar=G.fightMode;const _metaPrefix=_fmBar&&_fmBar.type==="challenge"?"[[ico:swords]] DAILY CHALLENGE":_fmBar&&_fmBar.type==="prize"?("[[ico:slot]] PRIZE FIGHT · FLOOR "+(_fmBar.floor||1)):(e.world!=null?(WORLDS[e.world].name.toUpperCase()+" · "+(e.wslot+1)+" / 6"):(GROUPS[e.group].name.toUpperCase()+" · "+(e.idx+1)+" / 60"));const _metaHtml=_metaPrefix+(e.world!=null?(e.worldBoss?' · <span class="boss-tag">WORLD BOSS</span>':e.miniBoss?' · <span class="elite">MINI BOSS</span>':""):(e.boss?' · <span class="boss-tag">BOSS</span>':e.elite?' · <span class="elite">GROUP ELITE</span>':""))+(e.hard?' · <span class="hard-tag">HARD</span>':"")+(e.enraged||e._modEnraged?' · <span class="boss-tag">ENRAGED</span>':"")+(e.berserk?' · <span class="boss-tag">BERSERK</span>':"");if(enemyMetaEl._v!==_metaHtml){enemyMetaEl._v=_metaHtml;enemyMetaEl.innerHTML=_metaHtml}hpTrackEl.classList.toggle("boss",!!e.boss);hpTrackEl.classList.toggle("hard",!!e.hard);const pct=Math.max(0,e.hp/e.maxHp*100);hpFillEl.style.transform="scaleX("+(pct/100)+")";hpTextEl.textContent=fmtNum(Math.max(0,Math.ceil(e.hp)))+" / "+fmtNum(e.maxHp)+" ("+Math.ceil(pct)+"%)"}function updatePlayerBar(hurt){const max=fightMaxHp();playerFillEl.style.transform="scaleX("+Math.max(0,Math.min(1,G.playerHp/max))+")";playerFillEl.classList.toggle("low",G.playerHp/max<=0.3);const _pt=fmtNum(Math.max(0,Math.ceil(G.playerHp)))+" / "+fmtNum(max)+" HP";if(playerTextEl._v!==_pt){playerTextEl._v=_pt;playerTextEl.textContent=_pt}const precTagEl = $("precTag");
 if(precTagEl){
   if(hasPrecision() && G.phase==="fighting"){
     const cnt = (G.weak&&G.weak.count)||0;
     const cap = weakCap();
     precTagEl.style.display = "";
-    const _pct="🎯 " + cnt + "/" + cap + " CRITS";if(precTagEl._v!==_pct){precTagEl._v=_pct;precTagEl.textContent=_pct}
+    const _pct="[[ico:target]] " + cnt + "/" + cap + " CRITS";if(precTagEl._v!==_pct){precTagEl._v=_pct;precTagEl.textContent=_pct}
     precTagEl.classList.toggle("max", cnt >= cap);
   } else {
     precTagEl.style.display = "none";
@@ -919,36 +920,36 @@ function milestoneRewardPreviewFor(e){
     if(wd.indexOf(e.wslot)>=0)return null;
     const rel=(CONFIG.relics||[]).find(r=>r.srcW===e.world&&r.srcS===e.wslot);
     if(rel&&!(G.relics&&G.relics[rel.id])){
-      return{key:"w_rel_"+rel.id,title:"🌀 RELIC KEEPER",sub:"First clear drops "+rel.icon+" "+rel.name+" Relic + Soul Embers!"};
+      return{key:"w_rel_"+rel.id,title:"[[ico:cyclone]] RELIC KEEPER",sub:"First clear drops "+rel.icon+" "+rel.name+" Relic + Soul Embers!"};
     }
     if(e.world===0&&e.wslot===5){
-      return{key:"w_0_5",title:"🌀 REALM BOSS UNLOCK",sub:"First clear opens Shadow Verse + Dragon Mastery 2 (+45% DMG) and unlocks the Slap Barrage Special! Earn 2★+ for +30 💎!"};
+      return{key:"w_0_5",title:"[[ico:cyclone]] REALM BOSS UNLOCK",sub:"First clear opens Shadow Verse + Dragon Mastery 2 (+45% DMG) and unlocks the Slap Barrage Special! Earn 2[[ico:star]]+ for +30 [[ico:gem]]!"};
     }
     return null;
   }
   if(e.hard||!G.defeated||G.defeated.has(e.idx))return null;
   if(e.idx===4&&!hasSkill("secondHand")){
-    return{key:"c_4",title:"🎁 VICTORY UNLOCKS",sub:"Beat Grumpy Teddy to unlock Second Hand (2× Speed) & Daily Chest! Earn 2★+ for +"+Math.max(3,stagePotentialGems(e).total)+" 💎!"};
+    return{key:"c_4",title:"[[ico:gift]] VICTORY UNLOCKS",sub:"Beat Grumpy Teddy to unlock Second Hand (2× Speed) & Daily Chest! Earn 2[[ico:star]]+ for +"+Math.max(3,stagePotentialGems(e).total)+" [[ico:gem]]!"};
   }
   if(e.idx===6){
     return null;
   }
   if(e.idx===9){
-    return{key:"c_9",title:"🎁 VICTORY UNLOCKS",sub:"Beat Monkey to unlock Auto Slap, Double Slap, Blitz, Prize Fight & Daily Challenge! Earn 2★+ for +8 💎!"};
+    return{key:"c_9",title:"[[ico:gift]] VICTORY UNLOCKS",sub:"Beat Monkey to unlock Auto Slap, Double Slap, Blitz, Prize Fight & Daily Challenge! Earn 2[[ico:star]]+ for +8 [[ico:gem]]!"};
   }
   if(e.idx===19){
-    return{key:"c_19",title:"🎁 VICTORY UNLOCKS",sub:"Beat Dark Knight to unlock Iron Guard Special! Earn 2★+ for +8 💎!"};
+    return{key:"c_19",title:"[[ico:gift]] VICTORY UNLOCKS",sub:"Beat Dark Knight to unlock Iron Guard Special! Earn 2[[ico:star]]+ for +8 [[ico:gem]]!"};
   }
   if(e.idx===39){
-    return{key:"c_39",title:"🎁 VICTORY UNLOCKS",sub:"Beat Pharaoh Revenant to unlock Uppercut Punch Special! Earn 2★+ for +8 💎!"};
+    return{key:"c_39",title:"[[ico:gift]] VICTORY UNLOCKS",sub:"Beat Pharaoh Revenant to unlock Uppercut Punch Special! Earn 2[[ico:star]]+ for +8 [[ico:gem]]!"};
   }
   if(e.idx===59){
-    return{key:"c_59",title:"🎁 FINAL VICTORY UNLOCKS",sub:"Complete the Campaign to unlock the Restore Health Special, open Worlds Portal & Campaign Mastery (+25% DMG)! Earn 2★+ for +"+stagePotentialGems(e).total+" 💎!"};
+    return{key:"c_59",title:"[[ico:gift]] FINAL VICTORY UNLOCKS",sub:"Complete the Campaign to unlock the Restore Health Special, open Worlds Portal & Campaign Mastery (+25% DMG)! Earn 2[[ico:star]]+ for +"+stagePotentialGems(e).total+" [[ico:gem]]!"};
   }
   const ch=CONFIG.firstClearChests&&CONFIG.firstClearChests[e.idx];
   if(ch){
     const _totG=Math.max(ch.gems||0,stagePotentialGems(e).total||0);
-    return{key:"c_"+e.idx,title:"🎁 GROUP FINALE REWARD",sub:"First victory drops +"+fmtNum(ch.coins)+" coins & unlocks Hard Mode! Earn 2★+ for +"+_totG+" 💎!"};
+    return{key:"c_"+e.idx,title:"[[ico:gift]] GROUP FINALE REWARD",sub:"First victory drops +"+fmtNum(ch.coins)+" coins & unlocks Hard Mode! Earn 2[[ico:star]]+ for +"+_totG+" [[ico:gem]]!"};
   }
   return null;
 }
@@ -1076,12 +1077,12 @@ function feedEvent(text, tag){
   const po=$("pauseOverlay");
   if(po&&po.style.display!=="none")renderPauseCombatLog();
 }
-function applySpecialHit(dmg,tag,side){const e=G.enemy;if(!e||e.dead||dmg<=0)return;G.fightFinisher=true;if(G.anomaly&&G.anomaly.id==="sudden")dmg=Math.round(dmg*2.2);if(tag==="slash")skinFx("slash",0.3);else if(tag==="bolt")skinFx("bolt",0.3);const st=stats();const hpBefore=e.hp;if(!(G.fightMode&&G.fightMode.type==="blitz")){if(e.worldBoss)dmg=Math.min(dmg,Math.max(1,Math.round(e.maxHp*0.14)));else if(e.idx===59||(e.miniBoss&&e.world!=null))dmg=Math.min(dmg,Math.max(1,Math.round(e.maxHp*0.20)));else if(e.world!=null)dmg=Math.min(dmg,Math.max(1,Math.round(e.maxHp*0.30)));}if(perfectDemoOn())dmg=Math.min(dmg,Math.max(0,e.hp-1));e.hp-=dmg;if(G.fightMode&&G.fightMode.type==="blitz"&&G.blitz){G.blitz.dmg+=dmg;e.hp=e.maxHp}const recD=G.enemyRecords[e.idx]||{k:0,f:0,d:0};recD.d=(recD.d||0)+dmg;G.enemyRecords[e.idx]=recD;e.hitT=0.28;e.squashT=0.16;G.stats.damage+=dmg;G.stats.slaps+=1;if(side){/* marks removed */}G.shake=Math.max(G.shake,tag==="ultimate"?CONFIG.feel.shakeUltPx:tag==="heavy"?CONFIG.feel.shakeHeavyPx:9);const geo=enemyGeom();const gx=side==="R"?(e.spr.eyeL[0]+e.spr.eyeR[0]-e.spr.cheek[0]):e.spr.cheek[0];const cx2=geo.cx+(gx-e.spr.cols/2)*geo.px,cy2=geo.feetY-geo.h+e.spr.cheek[1]*geo.px;G.impacts.push({x:cx2,y:cy2,t:0,life:0.34,tag:tag==="ultimate"?"ultimate":"crit"});emitCombatHit(_combatVfx,{x:cx2,y:cy2,cx:geo.cx,cy:geo.feetY-geo.h*0.5,w:geo.w,h:geo.h,side:side||"R",tag,isCrit:tag==="crit"||tag==="ultimate",frenzy:G.frenzyT>0,dmg});const specDir = side==="R"?1:(side==="L"?-1:(Math.random()<0.5?1:-1)); G.dmgNums.push({x:geo.cx+specDir*Math.max(geo.w*0.34,30)+(Math.random()*12-6),y:cy2-8,vx:specDir*(42+Math.random()*22),vy:-74-Math.random()*20,t:0,life:1.05,text:fmtNum(dmg),tag,rot:(Math.random()*0.16-0.08)});G.dmgLog.push({t:G.time,dmg});consumeCritTax();consumeModCritHeal();let gain=miteSiphon(slapCoinGain(e,dmg,hpBefore,st,tag==="crit",false));if(gain>0){G.totalCoins+=gain;G.stats.coinsEarned+=gain;dailyAdd("battleCoins",gain);G.fightHitCoins+=gain;G.coinsDirty=true;const tgt2=coinTarget();G.coinsFx.push({x:cx2,y:cy2,vx:(Math.random()*2-1)*50,vy:-130,t:0,state:"burst",value:gain,tx:tgt2.x,ty:tgt2.y,flyT:0,sx:0,sy:0,idx:95});}Sound.slap(tag);if(tag==="crit"||tag==="ultimate")doHaptic(tag==="ultimate"?24:14);updateEnemyBar();if(e.boss&&!e.enraged&&(G.enrageGraceT||0)<=0&&e.hp>0&&e.hp<=e.maxHp*CONFIG.boss.enrageBelow){e.enraged=true;showCombatBanner("🔥 ENRAGED!", "enraged");G.shake=Math.max(G.shake,15);Sound.roar();updateEnemyBar()}if(e.hp<=0)killEnemy()}
-function castSpecial(id){if(G.slapBarrage)return false;if(activeModFlag("disableSpecials"))return false;if(id==="restoreHealth"&&G.fightMode&&G.fightMode.type==="challenge"){showCombatBanner("🔒 RESTORE HEALTH SEALED IN DAILY","proc");return false}if(id==="barrier"&&activeModFlag("disableGuard"))return false;const sp=specDef(id);if(!sp)return false;if(sp.minLevel&&G.level<sp.minLevel)return false;const lv=specLevel(id);if(!lv)return false;const e=G.enemy;if(!e||e.dead||G.tab!=="battle"||G.menuOpen||G.phase!=="fighting"||!G.running)return false;if((SP.cd[id]||0)>0)return false;if(e.traitPeelArmed){e.traitPeelArmed=false;e.traitPeelCd=7;showCombatBanner("🍌 PEEL CLEARED!","proc")}if(PFX.lockT>0||PFX.stunT>0)return false;const roll=DamageCalculator.roll("special");const _spMultMod=activeModNum("specialDmgMult",1)*(hasRunBoon("specialSpark")?1.2:1);let total=Math.max(1,Math.round(roll.damage*specMultNow(sp)*_spMultMod));let tag=roll.crit?"crit":"heavy";if(sp.critFx){total=Math.max(1,Math.round(roll.damage*specMultNow(sp)*_spMultMod*(roll.crit?1:stats().critMult)));tag="ultimate"}const _vented=PFX.overheatT>0;if(_vented){PFX.overheatT=0;PFX.defDownT=0;PFX.burnT=0;PFX.burnPer=0;PFX.burnTickT=0;PFX.overheatT=0;PFX.defDownT=0;total=Math.max(1,Math.round(total*(1+((CONFIG.bossSpecials&&CONFIG.bossSpecials[49]&&CONFIG.bossSpecials[49].ventBonus)||0.35))));updateFxChips();}SP.cd[id]=specCdOf(sp);G.fightSpecialsUsed=(G.fightSpecialsUsed||0)+1;dailyAdd("specials",1);window.__thLastSpecial={id,dmg:total};Sound.levelup();{const _spGeo=enemyGeom();emitCombatSpecial(_combatVfx,{id,cx:_spGeo.cx,cy:_spGeo.feetY-_spGeo.h*0.5,w:_spGeo.w,h:_spGeo.h});}if(sp.kind==="heal"){const hs=healStats(lv);if((G.healUsesLeft||0)<=0){SP.cd[id]=0;showCombatBanner("💚 NO HEALS LEFT THIS FIGHT","proc");renderSpecRail();return false}if(G.playerHp>=fightMaxHp()){SP.cd[id]=0;showCombatBanner("💚 HP ALREADY FULL","proc");renderSpecRail();return false}G.healUsesLeft-=1;const _healAmt=Math.min(fightMaxHp()-G.playerHp,Math.round(fightMaxHp()*hs.pct/100));G.playerHp+=_healAmt;window.__thLastSpecial={id,dmg:0,heal:_healAmt};showCombatBanner("💚 RESTORE HEALTH +"+fmtNum(_healAmt)+" HP ("+hs.pct+"%)","proc");pushPlayerFloater("+"+fmtNum(_healAmt)+" HP","heal");updatePlayerBar(true);updateFxChips();renderSpecRail();return true}if(sp.kind==="barrage"){const bs=barrageStats(lv);e.freezeT=Math.max(e.freezeT||0,bs.dur);G.slapBarrage={t:bs.dur,dur:bs.dur,taps:0,totalDmg:0,lv,tapMult:bs.tapMult,lastTapAt:-9,hand:hasSkill("secondHand")?"L":"R"};window.__thLastSpecial={id,dmg:0};G.shake=Math.max(G.shake,10);showCombatBanner(_vented?"🔥 THERMAL VENT! SLAP BARRAGE — TAP FAST!":"⏱ SLAP BARRAGE — TIME STOP! TAP FAST!","proc");try{Sound.slap("ultimate")}catch{}updateSlapBarrageHud();updateFxChips();renderSpecRail();return true}if(sp.kind==="barrier"){const bStats=barrierStats(lv);G.barrierHits=bStats.hits;G.barrierNegate=bStats.negate;G.barrierActive=true;if(_vented)showCombatBanner("🔥 THERMAL VENT! OVERHEAT PURGED!","proc");updateGuardHud();renderSpecRail();return true;}else if(sp.kind==="dot"){if(_vented)showCombatBanner("🔥 THERMAL VENT! OVERHEAT PURGED +35% DMG","proc");const ticks=Math.round(sp.dur*2);SP.dot={id,per:Math.max(1,Math.round(total/ticks)),left:ticks,tickT:0,tag};if(sp.id==="laser")SP.beamT=sp.dur;if(sp.slow)SP.curseT=sp.dur}else{if(_vented)showCombatBanner("🔥 THERMAL VENT! OVERHEAT PURGED +35% DMG","proc");applySpecialHit(total,tag,sp.id==="doubleSlap"?"L":(hasSkill("secondHand")?G.slapHand:"R"));if(sp.id==="doubleSlap"){SP.bothT=0.38;skinFx("burst",0.3)}if(sp.id==="uppercut"||sp.id==="meteor"){const spDur=sp.stun||3;trySpecialStun(spDur,true);SP.uppercutT=0.9;SP.meteorT=0.9;G.shake=Math.max(G.shake,20);showCombatBanner("🥊 DIZZYING UPPERCUT!", "crit");Sound.slap("ultimate");}else if(sp.stun){const spDur=sp.stun;trySpecialStun(spDur);}}renderSpecRail();return true}
+function applySpecialHit(dmg,tag,side){const e=G.enemy;if(!e||e.dead||dmg<=0)return;G.fightFinisher=true;if(G.anomaly&&G.anomaly.id==="sudden")dmg=Math.round(dmg*2.2);if(tag==="slash")skinFx("slash",0.3);else if(tag==="bolt")skinFx("bolt",0.3);const st=stats();const hpBefore=e.hp;if(!(G.fightMode&&G.fightMode.type==="blitz")){if(e.worldBoss)dmg=Math.min(dmg,Math.max(1,Math.round(e.maxHp*0.14)));else if(e.idx===59||(e.miniBoss&&e.world!=null))dmg=Math.min(dmg,Math.max(1,Math.round(e.maxHp*0.20)));else if(e.world!=null)dmg=Math.min(dmg,Math.max(1,Math.round(e.maxHp*0.30)));}if(perfectDemoOn())dmg=Math.min(dmg,Math.max(0,e.hp-1));e.hp-=dmg;if(G.fightMode&&G.fightMode.type==="blitz"&&G.blitz){G.blitz.dmg+=dmg;e.hp=e.maxHp}const recD=G.enemyRecords[e.idx]||{k:0,f:0,d:0};recD.d=(recD.d||0)+dmg;G.enemyRecords[e.idx]=recD;e.hitT=0.28;e.squashT=0.16;G.stats.damage+=dmg;G.stats.slaps+=1;if(side){/* marks removed */}G.shake=Math.max(G.shake,tag==="ultimate"?CONFIG.feel.shakeUltPx:tag==="heavy"?CONFIG.feel.shakeHeavyPx:9);const geo=enemyGeom();const gx=side==="R"?(e.spr.eyeL[0]+e.spr.eyeR[0]-e.spr.cheek[0]):e.spr.cheek[0];const cx2=geo.cx+(gx-e.spr.cols/2)*geo.px,cy2=geo.feetY-geo.h+e.spr.cheek[1]*geo.px;G.impacts.push({x:cx2,y:cy2,t:0,life:0.34,tag:tag==="ultimate"?"ultimate":"crit"});emitCombatHit(_combatVfx,{x:cx2,y:cy2,cx:geo.cx,cy:geo.feetY-geo.h*0.5,w:geo.w,h:geo.h,side:side||"R",tag,isCrit:tag==="crit"||tag==="ultimate",frenzy:G.frenzyT>0,dmg});const specDir = side==="R"?1:(side==="L"?-1:(Math.random()<0.5?1:-1)); G.dmgNums.push({x:geo.cx+specDir*Math.max(geo.w*0.34,30)+(Math.random()*12-6),y:cy2-8,vx:specDir*(42+Math.random()*22),vy:-74-Math.random()*20,t:0,life:1.05,text:fmtNum(dmg),tag,rot:(Math.random()*0.16-0.08)});G.dmgLog.push({t:G.time,dmg});consumeCritTax();consumeModCritHeal();let gain=miteSiphon(slapCoinGain(e,dmg,hpBefore,st,tag==="crit",false));if(gain>0){G.totalCoins+=gain;G.stats.coinsEarned+=gain;dailyAdd("battleCoins",gain);G.fightHitCoins+=gain;G.coinsDirty=true;const tgt2=coinTarget();G.coinsFx.push({x:cx2,y:cy2,vx:(Math.random()*2-1)*50,vy:-130,t:0,state:"burst",value:gain,tx:tgt2.x,ty:tgt2.y,flyT:0,sx:0,sy:0,idx:95});}Sound.slap(tag);if(tag==="crit"||tag==="ultimate")doHaptic(tag==="ultimate"?24:14);updateEnemyBar();if(e.boss&&!e.enraged&&(G.enrageGraceT||0)<=0&&e.hp>0&&e.hp<=e.maxHp*CONFIG.boss.enrageBelow){e.enraged=true;showCombatBanner("[[ico:flame]] ENRAGED!", "enraged");G.shake=Math.max(G.shake,15);Sound.roar();updateEnemyBar()}if(e.hp<=0)killEnemy()}
+function castSpecial(id){if(G.slapBarrage)return false;if(activeModFlag("disableSpecials"))return false;if(id==="restoreHealth"&&G.fightMode&&G.fightMode.type==="challenge"){showCombatBanner("[[ico:lock]] RESTORE HEALTH SEALED IN DAILY","proc");return false}if(id==="barrier"&&activeModFlag("disableGuard"))return false;const sp=specDef(id);if(!sp)return false;if(sp.minLevel&&G.level<sp.minLevel)return false;const lv=specLevel(id);if(!lv)return false;const e=G.enemy;if(!e||e.dead||G.tab!=="battle"||G.menuOpen||G.phase!=="fighting"||!G.running)return false;if((SP.cd[id]||0)>0)return false;if(e.traitPeelArmed){e.traitPeelArmed=false;e.traitPeelCd=7;showCombatBanner("[[ico:banana]] PEEL CLEARED!","proc")}if(PFX.lockT>0||PFX.stunT>0)return false;const roll=DamageCalculator.roll("special");const _spMultMod=activeModNum("specialDmgMult",1)*(hasRunBoon("specialSpark")?1.2:1);let total=Math.max(1,Math.round(roll.damage*specMultNow(sp)*_spMultMod));let tag=roll.crit?"crit":"heavy";if(sp.critFx){total=Math.max(1,Math.round(roll.damage*specMultNow(sp)*_spMultMod*(roll.crit?1:stats().critMult)));tag="ultimate"}const _vented=PFX.overheatT>0;if(_vented){PFX.overheatT=0;PFX.defDownT=0;PFX.burnT=0;PFX.burnPer=0;PFX.burnTickT=0;PFX.overheatT=0;PFX.defDownT=0;total=Math.max(1,Math.round(total*(1+((CONFIG.bossSpecials&&CONFIG.bossSpecials[49]&&CONFIG.bossSpecials[49].ventBonus)||0.35))));updateFxChips();}SP.cd[id]=specCdOf(sp);G.fightSpecialsUsed=(G.fightSpecialsUsed||0)+1;dailyAdd("specials",1);window.__thLastSpecial={id,dmg:total};Sound.levelup();{const _spGeo=enemyGeom();emitCombatSpecial(_combatVfx,{id,cx:_spGeo.cx,cy:_spGeo.feetY-_spGeo.h*0.5,w:_spGeo.w,h:_spGeo.h});}if(sp.kind==="heal"){const hs=healStats(lv);if((G.healUsesLeft||0)<=0){SP.cd[id]=0;showCombatBanner("[[ico:heart-green]] NO HEALS LEFT THIS FIGHT","proc");renderSpecRail();return false}if(G.playerHp>=fightMaxHp()){SP.cd[id]=0;showCombatBanner("[[ico:heart-green]] HP ALREADY FULL","proc");renderSpecRail();return false}G.healUsesLeft-=1;const _healAmt=Math.min(fightMaxHp()-G.playerHp,Math.round(fightMaxHp()*hs.pct/100));G.playerHp+=_healAmt;window.__thLastSpecial={id,dmg:0,heal:_healAmt};showCombatBanner("[[ico:heart-green]] RESTORE HEALTH +"+fmtNum(_healAmt)+" HP ("+hs.pct+"%)","proc");pushPlayerFloater("+"+fmtNum(_healAmt)+" HP","heal");updatePlayerBar(true);updateFxChips();renderSpecRail();return true}if(sp.kind==="barrage"){const bs=barrageStats(lv);e.freezeT=Math.max(e.freezeT||0,bs.dur);G.slapBarrage={t:bs.dur,dur:bs.dur,taps:0,totalDmg:0,lv,tapMult:bs.tapMult,lastTapAt:-9,hand:hasSkill("secondHand")?"L":"R"};window.__thLastSpecial={id,dmg:0};G.shake=Math.max(G.shake,10);showCombatBanner(_vented?"[[ico:flame]] THERMAL VENT! SLAP BARRAGE — TAP FAST!":"[[ico:timer]] SLAP BARRAGE — TIME STOP! TAP FAST!","proc");try{Sound.slap("ultimate")}catch{}updateSlapBarrageHud();updateFxChips();renderSpecRail();return true}if(sp.kind==="barrier"){const bStats=barrierStats(lv);G.barrierHits=bStats.hits;G.barrierNegate=bStats.negate;G.barrierActive=true;if(_vented)showCombatBanner("[[ico:flame]] THERMAL VENT! OVERHEAT PURGED!","proc");updateGuardHud();renderSpecRail();return true;}else if(sp.kind==="dot"){if(_vented)showCombatBanner("[[ico:flame]] THERMAL VENT! OVERHEAT PURGED +35% DMG","proc");const ticks=Math.round(sp.dur*2);SP.dot={id,per:Math.max(1,Math.round(total/ticks)),left:ticks,tickT:0,tag};if(sp.id==="laser")SP.beamT=sp.dur;if(sp.slow)SP.curseT=sp.dur}else{if(_vented)showCombatBanner("[[ico:flame]] THERMAL VENT! OVERHEAT PURGED +35% DMG","proc");applySpecialHit(total,tag,sp.id==="doubleSlap"?"L":(hasSkill("secondHand")?G.slapHand:"R"));if(sp.id==="doubleSlap"){SP.bothT=0.38;skinFx("burst",0.3)}if(sp.id==="uppercut"||sp.id==="meteor"){const spDur=sp.stun||3;trySpecialStun(spDur,true);SP.uppercutT=0.9;SP.meteorT=0.9;G.shake=Math.max(G.shake,20);showCombatBanner("[[ico:glove]] DIZZYING UPPERCUT!", "crit");Sound.slap("ultimate");}else if(sp.stun){const spDur=sp.stun;trySpecialStun(spDur);}}renderSpecRail();return true}
 function tickSpecials(dt){let dirty=false;const _cdSpd=(PFX.dragT>0?SIG_FX.emp.cdSpeedMult:1)*activeModNum("specialCdSpeedMult",1);for(const id in SP.cd){if(SP.cd[id]>0){SP.cd[id]=Math.max(0,SP.cd[id]-dt*_cdSpd);dirty=true}}if(SP.stunT>0){SP.stunT=Math.max(0,SP.stunT-dt);if(SP.stunT<=0&&G.enemy)G.enemy.stunImmuneUntil=(G.time||0)+(CONFIG.fx.stunImmunitySec||2.5)}if(SP.curseT>0)SP.curseT=Math.max(0,SP.curseT-dt);if(SP.bothT>0)SP.bothT=Math.max(0,SP.bothT-dt);if(SP.uppercutT>0)SP.uppercutT=Math.max(0,SP.uppercutT-dt);if(SP.meteorT>0)SP.meteorT=Math.max(0,SP.meteorT-dt);if(SP.beamT>0)SP.beamT=Math.max(0,SP.beamT-dt);if(SKFX.t>0)SKFX.t=Math.max(0,SKFX.t-dt);if(G.skinLungeT>0)G.skinLungeT=Math.max(0,G.skinLungeT-dt);if((G.procLockT||0)>0)updateProcChip();if(G.barrierFlashT>0){G.barrierFlashT=Math.max(0,G.barrierFlashT-dt);updateGuardHud();}if(G.timeStopT>0)G.timeStopT=Math.max(0,G.timeStopT-dt);if(G.procLockT>0)G.procLockT=Math.max(0,G.procLockT-dt);if(SP.dot){const d=SP.dot;d.tickT+=dt;if(d.tickT>=0.5){d.tickT=0;d.left-=1;applySpecialHit(d.per,d.tag,Math.random()<0.5?"L":"R");if(d.left<=0||!G.enemy||G.enemy.dead)SP.dot=null}}if(SP.burn){const bn=SP.burn;bn.tickT+=dt;if(bn.tickT>=0.5){bn.tickT=0;bn.left-=1;applySpecialHit(bn.per,"burn",Math.random()<0.5?"L":"R");if(bn.left<=0||!G.enemy||G.enemy.dead)SP.burn=null}}if(SP.venom){const vn=SP.venom;vn.tickT+=dt;if(vn.tickT>=0.5){vn.tickT=0;vn.left-=1;applySpecialHit(vn.per,"venom",Math.random()<0.5?"L":"R");if(vn.left<=0||!G.enemy||G.enemy.dead)SP.venom=null}}if(dirty)renderSpecRailCd()}
 
-function hurtPlayer(dmg,unblockable,isEnemyAtk,srcKind){if(G.debugGod)return;if(isEnemyAtk!==false&&G.anomaly&&G.phase==="fighting"){if(G.anomaly.id==="sudden")dmg=Math.round(dmg*2.2);else if(G.anomaly.id==="pinata")dmg=Math.max(1,Math.round(dmg*0.5));else if(G.anomaly.id==="storm")dmg=Math.max(1,Math.round(dmg*0.5))}if(isEnemyAtk&&PFX.glassT>0)dmg=Math.round(dmg*SIG_FX.glass.dmgMult);if(isEnemyAtk&&(G.hardMode||(G.enemy&&G.enemy.hard)))dmg=Math.round(dmg*((G.enemy&&G.enemy.hardDmgMult)||(CONFIG.hard&&CONFIG.hard.dmgMult)||1));if(srcKind&&(srcKind==="special"||srcKind==="signature"||srcKind==="signature_dot")&&hasAbility("sovereignsGuard"))dmg=Math.max(1,Math.round(dmg*(1-((CONFIG.abilityFx&&CONFIG.abilityFx.sovereignsGuardSpecialReduction)||0.15))));if((G.invulnT||0)>0){if(isEnemyAtk&&(PFX.exposedAtk||PFX.exposedT>0)){PFX.exposedAtk=false;PFX.exposedT=0;updateFxChips();}return;}if(G.phase!=="fighting"||!G.enemy||G.enemy.dead||G.playerHp<=0)return;const st=stats();let mitigated=0;const _effUnblockable=!!unblockable||activeModFlag("enemyUnblockable")||activeModFlag("disableGuard");if(!_effUnblockable&&G.barrierActive&&(G.barrierHits||0)>0){const negFrac=G.barrierNegate||1.0;const negDmg=Math.round(dmg*negFrac);mitigated+=negDmg;dmg=Math.max(0,dmg-negDmg);G.barrierHits-=1;G.fightParries=(G.fightParries||0)+1;dailyAdd("parries",1);G.barrierFlashT=0.45;if(hasAbility("swiftRecovery"))G.swiftRecoveryT=2.5;if(hasAbility("riposteMastery")){const rst=stats();const rcd=Math.max(1,Math.round(rst.damage*((CONFIG.abilityFx&&CONFIG.abilityFx.riposteCounterMult)||2.2)*((G.enemy.boss||G.enemy.elite||G.enemy.miniBoss||G.enemy.worldBoss)?rst.bossDmgMult:1)));if(hasSkill("frenzy")&&G.frenzyT<=0){G.frenzyMeter=Math.min(100,G.frenzyMeter+((CONFIG.abilityFx&&CONFIG.abilityFx.riposteFrenzyGain)||10));updateFrenzyBar()}applySpecialHit(rcd,"crit");pushPlayerFloater("RIPOSTE ×"+fmtVal(((CONFIG.abilityFx&&CONFIG.abilityFx.riposteCounterMult)||2.2)),"crit")}if(G.barrierHits<=0){G.barrierActive=false;}if(isEnemyAtk&&(PFX.exposedAtk||PFX.exposedT>0)){PFX.exposedAtk=false;PFX.exposedT=0;updateFxChips();}updateGuardHud();pushPlayerFloater("🛡️ BLOCKED!","block");emitCombatBlock(_combatVfx,{x:W*0.5,y:H*0.78,counter:false});Sound.pop();if(dmg<=0){if(hasSkill("aegisBulwark")&&mitigated>0){const reflectDmg=Math.max(1,Math.round(mitigated*((CONFIG.skillFx&&CONFIG.skillFx.aegisReflect)||0.5)));showCombatBanner("🛡️ GUARD REFLECT "+fmtNum(reflectDmg), "proc");applySpecialHit(reflectDmg,"proc");}updatePlayerBar();return;}}if(isEnemyAtk&&srcKind!=="dot"&&srcKind!=="signature_dot"){const _ehFrac=activeModNum("enemyHealPctOnHit",0);if(_ehFrac>0&&G.enemy.hp>0){const _ehAmt=Math.max(1,Math.round(G.enemy.maxHp*_ehFrac));G.enemy.hp=Math.min(G.enemy.maxHp,G.enemy.hp+_ehAmt);const _geoE=enemyGeom();G.dmgNums.push({x:_geoE.cx,y:_geoE.feetY-_geoE.h*0.8,vy:-40,t:0,life:0.85,text:"🦇 +"+fmtNum(_ehAmt),tag:"heal",rot:0});updateEnemyBar();}}if(isEnemyAtk&&(PFX.exposedAtk||PFX.exposedT>0)){dmg=Math.max(1,Math.round(dmg*1.35));PFX.exposedAtk=false;PFX.exposedT=0;updateFxChips();}const _drBase=dmg;if(st.damageReduction&&!activeModFlag("disableDefense")){const reduced=Math.max(1,Math.round(dmg*(1-(PFX.defDownT>0?st.damageReduction*0.5:st.damageReduction))));mitigated+=(dmg-reduced);dmg=reduced;}if((hasAbility("toughGrit")||G.level>=30)&&G.playerHp/fightMaxHp()<=(CONFIG.abilityFx.toughGritHp||0.40)){const _tgF=Math.min(hasAbility("toughGrit")?(CONFIG.abilityFx.toughGritReduction||0.80):1,G.level>=30?((CONFIG.abilityFx&&CONFIG.abilityFx.brownBeltReduction)||0.85):1);const tg=Math.max(1,Math.round(dmg*_tgF));mitigated+=(dmg-tg);dmg=tg;}if(G.level>=20&&isEnemyAtk!==false&&srcKind!=="signature_dot"&&srcKind!=="dot"){G.counterCadenceArmed=true;}if(hasAbility("thickSkin")){const thick=Math.max(1,Math.round(dmg*(CONFIG.abilityFx.thickSkin||0.90)));mitigated+=(dmg-thick);dmg=thick;}if(_drBase>0&&dmg<_drBase*0.55){const _giveBack=Math.round(_drBase*0.55)-dmg;if(_giveBack>0){dmg+=_giveBack;mitigated=Math.max(0,mitigated-_giveBack);}}if(!activeModFlag("disableShields")&&G.kineticShield&&G.kineticShield>0){const abs=Math.min(G.kineticShield,dmg);G.kineticShield-=abs;dmg-=abs;mitigated+=abs;pushPlayerFloater("🛡️ ABSORB -"+fmtNum(abs),"shield");if(dmg<=0){if(hasSkill("aegisBulwark")&&mitigated>0){const reflectDmg=Math.max(1,Math.round(mitigated*((CONFIG.skillFx&&CONFIG.skillFx.aegisReflect)||0.5)));showCombatBanner("🛡️ GUARD REFLECT "+fmtNum(reflectDmg), "proc");applySpecialHit(reflectDmg,"proc");}updatePlayerBar();return;}}if(hasSkill("aegisBulwark")&&mitigated>0){const reflectDmg=Math.max(1,Math.round(mitigated*((CONFIG.skillFx&&CONFIG.skillFx.aegisReflect)||0.5)));showCombatBanner("🛡️ GUARD REFLECT "+fmtNum(reflectDmg), "proc");applySpecialHit(reflectDmg,"proc");}if(!activeModFlag("disableSecondWind")&&G.playerHp-dmg<=0&&G.level>=15&&!G.secondWindUsed){G.secondWindUsed=true;G.playerHp=Math.ceil(fightMaxHp()*(CONFIG.abilityFx.secondWindFrac||0.30));G.invulnT=1.5;G.swFlashT=0.7;G.shake=Math.max(G.shake,12);showCombatBanner("❤️ SECOND WIND!", "secondwind");Sound.levelup();updatePlayerBar(true);return;}if(!activeModFlag("disableSecondWind")&&G.playerHp-dmg<=0&&hasArt("phoenixHeart")&&!G.phoenixUsed){G.phoenixUsed=true;G.playerHp=Math.ceil(fightMaxHp()*0.25);G.invulnT=1.5;G.swFlashT=0.7;G.shake=Math.max(G.shake,12);showCombatBanner("🕊️ PHOENIX HEART!", "secondwind");Sound.levelup();updatePlayerBar(true);return;}if(isEnemyAtk===false&&G.playerHp>1&&dmg>=G.playerHp)dmg=G.playerHp-1;G.playerHp=Math.max(0,G.playerHp-dmg);G.fightDamageTaken+=dmg;G.playerFlashT=0.4;G.shake=Math.max(G.shake,11);Sound.hurt();updatePlayerBar(true);if(typeof updateStarLiveHud==="function")updateStarLiveHud();if(G.playerHp<=0)loseFight()}let fxHtmlCache="~";
-function updateFxChips(){const el=document.getElementById("fxChips");if(!el)return;let h="";const chip=(cls,txt)=>'<span class="fx-chip '+cls+'">'+txt+"</span>";if(G.debugGod)h+=chip("god","\uD83D\uDC1E GOD MODE");if(G.enemy&&G.phase==="fighting"){const _sg=signatureFor(G.enemy);const _bsTop=G.enemy.boss&&CONFIG.bossSpecials&&CONFIG.bossSpecials[G.enemy.idx];if(_bsTop)h+=chip("boss-spec","\u{1F451} "+_bsTop.name);else if(_sg)h+=chip("sig",sigIco(_sg.id)+" "+_sg.name);const _tr=G.enemy.trait?traitForIdx(G.enemy.idx):null;if(_tr)h+=chip("trait",_tr.icon+" "+_tr.name+((G.enemy.traitLockT||0)>0?" · GRABBED "+Math.ceil(G.enemy.traitLockT)+"s":(G.enemy.traitVulnT||0)>0?" · OPEN!":G.enemy.trait==="hoarder"&&(G.enemy.traitStolen||0)>0?" · HOARD "+fmtNum(G.enemy.traitStolen):G.enemy.traitPeelArmed?" · PEEL ARMED!":G.enemy.trait==="honk"?" · HONK "+Math.ceil(G.enemy.traitHonkCd||0)+"s":""));const _mc=activeChallengeCond();if(_mc)h+=chip("challenge",_mc.icon+" "+condFlavourName(_mc,G.enemy.idx));}const bs=G.enemy&&CONFIG.bossSpecials&&CONFIG.bossSpecials[G.enemy.idx];const bsName=bs?bs.name:"SPECIAL";if(PFX.stunT>0)h+=chip("stun",(bs&&bs.kind==="heavy"?(bsName+" · "):"")+"STUNNED · "+Math.ceil(PFX.stunT)+"s");if(PFX.accT>0){const accLbl=PFX.accName||(bs&&bs.kind==="acc"?bs.name:"DIRT FLING");const accPct=Math.round((PFX.accAmt!=null?PFX.accAmt:0.25)*100);h+=chip("acc",accLbl+" · ACC −"+accPct+"% · "+Math.ceil(PFX.accT)+"s");}if(PFX.slowT>0)h+=chip("slow",(PFX.slowName||bsName)+" · −"+Math.round(PFX.slowAmt*100)+"% SPEED · "+Math.ceil(PFX.slowT)+"s");if(PFX.lockT>0)h+=chip("lock","SPECIALS LOCKED · "+Math.ceil(PFX.lockT)+"s");if(PFX.overheatT>0)h+=chip("burn","🌡️ OVERHEATED · DEF ½× · CAST SPECIAL! · "+Math.ceil(PFX.overheatT)+"s");if(PFX.burnT>0&&PFX.overheatT<=0)h+=chip("burn",bsName+" · "+Math.ceil(PFX.burnT)+"s");if(PFX.exposedAtk||PFX.exposedT>0)h+=chip("exposed","\u26A0 EXPOSED \u00B7 +35% NEXT HIT");if(PFX.miteT>0)h+=chip("acc","\u{1FAB2} -30% \u{1FA99} \u00B7 "+Math.ceil(PFX.miteT)+"s");if(PFX.mudT>0){if(mudDipping())h+=chip("acc","\u{1F9F4} SLIP! +35% MISS");else h+=chip("acc","\u{1F9F4} SLIP "+Math.max(1,Math.ceil(2-(((G.time||0)-(PFX.mudStart||0))%3)))+"s")}if(PFX.recoilSlaps>0)h+=chip("stun","\u{1FAA8} RECOIL "+(8-((PFX.recoilCount||0)%8))+"S");if(PFX.thornsT>0)h+=chip("shield","\u{1F335} 6% REFL \u00B7 "+Math.ceil(PFX.thornsT)+"s");if(PFX.decayT>0)h+=chip("slow","\u{1F940} -"+Math.round((1-decayFactor())*100)+"% DMG \u00B7 "+Math.ceil(PFX.decayT)+"s");if(PFX.dragT>0)h+=chip("lock","\u{1F300} CD ½× \u00B7 "+Math.ceil(PFX.dragT)+"s");if(PFX.overdriveT>0)h+=chip("exposed","\u26A1 OVERDRIVE · FOE +20% SPD · CRITS +20% · "+Math.ceil(PFX.overdriveT)+"s");if(PFX.webStacks>0)h+=chip("slow","\u{1F578}\uFE0F -"+(PFX.webStacks*10)+"% SPD");if(PFX.abyssStacks>0&&PFX.abyssT>0)h+=chip("slow","\u{1F30A} UNDERTOW \u00D7"+PFX.abyssStacks+" \u00B7 -"+Math.round(PFX.abyssStacks*SIG_FX.abyss.slowPerStack*100)+"% SPD \u00B7 -"+Math.min(75,Math.round(PFX.abyssStacks*(SIG_FX.abyss.healCutPerStack||0.25)*100))+"% HEAL \u00B7 "+Math.ceil(PFX.abyssT)+"s");if(PFX.critTaxT>0)h+=chip("burn","\u{1F3DC}\uFE0F CRIT TAX \u00B7 "+Math.ceil(PFX.critTaxT)+"s");if(PFX.glassT>0)h+=chip("exposed","\u{1F9CA} +25% DMG \u00B7 "+Math.ceil(PFX.glassT)+"s");if(PFX.emberT>0)h+=chip("burn","\u{1F525} BURN \u00B7 "+Math.ceil(PFX.emberT)+"s"+(((G.time||0)-(G.lastSlapAt||0)>1.5)?" ×2!":""));if(specLevel("restoreHealth")>0&&(G.healUsesLeft||0)>0)h+=chip("heal","💚 HEAL ×"+G.healUsesLeft);if(G.enemy&&(G.enemy.freezeT||0)>0)h+=chip("freeze","⏱ TIME STOP "+Math.ceil(G.enemy.freezeT)+"s");if((G.invulnT||0)>0)h+=chip("god","🕊️ "+Math.ceil(G.invulnT)+"s");if(G.weak&&G.weak.active)h+=chip("weak","🎯 TAP WEAK SPOT!");if(G.anomaly&&ANOMALIES[G.anomaly.id]&&G.phase==="fighting")h+=chip("anomaly",G.anomaly.id==="pinata"?("🪅 PIÑATA · FLEES "+Math.max(0,Math.ceil(15-G.fightTime))+"s · SLAP COINS ×3"):("🌀 "+ANOMALIES[G.anomaly.id].name));if(G.runBuffs&&G.phase==="fighting"){const _rbk=Object.keys(G.runBuffs).filter((k)=>G.runBuffs[k]&&k!=="secondBreath");if(_rbk.length){const _rbp=_rbk.slice(0,6).map((k)=>{const _d=buffDef(k)||prizeBoonById(k);const _v=G.runBuffs[k];return (_d?_d.icon:"\u2022")+((typeof _v==="number"&&_v>1)?"\u00D7"+_v:"")});h+=chip("gauntlet","\u{1F94A} "+_rbp.join(" ")+(_rbk.length>6?" +"+(_rbk.length-6):""))}};const fm=G.fightMode;if(fm&&fm.type==="challenge")h+=chip("challenge","⚔️ CHALLENGE · +"+(fm.gems||10)+"💎");else if(fm&&fm.type==="prize")h+=chip("gauntlet","🎰 FLOOR "+(fm.floor||1)+" · POT "+fmtNum((fm.pot&&fm.pot.coins)||0));const hbx=CONFIG.healBosses&&G.enemy&&CONFIG.healBosses[G.enemy.idx];const _hlft=hbx?(Array.isArray(hbx.at)?hbx.at.filter((th)=>!(G.enemy.healUsed&&G.enemy.healUsed[th])).length:Math.max(0,(hbx.count||0)-Object.keys(G.enemy.healUsed||{}).length)):0;if(hbx&&_hlft>0)h+=chip("heal","\u2625 "+hbx.name+" \u00D7"+_hlft);const e=G.enemy;if(e&&e.bsShield>0)h+=chip("shield",bsName+" · "+e.bsShield+" SLAPS · HITS DEAL "+Math.round((1-(e.bsShieldAmt||0.5))*100)+"%");const now=trustedNowMs();if((G.gemCoinBoostUntil||0)>now){const gl=Math.ceil((G.gemCoinBoostUntil-now)/1000);const gh=Math.floor(gl/3600),gm=Math.floor((gl%3600)/60);h+=chip("ad-coin","💎 2× · "+(gh>0?gh+"h":gm+"m"));}else if(G.adCoinBoostUntil>now){const left=Math.ceil((G.adCoinBoostUntil-now)/1000);const m=Math.floor(left/60),s=left%60;h+=chip("ad-coin","💰 2× · "+m+":"+String(s).padStart(2,"0"));}if(adDmgBoostActive()){h+=chip("ad-dmg","💥 2× · "+(G.adDmgWins||0)+"W")}else if((G.adDmgWins||0)>0&&(G.adDmgAttempts||0)>0&&G.fightMode&&G.fightMode.type==="blitz"){h+=chip("ad-dmg","💥 2× · PAUSED")}if(h!==fxHtmlCache){fxHtmlCache=h;el.innerHTML=h;invalidateSafeBounds();}}
+function hurtPlayer(dmg,unblockable,isEnemyAtk,srcKind){if(G.debugGod)return;if(isEnemyAtk!==false&&G.anomaly&&G.phase==="fighting"){if(G.anomaly.id==="sudden")dmg=Math.round(dmg*2.2);else if(G.anomaly.id==="pinata")dmg=Math.max(1,Math.round(dmg*0.5));else if(G.anomaly.id==="storm")dmg=Math.max(1,Math.round(dmg*0.5))}if(isEnemyAtk&&PFX.glassT>0)dmg=Math.round(dmg*SIG_FX.glass.dmgMult);if(isEnemyAtk&&(G.hardMode||(G.enemy&&G.enemy.hard)))dmg=Math.round(dmg*((G.enemy&&G.enemy.hardDmgMult)||(CONFIG.hard&&CONFIG.hard.dmgMult)||1));if(srcKind&&(srcKind==="special"||srcKind==="signature"||srcKind==="signature_dot")&&hasAbility("sovereignsGuard"))dmg=Math.max(1,Math.round(dmg*(1-((CONFIG.abilityFx&&CONFIG.abilityFx.sovereignsGuardSpecialReduction)||0.15))));if((G.invulnT||0)>0){if(isEnemyAtk&&(PFX.exposedAtk||PFX.exposedT>0)){PFX.exposedAtk=false;PFX.exposedT=0;updateFxChips();}return;}if(G.phase!=="fighting"||!G.enemy||G.enemy.dead||G.playerHp<=0)return;const st=stats();let mitigated=0;const _effUnblockable=!!unblockable||activeModFlag("enemyUnblockable")||activeModFlag("disableGuard");if(!_effUnblockable&&G.barrierActive&&(G.barrierHits||0)>0){const negFrac=G.barrierNegate||1.0;const negDmg=Math.round(dmg*negFrac);mitigated+=negDmg;dmg=Math.max(0,dmg-negDmg);G.barrierHits-=1;G.fightParries=(G.fightParries||0)+1;dailyAdd("parries",1);G.barrierFlashT=0.45;if(hasAbility("swiftRecovery"))G.swiftRecoveryT=2.5;if(hasAbility("riposteMastery")){const rst=stats();const rcd=Math.max(1,Math.round(rst.damage*((CONFIG.abilityFx&&CONFIG.abilityFx.riposteCounterMult)||2.2)*((G.enemy.boss||G.enemy.elite||G.enemy.miniBoss||G.enemy.worldBoss)?rst.bossDmgMult:1)));if(hasSkill("frenzy")&&G.frenzyT<=0){G.frenzyMeter=Math.min(100,G.frenzyMeter+((CONFIG.abilityFx&&CONFIG.abilityFx.riposteFrenzyGain)||10));updateFrenzyBar()}applySpecialHit(rcd,"crit");pushPlayerFloater("RIPOSTE ×"+fmtVal(((CONFIG.abilityFx&&CONFIG.abilityFx.riposteCounterMult)||2.2)),"crit")}if(G.barrierHits<=0){G.barrierActive=false;}if(isEnemyAtk&&(PFX.exposedAtk||PFX.exposedT>0)){PFX.exposedAtk=false;PFX.exposedT=0;updateFxChips();}updateGuardHud();pushPlayerFloater("[[ico:shield]] BLOCKED!","block");emitCombatBlock(_combatVfx,{x:W*0.5,y:H*0.78,counter:false});Sound.pop();if(dmg<=0){if(hasSkill("aegisBulwark")&&mitigated>0){const reflectDmg=Math.max(1,Math.round(mitigated*((CONFIG.skillFx&&CONFIG.skillFx.aegisReflect)||0.5)));showCombatBanner("[[ico:shield]] GUARD REFLECT "+fmtNum(reflectDmg), "proc");applySpecialHit(reflectDmg,"proc");}updatePlayerBar();return;}}if(isEnemyAtk&&srcKind!=="dot"&&srcKind!=="signature_dot"){const _ehFrac=activeModNum("enemyHealPctOnHit",0);if(_ehFrac>0&&G.enemy.hp>0){const _ehAmt=Math.max(1,Math.round(G.enemy.maxHp*_ehFrac));G.enemy.hp=Math.min(G.enemy.maxHp,G.enemy.hp+_ehAmt);const _geoE=enemyGeom();G.dmgNums.push({x:_geoE.cx,y:_geoE.feetY-_geoE.h*0.8,vy:-40,t:0,life:0.85,text:"[[ico:bat]] +"+fmtNum(_ehAmt),tag:"heal",rot:0});updateEnemyBar();}}if(isEnemyAtk&&(PFX.exposedAtk||PFX.exposedT>0)){dmg=Math.max(1,Math.round(dmg*1.35));PFX.exposedAtk=false;PFX.exposedT=0;updateFxChips();}const _drBase=dmg;if(st.damageReduction&&!activeModFlag("disableDefense")){const reduced=Math.max(1,Math.round(dmg*(1-(PFX.defDownT>0?st.damageReduction*0.5:st.damageReduction))));mitigated+=(dmg-reduced);dmg=reduced;}if((hasAbility("toughGrit")||G.level>=30)&&G.playerHp/fightMaxHp()<=(CONFIG.abilityFx.toughGritHp||0.40)){const _tgF=Math.min(hasAbility("toughGrit")?(CONFIG.abilityFx.toughGritReduction||0.80):1,G.level>=30?((CONFIG.abilityFx&&CONFIG.abilityFx.brownBeltReduction)||0.85):1);const tg=Math.max(1,Math.round(dmg*_tgF));mitigated+=(dmg-tg);dmg=tg;}if(G.level>=20&&isEnemyAtk!==false&&srcKind!=="signature_dot"&&srcKind!=="dot"){G.counterCadenceArmed=true;}if(hasAbility("thickSkin")){const thick=Math.max(1,Math.round(dmg*(CONFIG.abilityFx.thickSkin||0.90)));mitigated+=(dmg-thick);dmg=thick;}if(_drBase>0&&dmg<_drBase*0.55){const _giveBack=Math.round(_drBase*0.55)-dmg;if(_giveBack>0){dmg+=_giveBack;mitigated=Math.max(0,mitigated-_giveBack);}}if(!activeModFlag("disableShields")&&G.kineticShield&&G.kineticShield>0){const abs=Math.min(G.kineticShield,dmg);G.kineticShield-=abs;dmg-=abs;mitigated+=abs;pushPlayerFloater("[[ico:shield]] ABSORB -"+fmtNum(abs),"shield");if(dmg<=0){if(hasSkill("aegisBulwark")&&mitigated>0){const reflectDmg=Math.max(1,Math.round(mitigated*((CONFIG.skillFx&&CONFIG.skillFx.aegisReflect)||0.5)));showCombatBanner("[[ico:shield]] GUARD REFLECT "+fmtNum(reflectDmg), "proc");applySpecialHit(reflectDmg,"proc");}updatePlayerBar();return;}}if(hasSkill("aegisBulwark")&&mitigated>0){const reflectDmg=Math.max(1,Math.round(mitigated*((CONFIG.skillFx&&CONFIG.skillFx.aegisReflect)||0.5)));showCombatBanner("[[ico:shield]] GUARD REFLECT "+fmtNum(reflectDmg), "proc");applySpecialHit(reflectDmg,"proc");}if(!activeModFlag("disableSecondWind")&&G.playerHp-dmg<=0&&G.level>=15&&!G.secondWindUsed){G.secondWindUsed=true;G.playerHp=Math.ceil(fightMaxHp()*(CONFIG.abilityFx.secondWindFrac||0.30));G.invulnT=1.5;G.swFlashT=0.7;G.shake=Math.max(G.shake,12);showCombatBanner("[[ico:heart]] SECOND WIND!", "secondwind");Sound.levelup();updatePlayerBar(true);return;}if(!activeModFlag("disableSecondWind")&&G.playerHp-dmg<=0&&hasArt("phoenixHeart")&&!G.phoenixUsed){G.phoenixUsed=true;G.playerHp=Math.ceil(fightMaxHp()*0.25);G.invulnT=1.5;G.swFlashT=0.7;G.shake=Math.max(G.shake,12);showCombatBanner("[[ico:dove]] PHOENIX HEART!", "secondwind");Sound.levelup();updatePlayerBar(true);return;}if(isEnemyAtk===false&&G.playerHp>1&&dmg>=G.playerHp)dmg=G.playerHp-1;G.playerHp=Math.max(0,G.playerHp-dmg);G.fightDamageTaken+=dmg;G.playerFlashT=0.4;G.shake=Math.max(G.shake,11);Sound.hurt();updatePlayerBar(true);if(typeof updateStarLiveHud==="function")updateStarLiveHud();if(G.playerHp<=0)loseFight()}let fxHtmlCache="~";
+function updateFxChips(){const el=document.getElementById("fxChips");if(!el)return;let h="";const chip=(cls,txt)=>'<span class="fx-chip '+cls+'">'+txt+"</span>";if(G.debugGod)h+=chip("god","[[ico:bug]] GOD MODE");if(G.enemy&&G.phase==="fighting"){const _sg=signatureFor(G.enemy);const _bsTop=G.enemy.boss&&CONFIG.bossSpecials&&CONFIG.bossSpecials[G.enemy.idx];if(_bsTop)h+=chip("boss-spec","[[ico:crown]] "+_bsTop.name);else if(_sg)h+=chip("sig",sigIco(_sg.id)+" "+_sg.name);const _tr=G.enemy.trait?traitForIdx(G.enemy.idx):null;if(_tr)h+=chip("trait",_tr.icon+" "+_tr.name+((G.enemy.traitLockT||0)>0?" · GRABBED "+Math.ceil(G.enemy.traitLockT)+"s":(G.enemy.traitVulnT||0)>0?" · OPEN!":G.enemy.trait==="hoarder"&&(G.enemy.traitStolen||0)>0?" · HOARD "+fmtNum(G.enemy.traitStolen):G.enemy.traitPeelArmed?" · PEEL ARMED!":G.enemy.trait==="honk"?" · HONK "+Math.ceil(G.enemy.traitHonkCd||0)+"s":""));const _mc=activeChallengeCond();if(_mc)h+=chip("challenge",_mc.icon+" "+condFlavourName(_mc,G.enemy.idx));}const bs=G.enemy&&CONFIG.bossSpecials&&CONFIG.bossSpecials[G.enemy.idx];const bsName=bs?bs.name:"SPECIAL";if(PFX.stunT>0)h+=chip("stun",(bs&&bs.kind==="heavy"?(bsName+" · "):"")+"STUNNED · "+Math.ceil(PFX.stunT)+"s");if(PFX.accT>0){const accLbl=PFX.accName||(bs&&bs.kind==="acc"?bs.name:"DIRT FLING");const accPct=Math.round((PFX.accAmt!=null?PFX.accAmt:0.25)*100);h+=chip("acc",accLbl+" · ACC −"+accPct+"% · "+Math.ceil(PFX.accT)+"s");}if(PFX.slowT>0)h+=chip("slow",(PFX.slowName||bsName)+" · −"+Math.round(PFX.slowAmt*100)+"% SPEED · "+Math.ceil(PFX.slowT)+"s");if(PFX.lockT>0)h+=chip("lock","SPECIALS LOCKED · "+Math.ceil(PFX.lockT)+"s");if(PFX.overheatT>0)h+=chip("burn","[[ico:thermo]] OVERHEATED · DEF ½× · CAST SPECIAL! · "+Math.ceil(PFX.overheatT)+"s");if(PFX.burnT>0&&PFX.overheatT<=0)h+=chip("burn",bsName+" · "+Math.ceil(PFX.burnT)+"s");if(PFX.exposedAtk||PFX.exposedT>0)h+=chip("exposed","[[ico:alert]] EXPOSED \u00B7 +35% NEXT HIT");if(PFX.miteT>0)h+=chip("acc","[[ico:bug]] -30% [[ico:coin]] \u00B7 "+Math.ceil(PFX.miteT)+"s");if(PFX.mudT>0){if(mudDipping())h+=chip("acc","[[ico:bottle]] SLIP! +35% MISS");else h+=chip("acc","[[ico:bottle]] SLIP "+Math.max(1,Math.ceil(2-(((G.time||0)-(PFX.mudStart||0))%3)))+"s")}if(PFX.recoilSlaps>0)h+=chip("stun","[[ico:rock]] RECOIL "+(8-((PFX.recoilCount||0)%8))+"S");if(PFX.thornsT>0)h+=chip("shield","[[ico:cactus]] 6% REFL \u00B7 "+Math.ceil(PFX.thornsT)+"s");if(PFX.decayT>0)h+=chip("slow","[[ico:flower]] -"+Math.round((1-decayFactor())*100)+"% DMG \u00B7 "+Math.ceil(PFX.decayT)+"s");if(PFX.dragT>0)h+=chip("lock","[[ico:cyclone]] CD ½× \u00B7 "+Math.ceil(PFX.dragT)+"s");if(PFX.overdriveT>0)h+=chip("exposed","[[ico:bolt]] OVERDRIVE · FOE +20% SPD · CRITS +20% · "+Math.ceil(PFX.overdriveT)+"s");if(PFX.webStacks>0)h+=chip("slow","[[ico:web]] -"+(PFX.webStacks*10)+"% SPD");if(PFX.abyssStacks>0&&PFX.abyssT>0)h+=chip("slow","[[ico:wave]] UNDERTOW \u00D7"+PFX.abyssStacks+" \u00B7 -"+Math.round(PFX.abyssStacks*SIG_FX.abyss.slowPerStack*100)+"% SPD \u00B7 -"+Math.min(75,Math.round(PFX.abyssStacks*(SIG_FX.abyss.healCutPerStack||0.25)*100))+"% HEAL \u00B7 "+Math.ceil(PFX.abyssT)+"s");if(PFX.critTaxT>0)h+=chip("burn","[[ico:desert]] CRIT TAX \u00B7 "+Math.ceil(PFX.critTaxT)+"s");if(PFX.glassT>0)h+=chip("exposed","[[ico:ice]] +25% DMG \u00B7 "+Math.ceil(PFX.glassT)+"s");if(PFX.emberT>0)h+=chip("burn","[[ico:flame]] BURN \u00B7 "+Math.ceil(PFX.emberT)+"s"+(((G.time||0)-(G.lastSlapAt||0)>1.5)?" ×2!":""));if(specLevel("restoreHealth")>0&&(G.healUsesLeft||0)>0)h+=chip("heal","[[ico:heart-green]] HEAL ×"+G.healUsesLeft);if(G.enemy&&(G.enemy.freezeT||0)>0)h+=chip("freeze","[[ico:timer]] TIME STOP "+Math.ceil(G.enemy.freezeT)+"s");if((G.invulnT||0)>0)h+=chip("god","[[ico:dove]] "+Math.ceil(G.invulnT)+"s");if(G.weak&&G.weak.active)h+=chip("weak","[[ico:target]] TAP WEAK SPOT!");if(G.anomaly&&ANOMALIES[G.anomaly.id]&&G.phase==="fighting")h+=chip("anomaly",G.anomaly.id==="pinata"?("[[ico:party]] PIÑATA · FLEES "+Math.max(0,Math.ceil(15-G.fightTime))+"s · SLAP COINS ×3"):("[[ico:cyclone]] "+ANOMALIES[G.anomaly.id].name));if(G.runBuffs&&G.phase==="fighting"){const _rbk=Object.keys(G.runBuffs).filter((k)=>G.runBuffs[k]&&k!=="secondBreath");if(_rbk.length){const _rbp=_rbk.slice(0,6).map((k)=>{const _d=buffDef(k)||prizeBoonById(k);const _v=G.runBuffs[k];return (_d?_d.icon:"\u2022")+((typeof _v==="number"&&_v>1)?"\u00D7"+_v:"")});h+=chip("gauntlet","[[ico:glove]] "+_rbp.join(" ")+(_rbk.length>6?" +"+(_rbk.length-6):""))}};const fm=G.fightMode;if(fm&&fm.type==="challenge")h+=chip("challenge","[[ico:swords]] CHALLENGE · +"+(fm.gems||10)+"[[ico:gem]]");else if(fm&&fm.type==="prize")h+=chip("gauntlet","[[ico:slot]] FLOOR "+(fm.floor||1)+" · POT "+fmtNum((fm.pot&&fm.pot.coins)||0));const hbx=CONFIG.healBosses&&G.enemy&&CONFIG.healBosses[G.enemy.idx];const _hlft=hbx?(Array.isArray(hbx.at)?hbx.at.filter((th)=>!(G.enemy.healUsed&&G.enemy.healUsed[th])).length:Math.max(0,(hbx.count||0)-Object.keys(G.enemy.healUsed||{}).length)):0;if(hbx&&_hlft>0)h+=chip("heal","[[ico:ankh]] "+hbx.name+" \u00D7"+_hlft);const e=G.enemy;if(e&&e.bsShield>0)h+=chip("shield",bsName+" · "+e.bsShield+" SLAPS · HITS DEAL "+Math.round((1-(e.bsShieldAmt||0.5))*100)+"%");const now=trustedNowMs();if((G.gemCoinBoostUntil||0)>now){const gl=Math.ceil((G.gemCoinBoostUntil-now)/1000);const gh=Math.floor(gl/3600),gm=Math.floor((gl%3600)/60);h+=chip("ad-coin","[[ico:gem]] 2× · "+(gh>0?gh+"h":gm+"m"));}else if(G.adCoinBoostUntil>now){const left=Math.ceil((G.adCoinBoostUntil-now)/1000);const m=Math.floor(left/60),s=left%60;h+=chip("ad-coin","[[ico:bag]] 2× · "+m+":"+String(s).padStart(2,"0"));}if(adDmgBoostActive()){h+=chip("ad-dmg","[[ico:burst]] 2× · "+(G.adDmgWins||0)+"W")}else if((G.adDmgWins||0)>0&&(G.adDmgAttempts||0)>0&&G.fightMode&&G.fightMode.type==="blitz"){h+=chip("ad-dmg","[[ico:burst]] 2× · PAUSED")}if(h!==fxHtmlCache){fxHtmlCache=h;el.innerHTML=h;invalidateSafeBounds();}}
 /* PAUSE PANEL · ACTIVE EFFECTS (2026-12-08): rendered fresh every time the
    pause overlay opens, reading the SAME live fight state updateFxChips()
    renders its chips from (PFX, G.*, SP, G.enemy) — no parallel bookkeeping,
@@ -1189,65 +1190,65 @@ function renderPauseEffects(){
   if(fkey!==pauseFxFightKey){pauseFxFightKey=fkey;pauseFxInfoOpen=null;}
   const keepScroll=list.scrollTop;
   /* ---- YOUR BUFFS ---- */
-  if(G.debugGod)buffs.push(row("buff","🐞","GOD MODE","Debug","god"));
-  if(specLevel("restoreHealth")>0)buffs.push(row("buff","💚","RESTORE HEALTH","Heal "+healStats(specLevel("restoreHealth")).pct+"% Max HP · "+(G.healUsesLeft||0)+" use(s) left this fight","restorehealth"));
+  if(G.debugGod)buffs.push(row("buff","[[ico:bug]]","GOD MODE","Debug","god"));
+  if(specLevel("restoreHealth")>0)buffs.push(row("buff","[[ico:heart-green]]","RESTORE HEALTH","Heal "+healStats(specLevel("restoreHealth")).pct+"% Max HP · "+(G.healUsesLeft||0)+" use(s) left this fight","restorehealth"));
   const nowMs=trustedNowMs();
-  if((G.gemCoinBoostUntil||0)>nowMs){const gl=Math.ceil((G.gemCoinBoostUntil-nowMs)/1000);const gh=Math.floor(gl/3600),gm=Math.floor((gl%3600)/60);buffs.push(row("buff","💎","24H BOOST · 2× COINS",gh+"h "+gm+"m left","gemcoin"));}
-  if(G.adCoinBoostUntil>nowMs){const left=Math.ceil((G.adCoinBoostUntil-nowMs)/1000);buffs.push(row("buff","💰","AD BOOST · 2× COINS",Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" left","adcoin"));}
-  if(adDmgBoostActive())buffs.push(row("buff","💥","AD BOOST · 2× DAMAGE",(G.adDmgWins||0)+" win"+((G.adDmgWins||0)===1?"":"s")+" left","addmg"));
-  else if((G.adDmgWins||0)>0&&(G.adDmgAttempts||0)>0&&G.fightMode&&G.fightMode.type==="blitz")buffs.push(row("buff","💥","AD BOOST · 2× DAMAGE","Paused in this mode","addmg"));
-  if((G.frenzyT||0)>0)buffs.push(row("buff","🔥","FRENZY",sec(G.frenzyT)+" left","frenzy"));
-  if((G.timeStopT||0)>0)buffs.push(row("buff","⏱️","TIME STOP",sec1(G.timeStopT)+" left","timestop"));
-  if(G.barrierActive&&(G.barrierHits||0)>0)buffs.push(row("buff","🛡️","GUARD BARRIER",G.barrierHits+" hit"+(G.barrierHits===1?"":"s")+" left · blocks "+Math.round((G.barrierNegate||1)*100)+"%","barrier"));
-  if((G.kineticShield||0)>0)buffs.push(row("buff","🔷","KINETIC SHIELD",fmtNum(G.kineticShield)+" HP","kinetic"));
-  if((G.invulnT||0)>0)buffs.push(row("buff","🕊️","INVULNERABLE",sec1(G.invulnT)+" left","invuln"));
-  if(G.runBuffs){for(const k in G.runBuffs){const v=G.runBuffs[k];if(!v||k==="secondHeart"||k==="secondBreath")continue;const d=prizeBoonById(k)||buffDef(k);let st="Active";if(typeof v==="number"&&v>1)st="×"+v;else if(k==="tonic")st=G.tonicUsedRound?"Re-arms next fight":"Armed";buffs.push(row("buff",d?(prizeBoonById(k)?d.icon:generatedIconImg('buff',d.id,'buff-row-ico')):"🥊",d?d.name:k.toUpperCase(),st,"buff:"+k));}}
+  if((G.gemCoinBoostUntil||0)>nowMs){const gl=Math.ceil((G.gemCoinBoostUntil-nowMs)/1000);const gh=Math.floor(gl/3600),gm=Math.floor((gl%3600)/60);buffs.push(row("buff","[[ico:gem]]","24H BOOST · 2× COINS",gh+"h "+gm+"m left","gemcoin"));}
+  if(G.adCoinBoostUntil>nowMs){const left=Math.ceil((G.adCoinBoostUntil-nowMs)/1000);buffs.push(row("buff","[[ico:bag]]","AD BOOST · 2× COINS",Math.floor(left/60)+":"+String(left%60).padStart(2,"0")+" left","adcoin"));}
+  if(adDmgBoostActive())buffs.push(row("buff","[[ico:burst]]","AD BOOST · 2× DAMAGE",(G.adDmgWins||0)+" win"+((G.adDmgWins||0)===1?"":"s")+" left","addmg"));
+  else if((G.adDmgWins||0)>0&&(G.adDmgAttempts||0)>0&&G.fightMode&&G.fightMode.type==="blitz")buffs.push(row("buff","[[ico:burst]]","AD BOOST · 2× DAMAGE","Paused in this mode","addmg"));
+  if((G.frenzyT||0)>0)buffs.push(row("buff","[[ico:flame]]","FRENZY",sec(G.frenzyT)+" left","frenzy"));
+  if((G.timeStopT||0)>0)buffs.push(row("buff","[[ico:timer]]","TIME STOP",sec1(G.timeStopT)+" left","timestop"));
+  if(G.barrierActive&&(G.barrierHits||0)>0)buffs.push(row("buff","[[ico:shield]]","GUARD BARRIER",G.barrierHits+" hit"+(G.barrierHits===1?"":"s")+" left · blocks "+Math.round((G.barrierNegate||1)*100)+"%","barrier"));
+  if((G.kineticShield||0)>0)buffs.push(row("buff","[[ico:gem]]","KINETIC SHIELD",fmtNum(G.kineticShield)+" HP","kinetic"));
+  if((G.invulnT||0)>0)buffs.push(row("buff","[[ico:dove]]","INVULNERABLE",sec1(G.invulnT)+" left","invuln"));
+  if(G.runBuffs){for(const k in G.runBuffs){const v=G.runBuffs[k];if(!v||k==="secondHeart"||k==="secondBreath")continue;const d=prizeBoonById(k)||buffDef(k);let st="Active";if(typeof v==="number"&&v>1)st="×"+v;else if(k==="tonic")st=G.tonicUsedRound?"Re-arms next fight":"Armed";buffs.push(row("buff",d?(prizeBoonById(k)?d.icon:generatedIconImg('buff',d.id,'buff-row-ico')):"[[ico:glove]]",d?d.name:k.toUpperCase(),st,"buff:"+k));}}
   /* ---- STAGE DEBUFF (this enemy's group signature — always shown) ---- */
   const sdSig=e?stageSigFor(e):null;
   const sdClaim=sdSig?sdSig.id:null;
-  if(sdSig){const inf=SIG_INFO[sdSig.id]||{ico:"⚠️"};const live=sigLiveState(sdSig.id);let nm=sdSig.name;if(sdSig.id==="sands"&&PFX.webStacks>0)nm+=" ×"+PFX.webStacks;else if(sdSig.id==="abyss"&&PFX.abyssStacks>0&&PFX.abyssT>0)nm+=" ×"+PFX.abyssStacks;stage.push(row("debuff",inf.ico,nm,live?live:"Fires every 3rd attack","sig:"+sdSig.id));}
+  if(sdSig){const inf=SIG_INFO[sdSig.id]||{ico:"[[ico:alert]]"};const live=sigLiveState(sdSig.id);let nm=sdSig.name;if(sdSig.id==="sands"&&PFX.webStacks>0)nm+=" ×"+PFX.webStacks;else if(sdSig.id==="abyss"&&PFX.abyssStacks>0&&PFX.abyssT>0)nm+=" ×"+PFX.abyssStacks;stage.push(row("debuff",inf.ico,nm,live?live:"Fires every 3rd attack","sig:"+sdSig.id));}
   /* ---- DEBUFFS ON YOU (the current enemy's signature is claimed by the
      STAGE DEBUFF entry above — never shown twice) ---- */
-  if(PFX.accT>0){const accLbl=PFX.accName||(bs&&bs.kind==="acc"?bs.name:"DIRT FLING");debuffs.push(row("debuff","🎯",accLbl,"ACC −"+Math.round((PFX.accAmt!=null?PFX.accAmt:0.25)*100)+"% · "+sec(PFX.accT)+" left","acc"));}
-  if(PFX.slowT>0)debuffs.push(row("debuff","🐌",bsName,"−"+Math.round(PFX.slowAmt*100)+"% speed · "+sec(PFX.slowT)+" left","slow"));
-  if(PFX.lockT>0)debuffs.push(row("debuff","🔒","SPECIALS LOCKED",sec(PFX.lockT)+" left","lock"));
-  if(PFX.overheatT>0)debuffs.push(row("debuff","🌡️","FURNACE OVERHEAT","DEF ½× · Burn · Cast Special to vent (+35%) · "+sec(PFX.overheatT)+" left","overheat"));
-  if(PFX.burnT>0&&PFX.overheatT<=0)debuffs.push(row("debuff","🔥",bsName,"Burn "+fmtNum(PFX.burnPer)+"/tick · "+sec1(PFX.burnT)+" left","burn"));
-  if(PFX.exposedAtk||PFX.exposedT>0)debuffs.push(row("debuff","⚠️","EXPOSED","+35% on next hit"+(PFX.exposedT>0?" · "+sec1(PFX.exposedT)+" left":""),"exposed"));
-  if(PFX.healCutT>0)debuffs.push(row("debuff","🩹","HEALING CUT","Healing −"+Math.round((PFX.healCutAmt||0.3)*100)+"% · "+sec(PFX.healCutT)+" left","healcut"));
-  if(PFX.leechDownT>0)debuffs.push(row("debuff","🩸","LIFESTEAL DOWN",sec(PFX.leechDownT)+" left","leechdown"));
-  if(PFX.miteT>0&&sdClaim!=="mite")debuffs.push(row("debuff","🪲","POCKET MITE","−30% slap coins · "+sec(PFX.miteT)+" left","sig:mite"));
-  if(PFX.mudT>0&&sdClaim!=="mud"){const slipIn=Math.max(1,Math.ceil(2-(((G.time||0)-(PFX.mudStart||0))%3)));debuffs.push(row("debuff","🧴","MUDDY PALMS",(mudDipping()?"Slipping now! +35% miss":"Slip in "+slipIn+"s")+" · "+sec(PFX.mudT)+" left","sig:mud"));}
-  if(PFX.recoilSlaps>0&&sdClaim!=="recoil")debuffs.push(row("debuff","🪨","BRACED RECOIL",PFX.recoilSlaps+" slaps left · next in "+(8-((PFX.recoilCount||0)%8)),"sig:recoil"));
-  if(PFX.thornsT>0&&sdClaim!=="thorns")debuffs.push(row("debuff","🌵","SPIKED PLATING","6% reflect · "+sec(PFX.thornsT)+" left","sig:thorns"));
-  if(PFX.decayT>0&&sdClaim!=="wither")debuffs.push(row("debuff","🥀","WITHERING TOUCH","DMG −"+Math.round((1-decayFactor())*100)+"% · "+sec(PFX.decayT)+" left","sig:wither"));
-  if(PFX.dragT>0&&sdClaim!=="emp")debuffs.push(row("debuff","🌀","CHI DISRUPTION","Specials charge ½× · "+sec(PFX.dragT)+" left","sig:emp"));
-  if(PFX.overdriveT>0&&sdClaim!=="overdrive")debuffs.push(row("debuff","⚡","MAGNETIC OVERDRIVE","Foe +20% spd · crits +20% & −1.5s · "+sec(PFX.overdriveT)+" left","sig:overdrive"));
-  if(PFX.webStacks>0&&sdClaim!=="sands")debuffs.push(row("debuff","🕸️","CURSED WEBBING ×"+PFX.webStacks,"−"+(PFX.webStacks*10)+"% speed · shed by slapping","sig:sands"));
-  if(PFX.abyssStacks>0&&PFX.abyssT>0&&sdClaim!=="abyss")debuffs.push(row("debuff","🌊","ABYSSAL UNDERTOW ×"+PFX.abyssStacks,"−"+Math.round(PFX.abyssStacks*SIG_FX.abyss.slowPerStack*100)+"% spd · −"+Math.min(75,Math.round(PFX.abyssStacks*(SIG_FX.abyss.healCutPerStack||0.25)*100))+"% heal · "+sec(PFX.abyssT)+" left","sig:abyss"));
-  if(PFX.critTaxT>0&&sdClaim!=="siphon")debuffs.push(row("debuff","🏜️","GILDED SIPHON","Crits taxed · "+sec(PFX.critTaxT)+" left","sig:siphon"));
-  if(PFX.glassT>0&&sdClaim!=="glass")debuffs.push(row("debuff","🧊","THIN ICE","Both sides +25% DMG · "+sec(PFX.glassT)+" left","sig:glass"));
-  if(PFX.emberT>0&&sdClaim!=="dragonfire")debuffs.push(row("debuff","🔥","DRACONIC SCORCH",(((G.time||0)-(G.lastSlapAt||0)>1.5)?"Flaring ×2! · ":"Burn ticks · ")+sec(PFX.emberT)+" left","sig:dragonfire"));
+  if(PFX.accT>0){const accLbl=PFX.accName||(bs&&bs.kind==="acc"?bs.name:"DIRT FLING");debuffs.push(row("debuff","[[ico:target]]",accLbl,"ACC −"+Math.round((PFX.accAmt!=null?PFX.accAmt:0.25)*100)+"% · "+sec(PFX.accT)+" left","acc"));}
+  if(PFX.slowT>0)debuffs.push(row("debuff","[[ico:bug]]",bsName,"−"+Math.round(PFX.slowAmt*100)+"% speed · "+sec(PFX.slowT)+" left","slow"));
+  if(PFX.lockT>0)debuffs.push(row("debuff","[[ico:lock]]","SPECIALS LOCKED",sec(PFX.lockT)+" left","lock"));
+  if(PFX.overheatT>0)debuffs.push(row("debuff","[[ico:thermo]]","FURNACE OVERHEAT","DEF ½× · Burn · Cast Special to vent (+35%) · "+sec(PFX.overheatT)+" left","overheat"));
+  if(PFX.burnT>0&&PFX.overheatT<=0)debuffs.push(row("debuff","[[ico:flame]]",bsName,"Burn "+fmtNum(PFX.burnPer)+"/tick · "+sec1(PFX.burnT)+" left","burn"));
+  if(PFX.exposedAtk||PFX.exposedT>0)debuffs.push(row("debuff","[[ico:alert]]","EXPOSED","+35% on next hit"+(PFX.exposedT>0?" · "+sec1(PFX.exposedT)+" left":""),"exposed"));
+  if(PFX.healCutT>0)debuffs.push(row("debuff","[[ico:bandage]]","HEALING CUT","Healing −"+Math.round((PFX.healCutAmt||0.3)*100)+"% · "+sec(PFX.healCutT)+" left","healcut"));
+  if(PFX.leechDownT>0)debuffs.push(row("debuff","[[ico:drop]]","LIFESTEAL DOWN",sec(PFX.leechDownT)+" left","leechdown"));
+  if(PFX.miteT>0&&sdClaim!=="mite")debuffs.push(row("debuff","[[ico:bug]]","POCKET MITE","−30% slap coins · "+sec(PFX.miteT)+" left","sig:mite"));
+  if(PFX.mudT>0&&sdClaim!=="mud"){const slipIn=Math.max(1,Math.ceil(2-(((G.time||0)-(PFX.mudStart||0))%3)));debuffs.push(row("debuff","[[ico:bottle]]","MUDDY PALMS",(mudDipping()?"Slipping now! +35% miss":"Slip in "+slipIn+"s")+" · "+sec(PFX.mudT)+" left","sig:mud"));}
+  if(PFX.recoilSlaps>0&&sdClaim!=="recoil")debuffs.push(row("debuff","[[ico:rock]]","BRACED RECOIL",PFX.recoilSlaps+" slaps left · next in "+(8-((PFX.recoilCount||0)%8)),"sig:recoil"));
+  if(PFX.thornsT>0&&sdClaim!=="thorns")debuffs.push(row("debuff","[[ico:cactus]]","SPIKED PLATING","6% reflect · "+sec(PFX.thornsT)+" left","sig:thorns"));
+  if(PFX.decayT>0&&sdClaim!=="wither")debuffs.push(row("debuff","[[ico:flower]]","WITHERING TOUCH","DMG −"+Math.round((1-decayFactor())*100)+"% · "+sec(PFX.decayT)+" left","sig:wither"));
+  if(PFX.dragT>0&&sdClaim!=="emp")debuffs.push(row("debuff","[[ico:cyclone]]","CHI DISRUPTION","Specials charge ½× · "+sec(PFX.dragT)+" left","sig:emp"));
+  if(PFX.overdriveT>0&&sdClaim!=="overdrive")debuffs.push(row("debuff","[[ico:bolt]]","MAGNETIC OVERDRIVE","Foe +20% spd · crits +20% & −1.5s · "+sec(PFX.overdriveT)+" left","sig:overdrive"));
+  if(PFX.webStacks>0&&sdClaim!=="sands")debuffs.push(row("debuff","[[ico:web]]","CURSED WEBBING ×"+PFX.webStacks,"−"+(PFX.webStacks*10)+"% speed · shed by slapping","sig:sands"));
+  if(PFX.abyssStacks>0&&PFX.abyssT>0&&sdClaim!=="abyss")debuffs.push(row("debuff","[[ico:wave]]","ABYSSAL UNDERTOW ×"+PFX.abyssStacks,"−"+Math.round(PFX.abyssStacks*SIG_FX.abyss.slowPerStack*100)+"% spd · −"+Math.min(75,Math.round(PFX.abyssStacks*(SIG_FX.abyss.healCutPerStack||0.25)*100))+"% heal · "+sec(PFX.abyssT)+" left","sig:abyss"));
+  if(PFX.critTaxT>0&&sdClaim!=="siphon")debuffs.push(row("debuff","[[ico:desert]]","GILDED SIPHON","Crits taxed · "+sec(PFX.critTaxT)+" left","sig:siphon"));
+  if(PFX.glassT>0&&sdClaim!=="glass")debuffs.push(row("debuff","[[ico:ice]]","THIN ICE","Both sides +25% DMG · "+sec(PFX.glassT)+" left","sig:glass"));
+  if(PFX.emberT>0&&sdClaim!=="dragonfire")debuffs.push(row("debuff","[[ico:flame]]","DRACONIC SCORCH",(((G.time||0)-(G.lastSlapAt||0)>1.5)?"Flaring ×2! · ":"Burn ticks · ")+sec(PFX.emberT)+" left","sig:dragonfire"));
   /* ---- ENEMY & STAGE ---- */
   const fm=G.fightMode;
-  if(fm&&fm.type==="challenge")foe.push(row("ctx","⚔️","DAILY CHALLENGE · +"+(fm.gems||10)+" 💎",fm.cond?fm.cond.name:""));
-  else if(fm&&fm.type==="prize")foe.push(row("ctx","🎰","PRIZE FIGHT · FLOOR "+(fm.floor||1),"Pot "+fmtNum((fm.pot&&fm.pot.coins)||0)+" 🪙"+((fm.pot&&fm.pot.gems)?" · +"+fm.pot.gems+" 💎":"")));
-  else if(fm&&fm.type==="blitz")foe.push(row("ctx","⚡","GOLDEN BLITZ",""));
+  if(fm&&fm.type==="challenge")foe.push(row("ctx","[[ico:swords]]","DAILY CHALLENGE · +"+(fm.gems||10)+" [[ico:gem]]",fm.cond?fm.cond.name:""));
+  else if(fm&&fm.type==="prize")foe.push(row("ctx","[[ico:slot]]","PRIZE FIGHT · FLOOR "+(fm.floor||1),"Pot "+fmtNum((fm.pot&&fm.pot.coins)||0)+" [[ico:coin]]"+((fm.pot&&fm.pot.gems)?" · +"+fm.pot.gems+" [[ico:gem]]":"")));
+  else if(fm&&fm.type==="blitz")foe.push(row("ctx","[[ico:bolt]]","GOLDEN BLITZ",""));
   const _actCond=activeChallengeCond();
   if(_actCond)foe.push(row("debuff",_actCond.icon,_actCond.name,_actCond.desc,"cond:"+_actCond.id));
-  if(G.anomaly&&ANOMALIES[G.anomaly.id]){const anIco={pinata:"🪅",sudden:"💀",storm:"🎯",berserk:"😤"}[G.anomaly.id]||"🌀";const anState=G.anomaly.id==="pinata"?("Flees in "+Math.max(0,Math.ceil(15-G.fightTime))+"s · coins ×3"):G.anomaly.id==="sudden"?"Both sides 2.2× DMG":G.anomaly.id==="storm"?"Slaps ½× · weak spots rain":"Enemy attacks 30% faster";foe.push(row("foe",anIco,ANOMALIES[G.anomaly.id].name,anState,"anomaly:"+G.anomaly.id));}
+  if(G.anomaly&&ANOMALIES[G.anomaly.id]){const anIco={pinata:"[[ico:party]]",sudden:"[[ico:skull]]",storm:"[[ico:target]]",berserk:"[[ico:anger]]"}[G.anomaly.id]||"[[ico:cyclone]]";const anState=G.anomaly.id==="pinata"?("Flees in "+Math.max(0,Math.ceil(15-G.fightTime))+"s · coins ×3"):G.anomaly.id==="sudden"?"Both sides 2.2× DMG":G.anomaly.id==="storm"?"Slaps ½× · weak spots rain":"Enemy attacks 30% faster";foe.push(row("foe",anIco,ANOMALIES[G.anomaly.id].name,anState,"anomaly:"+G.anomaly.id));}
   if(e&&e.trait){const _td=traitForIdx(e.idx);if(_td){let _ts=_td.intel;if(e.trait==="shielded"||e.trait==="counterStance")_ts+=((e.traitVulnT||0)>0?(" OPEN now · "+sec1(e.traitVulnT)+" left"):" Guard up now");else if(e.trait==="enrage"&&e.traitEnraged)_ts+=" ENRAGED now";else if(e.trait==="hoarder"&&(e.traitStolen||0)>0)_ts+=" Hoard: "+fmtNum(e.traitStolen)+" coins";else if(e.trait==="grappler"&&(e.traitLockT||0)>0)_ts+=" Hand grabbed · "+sec1(e.traitLockT)+" left";else if(e.traitPeelArmed)_ts+=" PEEL ARMED — next slap slips unless Guard/perfect/Special";else if(e.trait==="honk")_ts+=" Next honk in "+sec1(e.traitHonkCd||0)+(e.traitEnraged?" · ENRAGED":"");foe.push(row("foe",_td.icon,_td.name,_ts,"trait"));}}
-  if(e&&(e.stunT||0)>0)foe.push(row("foe","💫","STUNNED","Cannot act · "+sec1(e.stunT)+" left","enemystun"));
-  if(e&&bs&&(e.bsState==="telegraph"||e.bsState==="anim"))foe.push(row("foe","⚠️",bsName+" INCOMING","Boss special telegraphing now","bscharge"));
-  if(e&&e.bsShield>0)foe.push(row("foe","🛡️","BOSS SHIELD",e.bsShield+" slaps left · hits deal "+Math.round((1-(e.bsShieldAmt||0.5))*100)+"%"+((e.bsReflect||0)>0?" · reflects "+Math.round(e.bsReflect*1000)/10+"%":""),"bossshield"));
-  if(e&&e.enraged)foe.push(row("foe","🔥","ENRAGED","+"+Math.round((((CONFIG.boss&&CONFIG.boss.enrageDmgMult)||1.1)-1)*100)+"% DMG · faster swings","enraged"));
-  if(e&&(e.freezeT||0)>0)foe.push(row("foe","⏱","TIME STOP","Enemy frozen · "+sec1(e.freezeT)+" left","timeout"));
-  if(e&&(e.webT||0)>0)foe.push(row("foe","🕸️","ENEMY WEBBED","Swings slower · "+sec1(e.webT)+" left","enemywebbed"));
-  if(SP.curseT>0)foe.push(row("foe","🔮","ENEMY CURSED","Swings ½ speed · "+sec(SP.curseT)+" left","enemycursed"));
-  const dotDefs=[[SP.dot,"⚡"],[SP.burn,"🔥"],[SP.venom,"🩸"]];
+  if(e&&(e.stunT||0)>0)foe.push(row("foe","[[ico:sparkles]]","STUNNED","Cannot act · "+sec1(e.stunT)+" left","enemystun"));
+  if(e&&bs&&(e.bsState==="telegraph"||e.bsState==="anim"))foe.push(row("foe","[[ico:alert]]",bsName+" INCOMING","Boss special telegraphing now","bscharge"));
+  if(e&&e.bsShield>0)foe.push(row("foe","[[ico:shield]]","BOSS SHIELD",e.bsShield+" slaps left · hits deal "+Math.round((1-(e.bsShieldAmt||0.5))*100)+"%"+((e.bsReflect||0)>0?" · reflects "+Math.round(e.bsReflect*1000)/10+"%":""),"bossshield"));
+  if(e&&e.enraged)foe.push(row("foe","[[ico:flame]]","ENRAGED","+"+Math.round((((CONFIG.boss&&CONFIG.boss.enrageDmgMult)||1.1)-1)*100)+"% DMG · faster swings","enraged"));
+  if(e&&(e.freezeT||0)>0)foe.push(row("foe","[[ico:timer]]","TIME STOP","Enemy frozen · "+sec1(e.freezeT)+" left","timeout"));
+  if(e&&(e.webT||0)>0)foe.push(row("foe","[[ico:web]]","ENEMY WEBBED","Swings slower · "+sec1(e.webT)+" left","enemywebbed"));
+  if(SP.curseT>0)foe.push(row("foe","[[ico:crystal]]","ENEMY CURSED","Swings ½ speed · "+sec(SP.curseT)+" left","enemycursed"));
+  const dotDefs=[[SP.dot,"[[ico:bolt]]"],[SP.burn,"[[ico:flame]]"],[SP.venom,"[[ico:drop]]"]];
   for(let di=0;di<dotDefs.length;di++){const dv=dotDefs[di][0];if(dv&&dv.left>0){const sd=specDef(dv.id);foe.push(row("foe",dotDefs[di][1],sd?sd.name.toUpperCase():"DAMAGE OVER TIME",dv.left+" ticks left · "+fmtNum(dv.per)+"/tick","dot"));}}
   const hbx=CONFIG.healBosses&&e?CONFIG.healBosses[e.idx]:null;
-  if(hbx){const hlft=Array.isArray(hbx.at)?hbx.at.filter((th)=>!(e.healUsed&&e.healUsed[th])).length:Math.max(0,(hbx.count||0)-Object.keys(e.healUsed||{}).length);if(hlft>0)foe.push(row("foe","☥",hbx.name,"×"+hlft+" heals left","healboss"));}
+  if(hbx){const hlft=Array.isArray(hbx.at)?hbx.at.filter((th)=>!(e.healUsed&&e.healUsed[th])).length:Math.max(0,(hbx.count||0)-Object.keys(e.healUsed||{}).length);if(hlft>0)foe.push(row("foe","[[ico:ankh]]",hbx.name,"×"+hlft+" heals left","healboss"));}
   /* ---- assemble ---- */
   let html="";
   const grp=(title,rows)=>{if(rows.length)html+='<div class="po-fx-group">'+title+"</div>"+rows.join("");};
@@ -1257,7 +1258,7 @@ function renderPauseEffects(){
   renderPauseCombatLog();
 }
 function hideBossWarn(){const w=document.getElementById("bossWarn");if(w)w.classList.remove("show")}
-function startBossTelegraph(){const e=G.enemy;const bs=CONFIG.bossSpecials[e.idx];if(!bs||e.bsState==="telegraph"||e.bsState==="anim"||e.lungeT>0)return;e.bsState="telegraph";e.bsTt=0.8;const w=document.getElementById("bossWarn");if(w){w.textContent=(bs.kind==="shield"?"⚠ SHIELD UP! ":"⚠ ")+e.name.toUpperCase()+" — "+bs.name+"!";w.classList.add("show")}Sound.bossWarn()}
+function startBossTelegraph(){const e=G.enemy;const bs=CONFIG.bossSpecials[e.idx];if(!bs||e.bsState==="telegraph"||e.bsState==="anim"||e.lungeT>0)return;e.bsState="telegraph";e.bsTt=0.8;const w=document.getElementById("bossWarn");if(w){w.textContent=(bs.kind==="shield"?"[[ico:alert]] SHIELD UP! ":"[[ico:alert]] ")+e.name.toUpperCase()+" — "+bs.name+"!";w.classList.add("show")}Sound.bossWarn()}
 function fireBossSpecial(){const e=G.enemy;const bs=CONFIG.bossSpecials[e.idx];if(!bs)return;bossFx={kind:bs.kind,t:0,dur:0.86,idx:e.idx,arc:bs.kind==="stun"&&e.idx===19?100:64,seed:Math.random()*97};Sound.bossFx(bs.kind,e.idx);hideBossWarn()}
 function applyBossEffect(){const e=G.enemy;if(!e||e.dead)return;const bs=CONFIG.bossSpecials[e.idx];if(!bs)return;const durM=e.hard?1.2:1;const px=W/2,py=H*0.88;const burst=(cols,n)=>{for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=90+Math.random()*170;G.bursts.push({x:px,y:py-24,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-60,grav:520,size:5+Math.random()*6,col:cols[i%cols.length],shape:"rect",t:0,life:0.5,rot:Math.random()*3,vr:(Math.random()*2-1)*8})}};
 if(bs.kind==="acc"){if(bs.dmgMult)hurtPlayer(Math.round(e.atkDmg*bs.dmgMult),true,true,"special");PFX.accT=bs.dur*durM;PFX.accAmt=bs.amt!=null?bs.amt:0.40;PFX.accName=bs.name;if(bs.dmgMult)G.shake=Math.max(G.shake,19);burst(["#ffd23e","#b97e08","#fff3b0"],10)}
@@ -1265,14 +1266,14 @@ else if(bs.kind==="stun"){PFX.stunT=Math.max(PFX.stunT,bs.dur*durM);burst([e.idx
 else if(bs.kind==="slow"){if(bs.dmgMult)hurtPlayer(Math.round(e.atkDmg*bs.dmgMult),true,true,"special");PFX.slowT=bs.dur*durM;PFX.slowAmt=bs.amt;if(bs.dmgMult)G.shake=Math.max(G.shake,19);burst(["#e8dcc0","#cfd8e3","#b8a678"],10)}
 else if(bs.kind==="shield"){if(bs.dmgMult)hurtPlayer(Math.round(e.atkDmg*bs.dmgMult),true,true,"special");e.bsShield=bs.hits;e.bsShieldAmt=bs.shieldAmt||0.5;e.bsReflect=bs.reflect||0;if(bs.slowAmt){PFX.slowT=3;PFX.slowAmt=bs.slowAmt}if(bs.dmgMult)G.shake=Math.max(G.shake,19)}
 else if(bs.kind==="burn"){PFX.burnT=bs.dur*durM;PFX.burnPer=bs.pctPerSec?Math.max(1,Math.round(fightMaxHp()*bs.pctPerSec/2)):Math.max(1,e.atkDmg*bs.mult/(PFX.burnT*2));PFX.burnTickT=0;if(G.runBuffs&&G.runBuffs.icePack)PFX.burnPer=Math.max(1,Math.round(PFX.burnPer*0.5));if(bs.exposed){PFX.exposedT=5;PFX.exposedAtk=true}burst(["#ef7d1a","#d63c30","#ffcf3f"],14)}
-else if(bs.kind==="overheat"){if(bs.dmgMult)hurtPlayer(Math.round(e.atkDmg*bs.dmgMult),true,true,"special");PFX.overheatT=bs.dur*durM;PFX.defDownT=Math.max(PFX.defDownT,bs.dur*durM);PFX.burnT=bs.dur*durM;PFX.burnPer=Math.max(1,Math.round(fightMaxHp()*(bs.pctPerSec||0.008)/2));PFX.burnTickT=0;if(G.runBuffs&&G.runBuffs.icePack)PFX.burnPer=Math.max(1,Math.round(PFX.burnPer*0.5));G.shake=Math.max(G.shake,19);showCombatBanner("🌡️ OVERHEATED! CAST ANY SPECIAL TO VENT (+35% DMG)!","burn");burst(["#ff9f1c","#ef7d1a","#e03c1f"],16)}
+else if(bs.kind==="overheat"){if(bs.dmgMult)hurtPlayer(Math.round(e.atkDmg*bs.dmgMult),true,true,"special");PFX.overheatT=bs.dur*durM;PFX.defDownT=Math.max(PFX.defDownT,bs.dur*durM);PFX.burnT=bs.dur*durM;PFX.burnPer=Math.max(1,Math.round(fightMaxHp()*(bs.pctPerSec||0.008)/2));PFX.burnTickT=0;if(G.runBuffs&&G.runBuffs.icePack)PFX.burnPer=Math.max(1,Math.round(PFX.burnPer*0.5));G.shake=Math.max(G.shake,19);showCombatBanner("[[ico:thermo]] OVERHEATED! CAST ANY SPECIAL TO VENT (+35% DMG)!","burn");burst(["#ff9f1c","#ef7d1a","#e03c1f"],16)}
 else if(bs.kind==="lock"){PFX.lockT=bs.dur*durM;renderSpecRailCd();burst(["#7a5aa0","#b48ce0","#4a3a26"],10)}
 else if(bs.kind==="heavy"){hurtPlayer(Math.round(e.atkDmg*bs.mult),true,true,"special");PFX.stunT=Math.max(PFX.stunT,(bs.stun||0)*durM);if(bs.healCut){PFX.healCutT=5;PFX.healCutAmt=bs.healCut}if(bs.critDown)PFX.critDownT=bs.critDown;if(bs.slowAmt){PFX.slowT=bs.slowDur||4;PFX.slowAmt=bs.slowAmt}if(bs.leechDown)PFX.leechDownT=bs.leechDown;if(bs.stripShield)G.kineticShield=0;G.shake=Math.max(G.shake,19)}
 else if(bs.kind==="godhand"){hurtPlayer(Math.round(e.atkDmg*bs.mult),true,true,"special");PFX.stunT=Math.max(PFX.stunT,bs.stun*durM);G.shake=Math.max(G.shake,26);G.playerFlashT=Math.max(G.playerFlashT,0.65)}
 Sound.bossHit(bs.kind);updateFxChips()}
 function tickPFX(dt){if(PFX.dazeT>0)PFX.dazeT=Math.max(0,PFX.dazeT-dt);if(PFX.exposedT>0)PFX.exposedT=Math.max(0,PFX.exposedT-dt);if(G.invulnT>0)G.invulnT=Math.max(0,G.invulnT-dt);if(G.enrageGraceT>0)G.enrageGraceT=Math.max(0,G.enrageGraceT-dt);if(G.swiftRecoveryT>0)G.swiftRecoveryT=Math.max(0,G.swiftRecoveryT-dt);if(G.enemy){if(G.enemy.sigGuardT>0)G.enemy.sigGuardT=Math.max(0,G.enemy.sigGuardT-dt);if(G.enemy.webT>0)G.enemy.webT=Math.max(0,G.enemy.webT-dt);if(G.skinDmgBuffT>0)G.skinDmgBuffT=Math.max(0,G.skinDmgBuffT-dt);if(G.enemy.dodgeT>0)G.enemy.dodgeT=Math.max(0,G.enemy.dodgeT-dt)}if(PFX.stunT>0)PFX.stunT=Math.max(0,PFX.stunT-dt);if(PFX.accT>0)PFX.accT=Math.max(0,PFX.accT-dt);if(PFX.slowT>0){PFX.slowT=Math.max(0,PFX.slowT-dt);if(PFX.slowT<=0)PFX.slowAmt=0}if(PFX.lockT>0){PFX.lockT=Math.max(0,PFX.lockT-dt);if(PFX.lockT<=0)renderSpecRailCd()}if(PFX.critDownT>0)PFX.critDownT=Math.max(0,PFX.critDownT-dt);if(PFX.defDownT>0)PFX.defDownT=Math.max(0,PFX.defDownT-dt);if(PFX.healCutT>0)PFX.healCutT=Math.max(0,PFX.healCutT-dt);if(PFX.leechDownT>0)PFX.leechDownT=Math.max(0,PFX.leechDownT-dt);if(PFX.rotT>0){PFX.rotT=Math.max(0,PFX.rotT-dt);PFX.rotTickT=(PFX.rotTickT||0)+dt;while(PFX.rotTickT>=1){PFX.rotTickT-=1;if(G.phase==="fighting"&&G.playerHp>0&&G.enemy&&!G.enemy.dead)hurtPlayer(Math.max(1,Math.round(fightMaxHp()*0.01*((G.runBuffs&&G.runBuffs.icePack)?0.5:1))),true,true,"dot")}}if(PFX.burnT>0){PFX.burnT=Math.max(0,PFX.burnT-dt);PFX.burnTickT+=dt;while(PFX.burnTickT>=0.5){PFX.burnTickT-=0.5;if(G.phase==="fighting"&&G.playerHp>0&&G.enemy&&!G.enemy.dead)hurtPlayer(Math.max(1,Math.round(PFX.burnPer*(hasAbility("dragonbloodVigour")?((CONFIG.abilityFx&&CONFIG.abilityFx.dragonbloodSigReduction)||0.75):1))),true,true,"signature_dot")}}if(PFX.overheatT>0)PFX.overheatT=Math.max(0,PFX.overheatT-dt);if(PFX.miteT>0)PFX.miteT=Math.max(0,PFX.miteT-dt);if(PFX.mudT>0)PFX.mudT=Math.max(0,PFX.mudT-dt);if(PFX.thornsT>0)PFX.thornsT=Math.max(0,PFX.thornsT-dt);if(PFX.decayT>0)PFX.decayT=Math.max(0,PFX.decayT-dt);if(PFX.dragT>0)PFX.dragT=Math.max(0,PFX.dragT-dt);if(PFX.overdriveT>0)PFX.overdriveT=Math.max(0,PFX.overdriveT-dt);if(PFX.abyssT>0){PFX.abyssT=Math.max(0,PFX.abyssT-dt);if(PFX.abyssT<=0&&PFX.abyssStacks>0){PFX.abyssStacks=0;updateFxChips()}}if(PFX.critTaxT>0)PFX.critTaxT=Math.max(0,PFX.critTaxT-dt);if(PFX.glassT>0)PFX.glassT=Math.max(0,PFX.glassT-dt);if(PFX.webStacks>0){PFX.webShedT=(PFX.webShedT||0)+dt;while(PFX.webShedT>=SIG_FX.sands.shedEverySec){PFX.webShedT-=SIG_FX.sands.shedEverySec;if(PFX.webStacks>0){PFX.webStacks-=1;updateFxChips()}}}if(PFX.emberT>0){PFX.emberT=Math.max(0,PFX.emberT-dt);PFX.emberTickT+=dt;while(PFX.emberTickT>=SIG_FX.dragonfire.tickEvery){PFX.emberTickT-=SIG_FX.dragonfire.tickEvery;if(G.phase==="fighting"&&G.playerHp>0&&G.enemy&&!G.enemy.dead){const _idle=(G.time||0)-(G.lastSlapAt||0)>SIG_FX.dragonfire.idleAfter;hurtPlayer(Math.max(1,Math.round(fightMaxHp()*SIG_FX.dragonfire.tickFrac*(_idle?SIG_FX.dragonfire.idleMult:1)*(hasAbility("dragonbloodVigour")?((CONFIG.abilityFx&&CONFIG.abilityFx.dragonbloodSigReduction)||0.75):1))),true,true,"signature_dot")}}}if(bossFx){bossFx.t+=dt;if(bossFx.t>=bossFx.dur)bossFx=null}if(sigFx){sigFx.t+=dt;if(sigFx.t>=sigFx.dur)sigFx=null}}
-function weakInterval(){const ws=CONFIG.weakSpot;const lk=(G.attrs&&G.attrs.luck)||0;const f=1/(1+lk*(ws.luckScale||0));return (ws.everyMin+Math.random()*(ws.everyMax-ws.everyMin))*f*(1-relicVal("skullWhispers"))}function weakCap(){const ws=CONFIG.weakSpot;const lk=(G.attrs&&G.attrs.luck)||0;const perLk=ws.capPerLuck||5;return Math.min((ws.capMax||6)+(hasArt("giantsGrip")?1:0),(ws.capBase||3)+Math.floor(lk/perLk)+(hasArt("giantsGrip")?1:0))}function hasPrecision(){return hasSkill("precisionInstinct")}function tickWeakSpot(dt){if(G.fightMode&&G.fightMode.type==="training")return;if(activeModFlag("noWeakSpots"))return;const ws=CONFIG.weakSpot;if(!ws||(!hasPrecision()&&!(G.weak&&G.weak.forced))||!G.enemy||G.enemy.dead||G.phase!=="fighting"||G.menuOpen)return;const wk=G.weak;if(!wk)return;if(wk.active){wk.t-=dt;if(wk.t<=0){wk.active=false;G.dmgNums.push({x:wk.x,y:wk.y-14,vy:-36,t:0,life:0.85,text:"\u2716 MISSED!",tag:"weakmiss",rot:0});wk.next=wk.forced?(wk.forceEvery||1.5):weakInterval()}return}wk.next-=dt;if(wk.next<=0){if((wk.count||0)>=weakCap()&&!wk.forced){wk.next=9999;return}const geo=enemyGeom();const sb=getSafeStageBounds();const zone=Math.floor(Math.random()*6);let dx=0,dy=geo.h*0.35;if(zone===0){dx=-geo.w*0.28+(Math.random()*10-5);dy=geo.h*0.30+(Math.random()*10-5)}else if(zone===1){dx=geo.w*0.28+(Math.random()*10-5);dy=geo.h*0.30+(Math.random()*10-5)}else if(zone===2){dx=-geo.w*0.22+(Math.random()*10-5);dy=geo.h*0.48+(Math.random()*10-5)}else if(zone===3){dx=geo.w*0.22+(Math.random()*10-5);dy=geo.h*0.48+(Math.random()*10-5)}else if(zone===4){dx=(Math.random()*20-10);dy=geo.h*0.18+(Math.random()*8-4)}else{dx=(Math.random()*20-10);dy=geo.h*0.52+(Math.random()*8-4)}wk.x=Math.max(46,Math.min(sb.maxRight-46,geo.cx+dx));wk.y=Math.max(sb.safeTop+46,Math.min(H*0.74,geo.feetY-geo.h+dy));wk.active=true;wk.t=(G.enemy.hard?ws.durHard:ws.dur)+(hasArt("eagleEye")?0.5:0)+((G.runBuffs&&G.runBuffs.spotter)?0.5:0);if(!G.weakHintDone){showCombatBanner("🎯 TAP WEAK SPOT!", "lucky"); G.weakHintDone=true;}}}
-function precisionSlap(){if(activeModFlag("noWeakSpots"))return;const ws=CONFIG.weakSpot;const wk=G.weak;if(!ws||!wk||(!hasPrecision()&&!wk.forced)||!wk.active||!G.enemy||G.enemy.dead||G.phase!=="fighting")return;G.fightWeakHits=(G.fightWeakHits||0)+1;dailyAdd("weakHits",1);wk.active=false;wk.count=(wk.count||0)+1;wk.next=wk.forced?(wk.forceEvery||1.5):weakInterval();const st=stats(),sf=CONFIG.skillFx,e=G.enemy;const comboMult=1+Math.min(G.comboStack,st.comboMax)*st.comboPer;const _wsM=activeModNum("weakSpotMult",ws.mult||2.5);let dmg=st.damage*comboMult*_wsM*(st.critMult||2.0)*decayFactor()*(PFX.glassT>0?SIG_FX.glass.dmgMult:1);if(G.anomaly&&G.anomaly.id==="storm")dmg*=0.5;if(G.runBuffs&&G.runBuffs.heavy)dmg*=1.3;if(hasSkill("bossHunter")&&(e.elite||e.boss))dmg*=sf.bossMult;if(hasSkill("titanSlayer")&&isColossus(e))dmg*=sf.titanMult;if(e.elite||e.boss||e.miniBoss||e.worldBoss)dmg*=cappedBossDamageMult(st.bossDmgMult*(1+skinBonus("boss")));if(G.level>=25&&(e.boss||e.elite||e.miniBoss||e.worldBoss))dmg*=((CONFIG.abilityFx&&CONFIG.abilityFx.purpleBeltDmgMult)||1.25);if(e.stunT>0&&hasSkill("dizzyPunisher"))dmg*=(sf.dizzyMult||1.35);if(e.stunT>0)dmg*=(1+relicVal("venomfangCoil"));if(G.runBuffs&&G.runBuffs.spotter)dmg*=1.3;dmg=Math.max(1,Math.round(dmg));G.stats.precision=(G.stats.precision||0)+1;G.weakHintDone=true;if(!activeModFlag("disableFrenzy")&&hasSkill("frenzy")&&G.frenzyT<=0){G.frenzyMeter=Math.min(100,G.frenzyMeter+ws.frenzyGain*(hasRunBoon("crowdRoar")?1.5:1));updateFrenzyBar()}applySpecialHit(dmg,"crit");if(!G.ringFx)G.ringFx=[];G.ringFx.push({x:wk.x,y:wk.y,t:0,dur:0.45});G.shake=Math.max(G.shake,14);Sound.slap("crit");showCombatBanner("🎯 PRECISION CRIT!", "crit")}function drawWeakSpot(){
+function weakInterval(){const ws=CONFIG.weakSpot;const lk=(G.attrs&&G.attrs.luck)||0;const f=1/(1+lk*(ws.luckScale||0));return (ws.everyMin+Math.random()*(ws.everyMax-ws.everyMin))*f*(1-relicVal("skullWhispers"))}function weakCap(){const ws=CONFIG.weakSpot;const lk=(G.attrs&&G.attrs.luck)||0;const perLk=ws.capPerLuck||5;return Math.min((ws.capMax||6)+(hasArt("giantsGrip")?1:0),(ws.capBase||3)+Math.floor(lk/perLk)+(hasArt("giantsGrip")?1:0))}function hasPrecision(){return hasSkill("precisionInstinct")}function tickWeakSpot(dt){if(G.fightMode&&G.fightMode.type==="training")return;if(activeModFlag("noWeakSpots"))return;const ws=CONFIG.weakSpot;if(!ws||(!hasPrecision()&&!(G.weak&&G.weak.forced))||!G.enemy||G.enemy.dead||G.phase!=="fighting"||G.menuOpen)return;const wk=G.weak;if(!wk)return;if(wk.active){wk.t-=dt;if(wk.t<=0){wk.active=false;G.dmgNums.push({x:wk.x,y:wk.y-14,vy:-36,t:0,life:0.85,text:"[[ico:x]] MISSED!",tag:"weakmiss",rot:0});wk.next=wk.forced?(wk.forceEvery||1.5):weakInterval()}return}wk.next-=dt;if(wk.next<=0){if((wk.count||0)>=weakCap()&&!wk.forced){wk.next=9999;return}const geo=enemyGeom();const sb=getSafeStageBounds();const zone=Math.floor(Math.random()*6);let dx=0,dy=geo.h*0.35;if(zone===0){dx=-geo.w*0.28+(Math.random()*10-5);dy=geo.h*0.30+(Math.random()*10-5)}else if(zone===1){dx=geo.w*0.28+(Math.random()*10-5);dy=geo.h*0.30+(Math.random()*10-5)}else if(zone===2){dx=-geo.w*0.22+(Math.random()*10-5);dy=geo.h*0.48+(Math.random()*10-5)}else if(zone===3){dx=geo.w*0.22+(Math.random()*10-5);dy=geo.h*0.48+(Math.random()*10-5)}else if(zone===4){dx=(Math.random()*20-10);dy=geo.h*0.18+(Math.random()*8-4)}else{dx=(Math.random()*20-10);dy=geo.h*0.52+(Math.random()*8-4)}wk.x=Math.max(46,Math.min(sb.maxRight-46,geo.cx+dx));wk.y=Math.max(sb.safeTop+46,Math.min(H*0.74,geo.feetY-geo.h+dy));wk.active=true;wk.t=(G.enemy.hard?ws.durHard:ws.dur)+(hasArt("eagleEye")?0.5:0)+((G.runBuffs&&G.runBuffs.spotter)?0.5:0);if(!G.weakHintDone){showCombatBanner("[[ico:target]] TAP WEAK SPOT!", "lucky"); G.weakHintDone=true;}}}
+function precisionSlap(){if(activeModFlag("noWeakSpots"))return;const ws=CONFIG.weakSpot;const wk=G.weak;if(!ws||!wk||(!hasPrecision()&&!wk.forced)||!wk.active||!G.enemy||G.enemy.dead||G.phase!=="fighting")return;G.fightWeakHits=(G.fightWeakHits||0)+1;dailyAdd("weakHits",1);wk.active=false;wk.count=(wk.count||0)+1;wk.next=wk.forced?(wk.forceEvery||1.5):weakInterval();const st=stats(),sf=CONFIG.skillFx,e=G.enemy;const comboMult=1+Math.min(G.comboStack,st.comboMax)*st.comboPer;const _wsM=activeModNum("weakSpotMult",ws.mult||2.5);let dmg=st.damage*comboMult*_wsM*(st.critMult||2.0)*decayFactor()*(PFX.glassT>0?SIG_FX.glass.dmgMult:1);if(G.anomaly&&G.anomaly.id==="storm")dmg*=0.5;if(G.runBuffs&&G.runBuffs.heavy)dmg*=1.3;if(hasSkill("bossHunter")&&(e.elite||e.boss))dmg*=sf.bossMult;if(hasSkill("titanSlayer")&&isColossus(e))dmg*=sf.titanMult;if(e.elite||e.boss||e.miniBoss||e.worldBoss)dmg*=cappedBossDamageMult(st.bossDmgMult*(1+skinBonus("boss")));if(G.level>=25&&(e.boss||e.elite||e.miniBoss||e.worldBoss))dmg*=((CONFIG.abilityFx&&CONFIG.abilityFx.purpleBeltDmgMult)||1.25);if(e.stunT>0&&hasSkill("dizzyPunisher"))dmg*=(sf.dizzyMult||1.35);if(e.stunT>0)dmg*=(1+relicVal("venomfangCoil"));if(G.runBuffs&&G.runBuffs.spotter)dmg*=1.3;dmg=Math.max(1,Math.round(dmg));G.stats.precision=(G.stats.precision||0)+1;G.weakHintDone=true;if(!activeModFlag("disableFrenzy")&&hasSkill("frenzy")&&G.frenzyT<=0){G.frenzyMeter=Math.min(100,G.frenzyMeter+ws.frenzyGain*(hasRunBoon("crowdRoar")?1.5:1));updateFrenzyBar()}applySpecialHit(dmg,"crit");if(!G.ringFx)G.ringFx=[];G.ringFx.push({x:wk.x,y:wk.y,t:0,dur:0.45});G.shake=Math.max(G.shake,14);Sound.slap("crit");showCombatBanner("[[ico:target]] PRECISION CRIT!", "crit")}function drawWeakSpot(){
 const wk=G.weak;
 if(!wk||!wk.active||!G.enemy||G.enemy.dead)return;
 const ws=CONFIG.weakSpot;
@@ -1343,11 +1344,11 @@ ctx.beginPath();
 ctx.arc(0,0,11,0,Math.PI*2);
 ctx.stroke();
 
-// 6. Bold "🎯 TAP!" pill label (clamped inside canvas bounds)
+// 6. Bold "[[ico:target]] TAP!" pill label (clamped inside canvas bounds)
 ctx.font="900 12px 'Bungee', sans-serif";
 ctx.textAlign="center";
 ctx.textBaseline="middle";
-const tapTxt="🎯 TAP!";
+const tapTxt="[[ico:target]] TAP!";
 const tapW=ctx.measureText(tapTxt).width+16;
 const tapH=20;
 let labelY=R+14;
@@ -1362,11 +1363,11 @@ ctx.lineWidth=2;
 ctx.strokeStyle="#ffcf3f";
 ctx.stroke();
 ctx.fillStyle="#ffcf3f";
-ctx.fillText(tapTxt,tapX,labelY);
+ctx.fillText(iconTokenText(tapTxt),tapX,labelY);
 
 ctx.restore();
 }
-function tickHealBoss(_dt){const e=G.enemy;if(!e||!isBossTierEnemy(e)||e.dead||G.phase!=="fighting")return;if(G.fightMode&&G.fightMode.type==="bossrush"&&!((G.fightMode.step||0)>=G.fightMode.queue.length-2))return;let hb=CONFIG.healBosses&&CONFIG.healBosses[e.idx];if(!hb&&G.fightMode&&G.fightMode.type==="bossrush"&&(enemyTier(e)==="boss"||enemyTier(e)==="worldboss"))hb={at:[0.5],pct:0.15,name:"SECOND WIND"};if(!hb||!hb.at)return;if(e.healUsed==null)e.healUsed={};const frac=e.hp/Math.max(1,e.maxHp);for(const th of hb.at){if(frac<=th&&!e.healUsed[th]){e.healUsed[th]=1;let healCutFrac=0;if(G.level>=25)healCutFrac+=((CONFIG.abilityFx&&CONFIG.abilityFx.purpleBeltHealCut)||0.30);if(hasAbility("sovereignsGuard"))healCutFrac+=((CONFIG.abilityFx&&CONFIG.abilityFx.sovereignsGuardHealCut)||0.20);const pct=hb.pct*(1-healCutFrac);const amt=Math.round(e.maxHp*pct);e.hp=Math.min(e.maxHp,e.hp+amt);const geo=enemyGeom();G.dmgNums.push({x:geo.cx,y:Math.max(getSafeStageBounds().safeTop+20,geo.feetY-geo.h-26),vy:-22,t:0,life:1.3,text:"+"+fmtNum(amt)+" HP",tag:"heal",rot:0});showCombatBanner("💚 "+((hasAbility("sovereignsGuard")||G.level>=25)?"HEAL CUT!":(hb.name+"!")),"proc");Sound.pop();updateFxChips();if(e.hp/Math.max(1,e.maxHp)>(CONFIG.boss.enrageBelow||0.4)){e.enraged=false;G.enrageGraceT=8}}}}
+function tickHealBoss(_dt){const e=G.enemy;if(!e||!isBossTierEnemy(e)||e.dead||G.phase!=="fighting")return;if(G.fightMode&&G.fightMode.type==="bossrush"&&!((G.fightMode.step||0)>=G.fightMode.queue.length-2))return;let hb=CONFIG.healBosses&&CONFIG.healBosses[e.idx];if(!hb&&G.fightMode&&G.fightMode.type==="bossrush"&&(enemyTier(e)==="boss"||enemyTier(e)==="worldboss"))hb={at:[0.5],pct:0.15,name:"SECOND WIND"};if(!hb||!hb.at)return;if(e.healUsed==null)e.healUsed={};const frac=e.hp/Math.max(1,e.maxHp);for(const th of hb.at){if(frac<=th&&!e.healUsed[th]){e.healUsed[th]=1;let healCutFrac=0;if(G.level>=25)healCutFrac+=((CONFIG.abilityFx&&CONFIG.abilityFx.purpleBeltHealCut)||0.30);if(hasAbility("sovereignsGuard"))healCutFrac+=((CONFIG.abilityFx&&CONFIG.abilityFx.sovereignsGuardHealCut)||0.20);const pct=hb.pct*(1-healCutFrac);const amt=Math.round(e.maxHp*pct);e.hp=Math.min(e.maxHp,e.hp+amt);const geo=enemyGeom();G.dmgNums.push({x:geo.cx,y:Math.max(getSafeStageBounds().safeTop+20,geo.feetY-geo.h-26),vy:-22,t:0,life:1.3,text:"+"+fmtNum(amt)+" HP",tag:"heal",rot:0});showCombatBanner("[[ico:heart-green]] "+((hasAbility("sovereignsGuard")||G.level>=25)?"HEAL CUT!":(hb.name+"!")),"proc");Sound.pop();updateFxChips();if(e.hp/Math.max(1,e.maxHp)>(CONFIG.boss.enrageBelow||0.4)){e.enraged=false;G.enrageGraceT=8}}}}
 function tickBossSpecial(dt){tickPFX(dt);tickHealBoss(dt);const e=G.enemy;if(!e||!isBossTierEnemy(e)||e.dead||G.phase!=="fighting"||(e.freezeT||0)>0)return;const bs=CONFIG.bossSpecials[e.idx];if(!bs)return;if(e.bsState==="telegraph"){e.bsTt-=dt;if(e.bsTt<=0){e.bsState="anim";e.bsAt=0;e.bsApplied=false;fireBossSpecial()}return}
 if(e.bsState==="anim"){e.bsAt+=dt;if(!e.bsApplied&&e.bsAt>=0.40){e.bsApplied=true;applyBossEffect()}if(e.bsAt>=0.86){e.bsState="idle";e.bsT=(e.hard?8:9)*(1+relicVal("eclipseSigil"));G.enemyAtkT=Math.max(G.enemyAtkT,enemyCurInterval())}return}
 if(!e.bs70){if((e.hp<=e.maxHp*0.7||G.fightTime>=6)&&e.lungeT<=0){e.bs70=true;startBossTelegraph()}}
@@ -1483,7 +1484,7 @@ else if(fx.kind==="godhand"&&HAND_MAIN){const hw=H*0.62,k4=easeIn(fly);const hy2
 ctx.restore()}
 if(fx&&hasSpPose){drawSpecVfx(fx.kind,bx,by,px,py,geo,fx.t,fx.dur,0.34/0.86,fx.seed)}
 if(sigFx&&sigFx.kind==="abyss"){drawSpecVfx("abyss",bx,by,px,py,geo,sigFx.t,sigFx.dur,sigFx.chargeFrac||0.38,sigFx.seed)}
-if(PFX.stunT>0&&G.phase==="fighting"){ctx.save();ctx.fillStyle="#ffcf3f";ctx.textAlign="center";ctx.font="900 15px Nunito, sans-serif";for(const hx of [W*0.14,W*0.86]){for(let i=0;i<3;i++){const a=G.time*4.2+i*2.094;ctx.globalAlpha=0.65+0.35*Math.sin(G.time*9+i);ctx.fillText("★",hx+Math.cos(a)*17,H*0.64+Math.sin(a)*6)}}ctx.restore();ctx.globalAlpha=1}
+if(PFX.stunT>0&&G.phase==="fighting"){ctx.save();ctx.fillStyle="#ffcf3f";ctx.textAlign="center";ctx.font="900 15px Nunito, sans-serif";for(const hx of [W*0.14,W*0.86]){for(let i=0;i<3;i++){const a=G.time*4.2+i*2.094;ctx.globalAlpha=0.65+0.35*Math.sin(G.time*9+i);drawCanvasIcon(ctx,"star",hx+Math.cos(a)*17,H*0.64+Math.sin(a)*6,15,"#ffcf3f")}}ctx.restore();ctx.globalAlpha=1}
 if(PFX.burnT>0&&G.phase==="fighting"){ctx.save();for(let i=0;i<7;i++){const ex=bossRnd(i*7.3)*W,ey=H*0.8-bossRnd(i*3.7)*30-((G.time*40+i*13)%26);ctx.globalAlpha=0.5+0.4*Math.sin(G.time*11+i);ctx.fillStyle=i%2?"#ef7d1a":"#d63c30";ctx.fillRect(ex,ey,4,4)}ctx.restore();ctx.globalAlpha=1}
 if(G.venomT>0){ctx.fillStyle="rgba(67,176,76,"+Math.min(0.3,G.venomT*0.85).toFixed(3)+")";ctx.fillRect(geo.cx-geo.w/2,geo.feetY-geo.h,geo.w,geo.h)}
 if(SP.venom){ctx.save();ctx.fillStyle="rgba(67,176,76,.15)";ctx.fillRect(geo.cx-geo.w/2,geo.feetY-geo.h,geo.w,geo.h);ctx.fillStyle="#43b04c";for(let i=0;i<4;i++){const dx=geo.cx+(bossRnd(i*5.1)-0.5)*geo.w*0.7,dy=geo.feetY-geo.h+bossRnd(i*9.3)*geo.h*0.5+((G.time*26+i*17)%22);ctx.fillRect(dx,dy,4,7)}ctx.restore()}}
@@ -1500,7 +1501,7 @@ function enemyCurInterval(){const e=G.enemy;if(!e)return 1;const _ti=traitInterv
    PERKS is always 0: the PERKS pane is LEVEL PERKS (CONFIG.levelAbilities), which auto-unlock
    at player-level thresholds — no currency or purchase exists for them. */
 function buyableCounts(){let stats=0;for(const k of CONFIG.attrOrder){if((G.attrs[k]||0)<attrCap(k)&&G.totalCoins>=attrCost(k))stats++}let tree=0;for(const def of CONFIG.skills){if(skillState(def)==="ready")tree++}let specials=0;for(const sp of CONFIG.specials){const lv=specLevel(sp.id);if(!lv)continue;const bossE=sp.boss!=null?ENEMIES[sp.boss]:null;if(!bossE&&!sp.unlockHint)continue;const maxLv=(sp.id==="barrier"||sp.maxLevel)?(sp.maxLevel||3):5;if(lv<maxLv&&specUpgCost(sp,lv)<=G.totalCoins)specials++}return{stats:stats,tree:tree,specials:specials,perks:0,total:stats+tree+specials}}
-function updateBuyableIndicators(){try{const c=buyableCounts();const buildTot=c.tree+c.specials;const map={stats:c.stats,power:c.stats,tree:c.tree,specials:c.specials,perks:c.perks,build:buildTot};document.querySelectorAll(".grow-subnav [data-growtab]").forEach((btn)=>{const b=btn.querySelector("[data-gtab-badge]");if(!b)return;const n=map[btn.getAttribute("data-growtab")]||0;b.textContent=n>99?"99+":""+n;b.style.display=n>0?"inline-flex":"none"});document.querySelectorAll("[data-btab-badge]").forEach((b)=>{const k=b.getAttribute("data-btab-badge");const n=map[k]||0;b.textContent=n>99?"99+":""+n;b.style.display=n>0?"inline-flex":"none"});const line="\u{1F4B0} "+c.total+" UPGRADE"+(c.total===1?"":"S")+" BUYABLE";for(const id of["attrsBuyableLine","skillsBuyableLine"]){const el=$(id);if(el){el.textContent=line;el.style.display=c.total>0?"":"none"}}}catch{}}
+function updateBuyableIndicators(){try{const c=buyableCounts();const buildTot=c.tree+c.specials;const map={stats:c.stats,power:c.stats,tree:c.tree,specials:c.specials,perks:c.perks,build:buildTot};document.querySelectorAll(".grow-subnav [data-growtab]").forEach((btn)=>{const b=btn.querySelector("[data-gtab-badge]");if(!b)return;const n=map[btn.getAttribute("data-growtab")]||0;b.textContent=n>99?"99+":""+n;b.style.display=n>0?"inline-flex":"none"});document.querySelectorAll("[data-btab-badge]").forEach((b)=>{const k=b.getAttribute("data-btab-badge");const n=map[k]||0;b.textContent=n>99?"99+":""+n;b.style.display=n>0?"inline-flex":"none"});const line="[[ico:bag]] "+c.total+" UPGRADE"+(c.total===1?"":"S")+" BUYABLE";for(const id of["attrsBuyableLine","skillsBuyableLine"]){const el=$(id);if(el){el.textContent=line;el.style.display=c.total>0?"":"none"}}}catch{}}
 function updateNavBadges(){try{let attrN=0;for(const k of CONFIG.attrOrder){if((G.attrs[k]||0)<attrCap(k)&&G.totalCoins>=attrCost(k))attrN++}let skillN=0;for(const def of CONFIG.skills){if(skillState(def)==="ready")skillN++}const ab=$("bnavAttrsBadge");if(ab){ab.textContent=attrN;ab.style.display=attrN>0?"flex":"none"}const sb=$("bnavSkillsBadge");if(sb){sb.textContent=skillN;sb.style.display=skillN>0?"flex":"none"}const gb=$("bnavGrowBadge");if(gb){const tot=attrN+skillN;gb.textContent=tot>99?"99+":tot;gb.style.display=tot>0?"flex":"none"}updateMoreBadge();updateBuyableIndicators();}catch{}}function updateEmberHud(){const ep=$("hudEmbersPill"),ec=$("hudEmbersCount");if(ec)ec.textContent=fmtNum(G.embers||0);if(ep)ep.style.display=worldsUnlocked()?"inline-flex":"none"}let _gemHudRefreshing=false;function updateGemHud(){gemCountEl.textContent=fmtNum(G.gems);const hub=$("hubGemCount");if(hub)hub.textContent=fmtNum(G.gems);updateEmberHud();if(_gemHudRefreshing)return;_gemHudRefreshing=true;try{if(G.tab==="finishers"&&typeof renderFinishers==="function")renderFinishers();else if(G.tab==="shop"&&typeof renderShop==="function")renderShop()}catch{}finally{_gemHudRefreshing=false}}function updateKills(){/* KOs are no longer displayed in the battle bar; G.kills is still tracked for records/achievements */}function updateComboTag(){const st=stats();if(G.comboStack>=2&&st.comboMax>0){comboTagEl.style.display="block";const _cbt="COMBO x"+Math.min(G.comboStack,st.comboMax);if(comboTagEl._v!==_cbt){comboTagEl._v=_cbt;comboTagEl.textContent=_cbt}}else comboTagEl.style.display="none"}function pulseDps(){if(!dpsPillEl)return;retriggerAnim(dpsPillEl,"pulse")}const ATTR_DESCS={
   power:"Raw damage on every slap.",
   speed:"Faster slaps (cap 0.80s/hand; extra speed adds damage).",
@@ -1534,16 +1535,16 @@ function attrFxText(key){return attrCurText(key)}
 function effectiveSurvivalHp(){const dr=Math.min(0.45,Math.max(0,(stats().damageReduction||0)));return playerMaxHp()/Math.max(0.55,1-dr)}
 function upgradeDeltaInfo(type,key,count=1){const n=Math.max(1,count|0);const dps0=DamageCalculator.theoreticalDPS();const ehp0=effectiveSurvivalHp();const cm0=stats().coinMult||1;let dps1=dps0,ehp1=ehp0,cm1=cm0;if(type==="level"){const oldLv=G.level;G.level+=n;dps1=DamageCalculator.theoreticalDPS();ehp1=effectiveSurvivalHp();G.level=oldLv}else if(type==="attr"&&key){const oldV=G.attrs[key]||0;G.attrs[key]=oldV+n;const st1=stats();dps1=DamageCalculator.theoreticalDPS();ehp1=playerMaxHp()/Math.max(0.55,1-Math.min(0.45,Math.max(0,st1.damageReduction||0)));cm1=st1.coinMult||cm0;G.attrs[key]=oldV}const dpsPct=dps0>0?((dps1-dps0)/dps0)*100:0;const ehpPct=ehp0>0?((ehp1-ehp0)/ehp0)*100:0;const coinPct=cm0>0?((cm1-cm0)/cm0)*100:0;let label="";if(type==="level"&&dpsPct>=0.05)label="+"+(dpsPct>=10?dpsPct.toFixed(0):dpsPct.toFixed(1))+"% DPS";else if(ehpPct>=0.05)label="+"+(ehpPct>=10?ehpPct.toFixed(0):ehpPct.toFixed(1))+"% SURVIVAL";else if(coinPct>=0.05)label="+"+(coinPct>=10?coinPct.toFixed(0):coinPct.toFixed(1))+"% COINS";else if(key==="vampirism")label="+HEAL";else if(key==="tenacity")label="-DEBUFF";else if(key==="stun")label="+STUN";return{dpsPct,ehpPct,coinPct,label}}
 function stageReadinessFor(e,hard=false){if(!e)return null;const _pm=prestigeBonusMults(G.prestigeCount||0);const hpMult=(hard?((hardMultsFor(e.idx,e.boss||e.miniBoss).hp)||1):1)*_pm.enemyHpMult;const _hmR=hard?hardMultsFor(e.idx,e.boss||e.miniBoss):null;const atkMult=(hard?((_hmR.atk||1)*(_hmR.dmg||1)):1)*_pm.enemyAtkMult;const eHp=Math.round((e.hp||100)*hpMult);const eAtk=Math.round((e.atkDmg||10)*atkMult*(e.world==null?(hard&&e.idx<59?campaignAtkMult(e.idx+1,ENEMIES[e.idx+1]):campaignAtkMult(e.idx,e))*overLevelDmgMult(e.idx):1));return computeStageReadiness({dps:DamageCalculator.theoreticalDPS(),playerHp:playerMaxHp(),damageReduction:stats().damageReduction||0,enemyHp:eHp,enemyAtk:eAtk,enemyInterval:(e.atkInterval||2)*(hard?((hardMultsFor(e.idx,e.boss||e.miniBoss).interval)||1):1),targetTtk:e.boss?34:(hard?28:22)})}
-function updateHubGoalBanner(){const bn=$("hubGoalBanner"),kt=$("hubGoalKicker"),tx=$("hubGoalText"),pp=$("hubGoalPip");if(!bn)return;if(!bn.dataset.bound){bn.dataset.bound="1";bn.addEventListener("click",()=>{Sound.unlock();growTabMode="power";switchTab("attrs")})}const tgt=currentTarget();const tgtDef=tgt.kind==="world"?worldEnemyDef(tgt.world,tgt.slot):ENEMIES[tgt.idx];const rd=tgtDef?stageReadinessFor(tgtDef,false):null;let bestCand=null;const caps=progressionCaps();if(G.level<caps.maxPlayerLv){const lc=levelUpCost();const d=upgradeDeltaInfo("level",null,1);bestCand={name:"Level "+(G.level+1),cost:lc,d,isAttr:false}}for(const k of (CONFIG.attrOrder||[])){const cap=Math.min((CONFIG.attrs[k]&&CONFIG.attrs[k].maxLevel)||999,attrCap(k));if((G.attrs[k]||0)>=cap)continue;const c=attrCost(k);if(!bestCand||c<bestCand.cost){const d=upgradeDeltaInfo("attr",k,1);bestCand={name:CONFIG.attrs[k].name+" LV "+((G.attrs[k]||0)+1),cost:c,d,isAttr:true}}}if(!bestCand&&!rd){bn.style.display="none";return}const frontierB=(ENEMIES[frontierIdx()]&&ENEMIES[frontierIdx()].bounty)||30;const ng=bestCand?computeNextGoal({currentCoins:G.totalCoins,frontierBounty:frontierB,nextTargetName:bestCand.name,nextCost:bestCand.cost,dpsDeltaPct:bestCand.isAttr?0:bestCand.d.dpsPct,ehpDeltaPct:bestCand.d.ehpPct,readiness:rd}):{readyNow:false,fightsNeeded:0,nextTargetName:"All upgrades maxed",impactLabel:""};if(kt)kt.textContent=ng.readyNow?"✅ UPGRADE READY NOW":("🎯 NEXT GOAL · ~"+ng.fightsNeeded+" FIGHT"+(ng.fightsNeeded===1?"":"S"));if(tx)tx.textContent=ng.nextTargetName+(ng.impactLabel?" ("+ng.impactLabel+")":"");if(pp&&rd){pp.textContent=rd.dot+" "+rd.label;pp.className="hgb-pip "+rd.tier}else if(pp){pp.style.display="none"}bn.style.display="flex"}
-function renderAttrs(){_attrsDrawerDirty=true;_attrsPageDirty=true;const caps=progressionCaps();if(levelValEl)levelValEl.textContent=G.level;const panelOn=!!(attrListEl&&levelUpBtnEl);if(panelOn)capNoteEl.textContent=G.level>=caps.maxPlayerLv?"· MAX LEVEL":"";const lc=levelUpCost();const atMax=G.level>=caps.maxPlayerLv;const _beltGate=atMax?null:beltGateFor(G.level+1);const isBossGated=!!_beltGate;const luN=atMax?0:Math.max(1,bulkLevelCount());const luCost=atMax?lc:bulkLevelCost(luN);const luD=atMax?null:upgradeDeltaInfo("level",null,luN);const luDeltaHtml=(!atMax&&luD&&luD.label)?('<span class="lu-delta">'+luD.label+'</span>'):"";const luHtml=atMax?"MAX LEVEL":_beltGate?'<span class="lu-lbl lu-lbl-short">🔒 STAGE '+_beltGate.reqStage+' · '+_beltGate.name.split(" — ")[0].toUpperCase()+'</span>':'<span class="lu-lbl">LVL UP'+(luN>1?" ×"+luN:"")+' → '+(G.level+luN)+'</span><span class="lu-sep">·</span><span class="lu-cost">'+COIN_SVG+' '+fmtNum(luCost)+'</span>';const luHtmlPage=atMax?"MAX LEVEL":_beltGate?'<span class="lu-lbl">🔒 CLEAR STAGE '+_beltGate.reqStage+' FOR '+_beltGate.name.split(" — ")[0].toUpperCase()+'</span>'+luDeltaHtml:luHtml+luDeltaHtml;if(panelOn){const luDis=atMax||isBossGated||G.totalCoins<lc,luKey=luHtml+"|"+luDis+"|"+(atMax||isBossGated);if(levelUpBtnEl._luKey!==luKey){levelUpBtnEl._luKey=luKey;levelUpBtnEl.innerHTML=luHtml;levelUpBtnEl.disabled=luDis;levelUpBtnEl.classList.toggle("locked",atMax||isBossGated)}levelUpBtnEl.classList.toggle("afford-glow",!luDis);if(G.tab==="battle"&&G.panelOpen){let html="";for(const key of CONFIG.attrOrder){const d=CONFIG.attrs[key],lvl=G.attrs[key];const itemCap=attrCap(key);const isMaxLvl=lvl>=(d.maxLevel||999);const atCap=lvl>=itemCap;const maxTarget=d.maxLevel||itemCap;const capLabel=isMaxLvl?'LV '+lvl+' / '+maxTarget+' MAX':'LV '+lvl+' / '+itemCap;const bN=bulkAttrCount(key);const bCost=bN>0?bulkAttrCost(key,bN):attrCost(key);const aD=(!isMaxLvl&&!atCap)?upgradeDeltaInfo("attr",key,Math.max(1,bN)):null;const aDeltaHtml=(aD&&aD.label)?('<span class="up-delta">'+aD.label+'</span>'):"";const btnHtml=isMaxLvl?'<button class="up-btn max" disabled>MAX</button>':atCap?'<button class="up-btn max" disabled>MAX</button>':'<button class="up-btn" data-attr="'+key+'"'+(bN<=0?" disabled":"")+'><span class="up-target">→ '+attrNextShort(key)+'</span><span class="up-price">'+COIN_SVG+' '+fmtNum(bCost)+(bN>1?' · ×'+bN:"")+'</span>'+aDeltaHtml+'</button>';const icoSvg=ATTR_SVGS[key]||"";html+='<div class="attr-tile"><div class="at-name"><span class="at-title-wrap"><span class="at-ico">'+icoSvg+'</span><span class="at-label">'+d.name+'</span></span><span class="at-lv">'+capLabel+'</span></div>'+'<div class="at-desc">'+ATTR_DESCS[key]+"</div>"+'<div class="at-fx">'+attrFxText(key)+"</div>"+btnHtml+"</div>"}attrListEl.innerHTML=html;_attrsDrawerDirty=false;if(!attrListEl._attrDel){attrListEl._attrDel=true;attrListEl.addEventListener("click",(ev)=>{const b=ev.target&&ev.target.closest&&ev.target.closest(".up-btn[data-attr]");if(b&&!b.disabled)buyAttr(b.getAttribute("data-attr"))})}}}renderAttrsPage(luHtmlPage,lc,isBossGated);updateBuyableIndicators()}
-function renderAttrsPage(luHtml,lc,isBossGated){if(G.tab!=="attrs")return;const listEl=$("attrsList");if(!listEl)return;const lGate=attrLevelGate();$("attrsSub").textContent="PLAYER LEVEL "+G.level+(G.dragonMastery?" · DRAGON MASTERY "+G.dragonMastery:"");const _ac=$("attrsCoins");if(_ac)_ac.innerHTML=COIN_SVG+" "+fmtNum(G.totalCoins);const _alv=$("attrsLevelVal");if(_alv)_alv.textContent=G.level;const _acv=$("attrsCapVal");if(_acv)_acv.textContent=(CONFIG.levelCap||50);$("attrsDps").innerHTML="LV <b>"+G.level+"/"+(CONFIG.levelCap||50)+"</b> · DPS <b>"+fmtDPS(DamageCalculator.theoreticalDPS())+"</b> · HP <b>"+fmtNum(playerMaxHp())+"</b>"+(G.dragonMastery?" · <span style='color:var(--gold-dark);font-weight:900;'>🐉 ×"+(G.dragonMastery>=2?"1.45":"1.25")+"</span>":"");const pageLu=$("attrsLevelUpBtn");const pDis=isBossGated||G.level>=progressionCaps().maxPlayerLv||G.totalCoins<lc,pLock=!!isBossGated||G.level>=progressionCaps().maxPlayerLv,pKey=luHtml+"|"+pDis+"|"+pLock;if(pageLu._luKey!==pKey){pageLu._luKey=pKey;pageLu.innerHTML=luHtml;pageLu.disabled=pDis;pageLu.classList.toggle("locked",pLock)}pageLu.classList.toggle("afford-glow",!pDis);let html="";for(const key of CONFIG.attrOrder){const d=CONFIG.attrs[key],lvl=G.attrs[key]||0;const pMax=attrPermanentMax(key);const effCap=attrEffectiveCap(key);const isMax=lvl>=pMax;const atGate=lvl>=lGate&&!isMax;const cost=attrCost(key);const bN2=bulkAttrCount(key);const bCost2=bN2>0?bulkAttrCost(key,bN2):cost;const can=bN2>0&&!atGate&&!isMax;const aD2=(!isMax&&!atGate)?upgradeDeltaInfo("attr",key,Math.max(1,bN2)):null;const aDeltaHtml2=(aD2&&aD2.label)?('<span class="ar-up-delta">'+aD2.label+'</span>'):"";const capLabel=isMax?'LV '+lvl+' / '+pMax+' <b style="color:var(--gold);">MAX</b>':'LV '+lvl+' / '+effCap;const btnHtml=isMax?'<button class="up-btn ar-btn max" disabled>MAX</button>':atGate?'<button class="up-btn ar-btn max" disabled>MAX</button>':'<button class="up-btn ar-btn" data-attr="'+key+'"'+(can?'':' disabled')+'><span class="ar-up-label">UPGRADE →</span><div class="ar-up-vals"><span class="ar-up-next">'+attrNextText(key)+'</span><span class="ar-up-cost">'+COIN_SVG+' '+fmtNum(bCost2)+(bN2>1?' · ×'+bN2:"")+'</span>'+aDeltaHtml2+'</div></button>';const icoSvg=ATTR_SVGS[key]||"";html+='<div class="attr-row"><div class="ar-main"><div class="ar-name"><span class="ar-title-wrap"><span class="ar-ico">'+icoSvg+'</span><span class="ar-label">'+d.name+'</span></span><span class="at-lv">'+capLabel+'</span></div><div class="ar-desc">'+ATTR_DESCS[key]+'</div><div class="ar-cur">'+attrCurText(key)+'</div></div>'+btnHtml+'</div>'}const _bcAttr=buyableCounts();if(_bcAttr.stats===0&&pDis&&needFundsLeft("coins")>0){html='<div class="need-funds-row"><span>Short on coins for upgrades?</span>'+needFundsBtnHtml("coins")+'</div>'+html}listEl.innerHTML=html;_attrsPageDirty=false;if(!listEl._attrDel){listEl._attrDel=true;listEl.addEventListener("click",(ev)=>{const b=ev.target&&ev.target.closest&&ev.target.closest(".up-btn[data-attr]");if(b&&!b.disabled)buyAttr(b.getAttribute("data-attr"))})}const perks=CONFIG.levelAbilities.filter((ab)=>G.level>=ab.level).length;const totalAb=CONFIG.levelAbilities.length;$("perksHead").innerHTML="PLAYER LEVEL "+G.level+" — "+perks+"/"+totalAb+" PERKS ACTIVE";let icons="";for(const ab of CONFIG.levelAbilities){if(G.level>=ab.level)icons+='<img src="'+iconUrl("ability",ab.id)+'" alt="'+ab.name+'" title="'+ab.name+'">'}if(G.level>=50)icons+='<img src="'+iconUrl("ability","mastery")+'" alt="Transcendent" title="Transcendent">';$("perksIcons").innerHTML=icons;$("perksList").innerHTML=abilitiesHtml();if(typeof syncGrowTabs==="function")syncGrowTabs()}function setPanel(open,skipSave){G.panelOpen=!!open;if(attrPanelEl)attrPanelEl.classList.toggle("open",G.panelOpen);document.body.classList.toggle("panel-open",G.panelOpen);if(attrToggleEl)attrToggleEl.setAttribute("aria-expanded",G.panelOpen?"true":"false");if(G.panelOpen&&_attrsDrawerDirty)renderAttrs();invalidateSafeBounds();requestAnimationFrame(resize);if(!skipSave)Save.store()}if(attrToggleEl)attrToggleEl.addEventListener("click",()=>{Sound.unlock();setPanel(!G.panelOpen)});function wireAccordion(toggleId,accId,hintId){const toggle=$(toggleId),acc=$(accId),hint=hintId?$(hintId):null;if(!toggle||!acc)return;toggle.addEventListener("click",(e)=>{e.preventDefault();try{if(Sound.unlock)Sound.unlock();}catch{}const open=acc.classList.toggle("open");toggle.setAttribute("aria-expanded",open?"true":"false");if(hint)hint.textContent=open?"HIDE":"SHOW"})};wireAccordion("pageAttrsToggle","pageAttrsAccordion","pageAttrsToggleHint");wireAccordion("perksToggle","perksAccordion","perksToggleHint");wireAccordion("skillsAbilitiesToggle","skillsAbilitiesAccordion","skillsAbilitiesToggleHint");document.addEventListener("click",(e)=>{const btn=e.target&&e.target.closest&&e.target.closest(".perks-toggle");if(!btn)return;const acc=btn.closest(".perks-accordion");if(!acc)return;const hint=btn.querySelector(".perks-toggle-hint");const open=acc.classList.contains("open");btn.setAttribute("aria-expanded",open?"true":"false");if(hint)hint.textContent=open?"HIDE":"SHOW"});function syncCoinsToTruth(){G.shownCoins=bankedCoins();updateCoinHud()}function upgradesLocked(){return false;}let buyQty=1;function bulkLimit(){return buyQty==="max"?999:buyQty}function bulkAttrCount(key){const maxLvl=CONFIG.attrs[key]?(CONFIG.attrs[key].maxLevel||999):999;const cap=Math.min(maxLvl,attrCap(key));let lvl=G.attrs[key]||0,coins=bankedCoins(),n=0;while(n<bulkLimit()&&lvl<cap){const c=attrCost(key,lvl);if(coins<c)break;coins-=c;lvl++;n++}return n}function bulkAttrCost(key,n){let lvl=G.attrs[key]||0,sum=0;for(let i=0;i<n;i++){sum+=attrCost(key,lvl);lvl++}return sum}function highestStageCleared(){let h=0;if(G.defeated)for(const i of G.defeated)if(typeof i==="number"&&i+1>h)h=i+1;return h}
+function updateHubGoalBanner(){const bn=$("hubGoalBanner"),kt=$("hubGoalKicker"),tx=$("hubGoalText"),pp=$("hubGoalPip");if(!bn)return;if(!bn.dataset.bound){bn.dataset.bound="1";bn.addEventListener("click",()=>{Sound.unlock();growTabMode="power";switchTab("attrs")})}const tgt=currentTarget();const tgtDef=tgt.kind==="world"?worldEnemyDef(tgt.world,tgt.slot):ENEMIES[tgt.idx];const rd=tgtDef?stageReadinessFor(tgtDef,false):null;let bestCand=null;const caps=progressionCaps();if(G.level<caps.maxPlayerLv){const lc=levelUpCost();const d=upgradeDeltaInfo("level",null,1);bestCand={name:"Level "+(G.level+1),cost:lc,d,isAttr:false}}for(const k of (CONFIG.attrOrder||[])){const cap=Math.min((CONFIG.attrs[k]&&CONFIG.attrs[k].maxLevel)||999,attrCap(k));if((G.attrs[k]||0)>=cap)continue;const c=attrCost(k);if(!bestCand||c<bestCand.cost){const d=upgradeDeltaInfo("attr",k,1);bestCand={name:CONFIG.attrs[k].name+" LV "+((G.attrs[k]||0)+1),cost:c,d,isAttr:true}}}if(!bestCand&&!rd){bn.style.display="none";return}const frontierB=(ENEMIES[frontierIdx()]&&ENEMIES[frontierIdx()].bounty)||30;const ng=bestCand?computeNextGoal({currentCoins:G.totalCoins,frontierBounty:frontierB,nextTargetName:bestCand.name,nextCost:bestCand.cost,dpsDeltaPct:bestCand.isAttr?0:bestCand.d.dpsPct,ehpDeltaPct:bestCand.d.ehpPct,readiness:rd}):{readyNow:false,fightsNeeded:0,nextTargetName:"All upgrades maxed",impactLabel:""};if(kt)kt.textContent=ng.readyNow?"[[ico:check]] UPGRADE READY NOW":("[[ico:target]] NEXT GOAL · ~"+ng.fightsNeeded+" FIGHT"+(ng.fightsNeeded===1?"":"S"));if(tx)tx.textContent=ng.nextTargetName+(ng.impactLabel?" ("+ng.impactLabel+")":"");if(pp&&rd){pp.textContent=rd.dot+" "+rd.label;pp.className="hgb-pip "+rd.tier}else if(pp){pp.style.display="none"}bn.style.display="flex"}
+function renderAttrs(){_attrsDrawerDirty=true;_attrsPageDirty=true;const caps=progressionCaps();if(levelValEl)levelValEl.textContent=G.level;const panelOn=!!(attrListEl&&levelUpBtnEl);if(panelOn)capNoteEl.textContent=G.level>=caps.maxPlayerLv?"· MAX LEVEL":"";const lc=levelUpCost();const atMax=G.level>=caps.maxPlayerLv;const _beltGate=atMax?null:beltGateFor(G.level+1);const isBossGated=!!_beltGate;const luN=atMax?0:Math.max(1,bulkLevelCount());const luCost=atMax?lc:bulkLevelCost(luN);const luD=atMax?null:upgradeDeltaInfo("level",null,luN);const luDeltaHtml=(!atMax&&luD&&luD.label)?('<span class="lu-delta">'+luD.label+'</span>'):"";const luHtml=atMax?"MAX LEVEL":_beltGate?'<span class="lu-lbl lu-lbl-short">[[ico:lock]] STAGE '+_beltGate.reqStage+' · '+_beltGate.name.split(" — ")[0].toUpperCase()+'</span>':'<span class="lu-lbl">LVL UP'+(luN>1?" ×"+luN:"")+' → '+(G.level+luN)+'</span><span class="lu-sep">·</span><span class="lu-cost">'+COIN_SVG+' '+fmtNum(luCost)+'</span>';const luHtmlPage=atMax?"MAX LEVEL":_beltGate?'<span class="lu-lbl">[[ico:lock]] CLEAR STAGE '+_beltGate.reqStage+' FOR '+_beltGate.name.split(" — ")[0].toUpperCase()+'</span>'+luDeltaHtml:luHtml+luDeltaHtml;if(panelOn){const luDis=atMax||isBossGated||G.totalCoins<lc,luKey=luHtml+"|"+luDis+"|"+(atMax||isBossGated);if(levelUpBtnEl._luKey!==luKey){levelUpBtnEl._luKey=luKey;levelUpBtnEl.innerHTML=luHtml;levelUpBtnEl.disabled=luDis;levelUpBtnEl.classList.toggle("locked",atMax||isBossGated)}levelUpBtnEl.classList.toggle("afford-glow",!luDis);if(G.tab==="battle"&&G.panelOpen){let html="";for(const key of CONFIG.attrOrder){const d=CONFIG.attrs[key],lvl=G.attrs[key];const itemCap=attrCap(key);const isMaxLvl=lvl>=(d.maxLevel||999);const atCap=lvl>=itemCap;const maxTarget=d.maxLevel||itemCap;const capLabel=isMaxLvl?'LV '+lvl+' / '+maxTarget+' MAX':'LV '+lvl+' / '+itemCap;const bN=bulkAttrCount(key);const bCost=bN>0?bulkAttrCost(key,bN):attrCost(key);const aD=(!isMaxLvl&&!atCap)?upgradeDeltaInfo("attr",key,Math.max(1,bN)):null;const aDeltaHtml=(aD&&aD.label)?('<span class="up-delta">'+aD.label+'</span>'):"";const btnHtml=isMaxLvl?'<button class="up-btn max" disabled>MAX</button>':atCap?'<button class="up-btn max" disabled>MAX</button>':'<button class="up-btn" data-attr="'+key+'"'+(bN<=0?" disabled":"")+'><span class="up-target">→ '+attrNextShort(key)+'</span><span class="up-price">'+COIN_SVG+' '+fmtNum(bCost)+(bN>1?' · ×'+bN:"")+'</span>'+aDeltaHtml+'</button>';const icoSvg=ATTR_SVGS[key]||"";html+='<div class="attr-tile"><div class="at-name"><span class="at-title-wrap"><span class="at-ico">'+icoSvg+'</span><span class="at-label">'+d.name+'</span></span><span class="at-lv">'+capLabel+'</span></div>'+'<div class="at-desc">'+ATTR_DESCS[key]+"</div>"+'<div class="at-fx">'+attrFxText(key)+"</div>"+btnHtml+"</div>"}attrListEl.innerHTML=html;_attrsDrawerDirty=false;if(!attrListEl._attrDel){attrListEl._attrDel=true;attrListEl.addEventListener("click",(ev)=>{const b=ev.target&&ev.target.closest&&ev.target.closest(".up-btn[data-attr]");if(b&&!b.disabled)buyAttr(b.getAttribute("data-attr"))})}}}renderAttrsPage(luHtmlPage,lc,isBossGated);updateBuyableIndicators()}
+function renderAttrsPage(luHtml,lc,isBossGated){if(G.tab!=="attrs")return;const listEl=$("attrsList");if(!listEl)return;const lGate=attrLevelGate();$("attrsSub").textContent="PLAYER LEVEL "+G.level+(G.dragonMastery?" · DRAGON MASTERY "+G.dragonMastery:"");const _ac=$("attrsCoins");if(_ac)_ac.innerHTML=COIN_SVG+" "+fmtNum(G.totalCoins);const _alv=$("attrsLevelVal");if(_alv)_alv.textContent=G.level;const _acv=$("attrsCapVal");if(_acv)_acv.textContent=(CONFIG.levelCap||50);$("attrsDps").innerHTML="LV <b>"+G.level+"/"+(CONFIG.levelCap||50)+"</b> · DPS <b>"+fmtDPS(DamageCalculator.theoreticalDPS())+"</b> · HP <b>"+fmtNum(playerMaxHp())+"</b>"+(G.dragonMastery?" · <span style='color:var(--gold-dark);font-weight:900;'>[[ico:dragon]] ×"+(G.dragonMastery>=2?"1.45":"1.25")+"</span>":"");const pageLu=$("attrsLevelUpBtn");const pDis=isBossGated||G.level>=progressionCaps().maxPlayerLv||G.totalCoins<lc,pLock=!!isBossGated||G.level>=progressionCaps().maxPlayerLv,pKey=luHtml+"|"+pDis+"|"+pLock;if(pageLu._luKey!==pKey){pageLu._luKey=pKey;pageLu.innerHTML=luHtml;pageLu.disabled=pDis;pageLu.classList.toggle("locked",pLock)}pageLu.classList.toggle("afford-glow",!pDis);let html="";for(const key of CONFIG.attrOrder){const d=CONFIG.attrs[key],lvl=G.attrs[key]||0;const pMax=attrPermanentMax(key);const effCap=attrEffectiveCap(key);const isMax=lvl>=pMax;const atGate=lvl>=lGate&&!isMax;const cost=attrCost(key);const bN2=bulkAttrCount(key);const bCost2=bN2>0?bulkAttrCost(key,bN2):cost;const can=bN2>0&&!atGate&&!isMax;const aD2=(!isMax&&!atGate)?upgradeDeltaInfo("attr",key,Math.max(1,bN2)):null;const aDeltaHtml2=(aD2&&aD2.label)?('<span class="ar-up-delta">'+aD2.label+'</span>'):"";const capLabel=isMax?'LV '+lvl+' / '+pMax+' <b style="color:var(--gold);">MAX</b>':'LV '+lvl+' / '+effCap;const btnHtml=isMax?'<button class="up-btn ar-btn max" disabled>MAX</button>':atGate?'<button class="up-btn ar-btn max" disabled>MAX</button>':'<button class="up-btn ar-btn" data-attr="'+key+'"'+(can?'':' disabled')+'><span class="ar-up-label">UPGRADE →</span><div class="ar-up-vals"><span class="ar-up-next">'+attrNextText(key)+'</span><span class="ar-up-cost">'+COIN_SVG+' '+fmtNum(bCost2)+(bN2>1?' · ×'+bN2:"")+'</span>'+aDeltaHtml2+'</div></button>';const icoSvg=ATTR_SVGS[key]||"";html+='<div class="attr-row"><div class="ar-main"><div class="ar-name"><span class="ar-title-wrap"><span class="ar-ico">'+icoSvg+'</span><span class="ar-label">'+d.name+'</span></span><span class="at-lv">'+capLabel+'</span></div><div class="ar-desc">'+ATTR_DESCS[key]+'</div><div class="ar-cur">'+attrCurText(key)+'</div></div>'+btnHtml+'</div>'}const _bcAttr=buyableCounts();if(_bcAttr.stats===0&&pDis&&needFundsLeft("coins")>0){html='<div class="need-funds-row"><span>Short on coins for upgrades?</span>'+needFundsBtnHtml("coins")+'</div>'+html}listEl.innerHTML=html;_attrsPageDirty=false;if(!listEl._attrDel){listEl._attrDel=true;listEl.addEventListener("click",(ev)=>{const b=ev.target&&ev.target.closest&&ev.target.closest(".up-btn[data-attr]");if(b&&!b.disabled)buyAttr(b.getAttribute("data-attr"))})}const perks=CONFIG.levelAbilities.filter((ab)=>G.level>=ab.level).length;const totalAb=CONFIG.levelAbilities.length;$("perksHead").innerHTML="PLAYER LEVEL "+G.level+" — "+perks+"/"+totalAb+" PERKS ACTIVE";let icons="";for(const ab of CONFIG.levelAbilities){if(G.level>=ab.level)icons+='<img src="'+iconUrl("ability",ab.id)+'" alt="'+ab.name+'" title="'+ab.name+'">'}if(G.level>=50)icons+='<img src="'+iconUrl("ability","mastery")+'" alt="Transcendent" title="Transcendent">';$("perksIcons").innerHTML=icons;$("perksList").innerHTML=abilitiesHtml();if(typeof syncGrowTabs==="function")syncGrowTabs()}function setPanel(open,skipSave){G.panelOpen=!!open;if(attrPanelEl)attrPanelEl.classList.toggle("open",G.panelOpen);document.body.classList.toggle("panel-open",G.panelOpen);if(attrToggleEl)attrToggleEl.setAttribute("aria-expanded",G.panelOpen?"true":"false");if(G.panelOpen&&_attrsDrawerDirty)renderAttrs();invalidateSafeBounds();requestAnimationFrame(resize);if(!skipSave)Save.store()}if(attrToggleEl)attrToggleEl.addEventListener("click",()=>{Sound.unlock();setPanel(!G.panelOpen)});function wireAccordion(toggleId,accId,hintId){const toggle=$(toggleId),acc=$(accId),hint=hintId?$(hintId):null;if(!toggle||!acc)return;toggle.addEventListener("click",(e)=>{e.preventDefault();try{if(Sound.unlock)Sound.unlock();}catch{}const open=acc.classList.toggle("open");toggle.setAttribute("aria-expanded",open?"true":"false");if(hint)hint.textContent=open?"HIDE":"SHOW"})};wireAccordion("pageAttrsToggle","pageAttrsAccordion","pageAttrsToggleHint");wireAccordion("perksToggle","perksAccordion","perksToggleHint");wireAccordion("skillsAbilitiesToggle","skillsAbilitiesAccordion","skillsAbilitiesToggleHint");document.addEventListener("click",(e)=>{const btn=e.target&&e.target.closest&&e.target.closest(".perks-toggle");if(!btn)return;const acc=btn.closest(".perks-accordion");if(!acc)return;const hint=btn.querySelector(".perks-toggle-hint");const open=acc.classList.contains("open");btn.setAttribute("aria-expanded",open?"true":"false");if(hint)hint.textContent=open?"HIDE":"SHOW"});function syncCoinsToTruth(){G.shownCoins=bankedCoins();updateCoinHud()}function upgradesLocked(){return false;}let buyQty=1;function bulkLimit(){return buyQty==="max"?999:buyQty}function bulkAttrCount(key){const maxLvl=CONFIG.attrs[key]?(CONFIG.attrs[key].maxLevel||999):999;const cap=Math.min(maxLvl,attrCap(key));let lvl=G.attrs[key]||0,coins=bankedCoins(),n=0;while(n<bulkLimit()&&lvl<cap){const c=attrCost(key,lvl);if(coins<c)break;coins-=c;lvl++;n++}return n}function bulkAttrCost(key,n){let lvl=G.attrs[key]||0,sum=0;for(let i=0;i<n;i++){sum+=attrCost(key,lvl);lvl++}return sum}function highestStageCleared(){let h=0;if(G.defeated)for(const i of G.defeated)if(typeof i==="number"&&i+1>h)h=i+1;return h}
 function beltGateFor(nextLevel){const belt=BELT_RANKS[nextLevel];if(!belt)return null;if(nextLevel<=(G.beltGrandfatherLv||0))return null;return highestStageCleared()<belt.reqStage?belt:null}
 function bulkLevelCount(){const max=progressionCaps().maxPlayerLv;let lvl=G.level,coins=bankedCoins(),n=0;while(n<bulkLimit()&&lvl<max){if(beltGateFor(lvl+1))break;const c=levelUpCost(lvl);if(coins<c)break;coins-=c;lvl++;n++}return n}function bulkLevelCost(n){let lvl=G.level,sum=0;for(let i=0;i<n;i++){sum+=levelUpCost(lvl);lvl++}return sum}document.querySelectorAll("[data-qtybar]").forEach(bar=>{bar.addEventListener("click",e=>{const b=e.target.closest("[data-qty]");if(!b)return;buyQty=b.getAttribute("data-qty")==="max"?"max":parseInt(b.getAttribute("data-qty"),10);document.querySelectorAll("[data-qtybar] [data-qty]").forEach(x=>x.classList.toggle("active",x.getAttribute("data-qty")===String(buyQty)));try{Sound.tap(1.1)}catch{}renderAttrs()})});function buyAttr(key){if(upgradesLocked())return;const n=bulkAttrCount(key);if(n<=0)return;G.totalCoins-=bulkAttrCost(key,n);G.attrs[key]+=n;dailyAdd("buys",n);syncCoinsToTruth();if(dpsEl)dpsEl.textContent=fmtDPS(DamageCalculator.theoreticalDPS());pulseDps();Sound.buy();renderAttrs();Save.store()}function buyLevel(){if(upgradesLocked())return;const n=bulkLevelCount();if(n<=0)return;G.totalCoins-=bulkLevelCost(n);const _oldMax=fightMaxHp();const _oldLevel=G.level;G.level+=n;dailyAdd("buys",n);G.playerHp=Math.min(fightMaxHp(),G.playerHp+(fightMaxHp()-_oldMax));updatePlayerBar();syncCoinsToTruth();if(dpsEl)dpsEl.textContent=fmtDPS(DamageCalculator.theoreticalDPS());pulseDps();Sound.levelup();doHaptic([25,30,45]);renderAttrs();Save.store();showLevelUp({oldLevel:_oldLevel,oldMax:_oldMax,oldGate:null,oldPowerCap:null})}if(levelUpBtnEl)levelUpBtnEl.addEventListener("click",buyLevel);$("attrsLevelUpBtn").addEventListener("click",buyLevel);let luTimer=0;function showLevelUp(info){info=info||{};const oldLevel=info.oldLevel!=null?info.oldLevel:G.level-1;const gained=(CONFIG.levelAbilities||[]).filter(ab=>ab.level>oldLevel&&ab.level<=G.level);const belt=BELT_RANKS[G.level];const newMax=playerMaxHp();const gains=[];if(info.oldMax!=null&&newMax>info.oldMax)gains.push("MAX HP "+fmtNum(info.oldMax)+" \u2192 "+fmtNum(newMax)+" (+"+fmtNum(newMax-info.oldMax)+")");if(luGainsEl){luGainsEl.textContent=gains.join(" \u00b7 ");luGainsEl.style.display=gains.length?"":"none";}let holdMs=3000;if(belt){luHeadEl.textContent="LEVEL "+G.level+"!";luNewEl.textContent="BELT PROMOTION";luIconEl.src=iconUrl("ability",belt.id);luIconEl.alt=belt.name;luNameEl.textContent=belt.name.toUpperCase();luFxEl.textContent=belt.desc+(gained.length?" + NEW PERK: "+gained.map(ab=>ab.name).join(", "):"");holdMs=4500;}else if(gained.length===1){const ab=gained[0];luHeadEl.textContent="LEVEL UP!";luNewEl.textContent="LEVEL "+G.level+" \u00b7 NEW ABILITY";luIconEl.src=iconUrl("ability",ab.id);luIconEl.alt=ab.name;luNameEl.textContent=ab.name.toUpperCase();luFxEl.textContent=ab.fx||ab.desc||"";holdMs=4500;}else if(gained.length>1){luHeadEl.textContent="LEVEL UP!";luNewEl.textContent="LEVEL "+G.level+" \u00b7 "+gained.length+" NEW ABILITIES";luIconEl.src=iconUrl("ability",gained[0].id);luIconEl.alt=gained[0].name;luNameEl.textContent=gained.map(ab=>ab.name.toUpperCase()).join(" + ");luFxEl.textContent=gained.map(ab=>(ab.fx||ab.desc||"")).filter(Boolean).join(" \u00b7 ");holdMs=4500;}else{luHeadEl.textContent="LEVEL UP!";luNewEl.textContent="LEVEL "+G.level+" REACHED";luIconEl.src=iconUrl("ability","mastery");luIconEl.alt="Level up";luNameEl.textContent="STRONGER HANDS";luFxEl.textContent="Your hand grows stronger with every level.";}levelUpOverlayEl.classList.add("open");G.levelUpHold=true;clearTimeout(luTimer);luTimer=setTimeout(dismissLevelUp,holdMs);}function dismissLevelUp(){clearTimeout(luTimer);levelUpOverlayEl.classList.remove("open");G.levelUpHold=false}levelUpOverlayEl.addEventListener("click",dismissLevelUp);bossIntroEl.addEventListener("click",()=>{Sound.unlock();endBossIntro()});const FLAME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c2.2 4.2 6.5 6.9 6.5 11.2a6.5 6.5 0 0 1-13 0C5.5 8.9 9.8 6.2 12 2z" fill="#d63c30"/><path d="M12 9.5c1.1 2 3.2 3.4 3.2 5.7a3.2 3.2 0 0 1-6.4 0c0-2.3 2.1-3.7 3.2-5.7z" fill="#ffb03a"/></svg>';function enemyUnlocked(idx){if(G.testMode)return true;if(idx>=60)return false;if(idx>=G.unlocked)return false;return true}function selectGroupHtml(g){
   let cleared=0;for(let k=0;k<5;k++)if(G.defeated.has(g*5+k))cleared++;
   const grpStars=groupStarsCount(g),grpReq=getGroupStarReq(g),grpClaimed=G.groupRewards.indexOf(g)>=0,grpPct=Math.min(100,Math.round(grpStars/grpReq*100));
-  const gBonusTxt=grpClaimed?("★ BONUS ✓ (+"+fmtNum(groupRewardCoins(g))+" 🪙 · +3 💎)"):("★ "+grpStars+"/"+grpReq+"★ → +"+fmtNum(groupRewardCoins(g))+" 🪙 · +3 💎");
+  const gBonusTxt=grpClaimed?("[[ico:star]] BONUS [[ico:check]] (+"+fmtNum(groupRewardCoins(g))+" [[ico:coin]] · +3 [[ico:gem]])"):("[[ico:star]] "+grpStars+"/"+grpReq+"[[ico:star]] → +"+fmtNum(groupRewardCoins(g))+" [[ico:coin]] · +3 [[ico:gem]]");
   let html='<section class="sel-group g'+(g+1)+'" data-group="'+g+'">'
-    +'<div class="sel-ghead"><h3>CH. '+(g+1)+' · '+GROUPS[g].name.toUpperCase()+'</h3><span class="sel-gstars'+(grpClaimed?" done":grpStars>=grpReq?" ready":"")+'">★ '+grpStars+' / 15</span></div>'
+    +'<div class="sel-ghead"><h3>CH. '+(g+1)+' · '+GROUPS[g].name.toUpperCase()+'</h3><span class="sel-gstars'+(grpClaimed?" done":grpStars>=grpReq?" ready":"")+'">[[ico:star]] '+grpStars+' / 15</span></div>'
     +'<div class="sel-gstar-bar-wrap"><div class="sel-gstar-note'+(grpClaimed?" done":"")+'">'+cleared+'/5 FELLED · '+gBonusTxt+'</div><div class="sel-gstar-bar"><i style="width:'+grpPct+'%"></i></div></div>'
     +'<div class="stage-ladder">';
   for(let k=0;k<5;k++){
@@ -1554,9 +1555,9 @@ function bulkLevelCount(){const max=progressionCaps().maxPlayerLv;let lvl=G.leve
     const stCount=enemyStarCount(e.idx),_stScens=getStageStarScenarios(e),rec=G.enemyRecords&&G.enemyRecords[e.idx],gemInfo=stagePotentialGems(e);
     let gemTag="";
     if(unlocked&&!soon&&gemInfo.req>0){
-      if(stCount<gemInfo.req&&gemInfo.total>0)gemTag='<span class="sr-gem lock">🔒 '+gemInfo.req+'★ +'+gemInfo.total+'💎</span>';
-      else if(stCount>=gemInfo.req&&gemInfo.oneTimeClaimed&&gemInfo.victory===0)gemTag='<span class="sr-gem done">💎 ✓</span>';
-      else if(stCount>=gemInfo.req&&gemInfo.victory>0)gemTag='<span class="sr-gem done">+'+gemInfo.victory+'💎</span>';
+      if(stCount<gemInfo.req&&gemInfo.total>0)gemTag='<span class="sr-gem lock">[[ico:lock]] '+gemInfo.req+'[[ico:star]] +'+gemInfo.total+'[[ico:gem]]</span>';
+      else if(stCount>=gemInfo.req&&gemInfo.oneTimeClaimed&&gemInfo.victory===0)gemTag='<span class="sr-gem done">[[ico:gem]] [[ico:check]]</span>';
+      else if(stCount>=gemInfo.req&&gemInfo.victory>0)gemTag='<span class="sr-gem done">+'+gemInfo.victory+'[[ico:gem]]</span>';
     }
     const cls="stage-row"+(unlocked?"":" locked")+(done?" done":"")+(cur?" current":"")+(e.boss?" is-boss":e.elite?" is-elite":"");
     const chip=soon?'<span class="sr-chip">SOON</span>':!unlocked?'<span class="sr-chip">LOCKED</span>':cur?'<span class="sr-chip cur">NOW</span>':done?'<span class="sr-chip done">CLEARED</span>':'<span class="sr-chip">OPEN</span>';
@@ -1564,8 +1565,8 @@ function bulkLevelCount(){const max=progressionCaps().maxPlayerLv;let lvl=G.leve
     const rd=(unlocked&&!soon)?stageReadinessFor(e,false):null;
     const pipHtml=rd?('<span class="sr-pip '+rd.tier+'" title="Fight difficulty vs '+e.name+'">'+rd.dot+' '+rd.label+'</span>'):"";
     let specTag="";
-    if(done&&e.boss&&CONFIG.bossSpecials&&CONFIG.bossSpecials[e.idx])specTag='<span class="sr-spec">⚠ '+CONFIG.bossSpecials[e.idx].name+'</span>';
-    else if(done&&e.boss&&CONFIG.healBosses&&CONFIG.healBosses[e.idx])specTag='<span class="sr-spec">☥ '+CONFIG.healBosses[e.idx].name+'</span>';
+    if(done&&e.boss&&CONFIG.bossSpecials&&CONFIG.bossSpecials[e.idx])specTag='<span class="sr-spec">[[ico:alert]] '+CONFIG.bossSpecials[e.idx].name+'</span>';
+    else if(done&&e.boss&&CONFIG.healBosses&&CONFIG.healBosses[e.idx])specTag='<span class="sr-spec">[[ico:ankh]] '+CONFIG.healBosses[e.idx].name+'</span>';
     html+='<div class="'+cls+'" data-enemy="'+e.idx+'">'
       +'<div class="sr-left">'
         +'<span class="sr-num">#'+(e.idx+1)+'</span>'
@@ -1574,21 +1575,21 @@ function bulkLevelCount(){const max=progressionCaps().maxPlayerLv;let lvl=G.leve
       +'<div class="sr-mid">'
         +'<div class="sr-title-row"><span class="sr-name">'+(unlocked&&!soon?e.name:"???")+'</span>'+roleBadge+chip+pipHtml+'</div>'
         +(unlocked&&!soon
-          ?'<div class="sr-stats-row"><span>HP '+fmtNum(e.hp)+'</span><span>·</span><span>🪙 ~'+fmtNum(expectedFightCoins(e).total)+'</span>'+specTag+'</div>'
-           +'<div class="sr-meta-row"><span class="ecard-stars" aria-label="'+stCount+' of 3 stars">'+starsInlineHtml(stCount)+'</span>'+gemTag+'<span class="sr-par">'+(done&&rec&&rec.f?fmtTime(rec.f)+' · ':'')+'★2 '+_stScens[0].shortLabel+' · ★3 '+_stScens[1].shortLabel+'</span></div>'
+          ?'<div class="sr-stats-row"><span>HP '+fmtNum(e.hp)+'</span><span>·</span><span>[[ico:coin]] ~'+fmtNum(expectedFightCoins(e).total)+'</span>'+specTag+'</div>'
+           +'<div class="sr-meta-row"><span class="ecard-stars" aria-label="'+stCount+' of 3 stars">'+starsInlineHtml(stCount)+'</span>'+gemTag+'<span class="sr-par">'+(done&&rec&&rec.f?fmtTime(rec.f)+' · ':'')+'[[ico:star]]2 '+_stScens[0].shortLabel+' · [[ico:star]]3 '+_stScens[1].shortLabel+'</span></div>'
           :'<div class="sr-stats-row">Defeat Stage #'+(e.idx)+' to unlock</div>')
       +'</div>'
       +(unlocked&&!soon
         ?'<div class="sr-acts">'
           +'<div class="sr-act-top">'
-            +'<button type="button" class="sr-fight" data-fight="'+e.idx+'">⚔ FIGHT</button>'
+            +'<button type="button" class="sr-fight" data-fight="'+e.idx+'">[[ico:swords]] FIGHT</button>'
             +'<button type="button" class="sr-info" data-intel="'+e.idx+'" aria-label="Stage Intel">ⓘ</button>'
           +'</div>'
           +(hardAvail
-            ?'<button type="button" class="sr-hard'+(G.hardCleared.has(e.idx)?" done":"")+'" data-hard="'+e.idx+'">'+FLAME_SVG+(G.hardCleared.has(e.idx)?" HARD ✓ · 0🪙":" HARD · +"+fmtNum(expectedFightCoins(e,{hard:true}).total)+"🪙")+'</button>'
+            ?'<button type="button" class="sr-hard'+(G.hardCleared.has(e.idx)?" done":"")+'" data-hard="'+e.idx+'">'+FLAME_SVG+(G.hardCleared.has(e.idx)?" HARD [[ico:check]] · 0[[ico:coin]]":" HARD · +"+fmtNum(expectedFightCoins(e,{hard:true}).total)+"[[ico:coin]]")+'</button>'
             :'')
         +'</div>'
-        :'<div class="sr-acts"><span class="sr-lock-ico">🔒</span></div>')
+        :'<div class="sr-acts"><span class="sr-lock-ico">[[ico:lock]]</span></div>')
       +'</div>';
   }
   return html+'</div></section>';
@@ -1657,7 +1658,7 @@ function worldCoinMult(e){if(!e||e.world==null)return 1;let m=1;if(hasArt("greed
 function worldDmgMult(){let m=1;const e=G.enemy;if(e&&e.world!=null){if(hasAbility("asuraSlayer"))m*=1.25;m*=1+relicVal("stampedeHorn");if(e.worldBoss)m*=1+relicVal("tenKingsCrown")}if(e&&!e.boss)m*=1+relicVal("firstFoeSplinter");return m}
 function buyArt(id){const a=(CONFIG.worldArts||[]).find(function(x){return x.id===id});if(!a||hasArt(id))return;if((G.embers||0)<a.cost)return;G.embers-=a.cost;(G.arts=G.arts||[]).push(id);Sound.buy();updateEmberHud();Save.store();renderWorlds()}
 function relicAscendReq(id){const st=relicStars(id);if(st<=0||st>=3)return null;return st===1?{clears:3,embers:10,next:2}:{clears:8,embers:25,next:3}}
-function ascendRelic(id){const req=relicAscendReq(id);if(!req)return;if((G.relicClears&&G.relicClears[id]||0)<req.clears)return;if((G.embers||0)<req.embers)return;G.embers-=req.embers;G.relics[id]=req.next;Sound.levelup();updateEmberHud();showCombatBanner("🌀 RELIC ASCENDED — "+(relicDef(id)?relicDef(id).name:"")+" ★"+req.next,"proc");Save.store();renderWorlds()}
+function ascendRelic(id){const req=relicAscendReq(id);if(!req)return;if((G.relicClears&&G.relicClears[id]||0)<req.clears)return;if((G.embers||0)<req.embers)return;G.embers-=req.embers;G.relics[id]=req.next;Sound.levelup();updateEmberHud();showCombatBanner("[[ico:cyclone]] RELIC ASCENDED — "+(relicDef(id)?relicDef(id).name:"")+" [[ico:star]]"+req.next,"proc");Save.store();renderWorlds()}
 function toggleRelic(id){if(!relicStars(id))return;G.relicsEquipped=G.relicsEquipped||[];const i=G.relicsEquipped.indexOf(id);if(i>=0)G.relicsEquipped.splice(i,1);else{if(G.relicsEquipped.length>=3)return;G.relicsEquipped.push(id)}Sound.buy();Save.store();renderWorlds()}
 function worldsUnlocked(){return !!(G.testMode||G.gameCompleted||G.defeated.has(59)||(G.prestigeCount||0)>0)}
 function worldUnlocked(w){if(G.testMode)return true;if(!worldsUnlocked())return false;if(w===0)return true;const wd0=G.worldsDefeated[0]||[];return wd0.indexOf(5)>=0}
@@ -1666,33 +1667,33 @@ function worldHardUnlocked(w){return (G.worldsDefeated[w]||[]).length>=6}
 function startWorldFight(w,s,hard){if(!worldSlotUnlocked(w,s))return;if(hard&&!worldHardUnlocked(w))return;Sound.unlock();G.worldFight={world:w,slot:s};G.fightMode=null;G.hardMode=!!hard;G.pendingRespawn=false;G.carryHp=null;switchTab("battle")}
 let sancSubTab="arts";let selectedRelicId=null;
 function renderWorlds(){const el=$("worldsList");if(!el)return;
-const wSub=$("worldsSub");if(wSub){const totW=(G.worldsDefeated[0]||[]).length+(G.worldsDefeated[1]||[]).length;const totWS=worldStarsCount(0)+worldStarsCount(1);wSub.textContent=worldsUnlocked()?(totW+" / 12 FOES · ★ "+totWS+" / 36"):"COMPLETE CAMPAIGN TO UNLOCK";}
-let html='<button class="sel-trio-bar world-portal sanctuary-shortcut" data-goto="sanctuary"><span class="stb-t">🔥 EMBER SHOP &amp; RELIC VAULT</span><span class="stb-s">Spend Soul Embers ('+(G.embers||0)+' 🔥) · Equip &amp; Ascend Relics</span></button>';
+const wSub=$("worldsSub");if(wSub){const totW=(G.worldsDefeated[0]||[]).length+(G.worldsDefeated[1]||[]).length;const totWS=worldStarsCount(0)+worldStarsCount(1);wSub.textContent=worldsUnlocked()?(totW+" / 12 FOES · [[ico:star]] "+totWS+" / 36"):"COMPLETE CAMPAIGN TO UNLOCK";}
+let html='<button class="sel-trio-bar world-portal sanctuary-shortcut" data-goto="sanctuary"><span class="stb-t">[[ico:flame]] EMBER SHOP &amp; RELIC VAULT</span><span class="stb-s">Spend Soul Embers ('+(G.embers||0)+' [[ico:flame]]) · Equip &amp; Ascend Relics</span></button>';
 for(let w=0;w<WORLDS.length;w++){
   const W=WORLDS[w];const wU=worldUnlocked(w);const wd=G.worldsDefeated[w]||[];const wStars=worldStarsCount(w),wReq=getWorldStarReq(w),wRw=getWorldClearReward(w),wClaimed=(G.worldRewards||[]).indexOf(w)>=0;const bossDef=worldEnemyDef(w,5);
-  html+='<section class="world-block'+(wU?"":" locked")+'"><div class="world-poster" style="background-image:url('+W.bg+')"><div class="world-poster-shade"></div><img class="world-poster-boss'+(wd.length>=6?"":" sil")+'" src="'+bossDef.spr.thumb+'" alt=""><div class="world-poster-text"><div class="world-tag">'+W.tag+'</div><div class="world-name">'+W.name.toUpperCase()+'</div><div class="world-sub">'+(wU?W.sub:W.lockText)+'</div><div class="world-prog">'+wd.length+' / 6 FELLED · ★ '+wStars+' / 18</div><div class="world-star-bonus'+(wClaimed?" done":"")+'">'+(wClaimed?("★ BONUS ✓ (+"+fmtNum(wRw.coins)+" 🪙 · +"+wRw.gems+" 💎)"):("★ "+wReq+"/18 BONUS: +"+fmtNum(wRw.coins)+" 🪙 · +"+wRw.gems+" 💎"))+'</div></div></div><div class="stage-ladder world-ladder">';
+  html+='<section class="world-block'+(wU?"":" locked")+'"><div class="world-poster" style="background-image:url('+W.bg+')"><div class="world-poster-shade"></div><img class="world-poster-boss'+(wd.length>=6?"":" sil")+'" src="'+bossDef.spr.thumb+'" alt=""><div class="world-poster-text"><div class="world-tag">'+W.tag+'</div><div class="world-name">'+W.name.toUpperCase()+'</div><div class="world-sub">'+(wU?W.sub:W.lockText)+'</div><div class="world-prog">'+wd.length+' / 6 FELLED · [[ico:star]] '+wStars+' / 18</div><div class="world-star-bonus'+(wClaimed?" done":"")+'">'+(wClaimed?("[[ico:star]] BONUS [[ico:check]] (+"+fmtNum(wRw.coins)+" [[ico:coin]] · +"+wRw.gems+" [[ico:gem]])"):("[[ico:star]] "+wReq+"/18 BONUS: +"+fmtNum(wRw.coins)+" [[ico:coin]] · +"+wRw.gems+" [[ico:gem]]"))+'</div></div></div><div class="stage-ladder world-ladder">';
   for(let s=0;s<6;s++){
     const def=worldEnemyDef(w,s);const done=wd.indexOf(s)>=0;const open=worldSlotUnlocked(w,s);const bs=CONFIG.bossSpecials[def.idx];const hb=CONFIG.healBosses&&CONFIG.healBosses[def.idx];const ws=worldStarCount(w,s),_wScens=getStageStarScenarios(def),wGem=getWorldSlotGemReward(s),wGemDone=isWorldGemsClaimed(w,s);
-    const wGemTag=(open&&wGem>0)?(wGemDone?'<span class="sr-gem done">+'+wGem+'💎 ✓</span>':'<span class="sr-gem lock">🔒 2★ +'+wGem+'💎</span>'):"";
+    const wGemTag=(open&&wGem>0)?(wGemDone?'<span class="sr-gem done">+'+wGem+'[[ico:gem]] [[ico:check]]</span>':'<span class="sr-gem lock">[[ico:lock]] 2[[ico:star]] +'+wGem+'[[ico:gem]]</span>'):"";
     const chip=done?'<span class="sr-chip done">CLEARED</span>':open?'<span class="sr-chip">OPEN</span>':'<span class="sr-chip">LOCKED</span>';
     const roleBadge=def.worldBoss?'<span class="sr-role boss">WORLD BOSS</span>':def.miniBoss?'<span class="sr-role elite">MINI BOSS</span>':'';
-    const specLine=(bs&&done)?'<span class="sr-spec">⚠ '+bs.name+'</span>':(hb&&done)?'<span class="sr-spec">☥ '+hb.name+'</span>':'';
+    const specLine=(bs&&done)?'<span class="sr-spec">[[ico:alert]] '+bs.name+'</span>':(hb&&done)?'<span class="sr-spec">[[ico:ankh]] '+hb.name+'</span>':'';
     const wHardDone=((G.worldsHardCleared&&G.worldsHardCleared[w]||[]).indexOf(s)>=0);
     html+='<div class="stage-row'+(open?"":" locked")+(done?" done":"")+'" data-wrow="'+w+':'+s+'">'
       +'<div class="sr-left"><span class="sr-num">W'+(w+1)+'-'+(s+1)+'</span><div class="sr-spr"><img class="'+(done?"":"sil")+'" src="'+def.spr.thumb+'" alt=""></div></div>'
       +'<div class="sr-mid">'
         +'<div class="sr-title-row"><span class="sr-name">'+(done?def.name:"???")+'</span>'+roleBadge+chip+'</div>'
-        +(open?'<div class="sr-stats-row">'+(done?'<span>HP '+fmtNum(def.hp)+'</span><span>·</span><span>🪙 ~'+fmtNum(expectedFightCoins(def).total)+'</span>':'<span>Challenger awaits</span>')+specLine+'</div>'
-          +'<div class="sr-meta-row"><span class="ecard-stars" aria-label="'+ws+' of 3 stars">'+starsInlineHtml(ws)+'</span>'+wGemTag+'<span class="sr-par">★2 '+_wScens[0].shortLabel+' · ★3 '+_wScens[1].shortLabel+'</span></div>'
+        +(open?'<div class="sr-stats-row">'+(done?'<span>HP '+fmtNum(def.hp)+'</span><span>·</span><span>[[ico:coin]] ~'+fmtNum(expectedFightCoins(def).total)+'</span>':'<span>Challenger awaits</span>')+specLine+'</div>'
+          +'<div class="sr-meta-row"><span class="ecard-stars" aria-label="'+ws+' of 3 stars">'+starsInlineHtml(ws)+'</span>'+wGemTag+'<span class="sr-par">[[ico:star]]2 '+_wScens[0].shortLabel+' · [[ico:star]]3 '+_wScens[1].shortLabel+'</span></div>'
           :'<div class="sr-stats-row">'+(wU?'Defeat previous challenger to unlock':W.lockText)+'</div>')
       +'</div>'
       +(open?'<div class="sr-acts">'
         +'<div class="sr-act-top">'
-          +'<button type="button" class="sr-fight" data-wfight="'+w+':'+s+'">⚔ FIGHT</button>'
+          +'<button type="button" class="sr-fight" data-wfight="'+w+':'+s+'">[[ico:swords]] FIGHT</button>'
           +'<button type="button" class="sr-info" data-wintel="'+w+':'+s+'" aria-label="Stage Intel">ⓘ</button>'
         +'</div>'
-        +(worldHardUnlocked(w)?'<button type="button" class="sr-hard'+(wHardDone?" done":"")+'" data-whard="'+w+':'+s+'">'+FLAME_SVG+(wHardDone?" HARD ✓ · 0🪙":" HARD · +"+fmtNum(expectedFightCoins(def,{hard:true}).total)+"🪙")+'</button>':'')
-      +'</div>':'<div class="sr-acts"><span class="sr-lock-ico">🔒</span></div>')
+        +(worldHardUnlocked(w)?'<button type="button" class="sr-hard'+(wHardDone?" done":"")+'" data-whard="'+w+':'+s+'">'+FLAME_SVG+(wHardDone?" HARD [[ico:check]] · 0[[ico:coin]]":" HARD · +"+fmtNum(expectedFightCoins(def,{hard:true}).total)+"[[ico:coin]]")+'</button>':'')
+      +'</div>':'<div class="sr-acts"><span class="sr-lock-ico">[[ico:lock]]</span></div>')
       +'</div>';
   }
   html+='</div></section>';
@@ -1704,8 +1705,8 @@ const ownedRelicsCount=allRelics.filter(r=>relicStars(r.id)>0).length;
 const eq=G.relicsEquipped||[];
 const sSub=$("sanctuarySub");if(sSub)sSub.textContent=worldsUnlocked()?(learnedCount+"/"+allArts.length+" ARTS · "+ownedRelicsCount+"/"+allRelics.length+" RELICS · EQUIPPED "+eq.length+"/3"):"COMPLETE CAMPAIGN TO OPEN";
 const tArts=$("sancTabArts"),tRel=$("sancTabRelics");
-if(tArts){tArts.textContent="🔥 WORLD ARTS ("+learnedCount+"/"+allArts.length+")";tArts.classList.toggle("active",sancSubTab==="arts");}
-if(tRel){tRel.textContent="🌀 RELIC VAULT ("+ownedRelicsCount+"/"+allRelics.length+")";tRel.classList.toggle("active",sancSubTab==="relics");}
+if(tArts){tArts.textContent="[[ico:flame]] WORLD ARTS ("+learnedCount+"/"+allArts.length+")";tArts.classList.toggle("active",sancSubTab==="arts");}
+if(tRel){tRel.textContent="[[ico:cyclone]] RELIC VAULT ("+ownedRelicsCount+"/"+allRelics.length+")";tRel.classList.toggle("active",sancSubTab==="relics");}
 const sTabBar=$("sancTabs");
 if(sTabBar&&!sTabBar.dataset.w){
   sTabBar.dataset.w="1";
@@ -1719,7 +1720,7 @@ if(worldsUnlocked()){
     shop+='<div class="sanc-intro">Permanent Soul Ember upgrades forged beyond the portal. Earned from every World foe defeat.</div><div class="arts-grid">';
     for(const a of allArts){
       const owned=hasArt(a.id),afford=(G.embers||0)>=a.cost;
-      shop+='<div class="art-forge-card'+(owned?" done":afford?" ready":"")+'"><div class="afc-top"><span class="afc-ico">'+generatedIconImg('art',a.id,'afc-ico-img')+'</span>'+(owned?'<span class="afc-done">✓ OWNED</span>':'<span class="afc-cost">🔥 '+a.cost+'</span>')+'</div><div class="afc-name">'+a.name+'</div><div class="afc-desc">'+a.desc+'</div>'+(owned?'<div class="afc-state done">ACTIVE FOREVER</div>':'<button type="button" class="afc-buy" data-art="'+a.id+'"'+(afford?"":" disabled")+'>FORGE ART · '+a.cost+' 🔥</button>')+'</div>';
+      shop+='<div class="art-forge-card'+(owned?" done":afford?" ready":"")+'"><div class="afc-top"><span class="afc-ico">'+generatedIconImg('art',a.id,'afc-ico-img')+'</span>'+(owned?'<span class="afc-done">[[ico:check]] OWNED</span>':'<span class="afc-cost">[[ico:flame]] '+a.cost+'</span>')+'</div><div class="afc-name">'+a.name+'</div><div class="afc-desc">'+a.desc+'</div>'+(owned?'<div class="afc-state done">ACTIVE FOREVER</div>':'<button type="button" class="afc-buy" data-art="'+a.id+'"'+(afford?"":" disabled")+'>FORGE ART · '+a.cost+' [[ico:flame]]</button>')+'</div>';
     }
     shop+='</div>';
   }else{
@@ -1731,16 +1732,16 @@ if(worldsUnlocked()){
       const id=eq[i],d=id?relicDef(id):null;
       if(!d)return '<div class="relic-socket empty"><span class="rs-empty">+ SLOT '+(i+1)+'</span></div>';
       const st=relicStars(id);
-      return '<div class="relic-socket filled" data-relic-select="'+id+'"><button type="button" class="rs-unequip" data-relic-unequip="'+id+'" aria-label="Unequip '+d.name+'">✕</button><span class="rs-ico">'+generatedIconImg('relic',d.id,'rs-ico-img')+'</span><span class="rs-nm">'+d.name+'</span><span class="rs-st">'+"★".repeat(st)+'</span></div>';
+      return '<div class="relic-socket filled" data-relic-select="'+id+'"><button type="button" class="rs-unequip" data-relic-unequip="'+id+'" aria-label="Unequip '+d.name+'">[[ico:x]]</button><span class="rs-ico">'+generatedIconImg('relic',d.id,'rs-ico-img')+'</span><span class="rs-nm">'+d.name+'</span><span class="rs-st">'+"[[ico:star]]".repeat(st)+'</span></div>';
     }).join("")+'</div></div>';
     shop+='<div class="relic-vault-grid">';
     for(const r of allRelics){
       const stars=relicStars(r.id),isEq=relicEquipped(r.id),isSel=selectedRelicId===r.id;
       const srcDef=worldEnemyDef(r.srcW,r.srcS);
-      const starStr=stars?("★".repeat(stars)+"☆".repeat(3-stars)):"☆☆☆";
+      const starStr=stars?("[[ico:star]]".repeat(stars)+"[[ico:star]]".repeat(3-stars)):"[[ico:star]][[ico:star]][[ico:star]]";
       shop+='<button type="button" class="relic-tile'+(stars?"":" locked")+(isEq?" equipped":"")+(isSel?" selected":"")+'" data-relic-select="'+r.id+'">'
         +(isEq?'<span class="rt-eq">ON</span>':"")
-        +'<div class="rt-ico">'+(stars?r.icon:"🔒")+'</div>'
+        +'<div class="rt-ico">'+(stars?r.icon:"[[ico:lock]]")+'</div>'
         +'<div class="rt-name">'+(stars?r.name:"SEALED RELIC")+'</div>'
         +'<div class="rt-stars">'+starStr+'</div>'
         +(!stars?'<div class="rt-src">'+srcDef.name+'</div>':'<div class="rt-src ok">W'+(r.srcW+1)+'-'+(r.srcS+1)+'</div>')
@@ -1751,27 +1752,27 @@ if(worldsUnlocked()){
     if(selR){
       const stars=relicStars(selR.id),ascR=relicAscendReq(selR.id),clr=(G.relicClears&&G.relicClears[selR.id])||0,isEq=relicEquipped(selR.id);
       const srcDef=worldEnemyDef(selR.srcW,selR.srcS),keeperOpen=worldSlotUnlocked(selR.srcW,selR.srcS);
-      const starStr=stars?("★".repeat(stars)+"☆".repeat(3-stars)):"☆☆☆";
+      const starStr=stars?("[[ico:star]]".repeat(stars)+"[[ico:star]]".repeat(3-stars)):"[[ico:star]][[ico:star]][[ico:star]]";
       const clrPct=ascR?Math.min(100,Math.round(clr/ascR.clears*100)):100;
       const canAsc=!!(stars&&ascR&&clr>=ascR.clears&&(G.embers||0)>=ascR.embers);
       shop+='<div class="relic-inspector">'
-        +'<div class="ri-head"><span class="ri-ico">'+(stars?generatedIconImg('relic',selR.id,'ri-ico-img'):"❓")+'</span><div class="ri-titles"><div class="ri-name">'+(stars?selR.name:"SEALED RELIC · ???")+' <span class="ri-stars">'+starStr+'</span></div><div class="ri-keeper">Keeper: <b>'+srcDef.name+'</b> ('+WORLDS[selR.srcW].name+' Stage '+(selR.srcS+1)+')</div></div></div>';
+        +'<div class="ri-head"><span class="ri-ico">'+(stars?generatedIconImg('relic',selR.id,'ri-ico-img'):"[[ico:question]]")+'</span><div class="ri-titles"><div class="ri-name">'+(stars?selR.name:"SEALED RELIC · ???")+' <span class="ri-stars">'+starStr+'</span></div><div class="ri-keeper">Keeper: <b>'+srcDef.name+'</b> ('+WORLDS[selR.srcW].name+' Stage '+(selR.srcS+1)+')</div></div></div>';
       if(!stars){
-        shop+='<div class="ri-fx locked"><b>★1 DROP EFFECT:</b> '+relicDescText(selR,1)+'</div>'
+        shop+='<div class="ri-fx locked"><b>[[ico:star]]1 DROP EFFECT:</b> '+relicDescText(selR,1)+'</div>'
           +(keeperOpen
-            ?'<button type="button" class="ri-btn primary" data-fight-keeper="'+selR.srcW+':'+selR.srcS+'">⚔ CHALLENGE KEEPER</button>'
-            :'<button type="button" class="ri-btn" disabled>🔒 UNLOCK '+WORLDS[selR.srcW].name.toUpperCase()+' #'+(selR.srcS+1)+' FIRST</button>');
+            ?'<button type="button" class="ri-btn primary" data-fight-keeper="'+selR.srcW+':'+selR.srcS+'">[[ico:swords]] CHALLENGE KEEPER</button>'
+            :'<button type="button" class="ri-btn" disabled>[[ico:lock]] UNLOCK '+WORLDS[selR.srcW].name.toUpperCase()+' #'+(selR.srcS+1)+' FIRST</button>');
       }else{
-        shop+='<div class="ri-fx"><b>★'+stars+' ACTIVE:</b> '+relicDescText(selR,stars)+'</div>'
-          +(ascR?'<div class="ri-next">NEXT ★'+ascR.next+': '+relicDescText(selR,ascR.next)+'</div>':'<div class="ri-next max">★ MAXIMUM ASCENSION REACHED</div>')
-          +(ascR?'<div class="ri-prog-wrap"><div class="ri-prog-txt"><span>Repeat Clears: <b>'+clr+' / '+ascR.clears+'</b></span><span>Ascend Cost: <b>'+ascR.embers+' 🔥</b></span></div><div class="ri-prog-bar"><i style="width:'+clrPct+'%"></i></div></div>':"")
+        shop+='<div class="ri-fx"><b>[[ico:star]]'+stars+' ACTIVE:</b> '+relicDescText(selR,stars)+'</div>'
+          +(ascR?'<div class="ri-next">NEXT [[ico:star]]'+ascR.next+': '+relicDescText(selR,ascR.next)+'</div>':'<div class="ri-next max">[[ico:star]] MAXIMUM ASCENSION REACHED</div>')
+          +(ascR?'<div class="ri-prog-wrap"><div class="ri-prog-txt"><span>Repeat Clears: <b>'+clr+' / '+ascR.clears+'</b></span><span>Ascend Cost: <b>'+ascR.embers+' [[ico:flame]]</b></span></div><div class="ri-prog-bar"><i style="width:'+clrPct+'%"></i></div></div>':"")
           +'<div class="ri-actions">'
             +(isEq
-              ?'<button type="button" class="ri-btn eq-on" data-relic="'+selR.id+'">✓ EQUIPPED · REMOVE</button>'
+              ?'<button type="button" class="ri-btn eq-on" data-relic="'+selR.id+'">[[ico:check]] EQUIPPED · REMOVE</button>'
               :'<button type="button" class="ri-btn eq" data-relic="'+selR.id+'"'+(eq.length>=3?" disabled":"")+'>'+(eq.length>=3?"SLOTS FULL (3/3)":"EQUIP TO SLOT")+'</button>')
             +(ascR
-              ?'<button type="button" class="ri-btn asc" data-ascend="'+selR.id+'"'+(canAsc?"":" disabled")+'>ASCEND ★'+ascR.next+' · '+ascR.embers+' 🔥</button>'
-              :'<button type="button" class="ri-btn asc max" disabled>MAXED ★★★</button>')
+              ?'<button type="button" class="ri-btn asc" data-ascend="'+selR.id+'"'+(canAsc?"":" disabled")+'>ASCEND [[ico:star]]'+ascR.next+' · '+ascR.embers+' [[ico:flame]]</button>'
+              :'<button type="button" class="ri-btn asc max" disabled>MAXED [[ico:star]][[ico:star]][[ico:star]]</button>')
           +'</div>';
       }
       shop+='</div>';
@@ -1780,22 +1781,22 @@ if(worldsUnlocked()){
 }else{
   shop+='<div class="ember-lock">'
     +'<div class="ember-lock-hero">'
-    +'<div class="ember-lock-emblem"><span class="ele-flame">\u{1F525}</span><span class="ele-lock">\u{1F512}</span></div>'
+    +'<div class="ember-lock-emblem"><span class="ele-flame">[[ico:flame]]</span><span class="ele-lock">[[ico:lock]]</span></div>'
     +'<div class="ember-lock-title">THE EMBER SHOP IS SEALED</div>'
     +'<div class="ember-lock-line">Complete the <b>Campaign (#60)</b> to break the seal and spend Soul Embers.</div>'
     +'<div class="ember-lock-prog">'
-    +'<div class="elp-top"><span>\u2694 CAMPAIGN PROGRESS</span><b>'+Math.min(60,G.defeated.size)+' / 60 FOES FELLED</b></div>'
-    +'<div class="elp-bar"><i style="width:'+Math.min(100,Math.round(G.defeated.size/60*100))+'%"></i><span class="elp-dragon">\u{1F409}</span></div>'
+    +'<div class="elp-top"><span>[[ico:swords]] CAMPAIGN PROGRESS</span><b>'+Math.min(60,G.defeated.size)+' / 60 FOES FELLED</b></div>'
+    +'<div class="elp-bar"><i style="width:'+Math.min(100,Math.round(G.defeated.size/60*100))+'%"></i><span class="elp-dragon">[[ico:dragon]]</span></div>'
     +'<div class="elp-sub">'+(G.defeated.size>=59?'The final stage awaits \u2014 one foe stands between you and the forge!':(60-G.defeated.size)+' foes left to complete the Campaign')+'</div>'
     +'</div></div>'
     +(sancSubTab==="arts"
-      ?'<div class="ember-tease-head">\u{1F525} WORLD ARTS AWAIT <span>8 PERMANENT POWERS</span></div><div class="arts-grid ember-tease-grid">'
-        +allArts.map(function(a){return '<div class="art-forge-card ember-tease"><div class="afc-top"><span class="afc-ico">'+generatedIconImg('art',a.id,'afc-ico-img')+'</span><span class="afc-lock">\u{1F512} SEALED</span></div><div class="afc-name">'+a.name+'</div><div class="afc-desc">'+a.desc+'</div><div class="afc-tease-foot">FORGE \u00B7 '+a.cost+' \u{1F525}</div></div>'}).join("")
+      ?'<div class="ember-tease-head">[[ico:flame]] WORLD ARTS AWAIT <span>8 PERMANENT POWERS</span></div><div class="arts-grid ember-tease-grid">'
+        +allArts.map(function(a){return '<div class="art-forge-card ember-tease"><div class="afc-top"><span class="afc-ico">'+generatedIconImg('art',a.id,'afc-ico-img')+'</span><span class="afc-lock">[[ico:lock]] SEALED</span></div><div class="afc-name">'+a.name+'</div><div class="afc-desc">'+a.desc+'</div><div class="afc-tease-foot">FORGE \u00B7 '+a.cost+' [[ico:flame]]</div></div>'}).join("")
         +'</div>'
-      :'<div class="ember-tease-head">\u{1F300} REALM RELICS AWAIT <span>12 TO COLLECT &amp; EQUIP</span></div><div class="relic-vault-grid ember-tease-grid">'
-        +allRelics.map(function(r){return '<div class="relic-tile locked ember-tease"><span class="et-lock">\u{1F512}</span><div class="rt-ico">'+generatedIconImg('relic',r.id,'rt-ico-img')+'</div><div class="rt-name">'+r.name+'</div><div class="rt-src">'+worldEnemyDef(r.srcW,r.srcS).name+'</div></div>'}).join("")
+      :'<div class="ember-tease-head">[[ico:cyclone]] REALM RELICS AWAIT <span>12 TO COLLECT &amp; EQUIP</span></div><div class="relic-vault-grid ember-tease-grid">'
+        +allRelics.map(function(r){return '<div class="relic-tile locked ember-tease"><span class="et-lock">[[ico:lock]]</span><div class="rt-ico">'+generatedIconImg('relic',r.id,'rt-ico-img')+'</div><div class="rt-name">'+r.name+'</div><div class="rt-src">'+worldEnemyDef(r.srcW,r.srcS).name+'</div></div>'}).join("")
         +'</div>')
-    +'<button type="button" class="ri-btn primary ember-lock-btn" data-goto="levels">\u2694 VIEW CAMPAIGN PROGRESS</button>'
+    +'<button type="button" class="ri-btn primary ember-lock-btn" data-goto="levels">[[ico:swords]] VIEW CAMPAIGN PROGRESS</button>'
     +'</div>';
 }
 el.innerHTML=html;const sEl=$("sanctuaryList");const prevSancScroll=sEl?sEl.scrollTop:0;if(sEl)sEl.innerHTML=shop;if(sEl&&prevSancScroll>0)sEl.scrollTop=prevSancScroll;
@@ -1834,7 +1835,7 @@ function grantWorldReward(w){
 }
 function starsInlineHtml(n,max){
   max=max||3;let h="";
-  for(let i=1;i<=max;i++)h+='<span class="st-star'+(i<=n?' on':'')+'">'+(i<=n?'★':'☆')+'</span>';
+  for(let i=1;i<=max;i++)h+='<span class="st-star'+(i<=n?' on':'')+'">'+(i<=n?'[[ico:star]]':'[[ico:star]]')+'</span>';
   return h;
 }
 function stagePotentialGems(e){
@@ -1867,25 +1868,25 @@ function buildStageStarIntelHtml(e,hard){
   if(gemInfo.req>0){
     if(curStars>=gemInfo.req&&gemInfo.oneTimeClaimed&&gemInfo.victory===0){
       gemLine=e.idx===59&&gemInfo.dragonMax>0
-        ?('<div class="si-star-gem done">💎 Daily Dragon Gems Claimed ('+gemInfo.dragonMax+'/'+gemInfo.dragonMax+' today) ✓</div>')
-        :'<div class="si-star-gem done">💎 Stage Gem Reward Claimed ✓</div>';
+        ?('<div class="si-star-gem done">[[ico:gem]] Daily Dragon Gems Claimed ('+gemInfo.dragonMax+'/'+gemInfo.dragonMax+' today) [[ico:check]]</div>')
+        :'<div class="si-star-gem done">[[ico:gem]] Stage Gem Reward Claimed [[ico:check]]</div>';
     }else if(curStars>=gemInfo.req&&(gemInfo.victory>0||gemInfo.total>0)){
       gemLine=e.idx===59&&gemInfo.dragonMax>0&&gemInfo.victory>0
-        ?('<div class="si-star-gem done">💎 ≥'+gemInfo.req+'★ Unlocked · +'+gemInfo.victory+' 💎 ('+gemInfo.dragonLeft+'/'+gemInfo.dragonMax+' today)</div>')
-        :('<div class="si-star-gem done">💎 ≥'+gemInfo.req+'★ Unlocked · +'+gemInfo.total+' 💎 on ≥'+gemInfo.req+'★ win</div>');
+        ?('<div class="si-star-gem done">[[ico:gem]] ≥'+gemInfo.req+'[[ico:star]] Unlocked · +'+gemInfo.victory+' [[ico:gem]] ('+gemInfo.dragonLeft+'/'+gemInfo.dragonMax+' today)</div>')
+        :('<div class="si-star-gem done">[[ico:gem]] ≥'+gemInfo.req+'[[ico:star]] Unlocked · +'+gemInfo.total+' [[ico:gem]] on ≥'+gemInfo.req+'[[ico:star]] win</div>');
     }else if(gemInfo.total>0){
-      gemLine='<div class="si-star-gem lock">🔒 Earn ≥'+gemInfo.req+'★ to unlock +'+gemInfo.total+' 💎</div>';
+      gemLine='<div class="si-star-gem lock">[[ico:lock]] Earn ≥'+gemInfo.req+'[[ico:star]] to unlock +'+gemInfo.total+' [[ico:gem]]</div>';
     }else if(e.idx===59&&gemInfo.dragonMax>0&&gemInfo.oneTimeClaimed){
-      gemLine='<div class="si-star-gem done">💎 Daily Dragon Gems Claimed ('+gemInfo.dragonMax+'/'+gemInfo.dragonMax+' today) ✓</div>';
+      gemLine='<div class="si-star-gem done">[[ico:gem]] Daily Dragon Gems Claimed ('+gemInfo.dragonMax+'/'+gemInfo.dragonMax+' today) [[ico:check]]</div>';
     }
   }
   const needsPrec=(c2.type==="weakHitsMin"||c3.type==="weakHitsMin")&&!hasPrecision();
-  const skillHint=needsPrec?'<div class="si-star-gem lock">💡 Tip: Unlock Precision Instinct in Skills to spawn Weak Spots</div>':"";
+  const skillHint=needsPrec?'<div class="si-star-gem lock">[[ico:bulb]] Tip: Unlock Precision Instinct in Skills to spawn Weak Spots</div>':"";
   return '<div class="si-star-head"><span>CLEARANCE STARS</span><span class="si-star-pips">'+starsInlineHtml(curStars)+(rec&&rec.f?' <em>· Best '+fmtTime(rec.f)+'</em>':'')+'</span></div>'+
     '<div class="si-star-rules">'+
-      '<div class="ssr-row"><span>★ Defeat Enemy</span><b>'+STAR_COIN_MULTS[1].toFixed(1)+'× KO</b></div>'+
-      '<div class="ssr-row"><span>+★ '+c2.label+'</span><b>2★ = '+STAR_COIN_MULTS[2].toFixed(1)+'× KO</b></div>'+
-      '<div class="ssr-row"><span>+★ '+c3.label+'</span><b>3★ = '+STAR_COIN_MULTS[3].toFixed(1)+'× KO</b></div>'+
+      '<div class="ssr-row"><span>[[ico:star]] Defeat Enemy</span><b>'+STAR_COIN_MULTS[1].toFixed(1)+'× KO</b></div>'+
+      '<div class="ssr-row"><span>+[[ico:star]] '+c2.label+'</span><b>2[[ico:star]] = '+STAR_COIN_MULTS[2].toFixed(1)+'× KO</b></div>'+
+      '<div class="ssr-row"><span>+[[ico:star]] '+c3.label+'</span><b>3[[ico:star]] = '+STAR_COIN_MULTS[3].toFixed(1)+'× KO</b></div>'+
     '</div>'+gemLine+skillHint;
 }
 let _starHudCache="~";
@@ -1932,8 +1933,8 @@ function updateStarLiveHud(force){
   }
 }
 function renderSelect(){
-  selProgressEl.textContent=G.defeated.size+" / 60 felled · ★ "+totalCampaignStars()+" / 180 · 🔥 "+G.hardCleared.size+" hard"+(G.testMode?" · TEST ON":"");
-  const wTab=$("levelsWorldsTab");if(wTab)wTab.textContent=worldsUnlocked()?"🌀 WORLDS (12)":"🌀 WORLDS 🔒";
+  selProgressEl.textContent=G.defeated.size+" / 60 felled · [[ico:star]] "+totalCampaignStars()+" / 180 · [[ico:flame]] "+G.hardCleared.size+" hard"+(G.testMode?" · TEST ON":"");
+  const wTab=$("levelsWorldsTab");if(wTab)wTab.textContent=worldsUnlocked()?"[[ico:cyclone]] WORLDS (12)":"[[ico:cyclone]] WORLDS [[ico:lock]]";
   const chapBar=$("levelsChapterBar");
   const curG=Math.floor(Math.min(G.current||0,59)/5);
   if(chapBar){
@@ -1941,7 +1942,7 @@ function renderSelect(){
     for(let g=0;g<GROUPS.length;g++){
       let c=0;for(let k=0;k<5;k++)if(G.defeated.has(g*5+k))c++;
       const locked=g*5>=G.unlocked&&!G.testMode;
-      chHtml+='<button type="button" class="chap-pill'+(g===curG?" cur":"")+(c===5?" done":"")+(locked?" locked":"")+'" data-jump-group="'+g+'">CH.'+(g+1)+(c===5?" ✓":"")+'</button>';
+      chHtml+='<button type="button" class="chap-pill'+(g===curG?" cur":"")+(c===5?" done":"")+(locked?" locked":"")+'" data-jump-group="'+g+'">CH.'+(g+1)+(c===5?" [[ico:check]]":"")+'</button>';
     }
     chapBar.innerHTML=chHtml;
     if(!chapBar.dataset.w){
@@ -1955,69 +1956,69 @@ function renderSelect(){
     }
   }
   const prevScroll=selListEl?selListEl.scrollTop:0;
-  let html='<div class="star-guide-banner"><span class="sgb-title">★ CLEARANCE STARS &amp; REWARDS</span><span class="sgb-line"><b>1★</b> Win ('+STAR_COIN_MULTS[1].toFixed(1)+'×) · <b>2★</b> +Goal ('+STAR_COIN_MULTS[2].toFixed(1)+'× + 💎) · <b>3★</b> Perfect ('+STAR_COIN_MULTS[3].toFixed(1)+'×)</span></div>';
-  if((G.lossStreak||0)>=2 && G.hardCleared.size < G.defeated.size){html+='<div class="sel-hard-tip">💡 <b>Need coins?</b> Clear earlier foes on <b>🔥 HARD</b> for bonus payouts!</div>';}
+  let html='<div class="star-guide-banner"><span class="sgb-title">[[ico:star]] CLEARANCE STARS &amp; REWARDS</span><span class="sgb-line"><b>1[[ico:star]]</b> Win ('+STAR_COIN_MULTS[1].toFixed(1)+'×) · <b>2[[ico:star]]</b> +Goal ('+STAR_COIN_MULTS[2].toFixed(1)+'× + [[ico:gem]]) · <b>3[[ico:star]]</b> Perfect ('+STAR_COIN_MULTS[3].toFixed(1)+'×)</span></div>';
+  if((G.lossStreak||0)>=2 && G.hardCleared.size < G.defeated.size){html+='<div class="sel-hard-tip">[[ico:bulb]] <b>Need coins?</b> Clear earlier foes on <b>[[ico:flame]] HARD</b> for bonus payouts!</div>';}
   for(let g=0;g<GROUPS.length;g++)html+=selectGroupHtml(g);
   if(!worldsUnlocked()){
-    html+='<div class="world-locked-footer">🌀 Complete the <b>Campaign (#60)</b> to unlock <b>Worlds &amp; Ember Sanctuary</b>.</div>';
+    html+='<div class="world-locked-footer">[[ico:cyclone]] Complete the <b>Campaign (#60)</b> to unlock <b>Worlds &amp; Ember Sanctuary</b>.</div>';
   }
   selListEl.innerHTML=html;wireSelectCards();
   if(prevScroll>0&&selListEl){selListEl.scrollTop=prevScroll}else{requestAnimationFrame(()=>{const curRow=selListEl.querySelector(".stage-row.current");if(curRow)curRow.scrollIntoView({block:"center",behavior:"auto"})})}
 }function chooseEnemy(idx){if(!enemyUnlocked(idx))return;G.current=idx;G.hardMode=false;G.pendingRespawn=false;Save.store();switchTab("battle")}function startHardFight(idx){if(!hardUnlocked(idx))return;G.current=idx;G.hardMode=true;G.pendingRespawn=false;Save.store();switchTab("battle")}// ===== STREET BRAWL ANOMALIES · CORNERMAN DRAFTS · BLITZ =====
-const ANOMALIES={pinata:{name:"GOLDEN PIÑATA",banner:"🪅 STREET BRAWL — GOLDEN PIÑATA!",sub:"HP \u00D70.6 · damage halved · coins \u00D73 · flees in 15s!"},sudden:{name:"SUDDEN DEATH",banner:"💀 STREET BRAWL — SUDDEN DEATH!",sub:"Both deal 2.2\u00D7 damage. Win: 1.4\u00D7 coins."},storm:{name:"WEAK-SPOT STORM",banner:"🎯 STREET BRAWL — WEAK-SPOT STORM!",sub:"Weak spots every 1.5s. All damage halved."},berserk:{name:"BERSERK CHALLENGER",banner:"😤 STREET BRAWL — BERSERK CHALLENGER!",sub:"Attacks 30% faster, stun-immune. KO: +1 gem, 1.35\u00D7 coins."}};
+const ANOMALIES={pinata:{name:"GOLDEN PIÑATA",banner:"[[ico:party]] STREET BRAWL — GOLDEN PIÑATA!",sub:"HP \u00D70.6 · damage halved · coins \u00D73 · flees in 15s!"},sudden:{name:"SUDDEN DEATH",banner:"[[ico:skull]] STREET BRAWL — SUDDEN DEATH!",sub:"Both deal 2.2\u00D7 damage. Win: 1.4\u00D7 coins."},storm:{name:"WEAK-SPOT STORM",banner:"[[ico:target]] STREET BRAWL — WEAK-SPOT STORM!",sub:"Weak spots every 1.5s. All damage halved."},berserk:{name:"BERSERK CHALLENGER",banner:"[[ico:anger]] STREET BRAWL — BERSERK CHALLENGER!",sub:"Attacks 30% faster, stun-immune. KO: +1 gem, 1.35\u00D7 coins."}};
 function upgradeRewardBasis(){
   return calcAvgUpgradeCost(effLevel(),G.attrs);
 }
 
 
 
-const BUFFS=[{id:"icePack",icon:"\u{1F9CA}",name:"ICE PACK",desc:"Heal 35% Max HP. DoT taken \u221250% this run."},{id:"towel",icon:"\u{1F6E1}\uFE0F",name:"CORNER TOWEL",desc:"Start each fight with a 25% Max HP shield."},{id:"loadedWraps",icon:"\u{1F94A}",name:"LOADED WRAPS",desc:"First 8 slaps/fight: \u00D71.75, ignore boss shields."},{id:"salts",icon:"\u{1F9C2}",name:"SMELLING SALTS",desc:"Specials start charged. Frenzy gain +40%."},{id:"spotter",icon:"\u{1F52D}",name:"COACH'S SPOTTER",desc:"Weak spot at 1.5s, window +0.5s, damage +30%."},{id:"bell",icon:"\u{1F514}",name:"SAVED BY THE BELL",desc:"Bosses start dazed 1.5s. Swings 15% slower."},{id:"tonic",icon:"\u{1F9EA}",name:"SECOND WIND TONIC",desc:"Once/fight below 35% HP: heal 25%, speed up 5s."},{id:"highRoller",icon:"\u{1F3B2}",name:"HIGH-ROLLER PURSE",desc:"You take +25% damage. Rush bonus +60%."}];
-function openDraft(sub,finish){const _tt0=$("draftTitle");if(_tt0)_tt0.textContent="PICK A FIGHT BUFF";G.draftOpen=true;G.phase="draft";G.runBuffs=G.runBuffs||{};const pool=BUFFS.filter((b)=>!G.runBuffs[b.id]);const picks=[];const cp=pool.slice();while(picks.length<3&&cp.length)picks.push(cp.splice(Math.floor(Math.random()*cp.length),1)[0]);if(!picks.length){G.draftOpen=false;try{if(finish)finish()}catch{}return}const ov=$("draftOverlay");const subEl=$("draftSub");if(subEl)subEl.textContent=sub||"It lasts for the rest of this run.";const wrap=$("draftCards");if(wrap){wrap.innerHTML=picks.map((b)=>'<button class="draft-card" data-buff="'+b.id+'" type="button"><div class="draft-ico">'+generatedIconImg('buff',b.id,'draft-ico-img')+'</div><div class="draft-txt"><div class="draft-name">'+b.name+'</div><div class="draft-desc">'+b.desc+'</div></div></button>').join("");const btns=wrap.querySelectorAll("[data-buff]");for(let i=0;i<btns.length;i++)btns[i].addEventListener("click",()=>{const id=btns[i].getAttribute("data-buff");G.runBuffs[id]=true;if(id==="icePack"){const _h=Math.round(playerMaxHp()*0.35);G.playerHp=Math.min(playerMaxHp(),G.playerHp+_h);if(G.carryHp!=null)G.carryHp=Math.min(playerMaxHp(),G.carryHp+_h);updatePlayerBar()}G.draftOpen=false;if(ov)ov.style.display="none";try{Sound.levelup()}catch{}showCombatBanner("🥊 CORNERMAN: "+((BUFFS.find((b)=>b.id===id)||{}).name||"BUFF")+"!","proc");try{if(finish)finish()}catch{}})}if(ov)ov.style.display="flex"}
+const BUFFS=[{id:"icePack",icon:"[[ico:ice]]",name:"ICE PACK",desc:"Heal 35% Max HP. DoT taken \u221250% this run."},{id:"towel",icon:"[[ico:shield]]",name:"CORNER TOWEL",desc:"Start each fight with a 25% Max HP shield."},{id:"loadedWraps",icon:"[[ico:glove]]",name:"LOADED WRAPS",desc:"First 8 slaps/fight: \u00D71.75, ignore boss shields."},{id:"salts",icon:"[[ico:salt]]",name:"SMELLING SALTS",desc:"Specials start charged. Frenzy gain +40%."},{id:"spotter",icon:"[[ico:scope]]",name:"COACH'S SPOTTER",desc:"Weak spot at 1.5s, window +0.5s, damage +30%."},{id:"bell",icon:"[[ico:bell]]",name:"SAVED BY THE BELL",desc:"Bosses start dazed 1.5s. Swings 15% slower."},{id:"tonic",icon:"[[ico:flask]]",name:"SECOND WIND TONIC",desc:"Once/fight below 35% HP: heal 25%, speed up 5s."},{id:"highRoller",icon:"[[ico:dice]]",name:"HIGH-ROLLER PURSE",desc:"You take +25% damage. Rush bonus +60%."}];
+function openDraft(sub,finish){const _tt0=$("draftTitle");if(_tt0)_tt0.textContent="PICK A FIGHT BUFF";G.draftOpen=true;G.phase="draft";G.runBuffs=G.runBuffs||{};const pool=BUFFS.filter((b)=>!G.runBuffs[b.id]);const picks=[];const cp=pool.slice();while(picks.length<3&&cp.length)picks.push(cp.splice(Math.floor(Math.random()*cp.length),1)[0]);if(!picks.length){G.draftOpen=false;try{if(finish)finish()}catch{}return}const ov=$("draftOverlay");const subEl=$("draftSub");if(subEl)subEl.textContent=sub||"It lasts for the rest of this run.";const wrap=$("draftCards");if(wrap){wrap.innerHTML=picks.map((b)=>'<button class="draft-card" data-buff="'+b.id+'" type="button"><div class="draft-ico">'+generatedIconImg('buff',b.id,'draft-ico-img')+'</div><div class="draft-txt"><div class="draft-name">'+b.name+'</div><div class="draft-desc">'+b.desc+'</div></div></button>').join("");const btns=wrap.querySelectorAll("[data-buff]");for(let i=0;i<btns.length;i++)btns[i].addEventListener("click",()=>{const id=btns[i].getAttribute("data-buff");G.runBuffs[id]=true;if(id==="icePack"){const _h=Math.round(playerMaxHp()*0.35);G.playerHp=Math.min(playerMaxHp(),G.playerHp+_h);if(G.carryHp!=null)G.carryHp=Math.min(playerMaxHp(),G.carryHp+_h);updatePlayerBar()}G.draftOpen=false;if(ov)ov.style.display="none";try{Sound.levelup()}catch{}showCombatBanner("[[ico:glove]] CORNERMAN: "+((BUFFS.find((b)=>b.id===id)||{}).name||"BUFF")+"!","proc");try{if(finish)finish()}catch{}})}if(ov)ov.style.display="flex"}
 function buffDef(id){try{const a=BUFFS.concat(ENDLESS_BUFFS);for(let i=0;i<a.length;i++)if(a[i].id===id)return a[i]}catch{}return null}
 const ENDLESS_BUFFS=[];
 
 let _mrPrimary=null;
-function showModeResult(o){const ov=$("modeResultOverlay");if(!ov)return;if(!ov.dataset.w){ov.dataset.w="1";$("mrPrimaryBtn").addEventListener("click",()=>{if(_mrPrimary)_mrPrimary()});const _mrAd0=$("mrAdDoubleBtn");if(_mrAd0)_mrAd0.addEventListener("click",()=>{const rawAmt=G.pendingBlitzDouble||0;if(!rawAmt||G.blitzDoubleClaimed)return;const amt=Math.round(rawAmt*(hasTempCoinBoost()?0.5:1));_mrAd0.disabled=true;playRewardedAd((ok)=>{if(!ok){_mrAd0.disabled=false;return}if(G.blitzDoubleClaimed)return;G.blitzDoubleClaimed=true;G.pendingBlitzDouble=0;G.totalCoins+=amt;G.stats.coinsEarned+=amt;syncCoinsToTruth();Save.store();_mrAd0.textContent="\u2705 COINS DOUBLED!";toast("\u{1F3AC} +"+fmtNum(amt)+" coins from the ad double!")},"blitz_double")});$("mrRanksBtn")?.addEventListener("click",()=>{const b=ov.dataset.board||"prize";hideModeResult();openLeaderboardModal(b)});$("mrHomeBtn").addEventListener("click",()=>{hideModeResult();switchTab("home")})}const mood=inferResultMood(o);ov.setAttribute("data-mood",mood);const emb=$("mrEmblem");if(emb)emb.textContent=resultEmblemFor(o,mood);$("mrBadge").textContent=o.badge||"MODE RESULT";$("mrHead").textContent=o.head||"";$("mrSub").textContent=o.sub||"";const _st=(o.stats||[]).slice();let _hi=_st.findIndex((x)=>/COINS WON|TOTAL DAMAGE|SLAP COINS/.test(x[0]));if(_hi<0)_hi=0;const _hero=_st.length?_st.splice(_hi,1)[0]:null;const heroEl=$("mrHero");if(heroEl){if(_hero){heroEl.style.display="";heroEl.innerHTML='<div class="mr-hero-val">'+escHtml(_hero[1])+'</div><div class="mr-hero-lbl">'+escHtml(_hero[0])+'</div>';}else{heroEl.style.display="none";heroEl.innerHTML="";}}$("mrStats").innerHTML=_st.map((x)=>{const k=String(x[0]||""),v=String(x[1]||"");let cls="";if(/GEM/i.test(k))cls=" gem";else if(/EMBER/i.test(k))cls=" ember";else if(/NET/i.test(k))cls=v.indexOf("-")===0?" neg":" pos";else if(/JACKPOT/i.test(k)&&parseInt(v,10)>0)cls=" pos";return '<div class="mr-stat'+cls+'"><b>'+escHtml(v)+'</b><span>'+escHtml(k)+'</span></div>';}).join("");$("mrPrimaryBtn").textContent=o.primary||"CONTINUE";_mrPrimary=o.onPrimary||null;const _mrHome=$("mrHomeBtn");if(_mrHome)_mrHome.style.display=((o.primary||"CONTINUE")==="BACK TO HUB")?"none":"";const _mrRk=$("mrRanksBtn");if(_mrRk){_mrRk.style.display=o.board?"":"none";ov.dataset.board=o.board||"prize";}const _mrAd=$("mrAdDoubleBtn");if(_mrAd){_mrAd.style.display=o.adDouble?"":"none";_mrAd.disabled=false;_mrAd.textContent="\u{1F3AC} Double coins (ad)"}ov.style.display="flex";Ads.refreshBanner(true);try{if(o.loss)Sound.defeat();else Sound.win()}catch{}}
-function hideModeResult(){const ov=$("modeResultOverlay");if(ov)ov.style.display="none";G.pendingBlitzDouble=0;restoreCampaignStage();Ads.refreshBanner(true)}function modeRecordsRows(){return [["🎰 PRIZE FIGHT — BEST FLOOR",String(G.prizeBestFloor||0)],["\u26A1 GOLDEN BLITZ \u2014 BEST TIER",(G.blitzBestTier||0)+" / 20"],["\u26A1 GOLDEN BLITZ \u2014 BEST DAMAGE",fmtNum(G.blitzBest||0)],["🎰 VAULT ARCADE — BEST PAYOUT",formatPlinkoSummaryCoins((G.plinko&&G.plinko.bestCoins)||0)+" 🪙"],["🎰 VAULT ARCADE — JACKPOTS",String((G.plinko&&G.plinko.jackpots)||0)]]}
+function showModeResult(o){const ov=$("modeResultOverlay");if(!ov)return;if(!ov.dataset.w){ov.dataset.w="1";$("mrPrimaryBtn").addEventListener("click",()=>{if(_mrPrimary)_mrPrimary()});const _mrAd0=$("mrAdDoubleBtn");if(_mrAd0)_mrAd0.addEventListener("click",()=>{const rawAmt=G.pendingBlitzDouble||0;if(!rawAmt||G.blitzDoubleClaimed)return;const amt=Math.round(rawAmt*(hasTempCoinBoost()?0.5:1));_mrAd0.disabled=true;playRewardedAd((ok)=>{if(!ok){_mrAd0.disabled=false;return}if(G.blitzDoubleClaimed)return;G.blitzDoubleClaimed=true;G.pendingBlitzDouble=0;G.totalCoins+=amt;G.stats.coinsEarned+=amt;syncCoinsToTruth();Save.store();_mrAd0.textContent="[[ico:check]] COINS DOUBLED!";toast("[[ico:clapper]] +"+fmtNum(amt)+" coins from the ad double!")},"blitz_double")});$("mrRanksBtn")?.addEventListener("click",()=>{const b=ov.dataset.board||"prize";hideModeResult();openLeaderboardModal(b)});$("mrHomeBtn").addEventListener("click",()=>{hideModeResult();switchTab("home")})}const mood=inferResultMood(o);ov.setAttribute("data-mood",mood);const emb=$("mrEmblem");if(emb)emb.textContent=resultEmblemFor(o,mood);$("mrBadge").textContent=o.badge||"MODE RESULT";$("mrHead").textContent=o.head||"";$("mrSub").textContent=o.sub||"";const _st=(o.stats||[]).slice();let _hi=_st.findIndex((x)=>/COINS WON|TOTAL DAMAGE|SLAP COINS/.test(x[0]));if(_hi<0)_hi=0;const _hero=_st.length?_st.splice(_hi,1)[0]:null;const heroEl=$("mrHero");if(heroEl){if(_hero){heroEl.style.display="";heroEl.innerHTML='<div class="mr-hero-val">'+escHtml(_hero[1])+'</div><div class="mr-hero-lbl">'+escHtml(_hero[0])+'</div>';}else{heroEl.style.display="none";heroEl.innerHTML="";}}$("mrStats").innerHTML=_st.map((x)=>{const k=String(x[0]||""),v=String(x[1]||"");let cls="";if(/GEM/i.test(k))cls=" gem";else if(/EMBER/i.test(k))cls=" ember";else if(/NET/i.test(k))cls=v.indexOf("-")===0?" neg":" pos";else if(/JACKPOT/i.test(k)&&parseInt(v,10)>0)cls=" pos";return '<div class="mr-stat'+cls+'"><b>'+escHtml(v)+'</b><span>'+escHtml(k)+'</span></div>';}).join("");$("mrPrimaryBtn").textContent=o.primary||"CONTINUE";_mrPrimary=o.onPrimary||null;const _mrHome=$("mrHomeBtn");if(_mrHome)_mrHome.style.display=((o.primary||"CONTINUE")==="BACK TO HUB")?"none":"";const _mrRk=$("mrRanksBtn");if(_mrRk){_mrRk.style.display=o.board?"":"none";ov.dataset.board=o.board||"prize";}const _mrAd=$("mrAdDoubleBtn");if(_mrAd){_mrAd.style.display=o.adDouble?"":"none";_mrAd.disabled=false;_mrAd.textContent="[[ico:clapper]] Double coins (ad)"}ov.style.display="flex";Ads.refreshBanner(true);try{if(o.loss)Sound.defeat();else Sound.win()}catch{}}
+function hideModeResult(){const ov=$("modeResultOverlay");if(ov)ov.style.display="none";G.pendingBlitzDouble=0;restoreCampaignStage();Ads.refreshBanner(true)}function modeRecordsRows(){return [["[[ico:slot]] PRIZE FIGHT — BEST FLOOR",String(G.prizeBestFloor||0)],["[[ico:bolt]] GOLDEN BLITZ \u2014 BEST TIER",(G.blitzBestTier||0)+" / 20"],["[[ico:bolt]] GOLDEN BLITZ \u2014 BEST DAMAGE",fmtNum(G.blitzBest||0)],["[[ico:slot]] VAULT ARCADE — BEST PAYOUT",formatPlinkoSummaryCoins((G.plinko&&G.plinko.bestCoins)||0)+" [[ico:coin]]"],["[[ico:slot]] VAULT ARCADE — JACKPOTS",String((G.plinko&&G.plinko.jackpots)||0)]]}
 function modeSnapshot(){if(!G.fightMode&&G.modeReturn==null)G.modeReturn=G.current}function restoreCampaignStage(){if(G.modeReturn!=null){G.current=G.modeReturn;G.modeReturn=null;G.worldFight=null;Save.store()}}
 let _mhCache="~";
-function updateModeHud(){const el=$("modeHud");const tb=$("blitzTiersBtn"),tp=$("blitzTiersPanel");if(!el)return;let txt="",cls="";if(G.phase==="fighting"&&G.fightMode&&G.fightMode.type==="blitz"&&G.blitz){const B=G.blitz;const nx=B.tier<BLITZ_TIERS.length?(" \u00B7 NEXT "+fmtNum(B.thresholds[B.tier])):" \u00B7 MAX TIER";txt="\u23F1 "+B.t.toFixed(1)+"s \u00B7 \u{1F4A5} "+fmtNum(B.dmg)+" \u00B7 TIER "+B.tier+"/20"+nx;cls="gold";if(tb){tb.style.display="";if(!tb.dataset.w){tb.dataset.w="1";tb.addEventListener("click",()=>{const pn=$("blitzTiersPanel");if(pn)pn.style.display=pn.style.display==="none"?"":"none"})}}}if(tb&&!(G.fightMode&&G.fightMode.type==="blitz"&&G.blitz)){tb.style.display="none";if(tp)tp.style.display="none"}if(txt){el.textContent=txt;el.className=cls;el.style.display=""}else el.style.display="none"}
-function fleeFight(){const e=G.enemy;if(!e)return;const _practice=currentSkinTrialPractice();consumeSkinTrial("fled");if(G.finisherTrial&&G.finisherTrial.started)consumeFinisherTrial();if(!_practice)consumeAdDmgAttempt();G.phase="over";const kept=G.fightHitCoins||0;const dealtFrac=1-((e.hp||0)/Math.max(1,e.maxHp||1));let chest=0;if(!_practice&&dealtFrac>=0.5){chest=Math.round((e.bounty||0)*1.35*baseCoinMultNoBoost());G.totalCoins+=chest;G.stats.coinsEarned+=chest}const nm=e.name;const fidx=e.idx;G.anomaly=null;Save.store();showModeResult({badge:_practice?"🥊 SKIN TRIAL · PRACTICE":"🪅 STREET BRAWL",head:"💨 IT FLED!",sub:_practice?nm+" escaped — practice only, stage not cleared and no bounty chest. Slap coins kept.":nm+" escaped unbroken — but every coin you slapped out of it is yours.",stats:chest?[["SLAP COINS KEPT",fmtNum(kept)],["\u{1F381} BOUNTY CHEST (50%+ HP)",fmtNum(chest)]]:[["SLAP COINS KEPT",fmtNum(kept)],["KO BOUNTY","0"]],primary:_practice?"FIGHT FOR REAL":"FIGHT AGAIN",onPrimary:()=>{hideModeResult();if(_practice){G.current=_practice.current;G.worldFight=_practice.worldFight?{..._practice.worldFight}:null;G.hardMode=!!_practice.hardMode}else{G.current=fidx;G.hardMode=false}G.skinTrialPractice=null;G.pendingRespawn=false;switchTab("battle")}});updateModeHud()}
+function updateModeHud(){const el=$("modeHud");const tb=$("blitzTiersBtn"),tp=$("blitzTiersPanel");if(!el)return;let txt="",cls="";if(G.phase==="fighting"&&G.fightMode&&G.fightMode.type==="blitz"&&G.blitz){const B=G.blitz;const nx=B.tier<BLITZ_TIERS.length?(" \u00B7 NEXT "+fmtNum(B.thresholds[B.tier])):" \u00B7 MAX TIER";txt="[[ico:timer]] "+B.t.toFixed(1)+"s \u00B7 [[ico:burst]] "+fmtNum(B.dmg)+" \u00B7 TIER "+B.tier+"/20"+nx;cls="gold";if(tb){tb.style.display="";if(!tb.dataset.w){tb.dataset.w="1";tb.addEventListener("click",()=>{const pn=$("blitzTiersPanel");if(pn)pn.style.display=pn.style.display==="none"?"":"none"})}}}if(tb&&!(G.fightMode&&G.fightMode.type==="blitz"&&G.blitz)){tb.style.display="none";if(tp)tp.style.display="none"}if(txt){el.textContent=txt;el.className=cls;el.style.display=""}else el.style.display="none"}
+function fleeFight(){const e=G.enemy;if(!e)return;const _practice=currentSkinTrialPractice();consumeSkinTrial("fled");if(G.finisherTrial&&G.finisherTrial.started)consumeFinisherTrial();if(!_practice)consumeAdDmgAttempt();G.phase="over";const kept=G.fightHitCoins||0;const dealtFrac=1-((e.hp||0)/Math.max(1,e.maxHp||1));let chest=0;if(!_practice&&dealtFrac>=0.5){chest=Math.round((e.bounty||0)*1.35*baseCoinMultNoBoost());G.totalCoins+=chest;G.stats.coinsEarned+=chest}const nm=e.name;const fidx=e.idx;G.anomaly=null;Save.store();showModeResult({badge:_practice?"[[ico:glove]] SKIN TRIAL · PRACTICE":"[[ico:party]] STREET BRAWL",head:"[[ico:wind]] IT FLED!",sub:_practice?nm+" escaped — practice only, stage not cleared and no bounty chest. Slap coins kept.":nm+" escaped unbroken — but every coin you slapped out of it is yours.",stats:chest?[["SLAP COINS KEPT",fmtNum(kept)],["[[ico:gift]] BOUNTY CHEST (50%+ HP)",fmtNum(chest)]]:[["SLAP COINS KEPT",fmtNum(kept)],["KO BOUNTY","0"]],primary:_practice?"FIGHT FOR REAL":"FIGHT AGAIN",onPrimary:()=>{hideModeResult();if(_practice){G.current=_practice.current;G.worldFight=_practice.worldFight?{..._practice.worldFight}:null;G.hardMode=!!_practice.hardMode}else{G.current=fidx;G.hardMode=false}G.skinTrialPractice=null;G.pendingRespawn=false;switchTab("battle")}});updateModeHud()}
 const BLITZ_TIERS=(()=>{const names=["BRONZE I","BRONZE II","BRONZE III","BRONZE IV","SILVER I","SILVER II","SILVER III","SILVER IV","GOLD I","GOLD II","GOLD III","GOLD IV","PLATINUM I","PLATINUM II","DIAMOND I","DIAMOND II","MASTER I","MASTER II","GRANDMASTER","LEGEND"];const mults=[6.0,7.1,8.4,9.9,11.7,13.8,16.3,19.3,22.8,27.0,31.9,37.7,44.6,52.8,62.4,73.8,87.3,103.3,122.3,145.0];const pays=[0.15,0.23,0.30,0.38,0.46,0.53,0.61,0.68,0.76,0.84,0.91,0.99,1.07,1.14,1.22,1.29,1.37,1.45,1.52,1.60];return names.map((name,i)=>({name:name,mult:mults[i],coins:pays[i],gems:[0,0,2,0,0,2,0,0,3,0,0,3,0,0,4,0,0,5,0,10][i],timeBonus:[0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0][i]?1.0:0,repeatGems:[0,0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,4][i]}))})();
 function btLeague(name){return name.replace(/ (I|II|III|IV)$/,"")}
 const BT_LC={"BRONZE":"#c47b42","SILVER":"#9fb4c7","GOLD":"#f2b01e","PLATINUM":"#57c7b8","DIAMOND":"#6ec3ff","MASTER":"#b78bff","GRANDMASTER":"#ff7ab0","LEGEND":"#ffb020"};
-function blitzPayText(t){return "\u00D7"+t.coins.toFixed(2)+(t.gems?" \u00B7 +"+t.gems+"\u{1F48E}":t.repeatGems?" \u00B7 +"+t.repeatGems+"\u{1F48E} repeat":"")+(t.timeBonus?" \u00B7 +1.0s":"")}
+function blitzPayText(t){return "\u00D7"+t.coins.toFixed(2)+(t.gems?" \u00B7 +"+t.gems+"[[ico:gem]]":t.repeatGems?" \u00B7 +"+t.repeatGems+"[[ico:gem]] repeat":"")+(t.timeBonus?" \u00B7 +1.0s":"")}
 function buildBlitzTiersPanel(){
   const pn=$("blitzTiersPanel");if(!pn)return;const B=G.blitz;if(!B){pn.innerHTML="";return}
   const cur=B.tier,nx=cur<BLITZ_TIERS.length?BLITZ_TIERS[cur]:null,prevTh=cur>0?B.thresholds[cur-1]:0,nxTh=nx?B.thresholds[cur]:0;
   const pct=nx?Math.max(0,Math.min(100,Math.round((B.dmg-prevTh)/Math.max(1,nxTh-prevTh)*100))):100;
   const leagues=[];BLITZ_TIERS.forEach((t,i)=>{const L=btLeague(t.name);let g=leagues[leagues.length-1];if(!g||g.name!==L){g={name:L,tiers:[]};leagues.push(g)}g.tiers.push(i)});
-  let h='<div class="btb-head">\u{1F3C6} LEAGUES<span class="bt-best">BEST '+fmtNum(G.blitzBest||0)+'</span></div>';
+  let h='<div class="btb-head">[[ico:trophy]] LEAGUES<span class="bt-best">BEST '+fmtNum(G.blitzBest||0)+'</span></div>';
   leagues.forEach(g=>{
     const doneN=g.tiers.filter(i=>i<cur).length,isCur=g.tiers.includes(cur);
-    const st=doneN===g.tiers.length?"\u2713 CLEARED":isCur?doneN+" / "+g.tiers.length+" \u00B7 IN PROGRESS":"\u{1F512} LOCKED";
+    const st=doneN===g.tiers.length?"[[ico:check]] CLEARED":isCur?doneN+" / "+g.tiers.length+" \u00B7 IN PROGRESS":"[[ico:lock]] LOCKED";
     h+='<div class="btc-league '+(doneN===g.tiers.length?"done":isCur?"cur":"lock")+'"><div class="btc-lhead"><i style="background:'+BT_LC[g.name]+'"></i><b>'+g.name+'</b><span>'+st+'</span></div>';
-    if(isCur){g.tiers.forEach(i=>{const t=BLITZ_TIERS[i];h+='<div class="btc-trow '+(i<cur?"done":i===cur?"next":"lock")+'"><b>'+(i+1)+'</b><span>'+t.name+'</span><em>'+(i<cur?"\u2713":'<span class="btc-prog">'+fmtNum(B.thresholds[i])+' DMG \u00B7 '+(i===cur?pct:0)+'%</span>')+'</em><strong>'+blitzPayText(t)+'</strong></div>'})}
+    if(isCur){g.tiers.forEach(i=>{const t=BLITZ_TIERS[i];h+='<div class="btc-trow '+(i<cur?"done":i===cur?"next":"lock")+'"><b>'+(i+1)+'</b><span>'+t.name+'</span><em>'+(i<cur?"[[ico:check]]":'<span class="btc-prog">'+fmtNum(B.thresholds[i])+' DMG \u00B7 '+(i===cur?pct:0)+'%</span>')+'</em><strong>'+blitzPayText(t)+'</strong></div>'})}
     h+='</div>'});
   h+='<div class="btb-foot">Only the highest tier reached pays out</div>';
   pn.innerHTML=h}
 function updateBlitzPanelProgress(){const B=G.blitz;if(!B)return;const el=document.querySelector("#blitzTiersPanel .btc-prog");if(!el)return;const cur=B.tier;if(cur>=BLITZ_TIERS.length)return;const prevTh=cur>0?B.thresholds[cur-1]:0,nxTh=B.thresholds[cur];const pct=Math.max(0,Math.min(100,Math.round((B.dmg-prevTh)/Math.max(1,nxTh-prevTh)*100)));el.textContent=fmtNum(nxTh)+" DMG \u00B7 "+pct+"%"}
-function tickCharges(){const now=Date.now();if(G.blitzCharges==null)G.blitzCharges=2;if(G.blitzCharges<2){if(!G.blitzChargeAt)G.blitzChargeAt=now+2700000;while(G.blitzCharges<2&&now>=G.blitzChargeAt){G.blitzCharges++;G.blitzChargeAt=G.blitzCharges<2?G.blitzChargeAt+2700000:0}}}function startBlitz(){try{getV2Sprite(300)}catch{}if(!G.testMode&&G.defeated.size<10){toast("⏱ Beat the Monkey (#10) to unlock Golden Dummy Blitz!");return false}tickCharges();if(!G.testMode&&(G.blitzCharges||0)<=0){const waitS=G.blitzChargeAt?Math.max(1,Math.ceil((G.blitzChargeAt-Date.now())/1000)):0;if(dailyCounterLeft(ensureDaily().counters,"refillBlitz",3)>0){promptModeRefill("blitz",waitS?fmtTime(waitS):"45m")}else{toast(waitS?("⏱ Blitz recharging ("+fmtTime(waitS)+")"):"⏱ No Blitz charges left!")}return false}if(!G.testMode){G.blitzCharges--;if(!G.blitzChargeAt)G.blitzChargeAt=Date.now()+2700000}modeSnapshot();G.frenzyMeter=0;G.frenzyT=0;const _rawDps=DamageCalculator.theoreticalDPS();const dps0=Math.max(50,_rawDps);const frontier=ENEMIES[Math.min(59,Math.max(0,G.unlocked-1))];G.blitz={t:20,dmg:0,tier:0,tierCoins:0,tierGems:0,thresholds:BLITZ_TIERS.map((x)=>Math.round(dps0*x.mult)),frontierBounty:Math.round((frontier?frontier.bounty:30)*prestigeBonusMults(G.prestigeCount||0).enemyBountyMult)};G.fightMode={type:"blitz",startedAt:Date.now()};markModePlayed("blitz");G.current=0;G.hardMode=false;G.pendingRespawn=false;G.carryHp=null;G.modeAdvance=true;Save.store();buildBlitzTiersPanel();switchTab("battle")}
-function tickBlitz(dt){const B=G.blitz;if(!B)return;B.t-=dt;B._pnT=(B._pnT||0)+dt;if(B._pnT>0.3){B._pnT=0;updateBlitzPanelProgress()}while(B.tier<BLITZ_TIERS.length&&B.dmg>=B.thresholds[B.tier]){const T=BLITZ_TIERS[B.tier];if(T.timeBonus)B.t+=T.timeBonus;B.tier+=1;buildBlitzTiersPanel();showCombatBanner("🏅 "+T.name+" TIER!"+(T.timeBonus?" +1.0s":""),"proc");try{Sound.levelup()}catch{}}if(B.t<=0)endBlitz()}
-function endBlitz(){const B=G.blitz;if(!B)return;G.blitz=null;G.phase="over";const hadPriorRun=(G.blitzBest||0)>0;const isBest=B.dmg>(G.blitzBest||0);if(isBest)G.blitzBest=Math.floor(B.dmg);if(B.tier>(G.blitzBestTier||0))G.blitzBestTier=B.tier;let total=0;B.tierGems=0;B.repeatGems=0;if(B.tier>=1){const T=BLITZ_TIERS[B.tier-1];total=Math.round(B.frontierBounty*T.coins*stats().coinMult);G.totalCoins+=total;G.stats.coinsEarned+=total;if(!G.blitzGemsClaimed)G.blitzGemsClaimed=[];for(let ti=0;ti<B.tier;ti++){const tt=BLITZ_TIERS[ti];if(tt.gems>0&&G.blitzGemsClaimed.indexOf(ti+1)<0){G.blitzGemsClaimed.push(ti+1);B.tierGems+=tt.gems}}if(hadPriorRun&&B.tier>=10)B.repeatGems=(BLITZ_TIERS[B.tier-1].repeatGems||0);B.tierGems+=B.repeatGems;if(B.tierGems>0)grantGems(B.tierGems)}const _fmBlitz=G.fightMode;const _blitzDur=_fmBlitz&&_fmBlitz.startedAt?(Date.now()-_fmBlitz.startedAt)/1000:20;G.fightMode=null;if(total>0){G.pendingBlitzDouble=total;G.blitzDoubleClaimed=false}else{G.pendingBlitzDouble=0}if(B.tier>=3)recordEventProgress("blitzTier3",1);recordWeeklyBoardScore("blitz",B.dmg,B.tier);consumeSkinTrial("Golden Blitz");Save.store();Ads.onModeRunEnd(_blitzDur,()=>showModeResult({badge:"⏱ GOLDEN DUMMY BLITZ",head:isBest?"🏆 NEW PERSONAL BEST!":"⏱ TIME UP!",sub:"The Golden Dummy soaks it all — how hard can you slap in 20 seconds?",stats:[["TOTAL DAMAGE",fmtNum(B.dmg)],["BEST",fmtNum(G.blitzBest)],["TIERS HIT",B.tier+" / 20"],["COINS WON",fmtNum(total)],["GEMS","+"+B.tierGems]].concat(B.repeatGems?[["REPEAT BONUS (TIER 10+)","+"+B.repeatGems+" \u{1F48E}"]]:[]),adDouble:total>0,board:"blitz",primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}}));updateModeHud()}
+function tickCharges(){const now=Date.now();if(G.blitzCharges==null)G.blitzCharges=2;if(G.blitzCharges<2){if(!G.blitzChargeAt)G.blitzChargeAt=now+2700000;while(G.blitzCharges<2&&now>=G.blitzChargeAt){G.blitzCharges++;G.blitzChargeAt=G.blitzCharges<2?G.blitzChargeAt+2700000:0}}}function startBlitz(){try{getV2Sprite(300)}catch{}if(!G.testMode&&G.defeated.size<10){toast("[[ico:timer]] Beat the Monkey (#10) to unlock Golden Dummy Blitz!");return false}tickCharges();if(!G.testMode&&(G.blitzCharges||0)<=0){const waitS=G.blitzChargeAt?Math.max(1,Math.ceil((G.blitzChargeAt-Date.now())/1000)):0;if(dailyCounterLeft(ensureDaily().counters,"refillBlitz",3)>0){promptModeRefill("blitz",waitS?fmtTime(waitS):"45m")}else{toast(waitS?("[[ico:timer]] Blitz recharging ("+fmtTime(waitS)+")"):"[[ico:timer]] No Blitz charges left!")}return false}if(!G.testMode){G.blitzCharges--;if(!G.blitzChargeAt)G.blitzChargeAt=Date.now()+2700000}modeSnapshot();G.frenzyMeter=0;G.frenzyT=0;const _rawDps=DamageCalculator.theoreticalDPS();const dps0=Math.max(50,_rawDps);const frontier=ENEMIES[Math.min(59,Math.max(0,G.unlocked-1))];G.blitz={t:20,dmg:0,tier:0,tierCoins:0,tierGems:0,thresholds:BLITZ_TIERS.map((x)=>Math.round(dps0*x.mult)),frontierBounty:Math.round((frontier?frontier.bounty:30)*prestigeBonusMults(G.prestigeCount||0).enemyBountyMult)};G.fightMode={type:"blitz",startedAt:Date.now()};markModePlayed("blitz");G.current=0;G.hardMode=false;G.pendingRespawn=false;G.carryHp=null;G.modeAdvance=true;Save.store();buildBlitzTiersPanel();switchTab("battle")}
+function tickBlitz(dt){const B=G.blitz;if(!B)return;B.t-=dt;B._pnT=(B._pnT||0)+dt;if(B._pnT>0.3){B._pnT=0;updateBlitzPanelProgress()}while(B.tier<BLITZ_TIERS.length&&B.dmg>=B.thresholds[B.tier]){const T=BLITZ_TIERS[B.tier];if(T.timeBonus)B.t+=T.timeBonus;B.tier+=1;buildBlitzTiersPanel();showCombatBanner("[[ico:medal]] "+T.name+" TIER!"+(T.timeBonus?" +1.0s":""),"proc");try{Sound.levelup()}catch{}}if(B.t<=0)endBlitz()}
+function endBlitz(){const B=G.blitz;if(!B)return;G.blitz=null;G.phase="over";const hadPriorRun=(G.blitzBest||0)>0;const isBest=B.dmg>(G.blitzBest||0);if(isBest)G.blitzBest=Math.floor(B.dmg);if(B.tier>(G.blitzBestTier||0))G.blitzBestTier=B.tier;let total=0;B.tierGems=0;B.repeatGems=0;if(B.tier>=1){const T=BLITZ_TIERS[B.tier-1];total=Math.round(B.frontierBounty*T.coins*stats().coinMult);G.totalCoins+=total;G.stats.coinsEarned+=total;if(!G.blitzGemsClaimed)G.blitzGemsClaimed=[];for(let ti=0;ti<B.tier;ti++){const tt=BLITZ_TIERS[ti];if(tt.gems>0&&G.blitzGemsClaimed.indexOf(ti+1)<0){G.blitzGemsClaimed.push(ti+1);B.tierGems+=tt.gems}}if(hadPriorRun&&B.tier>=10)B.repeatGems=(BLITZ_TIERS[B.tier-1].repeatGems||0);B.tierGems+=B.repeatGems;if(B.tierGems>0)grantGems(B.tierGems)}const _fmBlitz=G.fightMode;const _blitzDur=_fmBlitz&&_fmBlitz.startedAt?(Date.now()-_fmBlitz.startedAt)/1000:20;G.fightMode=null;if(total>0){G.pendingBlitzDouble=total;G.blitzDoubleClaimed=false}else{G.pendingBlitzDouble=0}if(B.tier>=3)recordEventProgress("blitzTier3",1);recordWeeklyBoardScore("blitz",B.dmg,B.tier);consumeSkinTrial("Golden Blitz");Save.store();Ads.onModeRunEnd(_blitzDur,()=>showModeResult({badge:"[[ico:timer]] GOLDEN DUMMY BLITZ",head:isBest?"[[ico:trophy]] NEW PERSONAL BEST!":"[[ico:timer]] TIME UP!",sub:"The Golden Dummy soaks it all — how hard can you slap in 20 seconds?",stats:[["TOTAL DAMAGE",fmtNum(B.dmg)],["BEST",fmtNum(G.blitzBest)],["TIERS HIT",B.tier+" / 20"],["COINS WON",fmtNum(total)],["GEMS","+"+B.tierGems]].concat(B.repeatGems?[["REPEAT BONUS (TIER 10+)","+"+B.repeatGems+" [[ico:gem]]"]]:[]),adDouble:total>0,board:"blitz",primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}}));updateModeHud()}
 function unclaimedSpecials(){return (CONFIG.specials||[]).filter((sp)=>sp.boss!=null&&G.defeated&&G.defeated.has(sp.boss)&&(G.claimedSpecials||[]).indexOf(sp.id)<0)}
 function acknowledgeSpecialUnlock(id){if(!id)return;G.claimedSpecials=G.claimedSpecials||[];if(G.claimedSpecials.indexOf(id)<0)G.claimedSpecials.push(id);if(G.pendingSpecialUnlock===id)G.pendingSpecialUnlock=null}
 let _suTimer=null;
 function maybeShowSpecialUnlock(){if(_suTimer)return;if(G.fightMode||G.tab==="battle"||G.menuOpen)return;for(const sp of unclaimedSpecials()){if((G.current||0)>sp.boss||(G.defeated&&G.defeated.has(sp.boss+1))){acknowledgeSpecialUnlock(sp.id)}}if(!unclaimedSpecials().length)return;_suTimer=setTimeout(()=>{_suTimer=null;const list=unclaimedSpecials();if(list.length)showSpecialUnlock(list[0])},700)}
-function showSpecialUnlock(sp){if(!sp)return;const ov=$("specialUnlockOverlay");if(!ov)return;wireSpecialUnlock();const ic=$("suIcon");if(ic){if(SPEC_ICONS[sp.id]){ic.src=SPEC_ICONS[sp.id];ic.style.display="";const _mn=$("suMono");if(_mn)_mn.style.display="none"}else{ic.style.display="none";let _mn=$("suMono");if(!_mn){_mn=document.createElement("span");_mn.id="suMono";ic.parentElement.appendChild(_mn)}_mn.textContent=SPEC_MONO[sp.id]||"⚡";_mn.style.background=SPEC_COLORS[sp.id]||"#4a3a26";_mn.style.display="flex"}}const bn=$("suBoss");if(bn)bn.textContent=(sp.bossName||(ENEMIES[sp.boss]?ENEMIES[sp.boss].name.toUpperCase():"BOSS"))+" DEFEATED";const nm=$("suName");if(nm)nm.textContent=sp.name;const fx=$("suFx");if(fx)fx.textContent=sp.desc||"";ov._spec=sp.id;ov.style.display="flex";try{Sound.win()}catch{}}
-function claimSpecialUnlock(){const ov=$("specialUnlockOverlay");if(!ov)return;const id=ov._spec;acknowledgeSpecialUnlock(id);ov.style.display="none";Save.store();try{Sound.pop()}catch{}try{renderSpecRail()}catch{}const sp=(CONFIG.specials||[]).find((x)=>x.id===id);if(sp){const msg="\u26A1 "+sp.name.toUpperCase()+" \u2014 NEW SPECIAL READY IN THE FIGHT RAIL!";try{if(G.tab==="battle")showCombatBanner(msg,"proc");else toast(msg,2800)}catch{}}if(G.pendingAutoGuide){setTimeout(()=>showAutoGuide(),450)}else if(G.tab==="battle"&&G.over==="victory"&&G.autoAdvance&&nextBtnEl&&nextBtnEl.style.display!=="none"){setTimeout(()=>{if(G.over==="victory"&&G.tab==="battle"&&G.autoAdvance&&nextBtnEl.style.display!=="none")nextBtnEl.click()},700)}else{setTimeout(()=>{maybeShowSpecialUnlock();maybeShowModeUnlock()},450)}}
+function showSpecialUnlock(sp){if(!sp)return;const ov=$("specialUnlockOverlay");if(!ov)return;wireSpecialUnlock();const ic=$("suIcon");if(ic){if(SPEC_ICONS[sp.id]){ic.src=SPEC_ICONS[sp.id];ic.style.display="";const _mn=$("suMono");if(_mn)_mn.style.display="none"}else{ic.style.display="none";let _mn=$("suMono");if(!_mn){_mn=document.createElement("span");_mn.id="suMono";ic.parentElement.appendChild(_mn)}_mn.textContent=SPEC_MONO[sp.id]||"[[ico:bolt]]";_mn.style.background=SPEC_COLORS[sp.id]||"#4a3a26";_mn.style.display="flex"}}const bn=$("suBoss");if(bn)bn.textContent=(sp.bossName||(ENEMIES[sp.boss]?ENEMIES[sp.boss].name.toUpperCase():"BOSS"))+" DEFEATED";const nm=$("suName");if(nm)nm.textContent=sp.name;const fx=$("suFx");if(fx)fx.textContent=sp.desc||"";ov._spec=sp.id;ov.style.display="flex";try{Sound.win()}catch{}}
+function claimSpecialUnlock(){const ov=$("specialUnlockOverlay");if(!ov)return;const id=ov._spec;acknowledgeSpecialUnlock(id);ov.style.display="none";Save.store();try{Sound.pop()}catch{}try{renderSpecRail()}catch{}const sp=(CONFIG.specials||[]).find((x)=>x.id===id);if(sp){const msg="[[ico:bolt]] "+sp.name.toUpperCase()+" \u2014 NEW SPECIAL READY IN THE FIGHT RAIL!";try{if(G.tab==="battle")showCombatBanner(msg,"proc");else toast(msg,2800)}catch{}}if(G.pendingAutoGuide){setTimeout(()=>showAutoGuide(),450)}else if(G.tab==="battle"&&G.over==="victory"&&G.autoAdvance&&nextBtnEl&&nextBtnEl.style.display!=="none"){setTimeout(()=>{if(G.over==="victory"&&G.tab==="battle"&&G.autoAdvance&&nextBtnEl.style.display!=="none")nextBtnEl.click()},700)}else{setTimeout(()=>{maybeShowSpecialUnlock();maybeShowModeUnlock()},450)}}
 function wireSpecialUnlock(){const b=$("suClaimBtn");if(b&&!b.__bound){b.__bound=true;b.addEventListener("click",claimSpecialUnlock)}}
 /* ===== MODE UNLOCK NOTICE: celebrate a mode the moment it opens, badge it on the hub until first played ===== */
 const MODE_NOTICES=[
- {key:"challenge",name:"DAILY CHALLENGE",ico:"⚔️",pitch:"1 daily level-scaled duel with unique combat conditions — win for pure Gems (+10 to +20 💎)! No revives or ad boosts.",test:()=>G.testMode||G.defeated.has(9),play:()=>openDailyChallengeModal()},
- {key:"prize",name:"PRIZE FIGHT",ico:"🎰",pitch:"Level-scaled contracts from Floor 1! Pick SAFE, RISKY, or BRUTAL risk, stack your Prize Pot multiplier, and Cash Out before you bust.",test:()=>G.testMode||G.defeated.has(9),play:()=>openPrizeFightModal()},
- {key:"blitz",name:"GOLDEN BLITZ",ico:"\u23F1\uFE0F",pitch:"20 seconds, one Golden Dummy, pure damage — climb all 20 reward tiers!",test:()=>G.testMode||G.defeated.size>=10,play:()=>startBlitz()},
- {key:"plinko",name:"VAULT ARCADE",ico:"🎰",pitch:"Play Plinko (8–16 rows, outer 850× jackpot), Slap Mines, and Slap Wheel — use your hand to drop, smash vault tiles, and spin!",test:()=>G.testMode||G.defeated.has(14),play:()=>openPlinkoModal()}
+ {key:"challenge",name:"DAILY CHALLENGE",ico:"[[ico:swords]]",pitch:"1 daily level-scaled duel with unique combat conditions — win for pure Gems (+10 to +20 [[ico:gem]])! No revives or ad boosts.",test:()=>G.testMode||G.defeated.has(9),play:()=>openDailyChallengeModal()},
+ {key:"prize",name:"PRIZE FIGHT",ico:"[[ico:slot]]",pitch:"Level-scaled contracts from Floor 1! Pick SAFE, RISKY, or BRUTAL risk, stack your Prize Pot multiplier, and Cash Out before you bust.",test:()=>G.testMode||G.defeated.has(9),play:()=>openPrizeFightModal()},
+ {key:"blitz",name:"GOLDEN BLITZ",ico:"[[ico:timer]]",pitch:"20 seconds, one Golden Dummy, pure damage — climb all 20 reward tiers!",test:()=>G.testMode||G.defeated.size>=10,play:()=>startBlitz()},
+ {key:"plinko",name:"VAULT ARCADE",ico:"[[ico:slot]]",pitch:"Play Plinko (8–16 rows, outer 850× jackpot), Slap Mines, and Slap Wheel — use your hand to drop, smash vault tiles, and spin!",test:()=>G.testMode||G.defeated.has(14),play:()=>openPlinkoModal()}
 ];
 function modeNoticeState(key){G.modeNotice=G.modeNotice||{};if(!G.modeNotice[key]||typeof G.modeNotice[key]!=="object")G.modeNotice[key]={announced:false,played:false};return G.modeNotice[key]}
 function modeWasPlayed(key){const st=G.modeNotice&&G.modeNotice[key];if(st&&st.played)return true;switch(key){
@@ -2108,14 +2109,14 @@ function currentDailyChallenge(){const dk=todayKey();const dc=ensureDailyChallen
 function challengeUnlocked(){return G.testMode||G.defeated.has(9)}
 
 const MINI_ART={whack:{hero:"/minigames/mole.webp",l:"/minigames/mole-gold.webp",r:"/minigames/mole-bomb.webp",hub2:"/minigames/mallet.webp",short:"Whack moles · dodge the bombs!"},memory:{hero:"/minigames/mem-duck.webp",l:"/minigames/mem-dragon.webp",r:"/minigames/mem-sumo.webp",hub2:"/minigames/mem-monkey.webp",short:"Watch · remember · tap it back!"},knife:{hero:"/minigames/knife-hand.webp",l:"/minigames/knife.webp",r:"/minigames/knife.webp",hub2:"/minigames/knife.webp",short:"Stab the gaps · spare the fingers!"},bell:{hero:"/minigames/bell.webp",l:"/minigames/gem.webp",r:"/minigames/coin.webp",hub2:"/minigames/gem.webp",short:"Stop the needle in the gold!"}};
-function paintDailyHub(mg){const c=$("hubChallengeCard");if(!c||!mg)return;const a=MINI_ART[mg.id]||MINI_ART.whack;c.dataset.game=mg.id;const im=$("hubDailyArt");if(im)im.src=a.hero;const im2=$("hubDailyArt2");if(im2)im2.src=a.hub2;const t=$("hubDailyTitle");if(t)t.textContent=mg.name;const h=$("hubDailyHow");if(h)h.textContent=a.short;const ct=$("hubDailyChipTime");if(ct)ct.textContent="⏱ "+mg.secs+"s"}
+function paintDailyHub(mg){const c=$("hubChallengeCard");if(!c||!mg)return;const a=MINI_ART[mg.id]||MINI_ART.whack;c.dataset.game=mg.id;const im=$("hubDailyArt");if(im)im.src=a.hero;const im2=$("hubDailyArt2");if(im2)im2.src=a.hub2;const t=$("hubDailyTitle");if(t)t.textContent=mg.name;const h=$("hubDailyHow");if(h)h.textContent=a.short;const ct=$("hubDailyChipTime");if(ct)ct.textContent="[[ico:timer]] "+mg.secs+"s"}
 function openDailyChallengeModal(){
-  if(!challengeUnlocked()){toast("🎮 DAILY MINI-GAME unlocks after beating the Monkey (#10)!");return}
+  if(!challengeUnlocked()){toast("[[ico:gamepad]] DAILY MINI-GAME unlocks after beating the Monkey (#10)!");return}
   const ov=$("challengeOverlay");if(!ov)return;
   const dc=currentDailyChallenge();
   const mg=miniGameForDate(dc.dateKey);
-  const tb=$("chTierBadge");if(tb){tb.textContent="🎮 DAILY";tb.className="ch-tier-badge"}
-  const rw=$("chRewardVal");if(rw)rw.textContent="💎 up to +10";
+  const tb=$("chTierBadge");if(tb){tb.textContent="[[ico:gamepad]] DAILY";tb.className="ch-tier-badge"}
+  const rw=$("chRewardVal");if(rw)rw.textContent="[[ico:gem]] up to +10";
   const _art=MINI_ART[mg.id]||MINI_ART.whack;
   const card=$("chCard");if(card)card.dataset.game=mg.id;
   const sp=$("chSpr");if(sp)sp.src=_art.hero;
@@ -2127,12 +2128,12 @@ function openDailyChallengeModal(){
   const cn=$("chCondName");if(cn)cn.textContent="HOW TO PLAY";
   const cd=$("chCondDesc");if(cd)cd.textContent=mg.how;
   const rn=$("chRulesNote");if(rn)rn.textContent="New mini-game every day · 1 free try · watch an ad to retry";
-  const tr=$("chTierRow");if(tr)tr.innerHTML="<div class=\"ch-step bronze\"><i>🥉</i><span>SCORE "+mg.tiers[0]+"+</span><b>+3 💎</b></div><div class=\"ch-step silver\"><i>🥈</i><span>SCORE "+mg.tiers[1]+"+</span><b>+6 💎</b></div><div class=\"ch-step gold\"><i>🥇</i><span>SCORE "+mg.tiers[2]+"+</span><b>+10 💎</b></div>";
+  const tr=$("chTierRow");if(tr)tr.innerHTML="<div class=\"ch-step bronze\"><i>[[ico:medal-bronze]]</i><span>SCORE "+mg.tiers[0]+"+</span><b>+3 [[ico:gem]]</b></div><div class=\"ch-step silver\"><i>[[ico:medal-silver]]</i><span>SCORE "+mg.tiers[1]+"+</span><b>+6 [[ico:gem]]</b></div><div class=\"ch-step gold\"><i>[[ico:medal-gold]]</i><span>SCORE "+mg.tiers[2]+"+</span><b>+10 [[ico:gem]]</b></div>";
   const best=(dc.miniBest&&dc.miniBest[mg.id])|0;
   const bv=$("chBestVal");if(bv)bv.textContent=best>0?String(best):"—";
   const bl=$("chBestLine");if(bl)bl.textContent=best>0?("in "+mg.name):"Set one today!";
   const retriesLeft0=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);
-  const av=$("chAttemptsVal");if(av)av.textContent=dc.won?"DONE ✓":dc.attempted?(retriesLeft0+" LEFT"):"1 FREE";
+  const av=$("chAttemptsVal");if(av)av.textContent=dc.won?"DONE [[ico:check]]":dc.attempted?(retriesLeft0+" LEFT"):"1 FREE";
   const al=$("chAttemptsLine");if(al)al.textContent=dc.won?"Back tomorrow":dc.attempted?"Ad retries":"Ad to retry";
   const tm=miniGameForDate(todayKey(1));
   const tv=$("chTomorrowVal");if(tv)tv.textContent=tm.icon+" "+tm.name.split(" ")[0];
@@ -2140,19 +2141,19 @@ function openDailyChallengeModal(){
   const sn=$("chStatusNote"),sb=$("chStartBtn");
   const retriesLeft=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);
   if(dc.won&&!G.testMode){
-    if(sn){sn.style.display="";sn.textContent="✅ COMPLETED TODAY! COME BACK TOMORROW"}
-    if(sb){sb.disabled=true;sb.textContent="WON TODAY ✓"}
+    if(sn){sn.style.display="";sn.textContent="[[ico:check]] COMPLETED TODAY! COME BACK TOMORROW"}
+    if(sb){sb.disabled=true;sb.textContent="WON TODAY [[ico:check]]"}
   }else if(dc.attempted&&!dc.won&&!G.testMode){
     if(retriesLeft>0){
       if(sn){sn.style.display="";sn.textContent="NO TIER TODAY · AD RETRIES LEFT: "+retriesLeft+" / "+DAILY_CAPS.challengeRetry}
-      if(sb){sb.disabled=false;sb.textContent="🎬 RETRY · AD"}
+      if(sb){sb.disabled=false;sb.textContent="[[ico:clapper]] RETRY · AD"}
     }else{
-      if(sn){sn.style.display="";sn.textContent="❌ NO AD RETRIES LEFT TODAY"}
+      if(sn){sn.style.display="";sn.textContent="[[ico:x]] NO AD RETRIES LEFT TODAY"}
       if(sb){sb.disabled=true;sb.textContent="COME BACK TOMORROW"}
     }
   }else{
     if(sn)sn.style.display="none";
-    if(sb){sb.disabled=false;sb.textContent="▶ PLAY — WIN +10 💎"}
+    if(sb){sb.disabled=false;sb.textContent="[[ico:play]] PLAY — WIN +10 [[ico:gem]]"}
   }
   if(!ov.dataset.w){
     ov.dataset.w="1";
@@ -2164,9 +2165,9 @@ function openDailyChallengeModal(){
       if(cur.won&&!G.testMode)return;
       if(cur.attempted&&!cur.won&&!G.testMode){
         const left=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);
-        if(left<=0){toast("❌ Daily Challenge retries used up today!",2400);return}
+        if(left<=0){toast("[[ico:x]] Daily Challenge retries used up today!",2400);return}
         playRewardedAd((ok)=>{
-          if(!ok){toast("🎬 Ad cancelled — complete the ad to retry.",2200);return}
+          if(!ok){toast("[[ico:clapper]] Ad cancelled — complete the ad to retry.",2200);return}
           if(!consumeDailyCounter(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry))return;
           G.dailyChallenge.retriesUsed=(G.dailyChallenge.retriesUsed||0)+1;
           Save.store();
@@ -2192,19 +2193,19 @@ function startDailyChallengeNow(isRetry){
     try{const _mb=Object.assign({},G.dailyChallenge.miniBest||{});_mb[game.id]=Math.max(_mb[game.id]|0,Math.floor(Number(score)||0));G.dailyChallenge.miniBest=_mb}catch{}
     if(gems>0){grantGems(gems);G.dailyChallenge.won=true;recordEventProgress("dailyWins",1);
       try{Object.assign(G.dailyChallenge,recordDailyChallengeWin(G.dailyChallenge,dc.dateKey))}catch{}
-      toast("🎉 "+game.name+" +"+gems+" 💎",2600);}
-    else toast("😖 No tier reached — ad retry or tomorrow!",2400);
+      toast("[[ico:party]] "+game.name+" +"+gems+" [[ico:gem]]",2600);}
+    else toast("[[ico:scared]] No tier reached — ad retry or tomorrow!",2400);
     Save.store();renderHub&&renderHub();Ads.refreshBanner(true);
   }});
 }
 function prizeUnlocked(){return G.testMode||G.defeated.has(9)}
 function prizeFrontierBounty(){return (ENEMIES[frontierIdx()]&&ENEMIES[frontierIdx()].bounty)||100}
 function openPrizeFightModal(existingRun){
-  if(!prizeUnlocked()){toast("🎰 PRIZE FIGHT unlocks after you beat the Monkey (#10)");return}
+  if(!prizeUnlocked()){toast("[[ico:slot]] PRIZE FIGHT unlocks after you beat the Monkey (#10)");return}
   if(!existingRun&&!G._activePrizeRun&&!G.testMode&&trustedNowMs()<(G.prizeReadyAt||0)){
     const waitS=Math.ceil(((G.prizeReadyAt||0)-trustedNowMs())/1000);
     if(dailyCounterLeft(ensureDaily().counters,"refillPrize",DAILY_CAPS.refillPrize)>0)promptModeRefill("prize",fmtTime(waitS));
-    else toast("🎰 PRIZE FIGHT recharges in "+fmtTime(waitS));
+    else toast("[[ico:slot]] PRIZE FIGHT recharges in "+fmtTime(waitS));
     return;
   }
   const ov=$("prizeOverlay");if(!ov)return;
@@ -2235,12 +2236,12 @@ function renderPrizeModal(run){
   const maxHp=Math.max(1,playerMaxHp());
   const curHp=Math.max(1,Math.min(maxHp,run.hp||maxHp));
   const curMult=run.floorsCleared>0?prizeStreakMult(run.floorsCleared):1;
-  const ft=$("pzFloorTitle");if(ft)ft.textContent="🎰 PRIZE FIGHT · FLOOR "+run.floor;
+  const ft=$("pzFloorTitle");if(ft)ft.textContent="[[ico:slot]] PRIZE FIGHT · FLOOR "+run.floor;
   const pm=$("pzPotMult");if(pm)pm.textContent=run.floorsCleared>0?("STREAK ×"+curMult.toFixed(2)):"NEXT ×1.00";
   const ht=$("pzHpText");if(ht)ht.textContent=fmtNum(curHp)+" / "+fmtNum(maxHp);
   const hf=$("pzHpFill");if(hf)hf.style.width=Math.round((curHp/maxHp)*100)+"%";
-  const pc=$("pzPotCoins");if(pc)pc.textContent=fmtNum(run.pot.coins||0)+" 🪙";
-  const pg=$("pzPotGems");if(pg)pg.textContent=(run.pot.gems||0)+" 💎"+((run.pot.embers||0)>0?(" · "+run.pot.embers+" 🔥"):"");
+  const pc=$("pzPotCoins");if(pc)pc.textContent=fmtNum(run.pot.coins||0)+" [[ico:coin]]";
+  const pg=$("pzPotGems");if(pg)pg.textContent=(run.pot.gems||0)+" [[ico:gem]]"+((run.pot.embers||0)>0?(" · "+run.pot.embers+" [[ico:flame]]"):"");
   const br=$("pzBoonsRow");
   if(br){
     const ks=Object.keys(run.boons||{}).filter((k)=>run.boons[k]&&k!=="secondBreath");
@@ -2254,7 +2255,7 @@ function renderPrizeModal(run){
     if(run.floorsCleared>0){
       const preview=prizeCashOutPayout(run.pot,run.floorsCleared,stats().coinMult);
       cb.style.display="";
-      cb.textContent="💰 CASH OUT "+fmtNum(preview.coins)+" 🪙"+(preview.gems?" + "+preview.gems+" 💎":"")+(preview.embers?" + "+preview.embers+" 🔥":"");
+      cb.textContent="[[ico:bag]] CASH OUT "+fmtNum(preview.coins)+" [[ico:coin]]"+(preview.gems?" + "+preview.gems+" [[ico:gem]]":"")+(preview.embers?" + "+preview.embers+" [[ico:flame]]":"");
     }else cb.style.display="none";
   }
   if(bb)bb.style.display=run.floorsCleared>0?"none":"";
@@ -2263,16 +2264,16 @@ function renderPrizeModal(run){
     wrap.innerHTML=(run.contracts||[]).map((c,i)=>{
       const fo=modeEnemyDef(c.enemyIdx);
       const boon=c.boonId?prizeBoonById(c.boonId):null;
-      const condTxt=c.tier==="safe"?"🟢 Heal 15% · 0.6× pot":c.tier==="risky"?"🟠 Heal 8% · 1.2× pot + boon":"🔴 No heal · 2.0× pot + boon";
+      const condTxt=c.tier==="safe"?"[[ico:dot-green]] Heal 15% · 0.6× pot":c.tier==="risky"?"[[ico:dot-orange]] Heal 8% · 1.2× pot + boon":"[[ico:dot-red]] No heal · 2.0× pot + boon";
       const healTxt=(c.healFrac||0)>0?("+"+Math.round(c.healFrac*100)+"% HP"):"";
-      const boonLine=boon?('<div class="pz-c-line pz-c-boon">'+(boon.img?'<img class="pz-boon-ico" src="'+escHtml(boon.img)+'" alt="">':'<span class="pz-boon-emoji">'+escHtml(boon.icon)+'</span>')+'<span class="pz-boon-txt"><b>'+escHtml(boonFlavourName(boon,c.enemyIdx))+'</b><span>'+escHtml(boon.short||boon.desc)+'</span></span></div>'):('<div class="pz-c-line pz-c-boon"><span class="pz-boon-emoji">💚</span><span class="pz-boon-txt"><b>RECOVER</b><span>'+healTxt+' on win</span></span></div>');
-      const payTxt="+"+fmtNum(c.coinAdd)+"🪙"+(c.gemAdd?" +"+c.gemAdd+"💎":"")+(c.emberAdd?" +"+c.emberAdd+"🔥":"");
+      const boonLine=boon?('<div class="pz-c-line pz-c-boon">'+(boon.img?'<img class="pz-boon-ico" src="'+escHtml(boon.img)+'" alt="">':'<span class="pz-boon-emoji">'+escHtml(boon.icon)+'</span>')+'<span class="pz-boon-txt"><b>'+escHtml(boonFlavourName(boon,c.enemyIdx))+'</b><span>'+escHtml(boon.short||boon.desc)+'</span></span></div>'):('<div class="pz-c-line pz-c-boon"><span class="pz-boon-emoji">[[ico:heart-green]]</span><span class="pz-boon-txt"><b>RECOVER</b><span>'+healTxt+' on win</span></span></div>');
+      const payTxt="+"+fmtNum(c.coinAdd)+"[[ico:coin]]"+(c.gemAdd?" +"+c.gemAdd+"[[ico:gem]]":"")+(c.emberAdd?" +"+c.emberAdd+"[[ico:flame]]":"");
       return '<button type="button" class="pz-contract '+c.tier+'" data-pzidx="'+i+'">'
         +'<img class="pz-c-spr" src="'+escHtml(fo.spr.thumb)+'" alt="">'
         +'<div class="pz-c-main">'
         +'<div class="pz-c-top"><span class="pz-c-tier '+c.tier+'">'+escHtml(c.label||c.tier.toUpperCase())+'</span><span class="pz-c-pay">'+payTxt+'</span></div>'
         +'<div class="pz-c-name">'+escHtml(fo.name)+'</div>'
-        +'<div class="pz-c-line pz-c-cond"><span class="pz-c-cond-txt">'+escHtml(condTxt)+'</span>'+(boon&&healTxt?'<span class="pz-c-heal">💚 '+healTxt+'</span>':"")+'</div>'
+        +'<div class="pz-c-line pz-c-cond"><span class="pz-c-cond-txt">'+escHtml(condTxt)+'</span>'+(boon&&healTxt?'<span class="pz-c-heal">[[ico:heart-green]] '+healTxt+'</span>':"")+'</div>'
         +boonLine
         +'</div></button>';
     }).join("");
@@ -2360,7 +2361,7 @@ function cashOutPrizeFight(){
   G._activePrizeRun=null;G._pendingPrizeBust=null;G._prizePendingFloor1=null;G.fightMode=null;G.runBuffs=null;G.carryHp=null;
   G.pendingBlitzDouble=out.coins;G.blitzDoubleClaimed=false;
   Save.store();syncCoinsToTruth();updateGemHud();updateEmberHud();
-  Ads.onModeRunEnd(dur,()=>showModeResult({badge:"🎰 PRIZE FIGHT · CASHED OUT!",head:"CASHED OUT AT FLOOR "+cleared+"!",sub:"Locked in ×"+out.mult.toFixed(2)+" Streak Multiplier!",stats:[["FLOORS CLEARED",String(cleared)],["MULTIPLIER","×"+out.mult.toFixed(2)],["COINS WON",fmtNum(out.coins)],["GEMS WON","+"+_pg+" 💎"]].concat(_pe?[["EMBERS","+"+_pe+" 🔥"]]:[]),adDouble:out.coins>0,board:"prize",primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}}));
+  Ads.onModeRunEnd(dur,()=>showModeResult({badge:"[[ico:slot]] PRIZE FIGHT · CASHED OUT!",head:"CASHED OUT AT FLOOR "+cleared+"!",sub:"Locked in ×"+out.mult.toFixed(2)+" Streak Multiplier!",stats:[["FLOORS CLEARED",String(cleared)],["MULTIPLIER","×"+out.mult.toFixed(2)],["COINS WON",fmtNum(out.coins)],["GEMS WON","+"+_pg+" [[ico:gem]]"]].concat(_pe?[["EMBERS","+"+_pe+" [[ico:flame]]"]]:[]),adDouble:out.coins>0,board:"prize",primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}}));
 }
 
 function plinkoUnlocked(){return G.testMode||G.defeated.has(14)}
@@ -2439,7 +2440,7 @@ function vaultNumTick(now){
   }
   if(active)_vaNumRaf=requestAnimationFrame(vaultNumTick);
 }
-const _vaCoinFmt=(v)=>formatPlinkoSummaryCoins(Math.round(v))+" 🪙";
+const _vaCoinFmt=(v)=>formatPlinkoSummaryCoins(Math.round(v))+" [[ico:coin]]";
 const _vaBetFmt=(v)=>formatPlinkoSummaryCoins(Math.round(v)); // bet field: no emoji, digits get the width
 function vaultSetBalance(){vaultAnimateNum("pkBalanceVal",G.totalCoins,_vaCoinFmt)}
 function vaultPopBalance(){
@@ -2470,7 +2471,7 @@ function vaultCoinFly(fromId,count,force){
   for(let i=0;i<n;i++){
     const coin=document.createElement("span");
     coin.className="va-fly-coin";
-    coin.textContent="🪙";
+    coin.textContent="[[ico:coin]]";
     coin.style.left=sx+"px";coin.style.top=sy+"px";
     layer.appendChild(coin);
     const jx=(Math.random()-0.5)*70,jy=(Math.random()-0.5)*26;
@@ -2518,8 +2519,8 @@ function ensurePlinkoSession(){
   }
   return _plinkoSession;
 }
-// Every-3rd-PLAY-press interstitial (owner 2026-12-17, corrected same
-// day: per play/batch, not per ball), on top of the existing exit ad.
+// Every-5th-PLAY-press interstitial (owner 2026-12-26: per game,
+// per play/batch, not per ball), on top of the existing exit ad.
 // Queued at press time, shown only after that play's balls have all
 // landed and any celebration finished, before the next play.
 // Ads-removed players never queue one; the VIP+No Ads bundle sets
@@ -2584,8 +2585,8 @@ function maybeShowPlinkoPlayAd(run){
     return false;
   }
   if(Date.now()<(sess.adWaitUntil||0))return false;
-  // Vault cadence ads (Plinko every-3rd PLAY, Mines 3 cashouts/5 losses,
-  // Wheel every 5th spin) are the gate themselves and are exempt from the
+  // Vault cadence ads (each game counted separately: Plinko every-5th
+  // PLAY, Mines every-5th round, Wheel every-5th spin) are the gate themselves and are exempt from the
   // 5-min timed gap: enforcing it here left PLAY stuck on "AD BREAK…" for
   // minutes with no ad showing (owner report 2026-12-19).
   if(!consumePlinkoPendingAd(sess))return false;
@@ -2609,7 +2610,7 @@ function maybeShowPlinkoPlayAd(run){
     // showInterstitial refused before attempting (ads disabled / another
     // ad started first): un-consume so the trigger is not silently eaten.
     // A genuine no-fill comes back through the callback above instead and
-    // spends the trigger — next attempt is the next 3rd PLAY press.
+    // spends the trigger — next attempt is the next 5th PLAY press.
     finishPlinkoPendingAd(sess);
     sess.adStartedAt=0;
     if(plinkoPlayAdsAllowed())sess.pendingAds=(sess.pendingAds||0)+1;
@@ -2641,10 +2642,13 @@ function grantVaultCappedGems(requested,wager){
   }
   return granted;
 }
-function consumeVaultPlay(){
+function consumeVaultPlay(game){
   const sess=ensurePlinkoSession();
+  // Wheel spins are unlimited (owner 2026-12-26): they never consume
+  // a session play and are never blocked by the Plinko/Mines cap.
+  if(game==="wheel")return true;
   if(vaultSessionPlaysLeft(sess,G.testMode)<=0){
-    toast("🎰 Session plays used ("+VAULT_LIMITS.maxSessionPlays+"/"+VAULT_LIMITS.maxSessionPlays+") — collect your summary!");
+    toast("[[ico:slot]] Session plays used ("+VAULT_LIMITS.maxSessionPlays+"/"+VAULT_LIMITS.maxSessionPlays+") — collect your summary!");
     return false;
   }
   sess.playsUsed=(sess.playsUsed||0)+1;
@@ -2675,6 +2679,8 @@ function isVaultRoundActive(){
 }
 const CRANK_IMG=typeof Image!=="undefined"?new Image():null;
 if(CRANK_IMG)CRANK_IMG.src=CRANK_HAND_URI;
+const WHEEL_HUB_IMG=typeof Image!=="undefined"?new Image():null;
+if(WHEEL_HUB_IMG)WHEEL_HUB_IMG.src="/vault/wheel-hub.webp";
 function drawVaultHand(c,x,y,h,rot,opts){
   const o=opts||{};
   let img=o.dizzy?(HAND_SLEEP||HAND_MAIN):HAND_MAIN;
@@ -2831,8 +2837,8 @@ function updateVaultHud(){
   const playsLeft=vaultSessionPlaysLeft(_plinkoSession,G.testMode);
   const pp=$("vaPlaysPill");
   if(pp){
-    pp.textContent=G.testMode?"∞ TEST":(playsLeft+"/"+VAULT_LIMITS.maxSessionPlays+" PLAYS");
-    pp.classList.toggle("low",!G.testMode&&playsLeft<=2);
+    pp.textContent=G.testMode?"∞ TEST":(_vaultGame==="wheel"?"∞ SPINS":(playsLeft+"/"+VAULT_LIMITS.maxSessionPlays+" PLAYS"));
+    pp.classList.toggle("low",!G.testMode&&_vaultGame!=="wheel"&&playsLeft<=2);
   }
   document.querySelectorAll("#vaGameTabs button").forEach((b)=>{
     const isAct=b.dataset.vgame===_vaultGame;
@@ -2851,7 +2857,7 @@ function updateVaultHud(){
 
   const bk=$("pkBackBtn");
   if(bk){
-    bk.disabled=!!(_plinkoSession&&_plinkoSession.adShowing);bk.textContent="✕";
+    bk.disabled=!!(_plinkoSession&&_plinkoSession.adShowing);bk.textContent="[[ico:x]]";
     bk.title=activeRun?"Exit (settles active round cleanly)":"Exit Vault Arcade";
   }
 }
@@ -2864,7 +2870,7 @@ function setVaultNetDisplay(net,gemsWon){
   }
   vaultAnimateNum("pkNetVal",n,(v)=>{
     const r=Math.round(v);
-    return (r>0?"+":r<0?"-":"")+formatPlinkoSummaryCoins(Math.abs(r))+" 🪙"+(gemsWon?(" · +"+gemsWon+" 💎"):"");
+    return (r>0?"+":r<0?"-":"")+formatPlinkoSummaryCoins(Math.abs(r))+" [[ico:coin]]"+(gemsWon?(" · +"+gemsWon+" [[ico:gem]]"):"");
   });
 }
 function updatePlinkoHud(run){
@@ -2888,10 +2894,10 @@ function updatePlinkoHud(run){
   const subEl=$("pkSubtitle");
   if(subEl){
     if(run.playing){
-      subEl.textContent="Dropping · "+(run.ballsLeft+run.balls.length)+"/"+run.totalBalls+" left · Won "+formatPlinkoSummaryCoins(run.coinsWon)+" 🪙";
+      subEl.textContent="Dropping · "+(run.ballsLeft+run.balls.length)+"/"+run.totalBalls+" left · Won "+formatPlinkoSummaryCoins(run.coinsWon)+" [[ico:coin]]";
     }else if(_plinkoLastNet!==null){
       const ln=_plinkoLastNet;
-      subEl.textContent="Last round: "+(ln>=0?"+":"-")+formatPlinkoSummaryCoins(Math.abs(ln))+" 🪙 · Adjust & play";
+      subEl.textContent="Last round: "+(ln>=0?"+":"-")+formatPlinkoSummaryCoins(Math.abs(ln))+" [[ico:coin]] · Adjust & play";
     }else{
       subEl.textContent="Centre drop · "+cfg.rows+" rows · "+cfg.risk.toUpperCase()+" risk";
     }
@@ -2930,7 +2936,7 @@ function updatePlinkoHud(run){
     if(adBreak&&!run.playing){
       db.disabled=true;
       db.style.background="";
-      db.textContent="🎬 AD BREAK…";
+      db.textContent="[[ico:clapper]] AD BREAK…";
     }else if(run.playing){
       db.disabled=true;
       const landed=run.totalBalls-run.ballsLeft-run.balls.length;
@@ -2940,21 +2946,21 @@ function updatePlinkoHud(run){
     }else if(playsLeft<=0){
       db.disabled=false;
       db.style.background="";
-      db.textContent="🏁 SESSION DONE · VIEW SUMMARY";
+      db.textContent="[[ico:flag]] SESSION DONE · VIEW SUMMARY";
     }else if(!canAfford){
       db.disabled=true;
       db.style.background="";
-      db.textContent="NEED "+formatPlinkoSummaryCoins(total)+" 🪙";
+      db.textContent="NEED "+formatPlinkoSummaryCoins(total)+" [[ico:coin]]";
     }else{
       db.disabled=false;
       db.style.background="";
-      db.textContent="▶ PLAY · "+formatPlinkoSummaryCoins(total)+" 🪙";
+      db.textContent="[[ico:play]] PLAY · "+formatPlinkoSummaryCoins(total)+" [[ico:coin]]";
     }
     if(!run.playing)db.style.color="";
     vaultSetPlayReady(db,!db.disabled&&!run.playing&&playsLeft>0&&canAfford);
   }
   const bk=$("pkBackBtn");
-  if(bk){bk.disabled=!!(_plinkoSession&&_plinkoSession.adShowing);bk.textContent="✕";bk.title=run.playing?"Exit (balls settle, winnings kept)":"Exit Vault Arcade"}
+  if(bk){bk.disabled=!!(_plinkoSession&&_plinkoSession.adShowing);bk.textContent="[[ico:x]]";bk.title=run.playing?"Exit (balls settle, winnings kept)":"Exit Vault Arcade"}
 }
 function updateMinesHud(run){
   if(!run)return;
@@ -3001,17 +3007,17 @@ function updateMinesHud(run){
     if(playing){
       strip.textContent="Slap vault tiles · Safe "+run.safeOpened+"/"+safeMax+" · Next "+nextM+"×";
     }else if(run.status==="bust"){
-      strip.textContent="💥 Slapped a trap! Pick new traps & bet or slap PLAY again";
+      strip.textContent="[[ico:burst]] Slapped a trap! Pick new traps & bet or slap PLAY again";
     }else if(run.status==="cleared"){
-      const _mnGemStr=(run._gemsGranted>0)?(" +"+run._gemsGranted+"💎"):"";
-      strip.textContent="🎰 FULL VAULT CLEARED! Won "+formatPlinkoSummaryCoins(run.coinsWon)+" 🪙"+_mnGemStr+"!";
+      const _mnGemStr=(run._gemsGranted>0)?(" +"+run._gemsGranted+"[[ico:gem]]"):"";
+      strip.textContent="[[ico:slot]] FULL VAULT CLEARED! Won "+formatPlinkoSummaryCoins(run.coinsWon)+" [[ico:coin]]"+_mnGemStr+"!";
     }else if(run.status==="cashed"){
-      strip.textContent="💰 Cashed out "+run.safeOpened+"/"+safeMax+" for "+formatPlinkoSummaryCoins(run.coinsWon)+" 🪙!";
+      strip.textContent="[[ico:bag]] Cashed out "+run.safeOpened+"/"+safeMax+" for "+formatPlinkoSummaryCoins(run.coinsWon)+" [[ico:coin]]!";
     }else{
       const _mnMinW=vaultMinGemWager(vaultFrontierBounty());
       const _mnDG=(ensureDaily().counters||{}).vaultGems||0;
       const _mnSG=(_plinkoSession&&_plinkoSession.gemsWon)||0;
-      const _mnGemNote=_mnDG>=VAULT_LIMITS.maxDailyGems?"Daily 💎 cap hit":_mnSG>=VAULT_LIMITS.maxSessionGems?"Session 💎 cap hit":bet<_mnMinW?("Bet "+formatPlinkoSummaryCoins(_mnMinW)+"+ for 💎"):"Clear all for +2💎";
+      const _mnGemNote=_mnDG>=VAULT_LIMITS.maxDailyGems?"Daily [[ico:gem]] cap hit":_mnSG>=VAULT_LIMITS.maxSessionGems?"Session [[ico:gem]] cap hit":bet<_mnMinW?("Bet "+formatPlinkoSummaryCoins(_mnMinW)+"+ for [[ico:gem]]"):"Clear all for +2[[ico:gem]]";
       strip.textContent=cfg.bombs+" traps · First safe slap pays "+nextM+"× · "+_mnGemNote;
     }
   }
@@ -3039,26 +3045,26 @@ function updateMinesHud(run){
       cb.style.display="";
       if(run.safeOpened>0){
         cb.disabled=false;
-        cb.textContent="💰 CASH OUT · "+formatPlinkoSummaryCoins(run.currentPayout)+" 🪙";
+        cb.textContent="[[ico:bag]] CASH OUT · "+formatPlinkoSummaryCoins(run.currentPayout)+" [[ico:coin]]";
       }else{
         cb.disabled=true;
-        cb.textContent="🖐️ SLAP A TILE FIRST";
+        cb.textContent="[[ico:hand]] SLAP A TILE FIRST";
       }
     }else{
       cb.style.display="none";
       pb.style.display="";
       if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0)){
         pb.disabled=true;
-        pb.textContent="🎬 AD BREAK…";
+        pb.textContent="[[ico:clapper]] AD BREAK…";
       }else if(playsLeft<=0){
         pb.disabled=false;
-        pb.textContent="🏁 SESSION DONE · VIEW SUMMARY";
+        pb.textContent="[[ico:flag]] SESSION DONE · VIEW SUMMARY";
       }else if(!canAfford){
         pb.disabled=true;
-        pb.textContent="NEED "+formatPlinkoSummaryCoins(bet)+" 🪙";
+        pb.textContent="NEED "+formatPlinkoSummaryCoins(bet)+" [[ico:coin]]";
       }else{
         pb.disabled=false;
-        pb.textContent="▶ PLAY · "+formatPlinkoSummaryCoins(bet)+" 🪙";
+        pb.textContent="[[ico:play]] PLAY · "+formatPlinkoSummaryCoins(bet)+" [[ico:coin]]";
       }
     }
     vaultSetPlayReady(pb,!playing&&!pb.disabled&&playsLeft>0&&canAfford);
@@ -3088,14 +3094,14 @@ function updateWheelHud(run){
   document.querySelectorAll("#whRiskSeg button").forEach((b)=>b.classList.toggle("active",b.dataset.wrisk===cfg.risk));
   const subEl=$("pkSubtitle");
   if(subEl){
-    if(spinning)subEl.textContent="🖐️ Hand slapped the wheel…";
-    else if(run.lastResult)subEl.textContent=run.lastResult.seg.mult>0?("Landed "+run.lastResult.seg.label+" · Won "+formatPlinkoSummaryCoins(run.lastResult.coinsWon)+" 🪙"):"💀 Missed · Slap to spin again!";
+    if(spinning)subEl.textContent="[[ico:hand]] Hand slapped the wheel…";
+    else if(run.lastResult)subEl.textContent=run.lastResult.nearMiss?"[[ico:scared]] SO CLOSE to the "+topMult+"× jackpot!":run.lastResult.seg.mult>0?("Landed "+run.lastResult.seg.label+" · Won "+formatPlinkoSummaryCoins(run.lastResult.coinsWon)+" [[ico:coin]]"):"[[ico:skull]] Missed · Slap to spin again!";
     else{
       const _whMinW=vaultMinGemWager(vaultFrontierBounty());
       const _whDG=(ensureDaily().counters||{}).vaultGems||0;
       const _whSG=(_plinkoSession&&_plinkoSession.gemsWon)||0;
-      const _whGemNote=_whDG>=VAULT_LIMITS.maxDailyGems?"daily 💎 cap hit":_whSG>=VAULT_LIMITS.maxSessionGems?"session 💎 cap hit":bet<_whMinW?("bet "+formatPlinkoSummaryCoins(_whMinW)+"+ for 💎"):"+2💎";
-      subEl.textContent="Slap the wheel to spin ("+topMult+"× jackpot · "+_whGemNote+")";
+      const _whGemNote=_whDG>=VAULT_LIMITS.maxDailyGems?"daily [[ico:gem]] cap hit":_whSG>=VAULT_LIMITS.maxSessionGems?"session [[ico:gem]] cap hit":bet<_whMinW?("bet "+formatPlinkoSummaryCoins(_whMinW)+"+ for [[ico:gem]]"):"+2[[ico:gem]]";
+      subEl.textContent="Slap to spin · "+topMult+"× jackpot · "+_whGemNote;
     }
   }
   const hist=$("whHistory");
@@ -3119,26 +3125,22 @@ function updateWheelHud(run){
   if(cfgBox)cfgBox.classList.toggle("locked",spinning);
   ["whBetHalf","whBetDouble","whBetMax"].forEach((id)=>{const el=$(id);if(el)el.disabled=spinning});
   document.querySelectorAll("#whRiskSeg button").forEach((b)=>{b.disabled=spinning});
-  const playsLeft=vaultSessionPlaysLeft(_plinkoSession,G.testMode);
-  const sb=$("whSpinBtn");
+  const sb=$("whSpinBtn"); // Wheel unlimited: no session-play gate
   if(sb){
     if(spinning){
       sb.disabled=true;
       sb.textContent="● SPINNING…";
     }else if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0)){
       sb.disabled=true;
-      sb.textContent="🎬 AD BREAK…";
-    }else if(playsLeft<=0){
-      sb.disabled=false;
-      sb.textContent="🏁 SESSION DONE · VIEW SUMMARY";
+      sb.textContent="[[ico:clapper]] AD BREAK…";
     }else if(!canAfford){
       sb.disabled=true;
-      sb.textContent="NEED "+formatPlinkoSummaryCoins(bet)+" 🪙";
+      sb.textContent="NEED "+formatPlinkoSummaryCoins(bet)+" [[ico:coin]]";
     }else{
       sb.disabled=false;
-      sb.textContent="🖐️ SLAP TO SPIN · "+formatPlinkoSummaryCoins(bet)+" 🪙";
+      sb.textContent="[[ico:hand]] SLAP TO SPIN · "+formatPlinkoSummaryCoins(bet)+" [[ico:coin]]";
     }
-    vaultSetPlayReady(sb,!spinning&&!sb.disabled&&playsLeft>0&&canAfford);
+    vaultSetPlayReady(sb,!spinning&&!sb.disabled&&canAfford);
   }
 }
 function recordVaultRoundResult({ bet, coinsWon, gemsWon, jackpot, outerLabel, bestHitCoins, gameType }){
@@ -3169,12 +3171,12 @@ function recordVaultRoundResult({ bet, coinsWon, gemsWon, jackpot, outerLabel, b
   G._plinkoExitAdDur=sess.startedAt?(Date.now()-sess.startedAt)/1000:15;
   _plinkoLastNet=coins-(bet||0);
   checkAchievements();Save.store();updateCoinHud();updateGemHud();updateEmberHud();renderHub();
-  const bb=$("pkBestBadge");if(bb)bb.textContent="BEST "+formatPlinkoSummaryCoins((G.plinko&&G.plinko.bestCoins)||0)+" 🪙";
+  const bb=$("pkBestBadge");if(bb)bb.textContent="BEST "+formatPlinkoSummaryCoins((G.plinko&&G.plinko.bestCoins)||0)+" [[ico:coin]]";
   return grantedGems;
 }
 function switchVaultGame(game){
   if(game!=="plinko"&&game!=="mines"&&game!=="wheel")return;
-  if(isVaultRoundActive()){toast("⏳ Finish the current round first");return}
+  if(isVaultRoundActive()){toast("[[ico:hourglass]] Finish the current round first");return}
   const fromGame=_vaultGame;
   _vaultGame=game;
   vvReset(game);
@@ -3216,10 +3218,10 @@ function tryStartPlinko(){
   vaultDismissHint();
   const run=_plinkoRun;
   if(!run||run.playing||run.finished)return false;
-  if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // every-3rd-play ad first
+  if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // every-5th-play ad first
   const total=run.totalCost;
-  if(!Number.isFinite(total)||run.config.bet<vaultEffectiveMinBet(G.totalCoins,run.config.balls)){toast("🪙 Minimum bet is "+formatPlinkoSummaryCoins(PLINKO_MIN_BET)+" per ball");return false}
-  if(G.totalCoins<total){toast("🪙 Need "+formatPlinkoSummaryCoins(total)+" coins for this drop");return false}
+  if(!Number.isFinite(total)||run.config.bet<vaultEffectiveMinBet(G.totalCoins,run.config.balls)){toast("[[ico:coin]] Minimum bet is "+formatPlinkoSummaryCoins(PLINKO_MIN_BET)+" per ball");return false}
+  if(G.totalCoins<total){toast("[[ico:coin]] Need "+formatPlinkoSummaryCoins(total)+" coins for this drop");return false}
   if(!consumeVaultPlay())return false;
   _plinkoLastNet=null;
   const sess0=ensurePlinkoSession();
@@ -3228,7 +3230,7 @@ function tryStartPlinko(){
   run.gemDailyLeft=Math.min(plinkoDailyGemsLeft(ensureDaily().counters),Math.max(0,VAULT_LIMITS.maxSessionGems-(sess0.gemsWon||0)));
   run.gemWagerOk=total>=vaultMinGemWager(vaultFrontierBounty());
   const sess=sess0;
-  notePlinkoPlayPress(sess,plinkoPlayAdsAllowed()); // every 3rd PLAY press queues an ad for after this play
+  notePlinkoPlayPress(sess,plinkoPlayAdsAllowed()); // Plinko-only counter: every 5th PLAY press queues an ad for after this play
   G.totalCoins-=total;
   markModePlayed("plinko");
   startPlinkoRun(run);
@@ -3243,8 +3245,8 @@ function tryStartMines(){
   refreshMinesPreview();
   const run=_minesRun;
   const bet=run.config.bet;
-  if(!Number.isFinite(bet)||bet<vaultEffectiveMinBet(G.totalCoins)){toast("🪙 Minimum bet is "+formatPlinkoSummaryCoins(MINES_MIN_BET));return false}
-  if(G.totalCoins<bet){toast("🪙 Need "+formatPlinkoSummaryCoins(bet)+" coins to play Slap Mines");return false}
+  if(!Number.isFinite(bet)||bet<vaultEffectiveMinBet(G.totalCoins)){toast("[[ico:coin]] Minimum bet is "+formatPlinkoSummaryCoins(MINES_MIN_BET));return false}
+  if(G.totalCoins<bet){toast("[[ico:coin]] Need "+formatPlinkoSummaryCoins(bet)+" coins to play Slap Mines");return false}
   if(!consumeVaultPlay())return false;
   _plinkoLastNet=null;
   G.totalCoins-=bet;
@@ -3260,7 +3262,7 @@ function tryStartMines(){
 function attachVaultCelebration(run,kind,mult,coins,cleared,x,y){
   const cel=vaultCelebrationFor(mult,kind,cleared);
   if(!cel||!run)return 0;
-  run.celebration={word:cel.word,sub:mult+"× · +"+formatPlinkoSummaryCoins(coins)+" 🪙",tier:cel.tier,mult,t:0,dur:1.5+cel.tier*0.35};
+  run.celebration={word:cel.word,sub:mult+"× · +"+formatPlinkoSummaryCoins(coins)+" [[ico:coin]]",tier:cel.tier,mult,t:0,dur:1.5+cel.tier*0.35};
   spawnVaultConfetti(run,x,y,cel.tier);
   try{
     if(cel.tier>=2)Sound.plinkoJackpot(mult);
@@ -3273,8 +3275,8 @@ function attachVaultCelebration(run,kind,mult,coins,cleared,x,y){
 function settleMinesCompletion(run){
   if(!run||run._recorded)return;
   run._recorded=true;
-  // Ad after every 3 successful cashouts or 5 losses (session
-  // counters, whichever first; full clear counts as a cashout).
+  // Ad after every 5th completed Mines round (Mines-only counter;
+  // cashout, clear and bust each count as one play).
   // Queued here, shown by the loop once the result has been seen.
   const celTier=run.status==="bust"?0:attachVaultCelebration(run,"mines",run.mult,run.coinsWon,run.status==="cleared",MINES_W/2,MINES_H*0.55);
   const sess=ensurePlinkoSession();
@@ -3335,9 +3337,9 @@ function tryStartWheel(){
   if(!run||run.spinning)return false;
   if(_plinkoSession&&(_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // queued Wheel ad first
   const bet=run.config.bet;
-  if(!Number.isFinite(bet)||bet<vaultEffectiveMinBet(G.totalCoins)){toast("🪙 Minimum bet is "+formatPlinkoSummaryCoins(WHEEL_MIN_BET));return false}
-  if(G.totalCoins<bet){toast("🪙 Need "+formatPlinkoSummaryCoins(bet)+" coins to spin Slap Wheel");return false}
-  if(!consumeVaultPlay())return false;
+  if(!Number.isFinite(bet)||bet<vaultEffectiveMinBet(G.totalCoins)){toast("[[ico:coin]] Minimum bet is "+formatPlinkoSummaryCoins(WHEEL_MIN_BET));return false}
+  if(G.totalCoins<bet){toast("[[ico:coin]] Need "+formatPlinkoSummaryCoins(bet)+" coins to spin Slap Wheel");return false}
+  if(!consumeVaultPlay("wheel"))return false;
   _plinkoLastNet=null;
   run._recorded=false;
   G.totalCoins-=bet;
@@ -3388,12 +3390,12 @@ function drawVaultCelebration(c,run,W,H){
     c.strokeStyle="#7c2d12";c.lineWidth=9;
     c.strokeText(cel.word,0,0);
     c.fillStyle=cel.tier>=3?"#ffb224":"#ff6b5b";
-    c.fillText(cel.word,0,0);
+    c.fillText(iconTokenText(cel.word),0,0);
     c.font="900 "+(fs*0.52)+"px Bungee, Nunito, sans-serif";
     c.strokeStyle="#7c2d12";c.lineWidth=6;
     c.strokeText(cel.sub,0,fs*0.78);
     c.fillStyle="#fff7e6";
-    c.fillText(cel.sub,0,fs*0.78);
+    c.fillText(iconTokenText(cel.sub),0,fs*0.78);
     c.restore();
   }
 }
@@ -3420,13 +3422,13 @@ function drawMinesBoard(c,run){
   const hdrTxt=run.status==="playing"
     ? ("SLAP SAFE TILES ("+run.safeOpened+"/"+safeTotal+") · NEXT "+minesMultiplier(Math.min(safeTotal,run.safeOpened+1),run.config.bombs)+"×")
     : run.status==="bust"
-      ? "💥 VAULT TRAP TRIGGERED"
+      ? "[[ico:burst]] VAULT TRAP TRIGGERED"
       : run.status==="cleared"
-        ? "🎰 ALL VAULTS CLEARED! +2💎"
+        ? "[[ico:slot]] ALL VAULTS CLEARED! +2[[ico:gem]]"
         : run.status==="cashed"
-          ? "💰 CASHED OUT · "+run.mult+"×"
+          ? "[[ico:bag]] CASHED OUT · "+run.mult+"×"
           : ("4×4 VAULT · "+run.config.bombs+" TRAPS · TAP PLAY");
-  c.fillText(hdrTxt,MINES_W/2,24);
+  c.fillText(iconTokenText(hdrTxt),MINES_W/2,24);
 
   const g=minesBoardGeom();
   c.fillStyle="rgba(255,255,255,0.55)";
@@ -3485,23 +3487,23 @@ function drawMinesBoard(c,run){
       }
       c.fillStyle=hovered?"rgba(180,83,9,0.72)":"rgba(138,109,59,0.34)";
       c.font="900 22px Nunito, sans-serif";
-      c.fillText(hovered?"🖐️":"✦",r.cx,ty+(r.h-4)/2);
+      drawCanvasIcon(c,hovered?"hand":"sparkles",r.cx,ty+(r.h-4)/2,24,hovered?"#b45309":"#8a6d3b");
     }else if(faceState==="safe"){
       c.font="900 25px Nunito, sans-serif";
-      c.fillText("🪙",r.cx,ty+(r.h-4)*0.42);
+      drawCanvasIcon(c,"coin",r.cx,ty+(r.h-4)*0.42,27);
       c.fillStyle="#065f46";
       c.font="900 10px Nunito, sans-serif";
       c.fillText(run.mult+"×",r.cx,ty+(r.h-4)*0.78);
     }else if(faceState==="bomb"){
       c.font="900 28px Nunito, sans-serif";
-      c.fillText("💣",r.cx,ty+(r.h-4)*0.48);
+      drawCanvasIcon(c,"bomb",r.cx,ty+(r.h-4)*0.48,30);
       c.fillStyle="#7f1d1d";
       c.font="900 10px Nunito, sans-serif";
       c.fillText("BOOM",r.cx,ty+(r.h-4)*0.80);
     }else if(faceState==="bombMissed"){
       c.globalAlpha=0.72;
       c.font="900 23px Nunito, sans-serif";
-      c.fillText("💣",r.cx,ty+(r.h-4)/2);
+      drawCanvasIcon(c,"bomb",r.cx,ty+(r.h-4)/2,26);
       c.globalAlpha=1;
     }
 
@@ -3554,7 +3556,7 @@ function drawMinesBoard(c,run){
     c.strokeStyle="#fffaf0";c.lineWidth=4;
     c.strokeText(pop.text,pop.x,pop.y);
     c.fillStyle=pop.color||"#15803d";
-    c.fillText(pop.text,pop.x,pop.y);
+    c.fillText(iconTokenText(pop.text),pop.x,pop.y);
     c.restore();
   }
 
@@ -3606,133 +3608,190 @@ function drawWheelBoard(c,run){
     const mag=run.shakeT*12;
     c.translate((Math.random()-0.5)*mag,(Math.random()-0.5)*mag);
   }
-  // Plain light cream backdrop, no decoration (2026-12-21)
+  // Plain light cream backdrop (Vault theme), wheel is the show.
   c.fillStyle=vaultBgBoard()[0];
   c.fillRect(0,0,WHEEL_W,WHEEL_H);
 
-  const cx=210,cy=224,R=166;
+  const cx=196,cy=228,R=174;
   const segs=run.segments||wheelSegments(run.config.risk);
   const n=segs.length;
-  const step=(Math.PI*2)/n;
+  const twoPi=Math.PI*2;
+  const landedIdx=(!run.spinning&&run.lastResult&&run.lastResult.seg)?run.lastResult.seg.idx:-1;
+  // Tension: crawling finish with the jackpot slice near the pointer.
+  const curSeg=wheelSegmentAtAngle(run.angle,segs);
+  const jackIdx=segs.findIndex((sg)=>sg.jackpot);
+  const distToJack=Math.min(Math.abs(curSeg.idx-jackIdx),n-Math.abs(curSeg.idx-jackIdx));
+  const tension=run.spinning&&run.spinU>0.68&&distToJack<=2;
 
-  // Soft wheel drop shadow
+  // Soft drop shadow + stand
   c.fillStyle="rgba(92,67,36,0.18)";
-  c.beginPath();c.arc(cx+3,cy+7,R+13,0,Math.PI*2);c.fill();
+  c.beginPath();c.arc(cx+3,cy+8,R+20,0,Math.PI*2);c.fill();
+  c.fillStyle="#8a5a1d";
+  c.beginPath();c.moveTo(cx-46,WHEEL_H-6);c.lineTo(cx+46,WHEEL_H-6);c.lineTo(cx+18,cy+R+6);c.lineTo(cx-18,cy+R+6);c.closePath();c.fill();
+  c.strokeStyle="#451a03";c.lineWidth=2;c.stroke();
 
   // Outer brass bezel
-  const rimGrad=c.createLinearGradient(cx-R-12,cy-R-12,cx+R+12,cy+R+12);
-  rimGrad.addColorStop(0,"#f5d076");
-  rimGrad.addColorStop(0.5,"#c48a28");
-  rimGrad.addColorStop(1,"#784d12");
+  const rimGrad=c.createLinearGradient(cx-R-16,cy-R-16,cx+R+16,cy+R+16);
+  rimGrad.addColorStop(0,"#f7dc8a");rimGrad.addColorStop(0.5,"#c48a28");rimGrad.addColorStop(1,"#784d12");
   c.fillStyle=rimGrad;
-  c.beginPath();c.arc(cx,cy,R+12,0,Math.PI*2);c.fill();
-  c.strokeStyle="#451a03";
-  c.lineWidth=2;
-  c.stroke();
+  c.beginPath();c.arc(cx,cy,R+16,0,Math.PI*2);c.fill();
+  c.strokeStyle="#451a03";c.lineWidth=2.5;c.stroke();
+  c.beginPath();c.arc(cx,cy,R+3,0,Math.PI*2);
+  c.strokeStyle="rgba(69,26,3,0.55)";c.lineWidth=2;c.stroke();
 
-  // Pie slices
-  const landedIdx=(!run.spinning&&run.lastResult&&run.lastResult.seg)?run.lastResult.seg.idx:-1;
+  // Marquee bulbs chasing around the rim (faster while spinning,
+  // frantic during near-jackpot tension, celebration flash on win)
+  const bulbCount=28;
+  const chase=run.spinning?(tension?26:14):3;
+  const winFlash=landedIdx>=0&&run.lastResult&&run.lastResult.seg.mult>=2&&run.winT<1.6;
+  for(let i=0;i<bulbCount;i++){
+    const a=(i/bulbCount)*twoPi-Math.PI/2;
+    const bx=cx+Math.cos(a)*(R+9.5),by=cy+Math.sin(a)*(R+9.5);
+    const on=winFlash?(Math.floor(run.elapsed*10)+i)%2===0:((Math.floor(run.elapsed*chase)+i)%3!==0);
+    c.save();
+    if(on){c.shadowColor=tension?"rgba(248,113,113,0.95)":"rgba(255,190,40,0.95)";c.shadowBlur=tension?16:12}
+    c.fillStyle=on?(tension?"#fca5a5":"#ffe98a"):"#b98a3e";
+    c.strokeStyle="#653b08";c.lineWidth=1;
+    c.beginPath();c.arc(bx,by,on?4.6:3.8,0,Math.PI*2);c.fill();c.stroke();
+    if(on){c.fillStyle="rgba(255,255,255,0.9)";c.beginPath();c.arc(bx-1.4,by-1.4,1.5,0,Math.PI*2);c.fill()}
+    c.restore();
+  }
+
+  // Weighted pie slices
   for(let i=0;i<n;i++){
     const seg=segs[i];
-    const a0=run.angle+i*step;
-    const a1=a0+step;
+    const a0=run.angle+seg.start*twoPi;
+    const a1=run.angle+seg.end*twoPi;
     c.beginPath();
     c.moveTo(cx,cy);
     c.arc(cx,cy,R,a0,a1);
     c.closePath();
     c.fillStyle=seg.bg;
     c.fill();
-    if(i===landedIdx){
-      // Winning segment glows: bright pulse that settles to a
-      // steady highlight while the other slices dim back.
+    // Glossy inner shading: lighter toward rim on paying slices
+    if(seg.mult>0){
+      c.save();c.clip();
+      const gg=c.createRadialGradient(cx,cy,R*0.25,cx,cy,R);
+      gg.addColorStop(0,"rgba(255,255,255,0)");
+      gg.addColorStop(1,"rgba(255,255,255,0.28)");
+      c.fillStyle=gg;c.fillRect(cx-R,cy-R,R*2,R*2);
+      c.restore();
+    }
+    if(seg.jackpot){
+      // Jackpot slice always glows so the eye tracks it
+      const pulse=0.30+0.22*Math.sin(run.elapsed*(tension?16:6));
+      c.save();
+      c.fillStyle="rgba(255,240,170,"+pulse.toFixed(2)+")";c.fill();
+      c.strokeStyle="#ff8a00";c.lineWidth=3.5;
+      c.shadowColor="rgba(255,160,0,0.95)";c.shadowBlur=tension?24:14;
+      c.stroke();c.restore();
+    }else if(i===landedIdx){
       const winAge=run.winT==null?9:run.winT;
       const pulse=winAge<1.4?0.34+0.26*Math.sin(winAge*16):0.16+0.07*Math.sin(run.elapsed*4);
       c.save();
       c.fillStyle=seg.mult>0?"rgba(255,240,170,"+Math.max(0.08,pulse).toFixed(2)+")":"rgba(248,113,113,"+Math.max(0.08,pulse).toFixed(2)+")";
       c.fill();
-      c.strokeStyle=seg.mult>0?"#ffb224":"#f87171";
-      c.lineWidth=4;
-      c.shadowColor=seg.mult>0?"rgba(255,178,36,0.9)":"rgba(248,113,113,0.9)";
-      c.shadowBlur=16;
-      c.stroke();
-      c.restore();
+      c.strokeStyle=seg.mult>0?"#ffb224":"#f87171";c.lineWidth=4;
+      c.shadowColor=seg.mult>0?"rgba(255,178,36,0.9)":"rgba(248,113,113,0.9)";c.shadowBlur=16;
+      c.stroke();c.restore();
     }else if(landedIdx>=0){
       c.save();
-      c.fillStyle="rgba(255,247,234,0.45)";
-      c.fill();
-      c.strokeStyle="rgba(69,26,3,0.42)";
-      c.lineWidth=1.4;
-      c.stroke();
+      c.fillStyle="rgba(255,247,234,0.42)";c.fill();
+      c.strokeStyle="rgba(69,26,3,0.42)";c.lineWidth=1.4;c.stroke();
       c.restore();
     }else{
-      c.strokeStyle="rgba(69,26,3,0.42)";
-      c.lineWidth=1.4;
-      c.stroke();
+      c.strokeStyle="rgba(69,26,3,0.42)";c.lineWidth=1.4;c.stroke();
     }
 
-    const mid=a0+step/2;
+    // Radial label, sized to the slice arc
+    const mid=(a0+a1)/2;
+    const arc=seg.weight*twoPi*R;
     c.save();
     c.translate(cx,cy);
-    c.rotate(mid);
-    c.textAlign="right";c.textBaseline="middle";
+    const flipLabel=Math.cos(mid)<0;
+    c.rotate(flipLabel?mid+Math.PI:mid);
+    c.textAlign=flipLabel?"left":"right";c.textBaseline="middle";
+    const labelX=flipLabel?-(R-12):(R-12);
     if(seg.mult>0){
+      const fs=seg.jackpot?13:Math.max(9.5,Math.min(16,arc*0.42));
+      c.font="900 "+fs+"px Nunito, sans-serif";
+      c.strokeStyle="rgba(255,250,240,0.85)";c.lineWidth=3;
+      c.strokeText(seg.label,labelX,0);
       c.fillStyle=seg.color;
-      c.font="900 13.5px Nunito, sans-serif";
-      c.fillText(seg.label,R-14,0);
+      c.fillText(seg.label,labelX,0);
       if(seg.jackpot){
-        c.font="900 10px Nunito, sans-serif";
-        c.fillText("💎",R-46,0);
+        c.font="900 11px Nunito, sans-serif";
+        drawCanvasIcon(c,"gem",labelX+(flipLabel?c.measureText(seg.label).width+10:-c.measureText(seg.label).width-10),0,13);
       }
     }else{
-      c.fillStyle="rgba(107,84,58,0.48)";
-      c.font="900 15px Nunito, sans-serif";
-      c.fillText("·",R-18,0);
+      c.fillStyle="rgba(107,84,58,0.68)";
+      c.font="900 "+Math.max(11,Math.min(16,arc*0.4))+"px Nunito, sans-serif";
+      drawCanvasIcon(c,"skull",flipLabel?-(R-14):(R-14),0,17,"#6b543a");
     }
     c.restore();
   }
 
-  // Rim pins around wheel circumference
+  // Rim pins at slice boundaries (pointer clacks over these)
   for(let i=0;i<n;i++){
-    const a=run.angle+i*step;
-    const px=cx+Math.cos(a)*(R+6);
-    const py=cy+Math.sin(a)*(R+6);
-    c.fillStyle="#fffdf7";
-    c.strokeStyle="#653b08";
-    c.lineWidth=1;
-    c.beginPath();c.arc(px,py,3.3,0,Math.PI*2);c.fill();c.stroke();
+    const a=run.angle+segs[i].start*twoPi;
+    const px=cx+Math.cos(a)*(R+1),py=cy+Math.sin(a)*(R+1);
+    c.fillStyle="#fffdf7";c.strokeStyle="#653b08";c.lineWidth=1;
+    c.beginPath();c.arc(px,py,3.2,0,Math.PI*2);c.fill();c.stroke();
   }
 
-  // Ornate center medallion
-  c.fillStyle="#451a03";
-  c.beginPath();c.arc(cx,cy,26,0,Math.PI*2);c.fill();
-  const hubG=c.createRadialGradient(cx-6,cy-6,2,cx,cy,22);
-  hubG.addColorStop(0,"#fef08a");
-  hubG.addColorStop(0.55,"#f59e0b");
-  hubG.addColorStop(1,"#b45309");
-  c.fillStyle=hubG;
-  c.beginPath();c.arc(cx,cy,22,0,Math.PI*2);c.fill();
-  c.fillStyle="#451a03";
-  c.font="900 13px Nunito, sans-serif";
-  c.textAlign="center";c.textBaseline="middle";
-  const hubTxt=(!run.spinning&&run.lastResult&&run.lastResult.seg)?(run.lastResult.seg.mult>0?run.lastResult.seg.label:"💀"):"🎰";
-  c.fillText(hubTxt,cx,cy+1);
-
-  // Spring-loaded top 12-o'clock pointer clacker
+  // Generated golden medallion hub (pulses on big win)
+  const hubPulse=(landedIdx>=0&&run.lastResult&&run.lastResult.seg.mult>=2&&run.winT<1.2)?1+0.10*Math.sin(run.winT*18):1;
+  const hubSize=104*hubPulse;
   c.save();
-  c.translate(cx,cy-R-11);
+  c.translate(cx,cy);
+  c.rotate(Math.sin(run.elapsed*1.6)*0.04+(run.spinning?Math.sin(run.spinU*Math.PI)*0.10:0));
+  c.shadowColor="rgba(92,67,36,0.35)";c.shadowBlur=10;c.shadowOffsetY=4;
+  if(WHEEL_HUB_IMG&&WHEEL_HUB_IMG.width){
+    c.drawImage(WHEEL_HUB_IMG,-hubSize/2,-hubSize/2,hubSize,hubSize*WHEEL_HUB_IMG.height/WHEEL_HUB_IMG.width);
+  }else{
+    c.fillStyle="#f59e0b";c.beginPath();c.arc(0,0,30,0,Math.PI*2);c.fill();
+  }
+  c.restore();
+  // Result badge under hub
+  if(!run.spinning&&run.lastResult){
+    const seg=run.lastResult.seg;
+    c.save();
+    c.font="900 15px Bungee, Nunito, sans-serif";
+    c.textAlign="center";c.textBaseline="middle";
+    const txt=seg.mult>0?seg.label:"BUST";
+    const tw=c.measureText(txt).width+22;
+    c.fillStyle=seg.mult>0?"#451a03":"#7f1d1d";
+    rrect(c,cx-tw/2,cy+44,tw,26,13);c.fill();
+    c.fillStyle="#ffe98a";c.fillText(txt,cx,cy+58);
+    c.restore();
+  }
+
+  // Tension banner while jackpot crawls past the pointer
+  if(tension){
+    c.save();
+    c.font="900 17px Bungee, Nunito, sans-serif";
+    c.textAlign="center";c.textBaseline="middle";
+    const sc=1+0.07*Math.sin(run.elapsed*18);
+    c.translate(cx,30);c.scale(sc,sc);
+    c.strokeStyle="#fffaf0";c.lineWidth=5;
+    c.strokeText("JACKPOT NEAR!",0,0);
+    c.fillStyle="#dc2626";c.fillText("JACKPOT NEAR!",0,0);
+    c.restore();
+  }
+
+  // Spring-loaded top pointer clacker (bigger, glowing in tension)
+  c.save();
+  c.translate(cx,cy-R-13);
   c.rotate(-(run.pointerFlick||0)*0.42);
   c.scale(1+(run.pointerFlick||0)*0.10,1-(run.pointerFlick||0)*0.14);
-  c.fillStyle="#e85d4a";
-  c.strokeStyle="#451a03";
-  c.lineWidth=2.2;
+  if(tension){c.shadowColor="rgba(248,113,113,0.95)";c.shadowBlur=18}
+  c.fillStyle="#e85d4a";c.strokeStyle="#451a03";c.lineWidth=2.4;
   c.beginPath();
-  c.moveTo(0,22);
-  c.lineTo(-11,-8);
-  c.lineTo(11,-8);
-  c.closePath();
+  c.moveTo(0,26);c.lineTo(-13,-10);c.lineTo(13,-10);c.closePath();
   c.fill();c.stroke();
   c.fillStyle="#fef08a";
-  c.beginPath();c.arc(0,-3,3.5,0,Math.PI*2);c.fill();
+  c.beginPath();c.arc(0,-4,4.2,0,Math.PI*2);c.fill();
+  c.strokeStyle="#451a03";c.lineWidth=1.4;c.stroke();
   c.restore();
 
   for(const p of run.particles){
@@ -3742,6 +3801,10 @@ function drawWheelBoard(c,run){
     if(p.shape==="rect"){
       c.translate(p.x,p.y);c.rotate(p.rot||0);
       c.fillRect(-(p.w||4)/2,-(p.h||7)/2,p.w||4,p.h||7);
+    }else if(p.shape==="coin"){
+      c.translate(p.x,p.y);c.rotate(p.rot||0);
+      c.beginPath();c.ellipse(0,0,(p.w||5)/2,(p.h||7)/2,0,0,Math.PI*2);c.fill();
+      c.strokeStyle="rgba(120,72,0,0.6)";c.lineWidth=1;c.stroke();
     }else{
       c.beginPath();c.arc(p.x,p.y,p.r||2.5,0,Math.PI*2);c.fill();
     }
@@ -3750,22 +3813,22 @@ function drawWheelBoard(c,run){
   for(const pop of run.popups){
     c.save();
     c.globalAlpha=Math.max(0,Math.min(1,pop.life/(pop.maxLife||0.9)));
-    c.font="900 14px Bungee, Nunito, sans-serif";
+    c.font="900 16px Bungee, Nunito, sans-serif";
     c.textAlign="center";c.textBaseline="middle";
-    c.strokeStyle="#fffaf0";c.lineWidth=4.5;
+    c.strokeStyle="#fffaf0";c.lineWidth=5;
     c.strokeText(pop.text,pop.x,pop.y);
     c.fillStyle=pop.color||"#b45309";
-    c.fillText(pop.text,pop.x,pop.y);
+    c.fillText(iconTokenText(pop.text),pop.x,pop.y);
     c.restore();
   }
 
-  // Player's equipped hand on the right edge — swings forward to SMACK the rim to spin!
-  const rimX=cx+R+8,rimY=cy+8;
+  // Player's equipped hand — swings in and SMACKS the rim to spin
+  const rimX=cx+R+10,rimY=cy+10;
   if(run.slapAnim){
     const sa=run.slapAnim;
     const p=Math.min(1,sa.t/sa.dur);
-    const rest={x:412,y:252,r:-0.14};
-    const wind={x:436,y:178,r:0.55};
+    const rest={x:414,y:258,r:-0.14};
+    const wind={x:440,y:176,r:0.55};
     const hit={x:rimX,y:rimY,r:-0.32};
     let hx=rest.x,hy=rest.y,hr=rest.r,hsx=1,hsy=1,lines=false;
     if(p<0.18){
@@ -3775,34 +3838,33 @@ function drawWheelBoard(c,run){
       const k=(p-0.18)/0.18;
       const sm=0.5*(1-Math.cos(k*Math.PI));
       hx=wind.x+(hit.x-wind.x)*sm;hy=wind.y+(hit.y-wind.y)*sm;hr=wind.r+(hit.r-wind.r)*sm;
-      hsx=1+0.16*sm;hsy=1-0.08*sm;lines=true;
+      hsx=1+0.18*sm;hsy=1-0.09*sm;lines=true;
     }else if(p<0.55){
       const k=(p-0.36)/0.19;
       const sq=Math.sin(k*Math.PI);
-      hx=hit.x;hy=hit.y;hr=hit.r;hsx=1-0.16*sq;hsy=1+0.16*sq;
+      hx=hit.x;hy=hit.y;hr=hit.r;hsx=1-0.18*sq;hsy=1+0.18*sq;
     }else{
       const k=(p-0.55)/0.45;
       const e=k*k*(3-2*k);
       hx=hit.x+(rest.x-hit.x)*e;hy=hit.y+(rest.y-hit.y)*e;hr=hit.r+(rest.r-hit.r)*e;
     }
-    if(run.slapAnim&&run.slapAnim.t>=0.14&&run.slapAnim.t<=0.28){
+    if(sa.t>=0.14&&sa.t<=0.30){
       c.save();
-      c.translate(cx+R+4,cy+8);
-      c.strokeStyle="#f59e0b";
-      c.lineWidth=2.4;
+      c.translate(rimX-4,rimY);
+      c.strokeStyle="#f59e0b";c.lineWidth=3;c.lineCap="round";
       for(let si=0;si<8;si++){
         const sa0=si*Math.PI/4;
-        c.beginPath();c.moveTo(Math.cos(sa0)*7,Math.sin(sa0)*7);c.lineTo(Math.cos(sa0)*18,Math.sin(sa0)*18);c.stroke();
+        c.beginPath();c.moveTo(Math.cos(sa0)*8,Math.sin(sa0)*8);c.lineTo(Math.cos(sa0)*22,Math.sin(sa0)*22);c.stroke();
       }
       c.restore();
     }
-    drawVaultHand(c,hx,hy,96,hr,{sx:hsx,sy:hsy,motionLines:lines});
+    drawVaultHand(c,hx,hy,104,hr,{sx:hsx,sy:hsy,motionLines:lines,glow:14,glowColor:"rgba(245,158,11,0.55)"});
   }else if(run.spinning){
-    const bob=Math.sin(run.elapsed*8)*2;
-    drawVaultHand(c,416,256+bob,84,-0.08,{alpha:0.9});
+    const bob=Math.sin(run.elapsed*(tension?14:8))*(tension?4:2);
+    drawVaultHand(c,418,262+bob,90,-0.08,{alpha:0.92});
   }else{
     const bob=Math.sin(run.elapsed*3)*3.5;
-    drawVaultHand(c,410,248+bob,90,-0.16);
+    drawVaultHand(c,412,254+bob,96,-0.16);
   }
   vvDraw(c,"wheel",run);
   drawVaultCelebration(c,run,WHEEL_W,WHEEL_H);
@@ -3846,9 +3908,9 @@ function completePlinkoDrop(run,skipReset){
 
   _plinkoLastNet=coins-(run.totalCost||0);
   checkAchievements();Save.store();updateCoinHud();updateGemHud();updateEmberHud();renderHub();
-  const bb=$("pkBestBadge");if(bb)bb.textContent="BEST "+formatPlinkoSummaryCoins((G.plinko&&G.plinko.bestCoins)||0)+" 🪙";
+  const bb=$("pkBestBadge");if(bb)bb.textContent="BEST "+formatPlinkoSummaryCoins((G.plinko&&G.plinko.bestCoins)||0)+" [[ico:coin]]";
   if(!skipReset){
-    // A queued every-3rd-play ad waits out any big-word celebration from
+    // A queued every-5th-play ad waits out any big-word celebration from
     // the finished run (the preview below replaces that run object).
     if(run.celebration){
       const remainMs=Math.max(0,(run.celebration.dur-run.celebration.t))*1000;
@@ -3876,7 +3938,7 @@ function finishPlinkoRun(run){
   if(!G.testMode)G.plinkoReadyAt=Math.max(G.plinkoReadyAt||0,trustedNowMs()+VAULT_LIMITS.cooldownMs);
   G.pendingBlitzDouble=0;G.blitzDoubleClaimed=false;
   const dur=sess.startedAt?(Date.now()-sess.startedAt)/1000:15;
-  // Queued every-3rd-play ads die with the session: leaving fires the
+  // Queued every-5th-play ads die with the session: leaving fires the
   // exit ad below instead, so exit never stacks two interstitials.
   if(_plinkoSession)_plinkoSession.pendingAds=0;
   _plinkoRun=null;_minesRun=null;_wheelRun=null;_plinkoSession=null;_plinkoLastNet=null;
@@ -3887,7 +3949,7 @@ function finishPlinkoRun(run){
   const _dlyVaultC=(ensureDaily().counters)||{};
   sess.vaultDailyGemsUsed=_dlyVaultC.vaultGems||0;
   sess.plinkoDailyGemsUsed=_dlyVaultC.plinkoGems||0;
-  const _sum=plinkoSummary(sess);showModeResult({badge:"🎰 VAULT ARCADE",head:sess.jackpotsHit>0?"🎰 VAULT JACKPOT!":"🪙 VAULT ARCADE SUMMARY!",sub:_sum.sub,stats:_sum.stats,primary:"BACK TO HUB",onPrimary:()=>exitPlinkoToHub()});
+  const _sum=plinkoSummary(sess);showModeResult({badge:"[[ico:slot]] VAULT ARCADE",head:sess.jackpotsHit>0?"[[ico:slot]] VAULT JACKPOT!":"[[ico:coin]] VAULT ARCADE SUMMARY!",sub:_sum.sub,stats:_sum.stats,primary:"BACK TO HUB",onPrimary:()=>exitPlinkoToHub()});
 }
 function exitPlinkoToHub(){
   hideModeResult();switchTab("home");
@@ -3897,7 +3959,7 @@ function exitPlinkoToHub(){
   }
 }
 // Exit mid-round: settles Plinko balls, Mines active run (cashout/refund), or Wheel spin cleanly.
-// A queued every-3rd-play ad dies with the session; the exit ad on leaving the result screen is the one that fires.
+// A queued every-5th-play ad dies with the session; the exit ad on leaving the result screen is the one that fires.
 function settlePlinkoAndExit(){
   const run=_plinkoRun;
   if(run&&run.playing){
@@ -4030,8 +4092,8 @@ function startPlinkoLoop(){
       if(wres.justFinished&&wres.result&&!wrun._recorded){
         wrun._recorded=true;
         const r=wres.result;
-        vvWheelWin(210,78,r.seg.mult,r.jackpot,r.seg.bg);
-        const celTier=attachVaultCelebration(wrun,"wheel",r.seg.mult,r.coinsWon,false,WHEEL_W/2,WHEEL_H*0.30);
+        vvWheelWin(196,52,r.seg.mult,r.jackpot,r.seg.bg);
+        const celTier=attachVaultCelebration(wrun,"wheel",r.seg.mult,r.coinsWon,false,196,WHEEL_H*0.34);
         try{
           if(!celTier&&r.coinsWon>0)Sound.win();
           else if(!celTier)Sound.defeat();
@@ -4047,7 +4109,7 @@ function startPlinkoLoop(){
           bestHitCoins:r.coinsWon,
           gameType:"wheel",
         });
-        if(_wGrantedGems>0&&wres.popup)wres.popup.text+=" +"+_wGrantedGems+"💎";
+        if(_wGrantedGems>0&&wres.popup)wres.popup.text+=" +"+_wGrantedGems+"[[ico:gem]]";
         // Ad after every 5th completed spin (session counter),
         // shown once the result popup has been seen.
         const sess=ensurePlinkoSession();
@@ -4066,11 +4128,11 @@ function startPlinkoLoop(){
   _plinkoRaf=requestAnimationFrame(tick);
 }
 function openPlinkoModal(){
-  if(!plinkoUnlocked()){toast("🎰 VAULT ARCADE unlocks after beating Sumo Champion (#15)");return}
+  if(!plinkoUnlocked()){toast("[[ico:slot]] VAULT ARCADE unlocks after beating Sumo Champion (#15)");return}
   if(!isVaultRoundActive()&&!G.testMode&&Date.now()<(G.plinkoReadyAt||0)){
     const waitS=Math.ceil(((G.plinkoReadyAt||0)-Date.now())/1000);
     if(dailyCounterLeft(ensureDaily().counters,"refillPlinko",DAILY_CAPS.refillPlinko)>0)promptModeRefill("plinko",fmtTime(waitS));
-    else toast("🎰 VAULT ARCADE recharges in "+fmtTime(waitS));
+    else toast("[[ico:slot]] VAULT ARCADE recharges in "+fmtTime(waitS));
     return;
   }
   const ov=$("plinkoOverlay");if(!ov)return;
@@ -4078,7 +4140,7 @@ function openPlinkoModal(){
   if(!_minesRun)refreshMinesPreview();
   if(!_wheelRun)refreshWheelPreview(false);
   ensurePlinkoSession();
-  const bb=$("pkBestBadge");if(bb)bb.textContent="BEST "+formatPlinkoSummaryCoins((G.plinko&&G.plinko.bestCoins)||0)+" 🪙";
+  const bb=$("pkBestBadge");if(bb)bb.textContent="BEST "+formatPlinkoSummaryCoins((G.plinko&&G.plinko.bestCoins)||0)+" [[ico:coin]]";
   updateVaultHud();
   vaultShowHintIfFirst();
   if(!ov.dataset.w){
@@ -4138,7 +4200,7 @@ function openPlinkoModal(){
     }
 
     // Slap Wheel controls + tap wheel canvas to spin
-    $("whSpinBtn")?.addEventListener("click",()=>{Sound.unlock();if(vaultSessionPlaysLeft(_plinkoSession,G.testMode)<=0&&!isVaultRoundActive()){settlePlinkoAndExit();return}tryStartWheel()});
+    $("whSpinBtn")?.addEventListener("click",()=>{Sound.unlock();tryStartWheel()}); // Wheel unlimited
     $("whBetHalf")?.addEventListener("click",()=>{Sound.unlock();setWheelCfg({bet:Math.max(vaultEffectiveMinBet(G.totalCoins),Math.floor(wheelCfg().bet/2))})});
     $("whBetDouble")?.addEventListener("click",()=>{Sound.unlock();setWheelCfg({bet:wheelCfg().bet*2})});
     $("whBetMax")?.addEventListener("click",()=>{
@@ -4150,8 +4212,7 @@ function openPlinkoModal(){
     document.querySelectorAll("#whRiskSeg button").forEach((b)=>b.addEventListener("click",()=>{Sound.unlock();setWheelCfg({risk:b.dataset.wrisk})}));
     $("wheelCanvas")?.addEventListener("pointerdown",()=>{
       Sound.unlock();
-      if(vaultSessionPlaysLeft(_plinkoSession,G.testMode)<=0&&!isVaultRoundActive()){settlePlinkoAndExit();return}
-      if(_wheelRun&&!_wheelRun.spinning)tryStartWheel();
+      if(_wheelRun&&!_wheelRun.spinning)tryStartWheel(); // Wheel unlimited
     });
     $("pkBackBtn")?.addEventListener("click",()=>{Sound.unlock();settlePlinkoAndExit()});
     ov.addEventListener("click",(ev)=>{
@@ -4246,33 +4307,33 @@ function renderSkills(){if(skillCoinsEl)skillCoinsEl.innerHTML=COIN_SVG+" "+fmtN
     '<div class="ab-state">+'+fmtNum(mPct)+'% DMG</div>' +
   '</div>';
   return html;
-}function renderAbilities(){if(!abilitiesListEl)return;abilitiesListEl.innerHTML=abilitiesHtml();const perks=CONFIG.levelAbilities.filter((ab)=>G.level>=ab.level).length;const totalAb=CONFIG.levelAbilities.length;const sub=$("skillsAbilitiesToggleSub");if(sub)sub.textContent="LV 2 TO 20+ · "+perks+"/"+totalAb+" UNLOCKED"}function renderSkillDetail(){const def=skillDef(G.selectedSkill)||CONFIG.skills[0];const st=skillState(def);const pre=def.prereq?skillDef(def.prereq):null;const bossReq=(def.reqBoss!=null&&!G.defeated.has(def.reqBoss))?ENEMIES[def.reqBoss]:null;let action;if(st==="owned"){action='<div class="sd-owned">OWNED ✓</div>';}else if(bossReq){action='<button class="ctl-btn end-again" id="skillBuyBtn" disabled style="font-size:12.5px;background:#523b2b!important;color:#dfd1b8!important;">'+(def.id==="secondHand"?"🔒 UNLOCKS FREE AFTER STAGE 5 — GRUMPY TEDDY":"🔒 DEFEAT "+(bossReq.boss?"BOSS ":"ELITE ")+bossReq.name.toUpperCase()+" (#"+(def.reqBoss+1)+")")+'</button>';}else if(st==="locked"){action='<button class="ctl-btn end-again" id="skillBuyBtn" disabled style="background:#523b2b!important;color:#dfd1b8!important;">🔒 NEEDS '+(pre?pre.name.toUpperCase():"PREREQUISITE")+'</button>';}else{const lbl=(def.id==="secondHand"&&G.defeated.has(4))?"🎁 CLAIM FREE · SKILL REWARD":COIN_SVG+" BUY · "+fmtNum(skillCostOf(def));action='<div class="fin-actions"><button class="ctl-btn end-again'+(st==="poor"?" poor":"")+'" id="skillBuyBtn"'+(st==="ready"?"":" disabled")+'>'+lbl+'</button>'+(st==="poor"?needFundsBtnHtml("coins"):"")+'</div>';}let metaReq="";if(bossReq){metaReq=' · <span style="color:var(--accent);font-weight:900;">🔒 DEFEAT '+bossReq.name.toUpperCase()+' (#'+(def.reqBoss+1)+')</span>';}else if(pre&&!hasSkill(pre.id)){metaReq=' · NEEDS '+pre.name.toUpperCase();}else if(!def.prereq){metaReq=' · ROOT SKILL';}skillDetailEl.innerHTML='<div class="sd-icon"><img src="'+iconUrl("skill",def.id)+'" alt=""></div>'+'<div class="sd-main"><div class="sd-name">'+def.name+'</div>'+'<div class="sd-fx">'+def.fx+'</div>'+'<div class="sd-meta">'+(SKILL_CATS[def.id]||"").toUpperCase()+' · TIER '+def.tier+metaReq+(st==="poor"?' · <span style="color:var(--accent)">NOT ENOUGH COINS</span>':"")+'</div></div>'+action;const bb=$("skillBuyBtn");if(bb)bb.addEventListener("click",()=>buySkill(def.id));}function buySkill(id){const def=skillDef(id);if(!def)return;if(hasSkill(id))return;if(def.prereq&&!hasSkill(def.prereq))return;if(def.reqBoss!=null&&!G.defeated.has(def.reqBoss))return;if(G.totalCoins<skillCostOf(def))return;G.totalCoins-=skillCostOf(def);const prevMaxHp=fightMaxHp();G.skills.push(id);dailyAdd("buys",1);const maxHpGain=Math.max(0,fightMaxHp()-prevMaxHp);if(maxHpGain>0)G.playerHp=Math.min(playerMaxHp(),(G.playerHp||0)+maxHpGain);updatePlayerBar();syncCoinsToTruth();if(dpsEl)dpsEl.textContent=fmtDPS(DamageCalculator.theoreticalDPS());pulseDps();Sound.buy();renderSkills();renderAttrs();Save.store()}const TAB_PAGES={home:"pageHome",battle:"pageBattle",attrs:"pageAttrs",levels:"pageLevels",worlds:"pageWorlds",sanctuary:"pageSanctuary",skills:"pageSkills",awards:"pageAwards",quests:"pageQuests",ranks:"pageRanks",specials:"pageSkills",finishers:"pageSkills",shop:"pageShop",help:"pageHelp",settings:"pageSettings"};function updateMoreSheet(){const mas=$("moreAttrsSub");if(mas)mas.textContent="LEVEL "+G.level+" · DPS "+fmtDPS(DamageCalculator.theoreticalDPS());const mss=$("moreSpecSub");if(mss)mss.textContent=CONFIG.specials.filter(sp=>G.specials[sp.id]).length+" / "+CONFIG.specials.length+" UNLOCKED";const mqs=$("moreQuestsSub");if(mqs){if(!questsUnlocked())mqs.textContent="🔒 DEFEAT THE MONKEY (#10)";else{const d=ensureDaily();mqs.textContent=d.claimed.length+" / "+d.quests.length+" CLAIMED TODAY"}}const maw=$("moreAwardsSub");if(maw)maw.textContent=G.achievements.length+" / "+ACHIEVEMENTS.length+" DONE";const msts=$("moreSettingsSub");if(msts)msts.textContent="MUSIC "+(G.settings&&G.settings.music?"ON":"OFF")+" · SFX "+(G.settings&&G.settings.sfx?"ON":"OFF")}function settleVaultSilent(){stopPlinkoLoop();const run=_plinkoRun;if(run&&run.playing){let g=0;while(!run.finished&&g++<4000)stepPlinkoRun(run,1/30);creditPlinkoRunDelta(run);completePlinkoDrop(run,true)}const mrun=_minesRun;if(mrun&&mrun.status==="playing"){if(mrun.safeOpened>0){cashOutMinesRun(mrun);settleMinesCompletion(mrun)}else{G.totalCoins+=mrun.config.bet;mrun.status="idle";if(_plinkoSession&&_plinkoSession.playsUsed>0)_plinkoSession.playsUsed-=1;updateCoinHud();Save.store()}}const wrun=_wheelRun;if(wrun&&wrun.spinning){let g=0,finalRes=null;while(wrun.spinning&&g++<600){const r=stepWheelRun(wrun,1/30);if(r.justFinished)finalRes=r.result}if(finalRes&&!wrun._recorded){wrun._recorded=true;recordVaultRoundResult({bet:wrun.config.bet,coinsWon:finalRes.coinsWon,gemsWon:finalRes.gemsWon,jackpot:finalRes.jackpot,outerLabel:finalRes.seg.label,bestHitCoins:finalRes.coinsWon,gameType:"wheel"})}}if(_plinkoSession&&!_plinkoSession.embersGranted&&(_plinkoSession.runs||0)>0){_plinkoSession.embersGranted=true;const _dcV=ensureDaily().counters;const emb=vaultSessionEmbers(_plinkoSession,worldsUnlocked(),vaultFrontierBounty(),_dcV.vaultEmbers||0);if(emb>0){_dcV.vaultEmbers=(_dcV.vaultEmbers||0)+emb;_plinkoSession.embersWon=(_plinkoSession.embersWon||0)+emb;G.embers=(G.embers||0)+emb;updateEmberHud()}Save.store()}_plinkoRun=null;_minesRun=null;_wheelRun=null;_plinkoSession=null;_plinkoLastNet=null;_minesHoverIdx=-1}
+}function renderAbilities(){if(!abilitiesListEl)return;abilitiesListEl.innerHTML=abilitiesHtml();const perks=CONFIG.levelAbilities.filter((ab)=>G.level>=ab.level).length;const totalAb=CONFIG.levelAbilities.length;const sub=$("skillsAbilitiesToggleSub");if(sub)sub.textContent="LV 2 TO 20+ · "+perks+"/"+totalAb+" UNLOCKED"}function renderSkillDetail(){const def=skillDef(G.selectedSkill)||CONFIG.skills[0];const st=skillState(def);const pre=def.prereq?skillDef(def.prereq):null;const bossReq=(def.reqBoss!=null&&!G.defeated.has(def.reqBoss))?ENEMIES[def.reqBoss]:null;let action;if(st==="owned"){action='<div class="sd-owned">OWNED [[ico:check]]</div>';}else if(bossReq){action='<button class="ctl-btn end-again" id="skillBuyBtn" disabled style="font-size:12.5px;background:#523b2b!important;color:#dfd1b8!important;">'+(def.id==="secondHand"?"[[ico:lock]] UNLOCKS FREE AFTER STAGE 5 — GRUMPY TEDDY":"[[ico:lock]] DEFEAT "+(bossReq.boss?"BOSS ":"ELITE ")+bossReq.name.toUpperCase()+" (#"+(def.reqBoss+1)+")")+'</button>';}else if(st==="locked"){action='<button class="ctl-btn end-again" id="skillBuyBtn" disabled style="background:#523b2b!important;color:#dfd1b8!important;">[[ico:lock]] NEEDS '+(pre?pre.name.toUpperCase():"PREREQUISITE")+'</button>';}else{const lbl=(def.id==="secondHand"&&G.defeated.has(4))?"[[ico:gift]] CLAIM FREE · SKILL REWARD":COIN_SVG+" BUY · "+fmtNum(skillCostOf(def));action='<div class="fin-actions"><button class="ctl-btn end-again'+(st==="poor"?" poor":"")+'" id="skillBuyBtn"'+(st==="ready"?"":" disabled")+'>'+lbl+'</button>'+(st==="poor"?needFundsBtnHtml("coins"):"")+'</div>';}let metaReq="";if(bossReq){metaReq=' · <span style="color:var(--accent);font-weight:900;">[[ico:lock]] DEFEAT '+bossReq.name.toUpperCase()+' (#'+(def.reqBoss+1)+')</span>';}else if(pre&&!hasSkill(pre.id)){metaReq=' · NEEDS '+pre.name.toUpperCase();}else if(!def.prereq){metaReq=' · ROOT SKILL';}skillDetailEl.innerHTML='<div class="sd-icon"><img src="'+iconUrl("skill",def.id)+'" alt=""></div>'+'<div class="sd-main"><div class="sd-name">'+def.name+'</div>'+'<div class="sd-fx">'+def.fx+'</div>'+'<div class="sd-meta">'+(SKILL_CATS[def.id]||"").toUpperCase()+' · TIER '+def.tier+metaReq+(st==="poor"?' · <span style="color:var(--accent)">NOT ENOUGH COINS</span>':"")+'</div></div>'+action;const bb=$("skillBuyBtn");if(bb)bb.addEventListener("click",()=>buySkill(def.id));}function buySkill(id){const def=skillDef(id);if(!def)return;if(hasSkill(id))return;if(def.prereq&&!hasSkill(def.prereq))return;if(def.reqBoss!=null&&!G.defeated.has(def.reqBoss))return;if(G.totalCoins<skillCostOf(def))return;G.totalCoins-=skillCostOf(def);const prevMaxHp=fightMaxHp();G.skills.push(id);dailyAdd("buys",1);const maxHpGain=Math.max(0,fightMaxHp()-prevMaxHp);if(maxHpGain>0)G.playerHp=Math.min(playerMaxHp(),(G.playerHp||0)+maxHpGain);updatePlayerBar();syncCoinsToTruth();if(dpsEl)dpsEl.textContent=fmtDPS(DamageCalculator.theoreticalDPS());pulseDps();Sound.buy();renderSkills();renderAttrs();Save.store()}const TAB_PAGES={home:"pageHome",battle:"pageBattle",attrs:"pageAttrs",levels:"pageLevels",worlds:"pageWorlds",sanctuary:"pageSanctuary",skills:"pageSkills",awards:"pageAwards",quests:"pageQuests",ranks:"pageRanks",specials:"pageSkills",finishers:"pageSkills",shop:"pageShop",help:"pageHelp",settings:"pageSettings"};function updateMoreSheet(){const mas=$("moreAttrsSub");if(mas)mas.textContent="LEVEL "+G.level+" · DPS "+fmtDPS(DamageCalculator.theoreticalDPS());const mss=$("moreSpecSub");if(mss)mss.textContent=CONFIG.specials.filter(sp=>G.specials[sp.id]).length+" / "+CONFIG.specials.length+" UNLOCKED";const mqs=$("moreQuestsSub");if(mqs){if(!questsUnlocked())mqs.textContent="[[ico:lock]] DEFEAT THE MONKEY (#10)";else{const d=ensureDaily();mqs.textContent=d.claimed.length+" / "+d.quests.length+" CLAIMED TODAY"}}const maw=$("moreAwardsSub");if(maw)maw.textContent=G.achievements.length+" / "+ACHIEVEMENTS.length+" DONE";const msts=$("moreSettingsSub");if(msts)msts.textContent="MUSIC "+(G.settings&&G.settings.music?"ON":"OFF")+" · SFX "+(G.settings&&G.settings.sfx?"ON":"OFF")}function settleVaultSilent(){stopPlinkoLoop();const run=_plinkoRun;if(run&&run.playing){let g=0;while(!run.finished&&g++<4000)stepPlinkoRun(run,1/30);creditPlinkoRunDelta(run);completePlinkoDrop(run,true)}const mrun=_minesRun;if(mrun&&mrun.status==="playing"){if(mrun.safeOpened>0){cashOutMinesRun(mrun);settleMinesCompletion(mrun)}else{G.totalCoins+=mrun.config.bet;mrun.status="idle";if(_plinkoSession&&_plinkoSession.playsUsed>0)_plinkoSession.playsUsed-=1;updateCoinHud();Save.store()}}const wrun=_wheelRun;if(wrun&&wrun.spinning){let g=0,finalRes=null;while(wrun.spinning&&g++<600){const r=stepWheelRun(wrun,1/30);if(r.justFinished)finalRes=r.result}if(finalRes&&!wrun._recorded){wrun._recorded=true;recordVaultRoundResult({bet:wrun.config.bet,coinsWon:finalRes.coinsWon,gemsWon:finalRes.gemsWon,jackpot:finalRes.jackpot,outerLabel:finalRes.seg.label,bestHitCoins:finalRes.coinsWon,gameType:"wheel"})}}if(_plinkoSession&&!_plinkoSession.embersGranted&&(_plinkoSession.runs||0)>0){_plinkoSession.embersGranted=true;const _dcV=ensureDaily().counters;const emb=vaultSessionEmbers(_plinkoSession,worldsUnlocked(),vaultFrontierBounty(),_dcV.vaultEmbers||0);if(emb>0){_dcV.vaultEmbers=(_dcV.vaultEmbers||0)+emb;_plinkoSession.embersWon=(_plinkoSession.embersWon||0)+emb;G.embers=(G.embers||0)+emb;updateEmberHud()}Save.store()}_plinkoRun=null;_minesRun=null;_wheelRun=null;_plinkoSession=null;_plinkoLastNet=null;_minesHoverIdx=-1}
 function settlePrizeBust(){const pb=G._pendingPrizeBust;if(!pb)return 0;G._pendingPrizeBust=null;const c=Math.max(0,Math.floor(pb.coins||0));if(c>0){G.totalCoins+=c;G.stats.coinsEarned+=c}if((pb.floorsCleared||0)>0)recordWeeklyBoardScore("prize",pb.floorsCleared,0);G.prizeRuns=(G.prizeRuns||0)+1;if(!G.testMode)G.prizeReadyAt=Math.max(G.prizeReadyAt||0,trustedNowMs()+3600000);G._activePrizeRun=null;G._prizePendingFloor1=null;syncCoinsToTruth();Save.store();return c}
-function triggerDailyRetryAd(){const cur=currentDailyChallenge();if(!challengeUnlocked()||cur.won||!cur.attempted||G.testMode)return;if(_modeLoading)return;const left=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);if(left<=0){toast("❌ Daily Challenge retries used up today!",2400);return}playRewardedAd((ok)=>{if(!ok){toast("🎬 Ad cancelled — complete the ad to retry.",2200);return}if(_modeLoading)return;if(!consumeDailyCounter(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry))return;G.dailyChallenge=ensureDailyChallengeState(G.dailyChallenge,todayKey(),defeatedOpponentPool());G.dailyChallenge.retriesUsed=(G.dailyChallenge.retriesUsed||0)+1;Save.store();startDailyChallenge(true)},"challenge_retry")}
+function triggerDailyRetryAd(){const cur=currentDailyChallenge();if(!challengeUnlocked()||cur.won||!cur.attempted||G.testMode)return;if(_modeLoading)return;const left=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);if(left<=0){toast("[[ico:x]] Daily Challenge retries used up today!",2400);return}playRewardedAd((ok)=>{if(!ok){toast("[[ico:clapper]] Ad cancelled — complete the ad to retry.",2200);return}if(_modeLoading)return;if(!consumeDailyCounter(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry))return;G.dailyChallenge=ensureDailyChallengeState(G.dailyChallenge,todayKey(),defeatedOpponentPool());G.dailyChallenge.retriesUsed=(G.dailyChallenge.retriesUsed||0)+1;Save.store();startDailyChallenge(true)},"challenge_retry")}
 document.addEventListener("keydown",(e)=>{if(e.key!=="Enter"&&e.key!==" ")return;const t=e.target&&e.target.closest?e.target.closest(".hc-refill-btn"):null;if(t){e.preventDefault();t.click()}});
 function switchTab(name){if(name==="sanctuary"&&!worldsUnlocked())name="shop";if(!TAB_PAGES[name])return;const _fromBattleToHub=(G.tab==="battle"&&name==="home"&&!G.fightMode&&!G.blitz);const _fromBattleEnd=(G.tab==="battle"&&name!=="battle"&&(G.over==="victory"||G.over==="lose")&&!G.fightMode&&!G.blitz);closeSigIntel();["challengeOverlay","prizeOverlay","plinkoOverlay"].forEach((id)=>{const _ov=$(id);if(_ov)_ov.classList.remove("open")});if(_plinkoRun||_minesRun||_wheelRun||_plinkoSession)settleVaultSilent();else stopPlinkoLoop();if(!G.fightMode&&G.modeReturn!=null&&name!=="battle")restoreCampaignStage();if(G.tab==="battle"&&name!=="battle"){const _pend=pendingFightCoins();if(_pend>0){G.totalCoins=Math.max(0,G.totalCoins-_pend);G.stats.coinsEarned=Math.max(0,(G.stats.coinsEarned||0)-_pend);G.fightHitCoins=Math.max(0,(G.fightHitCoins||0)-_pend);const _dcB=ensureDaily().counters;if(_dcB.battleCoins>0)_dcB.battleCoins=Math.max(0,_dcB.battleCoins-_pend)}if(G.fightMode&&G.fightMode.type==="prize"&&!G._pendingPrizeBust){if(!G.testMode)G.prizeReadyAt=trustedNowMs()+3600000;const _cons=prizeBustConsolation(G.fightMode.pot,baseCoinMultNoBoost());G._pendingPrizeBust={coins:_cons.coins,floorsCleared:G.fightMode.floorsCleared||0,startedAt:G.fightMode.startedAt||trustedNowMs()};G._activePrizeRun=null}clearAttackTimeouts();if(G._perfectPractice)restorePerfectPractice();if(G.skinTrial&&G.skinTrial.started)consumeSkinTrial("leaving battle");if(G.finisherTrial&&G.finisherTrial.started)consumeFinisherTrial();if(!G.running)setRunning(true);if(G.over==="victory"&&G.pendingSpecialUnlock)acknowledgeSpecialUnlock(G.pendingSpecialUnlock);G.freshOnReturn=true;G.over=null;hideEndOverlay();bossIntroEl.classList.remove("open");const mrOv=$("modeResultOverlay");if(mrOv&&mrOv.style.display!=="none")hideModeResult();const drOv=$("draftOverlay");if(drOv)drOv.style.display="none";G.draftOpen=false;if(G._pendingPrizeBust)settlePrizeBust();G.fightMode=null;G.blitz=null;restoreCampaignStage();updateModeHud();if(G.frenzyT>0){G.frenzyT=0;G.frenzyMeter=0}G.timeStopT=0;G.timeStopDur=0;PFX.exposedAtk=false;PFX.exposedT=0;G.pendingStageBanner=null;clearBattleBanners();G.barrierActive=false;G.barrierHits=0;updateGuardHud();G.spawnGate=null;hideFightLoader();if(G.phase==="loading"){G.phase="spawning";G.phaseT=0}updateFrenzyBar();G.worldFight=null}G.tab=name;appEl.setAttribute("data-screen",name);if(name!=="home"&&!G._srShown&&G.defeated&&G.defeated.has(4)&&G.skills.indexOf("secondHand")<0){G._srShown=true;G.skills.push("secondHand");G.pendingSkillReward="secondHand";setTimeout(()=>{if(G.pendingSkillReward)showSkillReward();},700);}if(name!=="battle"&&G.pendingSkillReward){setTimeout(()=>{if(G.pendingSkillReward)showSkillReward();},700);}if(name==="home"||name==="levels"||name==="skills")maybeShowSpecialUnlock();if(name==="home"||name==="levels"||name==="skills")maybeShowModeUnlock();if(name==="home"||name==="attrs"||name==="shop")maybeShowStarterSpotlight();Ads.refreshBanner(true);if((name==="home"||_fromBattleEnd)&&!G.menuOpen&&!G.fightMode&&!G.blitz){Ads.maybeShowOnHubReturnDeferred(()=>!!G.pendingSkillReward||unclaimedSpecials().length>0||pendingModeUnlocks().length>0)}if(name!=="battle"){try{playGamesFlushPendingApply()}catch{}}if(name==="settings")renderDebug();const targetPage=TAB_PAGES[name];const seenPages=new Set();for(const k in TAB_PAGES){const pid=TAB_PAGES[k];if(seenPages.has(pid))continue;seenPages.add(pid);const pel=$(pid);if(pel)pel.classList.toggle("active",pid===targetPage);}const navBtns=document.querySelectorAll("#bottomNav .bnav-btn");navBtns.forEach(btn=>{const tab=btn.getAttribute("data-tab");let active=false;if(name==="home"||name==="battle"){active=(tab==="home")}else if(name==="attrs"||name==="skills"||name==="specials"||name==="finishers"){active=(tab==="attrs")}else if(name==="levels"||name==="worlds"){active=(tab==="levels")}else if(name==="shop"||name==="sanctuary"){active=(tab==="shop")}else if(name==="ranks"){active=false}else{active=(tab==="more")}btn.classList.toggle("active",active)});const overlay=$("moreSheetOverlay");if(overlay)overlay.style.display="none";if(name==="battle"){expireArmedTrials();if(G.skinTrial&&G.skinTrial.active&&!G.skinTrial.started){G.skinTrial.started=true;Save.store()}resize();G.freshOnReturn=false;setPanel(false,true);setRunning(true);spawnEnemy(true);syncActionDock()}if(name==="home"){renderHub()}if(name==="attrs")renderAttrs();if(name==="levels")renderSelect();if(name==="worlds"||name==="sanctuary")renderWorlds();if(name==="skills"||name==="specials"||name==="finishers"){if(name==="specials")buildSubMode="specials";else if(name==="finishers")buildSubMode="finishers";else if(name==="skills"&&buildSubMode!=="specials"&&buildSubMode!=="finishers"&&buildSubMode!=="perks")buildSubMode="tree";growTabMode="build";if(name==="finishers")markModePlayed("finishers");renderSkills();renderSpecials();renderFinishers();}if(name==="awards"){checkAchievements();renderAwards()}if(name==="quests")renderQuests();if(name==="ranks")renderLeaderboardPage();if(name==="shop"){preloadAllSkins();renderShop();if(window.__nativeBridge&&window.__nativeBridge.isNative&&(!window.__nativeBridge.productsMap||Object.keys(window.__nativeBridge.productsMap).length===0)&&typeof window.__nativeBridge.ensurePurchasesReady==="function"){window.__nativeBridge.ensurePurchasesReady().catch(()=>{});}}if(name==="settings")renderSettings();if(name==="home")HubScene.start();else HubScene.stop();Music.sync();Save.store()}document.addEventListener("click",(e)=>{const gotoBtn=e.target.closest("[data-goto]");if(gotoBtn){Sound.unlock();if(gotoBtn.id==="hubBattleCta"&&enterHubTarget())return;const target=gotoBtn.getAttribute("data-goto");if(target==="battle")G.hardMode=false;switchTab(target);return}const moreBtn=e.target.closest("#bnavMoreBtn");if(moreBtn){Sound.unlock();const overlay=$("moreSheetOverlay");if(overlay){const open=overlay.style.display!=="none";overlay.style.display=open?"none":"flex";if(!open)updateMoreSheet();Ads.refreshBanner()}return}const overlay=$("moreSheetOverlay");if(overlay&&overlay.style.display!=="none"&&e.target===overlay){overlay.style.display="none";Ads.refreshBanner()}});const homeBtn=$("hudHomeBtn");if(homeBtn)homeBtn.addEventListener("click",()=>{Sound.unlock();switchTab("home")});/* MODE STATUS PILLS: states mirror the live mode gates */
 function modeStatusFor(key){const now=trustedNowMs();
-if(key==="challenge"){if(!challengeUnlocked())return{state:"locked",text:"LOCKED 🔒"};const dc=currentDailyChallenge();if(dc.won&&!G.testMode)return{state:"recharging",text:"WON TODAY ✓"};if(dc.attempted&&!dc.won&&!G.testMode){const left=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);return left>0?{state:"nocharges",text:"🎬 RETRY · AD"}:{state:"locked",text:"OUT OF TRIES"}}return{state:"ready",text:"READY ▶"}}
-if(key==="plinko"){if(!plinkoUnlocked())return{state:"locked",text:"LOCKED \u{1F512}"};if(!G.testMode&&now<(G.plinkoReadyAt||0))return{state:"recharging",text:"\u23F3 "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-now)/1000))};return{state:"ready",text:"READY \u25B6"}}
-if(key==="blitz"){if(!(G.testMode||G.defeated.size>=10))return{state:"locked",text:"LOCKED \u{1F512}"};if(!G.testMode&&(G.blitzCharges||0)<=0){const cd=(G.blitzChargeAt||0)>now?(" \u00B7 \u23F3 "+fmtTime(Math.ceil(((G.blitzChargeAt||0)-now)/1000))):"";return{state:"nocharges",text:"NO CHARGES"+cd}}return{state:"ready",text:"READY \u25B6"}}
-if(key==="prize"){if(!prizeUnlocked())return{state:"locked",text:"LOCKED \u{1F512}"};if(!G.testMode&&G.prizeReadyAt&&now<G.prizeReadyAt)return{state:"recharging",text:"\u23F3 "+fmtTime(Math.ceil((G.prizeReadyAt-now)/1000))};return{state:"ready",text:"READY \u25B6"}}
-if(key==="worlds"){return worldsUnlocked()?{state:"ready",text:"READY \u25B6"}:{state:"locked",text:"LOCKED \u{1F512}"}}
+if(key==="challenge"){if(!challengeUnlocked())return{state:"locked",text:"LOCKED [[ico:lock]]"};const dc=currentDailyChallenge();if(dc.won&&!G.testMode)return{state:"recharging",text:"WON TODAY [[ico:check]]"};if(dc.attempted&&!dc.won&&!G.testMode){const left=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);return left>0?{state:"nocharges",text:"[[ico:clapper]] RETRY · AD"}:{state:"locked",text:"OUT OF TRIES"}}return{state:"ready",text:"READY [[ico:play]]"}}
+if(key==="plinko"){if(!plinkoUnlocked())return{state:"locked",text:"LOCKED [[ico:lock]]"};if(!G.testMode&&now<(G.plinkoReadyAt||0))return{state:"recharging",text:"[[ico:hourglass]] "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-now)/1000))};return{state:"ready",text:"READY [[ico:play]]"}}
+if(key==="blitz"){if(!(G.testMode||G.defeated.size>=10))return{state:"locked",text:"LOCKED [[ico:lock]]"};if(!G.testMode&&(G.blitzCharges||0)<=0){const cd=(G.blitzChargeAt||0)>now?(" \u00B7 [[ico:hourglass]] "+fmtTime(Math.ceil(((G.blitzChargeAt||0)-now)/1000))):"";return{state:"nocharges",text:"NO CHARGES"+cd}}return{state:"ready",text:"READY [[ico:play]]"}}
+if(key==="prize"){if(!prizeUnlocked())return{state:"locked",text:"LOCKED [[ico:lock]]"};if(!G.testMode&&G.prizeReadyAt&&now<G.prizeReadyAt)return{state:"recharging",text:"[[ico:hourglass]] "+fmtTime(Math.ceil((G.prizeReadyAt-now)/1000))};return{state:"ready",text:"READY [[ico:play]]"}}
+if(key==="worlds"){return worldsUnlocked()?{state:"ready",text:"READY [[ico:play]]"}:{state:"locked",text:"LOCKED [[ico:lock]]"}}
 return null}
 function updateModeStatusPills(){try{tickCharges()}catch{}const set=(id,bid,key)=>{const el=$(id),bn=$(bid);const s=modeStatusFor(key);if(!s){if(el)el.style.display="none";if(bn)bn.style.display="none";return}if(s.state==="ready"){if(el)el.style.display="none";if(bn)bn.style.display="";return}if(bn)bn.style.display="none";if(!el)return;el.textContent=s.text;el.className="hc-status "+s.state;el.style.display=""};set("hubChallengeStatus","hubChallengeBanner","challenge");set("hubPlinkoStatus","hubPlinkoBanner","plinko");set("hubBlitzStatus","hubBlitzBanner","blitz");set("hubPrizeStatus","hubPrizeBanner","prize");set("hubWorldsStatus","hubWorldsBanner","worlds")}
-function renderHub(){tickCharges();updateAdBoostersUi();updateCoinHud();updateGemHud();updateMoreBadge();const stN=$("storageNotice");if(stN)stN.style.display=(typeof SafeStore!=="undefined"&&SafeStore.ok===false)?"":"none";const _setTxt=(id,val)=>{const el=$(id);if(el)el.textContent=val};_setTxt("hubCoinCount",fmtNum(G.totalCoins));_setTxt("hubGemCount",fmtNum(G.gems));_setTxt("hubLevelVal",G.level);const _tgt=currentTarget();if(_tgt.kind==="world"){const _wd=worldEnemyDef(_tgt.world,_tgt.slot);_setTxt("hubBattleSub",WORLDS[_tgt.world].name.toUpperCase()+" · FOE "+(_tgt.slot+1)+" / 6 · VS "+_wd.name.toUpperCase())}else{const _ce=ENEMIES[_tgt.idx];_setTxt("hubBattleSub",(_tgt.idx===59&&G.defeated.has(59))?"🏆 ALL CLEARED — REPLAY VS "+_ce.name.toUpperCase():("STAGE "+(_tgt.idx+1)+" · VS "+_ce.name.toUpperCase()))}const hubCta=document.querySelector(".hub-battle-cta");if(hubCta)hubCta.setAttribute("data-goto","battle");_setTxt("hubAttrsSub","LEVEL "+G.level+" · DPS "+fmtDPS(DamageCalculator.theoreticalDPS()));_setTxt("hubLevelsSub",G.unlocked+" / 60 UNLOCKED · ★ "+totalCampaignStars()+" / 180");_setTxt("hubRecordsSub","PRIZE BEST FLOOR "+(G.prizeBestFloor||0)+" · BLITZ TIER "+(G.blitzBestTier||0)+"/20");updateHubGoalBanner();
-const chCard=$("hubChallengeCard");if(chCard){const chSub=$("hubChallengeSub"),chBdg=$("hubChallengeBadge"),chRef=$("hubChallengeRefill");const chOpen=challengeUnlocked();const dc=currentDailyChallenge();if(!chOpen){if(chSub)chSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";chCard.style.opacity="0.55";chCard.classList.add("locked");if(chRef)chRef.style.display="none";if(chBdg){chBdg.textContent="🔒 #10";chBdg.style.display=""}}else{chCard.style.opacity="";chCard.classList.remove("locked");const cLeft=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);const _mg=miniGameForDate(dc.dateKey);paintDailyHub(_mg);if(dc.won&&!G.testMode){if(chSub)chSub.textContent=_mg.icon+" "+_mg.name+" · COMPLETED TODAY";if(chRef)chRef.style.display="none";if(chBdg){chBdg.textContent="WON ✓";{const _ct=$("hubDailyChipTry");if(_ct)_ct.textContent="✅ DONE TODAY"};chBdg.style.display=""}}else if(dc.attempted&&!dc.won&&!G.testMode){if(chSub)chSub.textContent=_mg.icon+" "+_mg.name+" · UP TO +10 💎";if(chRef){chRef.style.display=cLeft>0?"inline-flex":"none";chRef.textContent="🎬 RETRY · AD ("+cLeft+"/"+DAILY_CAPS.challengeRetry+")"}if(chBdg){chBdg.textContent="RETRY · AD";chBdg.style.display=""}}else{if(chSub)chSub.textContent=_mg.icon+" "+_mg.name+" · "+_mg.secs+"s · UP TO +10 💎";if(chRef)chRef.style.display="none";if(chBdg){chBdg.textContent="UP TO +10 💎";chBdg.style.display=""}}}if(chRef&&!chRef.dataset.w){chRef.dataset.w="1";chRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();triggerDailyRetryAd()})}if(!chCard.dataset.w){chCard.dataset.w="1";chCard.addEventListener("click",()=>{Sound.unlock();openDailyChallengeModal()})}}
-const pkCard=$("hubPlinkoCard");if(pkCard){pkCard.classList.toggle("locked",!plinkoUnlocked());const pkSub=$("hubPlinkoSub");const pkCool=!G.testMode&&plinkoUnlocked()&&trustedNowMs()<(G.plinkoReadyAt||0);if(!plinkoUnlocked()){pkSub.textContent="DEFEAT THE SUMO (#15) TO UNLOCK";pkCard.style.opacity="0.55"}else if(pkCool){pkSub.textContent="READY IN "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-trustedNowMs())/1000));pkCard.style.opacity=""}else{pkSub.textContent=(G.plinko&&G.plinko.bestCoins)?("MAX 850× · BEST "+formatPlinkoSummaryCoins(G.plinko.bestCoins)):"MAX 850× JACKPOT";pkCard.style.opacity=""}const pkRef=$("hubPlinkoRefill");if(pkRef){const pkLeft=dailyCounterLeft(ensureDaily().counters,"refillPlinko",DAILY_CAPS.refillPlinko);pkRef.style.display=(pkCool&&pkLeft>0)?"inline-flex":"none";pkRef.textContent="🎬 REFILL · AD ("+pkLeft+"/3)";if(!pkRef.dataset.w){pkRef.dataset.w="1";pkRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("plinko")})}}if(!pkCard.dataset.w){pkCard.dataset.w="1";pkCard.addEventListener("click",()=>{Sound.unlock();openPlinkoModal()})}}
-const bCard=$("hubBlitzCard");if(bCard){const bSub=$("hubBlitzSub");const bOpen=G.testMode||G.defeated.size>=10;const bBadge=$("hubBlitzBadge");const bCool=bOpen&&!G.testMode&&(G.blitzCharges||0)<=0;if(!bOpen){bSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";bCard.style.opacity="0.55";bCard.classList.add("locked");if(bBadge)bBadge.textContent="\u{1F512} 10 KOS"}else if(bCool){bSub.textContent="NEXT CHARGE IN "+fmtTime(Math.ceil(((G.blitzChargeAt||0)-Date.now())/1000));bCard.style.opacity="0.55";bCard.classList.remove("locked");if(bBadge)bBadge.textContent="\u23F3 NO CHARGES"}else{bSub.textContent=(G.blitzBest?"BEST "+fmtNum(G.blitzBest)+" DMG · ":"")+"20S SCORE ATTACK \u00B7 "+(G.testMode?"\u221E":(G.blitzCharges||0)+"/2")+" CHARGES";bCard.style.opacity="";bCard.classList.remove("locked");if(bBadge)bBadge.textContent=G.blitzBest?("BEST "+fmtNum(G.blitzBest)):"NEW"}const bRef=$("hubBlitzRefill");if(bRef){const bLeft=dailyCounterLeft(ensureDaily().counters,"refillBlitz",3);bRef.style.display=(bCool&&bLeft>0)?"inline-flex":"none";bRef.textContent="🎬 +1 CHARGE · AD ("+bLeft+"/3)";if(!bRef.dataset.w){bRef.dataset.w="1";bRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("blitz")})}}if(!bCard.dataset.w){bCard.dataset.w="1";bCard.addEventListener("click",()=>{Sound.unlock();startBlitz()})}}
-const pCard=$("hubPrizeCard");if(pCard){const pSub=$("hubPrizeSub");const pOpen=prizeUnlocked();const pHasRun=!!(G._activePrizeRun&&G._activePrizeRun.floorsCleared>0);const pCool=pOpen&&!pHasRun&&!G.testMode&&G.prizeReadyAt&&trustedNowMs()<G.prizeReadyAt;if(!pOpen){pSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";pCard.style.opacity="0.55";pCard.classList.add("locked")}else if(pHasRun){pSub.textContent="RESUME FLOOR "+G._activePrizeRun.floor+" · "+fmtNum((G._activePrizeRun.pot&&G._activePrizeRun.pot.coins)||0)+" 🪙 POT";pCard.style.opacity="";pCard.classList.remove("locked")}else if(pCool){pSub.textContent="READY IN "+fmtTime(Math.ceil((G.prizeReadyAt-trustedNowMs())/1000));pCard.style.opacity="0.55";pCard.classList.remove("locked")}else{pSub.textContent=(G.prizeBestFloor?("BEST FLOOR "+G.prizeBestFloor+" · "):"")+"PICK RISK · CASH OUT OR BUST";pCard.style.opacity="";pCard.classList.remove("locked")}const pRef=$("hubPrizeRefill");if(pRef){const pLeft=dailyCounterLeft(ensureDaily().counters,"refillPrize",DAILY_CAPS.refillPrize);pRef.style.display=(pCool&&pLeft>0)?"inline-flex":"none";pRef.textContent="🎬 REFILL · AD ("+pLeft+"/3)";if(!pRef.dataset.w){pRef.dataset.w="1";pRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("prize")})}}if(!pCard.dataset.w){pCard.dataset.w="1";pCard.addEventListener("click",()=>{Sound.unlock();openPrizeFightModal()})}}
+function renderHub(){tickCharges();updateAdBoostersUi();updateCoinHud();updateGemHud();updateMoreBadge();const stN=$("storageNotice");if(stN)stN.style.display=(typeof SafeStore!=="undefined"&&SafeStore.ok===false)?"":"none";const _setTxt=(id,val)=>{const el=$(id);if(el)el.textContent=val};_setTxt("hubCoinCount",fmtNum(G.totalCoins));_setTxt("hubGemCount",fmtNum(G.gems));_setTxt("hubLevelVal",G.level);const _tgt=currentTarget();if(_tgt.kind==="world"){const _wd=worldEnemyDef(_tgt.world,_tgt.slot);_setTxt("hubBattleSub",WORLDS[_tgt.world].name.toUpperCase()+" · FOE "+(_tgt.slot+1)+" / 6 · VS "+_wd.name.toUpperCase())}else{const _ce=ENEMIES[_tgt.idx];_setTxt("hubBattleSub",(_tgt.idx===59&&G.defeated.has(59))?"[[ico:trophy]] ALL CLEARED — REPLAY VS "+_ce.name.toUpperCase():("STAGE "+(_tgt.idx+1)+" · VS "+_ce.name.toUpperCase()))}const hubCta=document.querySelector(".hub-battle-cta");if(hubCta)hubCta.setAttribute("data-goto","battle");_setTxt("hubAttrsSub","LEVEL "+G.level+" · DPS "+fmtDPS(DamageCalculator.theoreticalDPS()));_setTxt("hubLevelsSub",G.unlocked+" / 60 UNLOCKED · [[ico:star]] "+totalCampaignStars()+" / 180");_setTxt("hubRecordsSub","PRIZE BEST FLOOR "+(G.prizeBestFloor||0)+" · BLITZ TIER "+(G.blitzBestTier||0)+"/20");updateHubGoalBanner();
+const chCard=$("hubChallengeCard");if(chCard){const chSub=$("hubChallengeSub"),chBdg=$("hubChallengeBadge"),chRef=$("hubChallengeRefill");const chOpen=challengeUnlocked();const dc=currentDailyChallenge();if(!chOpen){if(chSub)chSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";chCard.style.opacity="0.55";chCard.classList.add("locked");if(chRef)chRef.style.display="none";if(chBdg){chBdg.textContent="[[ico:lock]] #10";chBdg.style.display=""}}else{chCard.style.opacity="";chCard.classList.remove("locked");const cLeft=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);const _mg=miniGameForDate(dc.dateKey);paintDailyHub(_mg);if(dc.won&&!G.testMode){if(chSub)chSub.textContent=_mg.icon+" "+_mg.name+" · COMPLETED TODAY";if(chRef)chRef.style.display="none";if(chBdg){chBdg.textContent="WON [[ico:check]]";{const _ct=$("hubDailyChipTry");if(_ct)_ct.textContent="[[ico:check]] DONE TODAY"};chBdg.style.display=""}}else if(dc.attempted&&!dc.won&&!G.testMode){if(chSub)chSub.textContent=_mg.icon+" "+_mg.name+" · UP TO +10 [[ico:gem]]";if(chRef){chRef.style.display=cLeft>0?"inline-flex":"none";chRef.textContent="[[ico:clapper]] RETRY · AD ("+cLeft+"/"+DAILY_CAPS.challengeRetry+")"}if(chBdg){chBdg.textContent="RETRY · AD";chBdg.style.display=""}}else{if(chSub)chSub.textContent=_mg.icon+" "+_mg.name+" · "+_mg.secs+"s · UP TO +10 [[ico:gem]]";if(chRef)chRef.style.display="none";if(chBdg){chBdg.textContent="UP TO +10 [[ico:gem]]";chBdg.style.display=""}}}if(chRef&&!chRef.dataset.w){chRef.dataset.w="1";chRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();triggerDailyRetryAd()})}if(!chCard.dataset.w){chCard.dataset.w="1";chCard.addEventListener("click",()=>{Sound.unlock();openDailyChallengeModal()})}}
+const pkCard=$("hubPlinkoCard");if(pkCard){pkCard.classList.toggle("locked",!plinkoUnlocked());const pkSub=$("hubPlinkoSub");const pkCool=!G.testMode&&plinkoUnlocked()&&trustedNowMs()<(G.plinkoReadyAt||0);if(!plinkoUnlocked()){pkSub.textContent="DEFEAT THE SUMO (#15) TO UNLOCK";pkCard.style.opacity="0.55"}else if(pkCool){pkSub.textContent="READY IN "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-trustedNowMs())/1000));pkCard.style.opacity=""}else{pkSub.textContent=(G.plinko&&G.plinko.bestCoins)?("MAX 850× · BEST "+formatPlinkoSummaryCoins(G.plinko.bestCoins)):"MAX 850× JACKPOT";pkCard.style.opacity=""}const pkRef=$("hubPlinkoRefill");if(pkRef){const pkLeft=dailyCounterLeft(ensureDaily().counters,"refillPlinko",DAILY_CAPS.refillPlinko);pkRef.style.display=(pkCool&&pkLeft>0)?"inline-flex":"none";pkRef.textContent="[[ico:clapper]] REFILL · AD ("+pkLeft+"/3)";if(!pkRef.dataset.w){pkRef.dataset.w="1";pkRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("plinko")})}}if(!pkCard.dataset.w){pkCard.dataset.w="1";pkCard.addEventListener("click",()=>{Sound.unlock();openPlinkoModal()})}}
+const bCard=$("hubBlitzCard");if(bCard){const bSub=$("hubBlitzSub");const bOpen=G.testMode||G.defeated.size>=10;const bBadge=$("hubBlitzBadge");const bCool=bOpen&&!G.testMode&&(G.blitzCharges||0)<=0;if(!bOpen){bSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";bCard.style.opacity="0.55";bCard.classList.add("locked");if(bBadge)bBadge.textContent="[[ico:lock]] 10 KOS"}else if(bCool){bSub.textContent="NEXT CHARGE IN "+fmtTime(Math.ceil(((G.blitzChargeAt||0)-Date.now())/1000));bCard.style.opacity="0.55";bCard.classList.remove("locked");if(bBadge)bBadge.textContent="[[ico:hourglass]] NO CHARGES"}else{bSub.textContent=(G.blitzBest?"BEST "+fmtNum(G.blitzBest)+" DMG · ":"")+"20S SCORE ATTACK \u00B7 "+(G.testMode?"\u221E":(G.blitzCharges||0)+"/2")+" CHARGES";bCard.style.opacity="";bCard.classList.remove("locked");if(bBadge)bBadge.textContent=G.blitzBest?("BEST "+fmtNum(G.blitzBest)):"NEW"}const bRef=$("hubBlitzRefill");if(bRef){const bLeft=dailyCounterLeft(ensureDaily().counters,"refillBlitz",3);bRef.style.display=(bCool&&bLeft>0)?"inline-flex":"none";bRef.textContent="[[ico:clapper]] +1 CHARGE · AD ("+bLeft+"/3)";if(!bRef.dataset.w){bRef.dataset.w="1";bRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("blitz")})}}if(!bCard.dataset.w){bCard.dataset.w="1";bCard.addEventListener("click",()=>{Sound.unlock();startBlitz()})}}
+const pCard=$("hubPrizeCard");if(pCard){const pSub=$("hubPrizeSub");const pOpen=prizeUnlocked();const pHasRun=!!(G._activePrizeRun&&G._activePrizeRun.floorsCleared>0);const pCool=pOpen&&!pHasRun&&!G.testMode&&G.prizeReadyAt&&trustedNowMs()<G.prizeReadyAt;if(!pOpen){pSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";pCard.style.opacity="0.55";pCard.classList.add("locked")}else if(pHasRun){pSub.textContent="RESUME FLOOR "+G._activePrizeRun.floor+" · "+fmtNum((G._activePrizeRun.pot&&G._activePrizeRun.pot.coins)||0)+" [[ico:coin]] POT";pCard.style.opacity="";pCard.classList.remove("locked")}else if(pCool){pSub.textContent="READY IN "+fmtTime(Math.ceil((G.prizeReadyAt-trustedNowMs())/1000));pCard.style.opacity="0.55";pCard.classList.remove("locked")}else{pSub.textContent=(G.prizeBestFloor?("BEST FLOOR "+G.prizeBestFloor+" · "):"")+"PICK RISK · CASH OUT OR BUST";pCard.style.opacity="";pCard.classList.remove("locked")}const pRef=$("hubPrizeRefill");if(pRef){const pLeft=dailyCounterLeft(ensureDaily().counters,"refillPrize",DAILY_CAPS.refillPrize);pRef.style.display=(pCool&&pLeft>0)?"inline-flex":"none";pRef.textContent="[[ico:clapper]] REFILL · AD ("+pLeft+"/3)";if(!pRef.dataset.w){pRef.dataset.w="1";pRef.addEventListener("click",(ev)=>{ev.stopPropagation();Sound.unlock();refillModeWithAd("prize")})}}if(!pCard.dataset.w){pCard.dataset.w="1";pCard.addEventListener("click",()=>{Sound.unlock();openPrizeFightModal()})}}
 {/* MODE UNLOCK NOTICE: pulsing NEW badge + glow on any unlocked-but-unplayed mode card */
 const _nb=(card,badge,show)=>{if(card)card.classList.toggle("mode-new",!!show);if(badge)badge.style.display=show?"":"none"};
 _nb(chCard,null,challengeUnlocked()&&!modeWasPlayed("challenge"));
 _nb(pkCard,$("hubPlinkoBadge"),plinkoUnlocked()&&!modeWasPlayed("plinko"));
 _nb(bCard,null,(G.testMode||G.defeated.size>=10)&&!modeWasPlayed("blitz"));
 _nb(pCard,$("hubPrizeBadge"),prizeUnlocked()&&!modeWasPlayed("prize"));}
-const fCard=$("hubFinishersCard");if(fCard){const fSub=$("hubFinishersSub");const fOwned=(G.ownedFinishers||[]).length;fCard.classList.toggle("slim",fOwned>0);if(fSub){if(fOwned>0){const fEq=FIN_FLAVOR[G.finisher];fSub.textContent=(fEq?fEq.name:"FINISHER")+" · "+fOwned+" / "+FIN_ORDER.length}else fSub.textContent="BOSS KOs PAY +20% · FIRST 💎 "+FIN_PRICE_FIRST+" · OTHERS 💎 "+FIN_PRICE_NEXT}const fNew=!modeWasPlayed("finishers");fCard.classList.toggle("mode-new",fNew);const fBadge=$("hubFinishersBadge");if(fBadge)fBadge.style.display=fNew?"":"none";}
-const wCard=$("hubWorldsCard");if(wCard){const wSub=$("hubWorldsSub");const wOpen=worldsUnlocked();const wdCount=(G.worldsDefeated[0]||[]).length+(G.worldsDefeated[1]||[]).length;if(wSub)wSub.textContent=!wOpen?"COMPLETE CAMPAIGN TO OPEN":wdCount>=12?"ALL WORLDS CLEARED \uD83C\uDFC6":wdCount+" / 12 WORLD FOES DOWN";wCard.style.opacity=wOpen?"":"0.55";wCard.classList.toggle("locked",!wOpen);if(!wCard.dataset.w){wCard.dataset.w="1";wCard.addEventListener("click",()=>{Sound.unlock();switchTab("worlds")})}}
-const testTag=$("hubTestTag");if(testTag)testTag.style.display="none";_setTxt("hubSkillsSub",G.skills.length+" / "+CONFIG.skills.length+" OWNED");_setTxt("hubSpecSub",CONFIG.specials.filter((sp)=>G.specials[sp.id]).length+" / "+CONFIG.specials.length+" UNLOCKED");_setTxt("hubAwardsSub",G.achievements.length+" / "+ACHIEVEMENTS.length+" DONE");_setTxt("hubShopSub",G.ownedSkins.length+" / "+visibleSkinCount()+" SKINS OWNED");const hK=$("hscKills");if(hK)hK.textContent=fmtNum(G.kills);const hS=$("hscSlaps");if(hS)hS.textContent=fmtNum(G.stats.slaps);const hC=$("hscCombo");if(hC)hC.textContent=fmtNum(G.stats.bestCombo);const hM=$("hscCoins");if(hM)hM.textContent=fmtNum(G.stats.coinsEarned);const hB=$("hscBadge");if(hB){const lv=G.level||1;hB.textContent=lv>=50?"LEGENDARY SLAPPER":lv>=40?"MASTER OF HANDS":lv>=25?"IRON BRAWLER":lv>=10?"CONTENDER":"ROOKIE SLAPPER";}ensureDaily();renderChest();renderQuestBadge();updateAwardsBadge();HubScene.refresh();renderSettings();if(G.pendingGroupToast){const gt=G.pendingGroupToast;G.pendingGroupToast=null;const sn=$("skinNotice");if(sn&&sn.style.display==="none"){const gName=GROUPS[gt.group]?GROUPS[gt.group].name.toUpperCase():("GROUP "+(gt.group+1));const snIco=sn.querySelector(".sn-ico");if(snIco)snIco.textContent="🏆";sn.className="celebrate";sn.querySelector(".sn-msg").innerHTML="<b>GROUP "+(gt.group+1)+" · "+gName+" COMPLETE ("+groupStarsCount(gt.group)+"/"+getGroupStarReq(gt.group)+"★)!</b><span>+"+fmtNum(gt.coins)+" coins + "+(gt.gems||3)+" 💎 · Star Bonus Claimed!</span>";sn.style.display=""}}const _dt=$("hubDoneTag");if(_dt)_dt.style.display=G.gameCompleted?"":"none";const _drt=$("hubDragonTag");if(_drt)_drt.style.display=G.dragonMilestone&&!G.gameCompleted?"":"none";updateHubPhase4Cards();updateModeStatusPills();updateNotifPromptBanner();syncAccountUi()}function skinPriceHtml(sk){if(!sk.price)return"";return sk.price.cur==="gems"?GEM_SVG_SM+" "+fmtNum(sk.price.amt):COIN_SVG+" "+fmtNum(sk.price.amt)}function updateProcChip(){const item=$("procItem");if(!item)return;const sk=skinDef();if(!sk.power){item.style.display="none";syncActionDock();return}item.style.display="";const img=$("procCircImg");const url=skinUrl(sk.id);if(img.getAttribute("src")!==url)img.src=url;const circ=$("procCircle");let txt,mode="";if((G.procLockT||0)>0){txt=Math.ceil(Math.max(0,G.procLockT-(G.timeStopT||0)))+"s";mode="resting"}else if(G.procCount>=procEvery()){txt="TAP!";mode="armed"}else txt=G.procCount+"/"+procEvery();const tEl=$("procCircTxt");if(tEl.textContent!==txt)tEl.textContent=txt;circ.classList.toggle("armed",mode==="armed");circ.classList.toggle("resting",mode==="resting");item.classList.toggle("charged",mode==="armed");syncActionDock()}
+const fCard=$("hubFinishersCard");if(fCard){const fSub=$("hubFinishersSub");const fOwned=(G.ownedFinishers||[]).length;fCard.classList.toggle("slim",fOwned>0);if(fSub){if(fOwned>0){const fEq=FIN_FLAVOR[G.finisher];fSub.textContent=(fEq?fEq.name:"FINISHER")+" · "+fOwned+" / "+FIN_ORDER.length}else fSub.textContent="BOSS KOs PAY +20% · FIRST [[ico:gem]] "+FIN_PRICE_FIRST+" · OTHERS [[ico:gem]] "+FIN_PRICE_NEXT}const fNew=!modeWasPlayed("finishers");fCard.classList.toggle("mode-new",fNew);const fBadge=$("hubFinishersBadge");if(fBadge)fBadge.style.display=fNew?"":"none";}
+const wCard=$("hubWorldsCard");if(wCard){const wSub=$("hubWorldsSub");const wOpen=worldsUnlocked();const wdCount=(G.worldsDefeated[0]||[]).length+(G.worldsDefeated[1]||[]).length;if(wSub)wSub.textContent=!wOpen?"COMPLETE CAMPAIGN TO OPEN":wdCount>=12?"ALL WORLDS CLEARED [[ico:trophy]]":wdCount+" / 12 WORLD FOES DOWN";wCard.style.opacity=wOpen?"":"0.55";wCard.classList.toggle("locked",!wOpen);if(!wCard.dataset.w){wCard.dataset.w="1";wCard.addEventListener("click",()=>{Sound.unlock();switchTab("worlds")})}}
+const testTag=$("hubTestTag");if(testTag)testTag.style.display="none";_setTxt("hubSkillsSub",G.skills.length+" / "+CONFIG.skills.length+" OWNED");_setTxt("hubSpecSub",CONFIG.specials.filter((sp)=>G.specials[sp.id]).length+" / "+CONFIG.specials.length+" UNLOCKED");_setTxt("hubAwardsSub",G.achievements.length+" / "+ACHIEVEMENTS.length+" DONE");_setTxt("hubShopSub",G.ownedSkins.length+" / "+visibleSkinCount()+" SKINS OWNED");const hK=$("hscKills");if(hK)hK.textContent=fmtNum(G.kills);const hS=$("hscSlaps");if(hS)hS.textContent=fmtNum(G.stats.slaps);const hC=$("hscCombo");if(hC)hC.textContent=fmtNum(G.stats.bestCombo);const hM=$("hscCoins");if(hM)hM.textContent=fmtNum(G.stats.coinsEarned);const hB=$("hscBadge");if(hB){const lv=G.level||1;hB.textContent=lv>=50?"LEGENDARY SLAPPER":lv>=40?"MASTER OF HANDS":lv>=25?"IRON BRAWLER":lv>=10?"CONTENDER":"ROOKIE SLAPPER";}ensureDaily();renderChest();renderQuestBadge();updateAwardsBadge();HubScene.refresh();renderSettings();if(G.pendingGroupToast){const gt=G.pendingGroupToast;G.pendingGroupToast=null;const sn=$("skinNotice");if(sn&&sn.style.display==="none"){const gName=GROUPS[gt.group]?GROUPS[gt.group].name.toUpperCase():("GROUP "+(gt.group+1));const snIco=sn.querySelector(".sn-ico");if(snIco)snIco.textContent="[[ico:trophy]]";sn.className="celebrate";sn.querySelector(".sn-msg").innerHTML="<b>GROUP "+(gt.group+1)+" · "+gName+" COMPLETE ("+groupStarsCount(gt.group)+"/"+getGroupStarReq(gt.group)+"[[ico:star]])!</b><span>+"+fmtNum(gt.coins)+" coins + "+(gt.gems||3)+" [[ico:gem]] · Star Bonus Claimed!</span>";sn.style.display=""}}const _dt=$("hubDoneTag");if(_dt)_dt.style.display=G.gameCompleted?"":"none";const _drt=$("hubDragonTag");if(_drt)_drt.style.display=G.dragonMilestone&&!G.gameCompleted?"":"none";updateHubPhase4Cards();updateModeStatusPills();updateNotifPromptBanner();syncAccountUi()}function skinPriceHtml(sk){if(!sk.price)return"";return sk.price.cur==="gems"?GEM_SVG_SM+" "+fmtNum(sk.price.amt):COIN_SVG+" "+fmtNum(sk.price.amt)}function updateProcChip(){const item=$("procItem");if(!item)return;const sk=skinDef();if(!sk.power){item.style.display="none";syncActionDock();return}item.style.display="";const img=$("procCircImg");const url=skinUrl(sk.id);if(img.getAttribute("src")!==url)img.src=url;const circ=$("procCircle");let txt,mode="";if((G.procLockT||0)>0){txt=Math.ceil(Math.max(0,G.procLockT-(G.timeStopT||0)))+"s";mode="resting"}else if(G.procCount>=procEvery()){txt="TAP!";mode="armed"}else txt=G.procCount+"/"+procEvery();const tEl=$("procCircTxt");if(tEl.textContent!==txt)tEl.textContent=txt;circ.classList.toggle("armed",mode==="armed");circ.classList.toggle("resting",mode==="resting");item.classList.toggle("charged",mode==="armed");syncActionDock()}
 let currentShopFilter = "all";
 function setShopFilter(filter) {
   currentShopFilter = filter;
@@ -4324,7 +4385,7 @@ function renderShop(){
   if(sTab)sTab.style.display=worldsUnlocked()?"":"none";
   if (shopCoinsEl) shopCoinsEl.innerHTML = COIN_SVG + " " + fmtNum(G.totalCoins);
   if (shopGemsEl) shopGemsEl.innerHTML = GEM_SVG + " " + fmtNum(G.gems);
-  shopSubEl.textContent = G.ownedSkins.length + " / " + visibleSkinCount() + " SKINS · " + skinDef().name.toUpperCase() + (G.vipUnlocked ? " · 👑 VIP" : "");
+  shopSubEl.textContent = G.ownedSkins.length + " / " + visibleSkinCount() + " SKINS · " + skinDef().name.toUpperCase() + (G.vipUnlocked ? " · [[ico:crown]] VIP" : "");
   const promoBundle = CONFIG.bundles.find(b => G.bundlesOwned.indexOf(b.id) < 0) || null;
   renderShopPromo(promoBundle);
   renderShopGemVault();
@@ -4352,7 +4413,7 @@ function renderShopPromo(unownedBundle){
   if (!promoEl) return;
   if (!unownedBundle) {
     promoEl.innerHTML = '<div class="shop-promo-card vip-banner">' +
-      '<div class="promo-badge">👑 STORE MASTER</div>' +
+      '<div class="promo-badge">[[ico:crown]] STORE MASTER</div>' +
       '<div class="promo-title">ALL HERO BUNDLES OWNED!</div>' +
       '<div class="promo-desc">Enjoy permanent +25% VIP battle coins and mythic powers.</div>' +
     '</div>';
@@ -4361,7 +4422,7 @@ function renderShopPromo(unownedBundle){
   const sk = skinDef(unownedBundle.skin);
   const price = storePriceOf("bundle_" + unownedBundle.id, unownedBundle.price);
   promoEl.innerHTML = '<div class="shop-promo-card">' +
-    '<div class="promo-badge">⚡ SPOTLIGHT BUNDLE · '+Math.round((1-(parseFloat(String(unownedBundle.price).replace(/[^0-9.]/g,""))/parseFloat(String(unownedBundle.valPrice).replace(/[^0-9.]/g,""))))*100)+'% OFF</div>' +
+    '<div class="promo-badge">[[ico:bolt]] SPOTLIGHT BUNDLE · '+Math.round((1-(parseFloat(String(unownedBundle.price).replace(/[^0-9.]/g,""))/parseFloat(String(unownedBundle.valPrice).replace(/[^0-9.]/g,""))))*100)+'% OFF</div>' +
     '<div class="promo-body">' +
       '<div class="promo-preview"><img src="' + skinUrl(unownedBundle.skin) + '" alt="' + sk.name + '"></div>' +
       '<div class="promo-info">' +
@@ -4382,7 +4443,7 @@ function renderShopPromo(unownedBundle){
 function renderShopGemVault(){
   const vaultEl = $("shopGemVault");
   if (!vaultEl) return;
-  let html = '<div class="shop-sec-head"><div class="ssh-title">💎 GEM VAULT</div><div class="ssh-sub">DIRECT GEM TOP-UPS · INSTANT DELIVERY</div></div><div class="shop-grid">';
+  let html = '<div class="shop-sec-head"><div class="ssh-title">[[ico:gem]] GEM VAULT</div><div class="ssh-sub">DIRECT GEM TOP-UPS · INSTANT DELIVERY</div></div><div class="shop-grid">';
   for (const pk of (CONFIG.gemPacks || [])) {
     const totalGems = pk.gems + (pk.bonusGems || 0);
     const prodId = pk.id.startsWith("gem_") ? pk.id : "gem_" + pk.id;
@@ -4417,7 +4478,7 @@ function renderShopBundles(excludeBundleId){
   const bundlesEl = $("shopBundles");
   if (!bundlesEl) return;
   const list = excludeBundleId ? CONFIG.bundles.filter(b => b.id !== excludeBundleId) : CONFIG.bundles;
-  let html = '<div class="shop-sec-head"><div class="ssh-title">🎁 HERO BUNDLES</div><div class="ssh-sub">HERO SKINS + COINS &amp; GEMS RESERVES</div></div><div class="shop-grid">';
+  let html = '<div class="shop-sec-head"><div class="ssh-title">[[ico:gift]] HERO BUNDLES</div><div class="ssh-sub">HERO SKINS + COINS &amp; GEMS RESERVES</div></div><div class="shop-grid">';
   for (const bd of list) {
     const owned = G.bundlesOwned.indexOf(bd.id) >= 0;
     const sk = skinDef(bd.skin), skinOwned = G.ownedSkins.indexOf(bd.skin) >= 0;
@@ -4432,14 +4493,14 @@ function renderShopBundles(excludeBundleId){
         '</div>' +
         (bd.tagline ? '<div class="bundle-tagline">' + bd.tagline + '</div>' : '') +
         '<div class="bundle-contents">' +
-          '<span>🥋 ' + sk.name + (sk.bonus && sk.bonus.label ? ' · ' + sk.bonus.label : '') + '</span>' +
+          '<span>[[ico:gi]] ' + sk.name + (sk.bonus && sk.bonus.label ? ' · ' + sk.bonus.label : '') + '</span>' +
           '<span>' + COIN_SVG + ' ' + fmtNum(bundleCoinsOf(bd)) + '</span>' +
           '<span>' + GEM_SVG_SM + ' ' + fmtNum(bd.gems) + '</span>' +
         '</div>' +
-        '<div class="bundle-power">⚡ ' + (sk.power ? sk.power.name + ': ' + skinPowerDesc(sk) : sk.desc) + '</div>' +
+        '<div class="bundle-power">[[ico:bolt]] ' + (sk.power ? sk.power.name + ': ' + skinPowerDesc(sk) : sk.desc) + '</div>' +
         (skinOwned && !owned ? '<div class="bundle-note">Skin already owned — you still get all coins + gems!</div>' : '') +
       '</div>' +
-      (owned ? (G.skin === bd.skin ? '<button class="skin-btn equipped" disabled>EQUIPPED ✓</button>' : '<button class="skin-btn equip" data-bundle-equip="' + bd.skin + '">EQUIP</button>') : '<button class="skin-btn bundle-buy-btn" data-bundle="' + bd.id + '">BUY · ' + price + '</button>') +
+      (owned ? (G.skin === bd.skin ? '<button class="skin-btn equipped" disabled>EQUIPPED [[ico:check]]</button>' : '<button class="skin-btn equip" data-bundle-equip="' + bd.skin + '">EQUIP</button>') : '<button class="skin-btn bundle-buy-btn" data-bundle="' + bd.id + '">BUY · ' + price + '</button>') +
     '</div>';
   }
   html += '</div>';
@@ -4457,13 +4518,13 @@ function renderShopBundles(excludeBundleId){
 function renderShopFeatures(){
   const featEl = $("shopFeatures");
   if (!featEl) return;
-  let html = '<div class="shop-sec-head"><div class="ssh-title">⚡ PERMANENT PERKS & PASSES</div><div class="ssh-sub">LIFETIME ACCOUNT UPGRADES</div></div><div class="shop-features-wrap">';
+  let html = '<div class="shop-sec-head"><div class="ssh-title">[[ico:bolt]] PERMANENT PERKS & PASSES</div><div class="ssh-sub">LIFETIME ACCOUNT UPGRADES</div></div><div class="shop-features-wrap">';
   
   // 1. Offline Earnings
   const offOwned = G.offlineUnlocked;
   const offAfford = G.gems >= CONFIG.offline.price;
   html += '<div class="feature-card' + (offOwned ? ' equipped' : '') + '">' +
-    '<div class="feature-ico-box">⏳</div>' +
+    '<div class="feature-ico-box">[[ico:hourglass]]</div>' +
     '<div class="feature-main">' +
       '<div class="feature-title-row"><span class="skin-name">OFFLINE SLAP MINER</span><span class="shop-card-badge badge-perk">PASSIVE INCOME</span></div>' +
       '<div class="skin-desc">Earn coins while away, up to 8h. Ad can double it. Lifetime unlock.</div>' +
@@ -4475,7 +4536,7 @@ function renderShopFeatures(){
   const vipOwned = G.vipUnlocked;
   const vipPrice = storePriceOf("feature_vip", "₹199");
   html += '<div class="feature-card vip-feature' + (vipOwned ? ' equipped' : '') + '">' +
-    '<div class="feature-ico-box gold-box">👑</div>' +
+    '<div class="feature-ico-box gold-box">[[ico:crown]]</div>' +
     '<div class="feature-main">' +
       '<div class="feature-title-row"><span class="skin-name">GOLDEN SLAPPER VIP PASS</span><span class="shop-card-badge badge-best">LIFETIME VIP</span></div>' +
       '<div class="skin-desc">Permanent +25% bonus coins from all enemy knockouts, prestige gold glow on your battle hand, and golden player crown!</div>' +
@@ -4487,7 +4548,7 @@ function renderShopFeatures(){
   const fzOwned = G.frenzyBoostUnlocked;
   const frenzyPrice = storePriceOf("feature_frenzy_boost", "₹99");
   html += '<div class="feature-card' + (fzOwned ? ' equipped' : '') + '">' +
-    '<div class="feature-ico-box fire-box">🔥</div>' +
+    '<div class="feature-ico-box fire-box">[[ico:flame]]</div>' +
     '<div class="feature-main">' +
       '<div class="feature-title-row"><span class="skin-name">FRENZY OVERCHARGE BOOSTER</span><span class="shop-card-badge badge-hot">TURBO BOOST</span></div>' +
       '<div class="skin-desc">Frenzy meter charges 25% faster on all slaps, and frenzy duration extends to 13 seconds (normally 10s)!</div>' +
@@ -4499,7 +4560,7 @@ function renderShopFeatures(){
   const raOwned = G.adsRemoved;
   const noAdsPrice = storePriceOf("feature_remove_ads", "₹199");
   html += '<div class="feature-card' + (raOwned ? ' equipped' : '') + '">' +
-    '<div class="feature-ico-box">🚫</div>' +
+    '<div class="feature-ico-box">[[ico:ban]]</div>' +
     '<div class="feature-main">' +
       '<div class="feature-title-row"><span class="skin-name">REMOVE ADS</span><span class="shop-card-badge badge-hot">NO ADS</span></div>' +
       '<div class="skin-desc">No more interstitial or banner ads, forever. Optional rewarded ads stay available whenever you want a boost.</div>' +
@@ -4515,7 +4576,7 @@ function renderShopFeatures(){
   if (!G.vipUnlocked && !G.adsRemoved) {
     const comboDesc = "Golden Slapper VIP (+25% KO coins, golden hand aura & crown) PLUS permanent ad removal. Save vs buying separately!";
     html += '<div class="feature-card vip-feature">' +
-      '<div class="feature-ico-box gold-box">💎</div>' +
+      '<div class="feature-ico-box gold-box">[[ico:gem]]</div>' +
       '<div class="feature-main">' +
         '<div class="feature-title-row"><span class="skin-name">VIP + NO ADS BUNDLE</span><span class="shop-card-badge badge-best">SAVE ₹99</span></div>' +
         '<div class="skin-desc">' + comboDesc + '</div>' +
@@ -4532,7 +4593,7 @@ function renderShopFeatures(){
   const gcHrs = Math.floor(gcLeftMs / 3600000);
   const gcMins = Math.floor((gcLeftMs % 3600000) / 60000);
   html += '<div class="feature-card' + (gcActive ? ' equipped' : '') + '">' +
-    '<div class="feature-ico-box gold-box">⚡</div>' +
+    '<div class="feature-ico-box gold-box">[[ico:bolt]]</div>' +
     '<div class="feature-main">' +
       '<div class="feature-title-row"><span class="skin-name">2× COIN OVERDRIVE (24H)</span><span class="shop-card-badge badge-popular">' + (gcActive ? (gcHrs + 'H ' + gcMins + 'M LEFT') : '24H BOOST') + '</span></div>' +
       '<div class="skin-desc">Double all slap, KO &amp; offline coins (2×) for 24 full hours. Re-buying extends the timer by +24h.</div>' +
@@ -4583,14 +4644,14 @@ function renderShopFeatures(){
 }
 
 function buyGemCoinBoost(){
-  if(G.gems < GEM_COIN_BOOST_COST){ toast("💎 Need " + GEM_COIN_BOOST_COST + " gems!"); return; }
+  if(G.gems < GEM_COIN_BOOST_COST){ toast("[[ico:gem]] Need " + GEM_COIN_BOOST_COST + " gems!"); return; }
   G.gems -= GEM_COIN_BOOST_COST;
   G.gemCoinBoostUntil = extendBoostUntil(G.gemCoinBoostUntil, trustedNowMs(), GEM_COIN_BOOST_DURATION_MS);
   updateGemHud();
   if(dpsEl) dpsEl.textContent = fmtDPS(DamageCalculator.theoreticalDPS());
   updateFxChips();
   Sound.levelup();
-  showShopToast("⚡ 2× Coin Overdrive active for 24 hours!");
+  showShopToast("[[ico:bolt]] 2× Coin Overdrive active for 24 hours!");
   renderShop();
   Save.store();
 }
@@ -4620,15 +4681,15 @@ function openMinerOffer(){
   const price = CONFIG.offline.price;
   const left = needFundsLeft("gems");
   const action = minerTapAction({ owned: !!G.offlineUnlocked, gems: G.gems, price, needGemsLeft: left });
-  if (action === "owned") { toast("⛏️ Offline Miner already unlocked!", 2200); return; }
+  if (action === "owned") { toast("[[ico:pick]] Offline Miner already unlocked!", 2200); return; }
   const what = "Earn coins while away, up to " + Math.round(CONFIG.offline.capSeconds / 3600) + "h. Claim 100%, no ad.";
   if (action === "confirm_buy") {
     openPhase2OfferModal({
-      badge: "⛏️ OFFLINE MINER",
+      badge: "[[ico:pick]] OFFLINE MINER",
       title: "Unlock Offline Miner?",
       desc: what,
-      meta: "One-time 💎 " + fmtNum(price) + " · You have 💎 " + fmtNum(G.gems) + " · After: 💎 " + fmtNum(G.gems - price),
-      primaryLabel: "UNLOCK · 💎 " + fmtNum(price),
+      meta: "One-time [[ico:gem]] " + fmtNum(price) + " · You have [[ico:gem]] " + fmtNum(G.gems) + " · After: [[ico:gem]] " + fmtNum(G.gems - price),
+      primaryLabel: "UNLOCK · [[ico:gem]] " + fmtNum(price),
       onPrimary: () => {
         buyOffline();
         const p = G.pendingOffline;
@@ -4641,11 +4702,11 @@ function openMinerOffer(){
   }
   if (action === "offer_ad") {
     openPhase2OfferModal({
-      badge: "⛏️ OFFLINE MINER · LOCKED",
-      title: "Miner needs 💎 " + fmtNum(price),
-      desc: what + " Ad gives +" + needFundsGemAmt() + " 💎 only — it doesn't unlock it.",
-      meta: "You have 💎 " + fmtNum(G.gems) + " · Short by 💎 " + fmtNum(price - G.gems) + " · Ad bonus left today: " + left + "/" + DAILY_CAPS.needGemsAds,
-      primaryLabel: "🎬 WATCH AD · +" + needFundsGemAmt() + " 💎 (" + left + "/" + DAILY_CAPS.needGemsAds + ")",
+      badge: "[[ico:pick]] OFFLINE MINER · LOCKED",
+      title: "Miner needs [[ico:gem]] " + fmtNum(price),
+      desc: what + " Ad gives +" + needFundsGemAmt() + " [[ico:gem]] only — it doesn't unlock it.",
+      meta: "You have [[ico:gem]] " + fmtNum(G.gems) + " · Short by [[ico:gem]] " + fmtNum(price - G.gems) + " · Ad bonus left today: " + left + "/" + DAILY_CAPS.needGemsAds,
+      primaryLabel: "[[ico:clapper]] WATCH AD · +" + needFundsGemAmt() + " [[ico:gem]] (" + left + "/" + DAILY_CAPS.needGemsAds + ")",
       onPrimary: () => openNeedFundsOffer("gems"),
       secondaryLabel: "",
       onSecondary: null
@@ -4654,10 +4715,10 @@ function openMinerOffer(){
   }
   // capped: daily need-gems ad allowance used up — no ad starts.
   openPhase2OfferModal({
-    badge: "⛏️ OFFLINE MINER · LOCKED",
-    title: "Miner needs 💎 " + fmtNum(price),
+    badge: "[[ico:pick]] OFFLINE MINER · LOCKED",
+    title: "Miner needs [[ico:gem]] " + fmtNum(price),
     desc: what + " Today's gem ads are used up — come back tomorrow.",
-    meta: "You have 💎 " + fmtNum(G.gems) + " · Short by 💎 " + fmtNum(price - G.gems),
+    meta: "You have [[ico:gem]] " + fmtNum(G.gems) + " · Short by [[ico:gem]] " + fmtNum(price - G.gems),
     primaryLabel: null,
     onPrimary: null,
     secondaryLabel: "",
@@ -4668,7 +4729,7 @@ function openMinerOffer(){
 function renderShopSkins(){
   expireArmedTrials();
   const trialLeft = dailyCounterLeft(ensureDaily().counters, "skinTrial", DAILY_CAPS.skinTrial);
-  let html = '<div class="shop-sec-head"><div class="ssh-title">🥊 HAND SKINS</div><div class="ssh-sub">' + G.ownedSkins.length + ' / ' + visibleSkinCount() + ' OWNED · UNIQUE POWERS &amp; IMPACT FX' + (trialLeft > 0 ? ' · 1 FREE TRIAL TODAY' : '') + '</div></div><div class="shop-grid">';
+  let html = '<div class="shop-sec-head"><div class="ssh-title">[[ico:glove]] HAND SKINS</div><div class="ssh-sub">' + G.ownedSkins.length + ' / ' + visibleSkinCount() + ' OWNED · UNIQUE POWERS &amp; IMPACT FX' + (trialLeft > 0 ? ' · 1 FREE TRIAL TODAY' : '') + '</div></div><div class="shop-grid">';
   for (const sk of CONFIG.skins) {
     const owned = G.ownedSkins.indexOf(sk.id) >= 0;
     if (sk.eventOnly && !owned) continue;
@@ -4677,24 +4738,24 @@ function renderShopSkins(){
     const inUnownedBundle = !owned && CONFIG.bundles.some(b => b.skin === sk.id && G.bundlesOwned.indexOf(b.id) < 0);
     let btn;
     if (equipped && !trialing) {
-      btn = '<button class="skin-btn equipped" disabled>EQUIPPED ✓</button>';
+      btn = '<button class="skin-btn equipped" disabled>EQUIPPED [[ico:check]]</button>';
     } else if (owned) {
       btn = '<button class="skin-btn equip" data-equip="' + sk.id + '">EQUIP</button>';
     } else {
       const afford = sk.price.cur === "gems" ? G.gems >= sk.price.amt : G.totalCoins >= sk.price.amt;
       const trialHtml = trialing
-        ? '<button class="skin-trial-btn active" type="button" data-goto="battle">⚡ TRIAL ARMED · FIGHT</button>'
-        : (trialLeft > 0 && !G.skinTrial ? '<button class="skin-trial-btn" type="button" data-skintrial="' + sk.id + '">🥊 TRY FREE · PRACTICE</button>' : '');
+        ? '<button class="skin-trial-btn active" type="button" data-goto="battle">[[ico:bolt]] TRIAL ARMED · FIGHT</button>'
+        : (trialLeft > 0 && !G.skinTrial ? '<button class="skin-trial-btn" type="button" data-skintrial="' + sk.id + '">[[ico:glove]] TRY FREE · PRACTICE</button>' : '');
       btn = '<div class="fin-actions"><button class="skin-btn" data-buy="' + sk.id + '"' + (afford ? '' : ' disabled') + '>' + (afford ? 'BUY · ' + skinPriceHtml(sk) : 'NEED ' + skinPriceHtml(sk)) + '</button>' + trialHtml + (afford ? '' : needFundsBtnHtml(sk.price.cur === "gems" ? "gems" : "coins")) + '</div>';
     }
     html += '<div class="skin-card skin-tier-' + (sk.rarity || 'DEFAULT').toLowerCase() + (equipped || trialing ? ' equipped' : '') + '">' +
-      (inUnownedBundle ? '<span class="skin-bundle-tag">🎁 ALSO IN BUNDLE</span>' : '') +
+      (inUnownedBundle ? '<span class="skin-bundle-tag">[[ico:gift]] ALSO IN BUNDLE</span>' : '') +
       '<div class="skin-preview preview-' + sk.id + '"><img src="' + skinUrl(sk.id) + '" alt="' + sk.name + ' hand skin"></div>' +
       '<div class="skin-name">' + sk.name + '</div>' +
       '<span class="skin-rarity r-' + (sk.rarity || 'DEFAULT').toLowerCase() + '">' + (sk.rarity || 'DEFAULT') + '</span>' +
       '<div class="skin-desc">' + sk.desc + '</div>' +
       (sk.bonus ? '<div class="skin-bonus">' + sk.bonus.label + (sk.bonus2 ? ' · ' + sk.bonus2.label : '') + '</div>' : '') +
-      (sk.power ? '<div class="skin-power">⚡ ' + sk.power.name + ': ' + skinPowerDesc(sk) + '</div>' : '') +
+      (sk.power ? '<div class="skin-power">[[ico:bolt]] ' + sk.power.name + ': ' + skinPowerDesc(sk) + '</div>' : '') +
       btn +
     '</div>';
   }
@@ -4716,10 +4777,10 @@ function expireArmedTrials(){
 function startSkinTrial(id){
   const sk = skinDef(id);
   if(!sk || G.ownedSkins.indexOf(id) >= 0) return;
-  if(G.skinTrial && G.skinTrial.active){ toast("⚡ A skin trial is already armed for your next fight!"); return; }
+  if(G.skinTrial && G.skinTrial.active){ toast("[[ico:bolt]] A skin trial is already armed for your next fight!"); return; }
   const dly = ensureDaily();
   if(!consumeDailyCounter(dly.counters, "skinTrial", DAILY_CAPS.skinTrial)){
-    toast("⏳ Daily free skin trial already used — come back tomorrow!");
+    toast("[[ico:hourglass]] Daily free skin trial already used — come back tomorrow!");
     return;
   }
   G.skinTrial = { id, active: true, started: false, expiresAt: trustedNowMs() + 24 * 3600 * 1000 };
@@ -4729,7 +4790,7 @@ function startSkinTrial(id){
   Sound.levelup();
   renderShop();
   Save.store();
-  showShopToast("🥊 Free practice trial armed: " + sk.name + "! Campaign/World trial fights do not clear stages or bank stars/rewards. Ends after your next fight/wave or leaving battle; unused expires in 24h.");
+  showShopToast("[[ico:glove]] Free practice trial armed: " + sk.name + "! Campaign/World trial fights do not clear stages or bank stars/rewards. Ends after your next fight/wave or leaving battle; unused expires in 24h.");
 }
 
 function currentSkinTrialPractice(){
@@ -4784,7 +4845,7 @@ function consumeSkinTrial(contextLabel){
   Save.store();
   if(sk && G.ownedSkins.indexOf(tid) < 0){
     setTimeout(() => {
-      toast("🥊 Trial finished (" + (contextLabel || "fight") + ")! Liked " + sk.name + "? Unlock it in Shop.", 3400);
+      toast("[[ico:glove]] Trial finished (" + (contextLabel || "fight") + ")! Liked " + sk.name + "? Unlock it in Shop.", 3400);
     }, 500);
   }
 }
@@ -4823,7 +4884,7 @@ function equipSkin(id){
 }
 
 function renderShopCoinPacks(){
-  let ph = '<div class="shop-sec-head"><div class="ssh-title">🪙 COIN PACKS · GEM EXCHANGE</div><div class="ssh-sub">EXCHANGE GEMS FOR INSTANT COIN BOOSTS</div></div><div class="shop-grid">';
+  let ph = '<div class="shop-sec-head"><div class="ssh-title">[[ico:coin]] COIN PACKS · GEM EXCHANGE</div><div class="ssh-sub">EXCHANGE GEMS FOR INSTANT COIN BOOSTS</div></div><div class="shop-grid">';
   const packs = CONFIG.coinPacks || [];
   const lastIdx = packs.length - 1;
   const order = lastIdx > 0 ? [lastIdx].concat(Array.from({ length: lastIdx }, (_, idx) => idx)) : [0];
@@ -4997,7 +5058,7 @@ function openWebPurchaseInfoModal(item, productId) {
   }
   const oneTime = item.kind === "feature" || item.kind === "bundle";
   openPhase2OfferModal({
-    badge: "📱 ANDROID APP PURCHASE",
+    badge: "[[ico:phone]] ANDROID APP PURCHASE",
     title: String(name).toUpperCase(),
     desc: (desc ? desc + " " : "") + "Store purchases can't complete on web — open Idle Slapper in the Android app to buy this.",
     meta: price ? (price + (oneTime ? " · One-time purchase" : "")) : "",
@@ -5031,7 +5092,7 @@ function openStoreCheckoutModal(item) {
     linesHtml = '<div class="mock-line"><img src="' + skinUrl(bd.skin) + '" alt="">' + sk.name + ' hand skin<span class="ml-amt">' + (skinOwned ? 'OWNED' : 'INCLUDED') + '</span></div>' +
       '<div class="mock-line">' + COIN_SVG + ' Coins<span class="ml-amt">+' + fmtNum(bundleCoinsOf(bd)) + '</span></div>' +
       '<div class="mock-line">' + GEM_SVG + ' Gems<span class="ml-amt">+' + fmtNum(bd.gems) + '</span></div>' +
-      '<div class="mock-line-power">⚡ ' + (sk.power ? sk.power.name + ': ' + skinPowerDesc(sk) : sk.desc) + '</div>';
+      '<div class="mock-line-power">[[ico:bolt]] ' + (sk.power ? sk.power.name + ': ' + skinPowerDesc(sk) : sk.desc) + '</div>';
   } else if (item.kind === "gem") {
     const pk = item.pack || (CONFIG.gemPacks || []).find(x => x.id === item.id);
     if (!pk) return;
@@ -5040,8 +5101,8 @@ function openStoreCheckoutModal(item) {
     priceStr = storePriceOf(gid, pk.price);
     const total = pk.gems + (pk.bonusGems || 0);
     linesHtml = '<div class="mock-line">' + GEM_SVG + ' Base Diamonds<span class="ml-amt">' + fmtNum(pk.gems) + '</span></div>' +
-      (pk.bonusGems > 0 ? '<div class="mock-line bonus-line">💎 Free Bonus Gems<span class="ml-amt">+' + fmtNum(pk.bonusGems) + '</span></div>' : '') +
-      '<div class="mock-line total-gem-line"><span>💎 Total Granted</span><span class="ml-amt">+' + fmtNum(total) + ' GEMS</span></div>';
+      (pk.bonusGems > 0 ? '<div class="mock-line bonus-line">[[ico:gem]] Free Bonus Gems<span class="ml-amt">+' + fmtNum(pk.bonusGems) + '</span></div>' : '') +
+      '<div class="mock-line total-gem-line"><span>[[ico:gem]] Total Granted</span><span class="ml-amt">+' + fmtNum(total) + ' GEMS</span></div>';
   } else if (item.kind === "feature") {
     const ft = item.data || item;
     const rawFid = (ft.id || "").replace(/^feature_/, "");
@@ -5051,7 +5112,7 @@ function openStoreCheckoutModal(item) {
     title = ft.name.toUpperCase();
     const fid = ft.id.startsWith("feature_") ? ft.id : "feature_" + ft.id;
     priceStr = storePriceOf(fid, ft.price);
-    linesHtml = '<div class="mock-line">⭐ Lifetime Upgrade<span class="ml-amt">PERMANENT</span></div>' +
+    linesHtml = '<div class="mock-line">[[ico:star]] Lifetime Upgrade<span class="ml-amt">PERMANENT</span></div>' +
       '<div class="mock-line-power">' + ft.desc + '</div>';
   }
 
@@ -5064,7 +5125,7 @@ function openStoreCheckoutModal(item) {
   const noteEl = $("mockNote");
   if (noteEl) {
     if (bridge && bridge.isNative && !hasLivePlayProducts) {
-      noteEl.textContent = "🧪 Sandbox Test Mode: Google Play Console app not yet created. Tap to test item unlock!";
+      noteEl.textContent = "[[ico:flask]] Sandbox Test Mode: Google Play Console app not yet created. Tap to test item unlock!";
     } else {
       noteEl.textContent = "Official Google Play & RevenueCat billing. Fast and secure checkout.";
     }
@@ -5120,7 +5181,7 @@ function grantStorePurchaseReward(item, txId) {
     const totalGems = pk.gems + (pk.bonusGems || 0);
     grantGems(totalGems);
     Sound.levelup();
-    rewardSummary = "💎 +" + fmtNum(totalGems) + " Gems added to your Vault!";
+    rewardSummary = "[[ico:gem]] +" + fmtNum(totalGems) + " Gems added to your Vault!";
   } else if (item.kind === "feature") {
     const ft = item.data || item;
     const rawFid = (ft.id || "").replace(/^feature_/, "");
@@ -5136,7 +5197,7 @@ function grantStorePurchaseReward(item, txId) {
     if (rawFid === "offline") G.offlineUnlocked = true;
     updateAdBoostersUi();
     Sound.levelup();
-    rewardSummary = "⭐ " + (ft.name || "Perk") + " activated permanently!";
+    rewardSummary = "[[ico:star]] " + (ft.name || "Perk") + " activated permanently!";
   }
 
   // Record transaction in ledger
@@ -5263,11 +5324,11 @@ if (restoreBtnEl) {
 }
 
 const AD_SPONSORS = [
-  { icon: "🥊", title: "Slap Master 3D", tag: "Maximum slaps. Zero cooldown. Play free now!" },
-  { icon: "👑", title: "Glove Tycoon Empire", tag: "Build your championship gym and train champions!" },
-  { icon: "⚡", title: "Mega Punch 2026", tag: "Knockout combos and supersonic blitzes await!" },
-  { icon: "🛡️", title: "Iron Fist Arena", tag: "Defend your title against 50 fighters!" },
-  { icon: "💎", title: "Diamond Brawler", tag: "Collect mythical gauntlets and crush the league!" }
+  { icon: "[[ico:glove]]", title: "Slap Master 3D", tag: "Maximum slaps. Zero cooldown. Play free now!" },
+  { icon: "[[ico:crown]]", title: "Glove Tycoon Empire", tag: "Build your championship gym and train champions!" },
+  { icon: "[[ico:bolt]]", title: "Mega Punch 2026", tag: "Knockout combos and supersonic blitzes await!" },
+  { icon: "[[ico:shield]]", title: "Iron Fist Arena", tag: "Defend your title against 50 fighters!" },
+  { icon: "[[ico:gem]]", title: "Diamond Brawler", tag: "Collect mythical gauntlets and crush the league!" }
 ];
 
 function playRewardedAd(onComplete, placement) {
@@ -5309,7 +5370,7 @@ function playRewardedAd(onComplete, placement) {
       if (ok) G.adRewardedGraceUntil = Date.now() + 120000;
       finishCb(ok);
     };
-    toast("📺 Loading AdMob Video...", 2000);
+    toast("[[ico:tv]] Loading AdMob Video...", 2000);
     window.__nativeBridge.showRewardedAd(done, placement).then((shown) => {
       if (!shown) {
         toast("Ad is preparing... please try again in a few seconds.", 3000);
@@ -5338,7 +5399,7 @@ function showWebAdModal(onComplete, _placement) {
   adActiveCallback = onComplete;
   adActiveIsInterstitial = false;
   const badgeEl = modal.querySelector(".ad-badge");
-  if (badgeEl) badgeEl.textContent = "🎬 SPONSORED AD";
+  if (badgeEl) badgeEl.textContent = "[[ico:clapper]] SPONSORED AD";
   
   const sponsor = AD_SPONSORS[Math.floor(Math.random() * AD_SPONSORS.length)];
   const iconEl = $("adScreenIcon");
@@ -5352,7 +5413,7 @@ function showWebAdModal(onComplete, _placement) {
   if (titleEl) titleEl.textContent = sponsor.title;
   if (tagEl) tagEl.textContent = sponsor.tag;
   if (claimBtn) {
-    claimBtn.textContent = "CLAIM REWARD ✕";
+    claimBtn.textContent = "CLAIM REWARD [[ico:x]]";
     claimBtn.style.display = "none";
     claimBtn.classList.remove("pulse-bounce");
   }
@@ -5382,7 +5443,7 @@ function showWebAdModal(onComplete, _placement) {
       if (countEl) countEl.textContent = "Reward in " + remaining + "s";
     } else {
       clearInterval(adTimerInterval);
-      if (countEl) countEl.textContent = "Reward Ready! ✓";
+      if (countEl) countEl.textContent = "Reward Ready! [[ico:check]]";
       if (claimBtn) {
         claimBtn.style.display = "block";
         claimBtn.classList.add("pulse-bounce");
@@ -5391,7 +5452,7 @@ function showWebAdModal(onComplete, _placement) {
   }, 1000);
 
   adTimeout = setTimeout(() => {
-    if (countEl) countEl.textContent = "Reward Ready! ✓";
+    if (countEl) countEl.textContent = "Reward Ready! [[ico:check]]";
     if (claimBtn) {
       claimBtn.style.display = "block";
       claimBtn.classList.add("pulse-bounce");
@@ -5428,7 +5489,7 @@ function activateCoinBoost() {
     G.adCoinBoostUntil = curNow + 10 * 60 * 1000;
     Save.store();
     updateAdBoostersUi();
-    toast(wasActive ? "💰 2X COIN BOOST REFRESHED TO 10 MINUTES!" : "💰 2X COIN BOOST ACTIVE FOR 10 MINUTES!", 3200);
+    toast(wasActive ? "[[ico:bag]] 2X COIN BOOST REFRESHED TO 10 MINUTES!" : "[[ico:bag]] 2X COIN BOOST ACTIVE FOR 10 MINUTES!", 3200);
     try { if (PFX.blast) PFX.blast(window.innerWidth * 0.25, window.innerHeight * 0.5); } catch{}
   }, "main_menu_coins");
 }
@@ -5442,7 +5503,7 @@ function activateDmgBoost() {
     G.adDmgWins = 5; G.adDmgAttempts = 8; G.adDmgBoostUntil = 0; G.fightAdBoostUsed = true;
     Save.store();
     updateAdBoostersUi();
-    toast(wasActive ? "💥 2X DAMAGE REFRESHED — 5 WINS / 8 FIGHTS!" : "💥 2X DAMAGE ACTIVE — NEXT 5 FIGHT WINS!", 3200);
+    toast(wasActive ? "[[ico:burst]] 2X DAMAGE REFRESHED — 5 WINS / 8 FIGHTS!" : "[[ico:burst]] 2X DAMAGE ACTIVE — NEXT 5 FIGHT WINS!", 3200);
     try { if (PFX.blast) PFX.blast(window.innerWidth * 0.75, window.innerHeight * 0.5); } catch{}
   }, "main_menu_damage");
 }
@@ -5508,7 +5569,7 @@ function maybeOpenRemoveAdsOffer() {
   const bundlePrice = storePriceOf("feature_vip_noads", "₹299");
   const raPrice = storePriceOf("feature_remove_ads", "₹199");
   openPhase2OfferModal({
-    badge: "🚫 TIRED OF ADS?",
+    badge: "[[ico:ban]] TIRED OF ADS?",
     title: "GO AD-FREE FOREVER",
     desc: G.vipUnlocked
       ? "Remove all interstitial & banner ads permanently while keeping optional rewarded boosts."
@@ -5555,7 +5616,7 @@ function maybeShowStarterSpotlight() {
   const price = storePriceOf("bundle_starter", bd.price);
   const sk = skinDef(bd.skin);
   openPhase2OfferModal({
-    badge: "🥊 STARTER PACK SPOTLIGHT",
+    badge: "[[ico:glove]] STARTER PACK SPOTLIGHT",
     title: bd.name.toUpperCase(),
     desc: "Boost past tough bosses! Get the " + (sk ? sk.name : "Heavy Iron") + " hand skin, " + fmtNum(bundleCoinsOf(bd)) + " coins & " + fmtNum(bd.gems) + " gems in one value pack.",
     meta: "Limited progression spotlight · " + price + " (Val " + (bd.valPrice || "₹499") + ")",
@@ -5585,8 +5646,8 @@ function needFundsBtnHtml(kind, extraClass) {
   if (left <= 0) return "";
   const cap = DAILY_CAPS[kind === "gems" ? "needGemsAds" : "needCoinsAds"];
   const label = kind === "gems"
-    ? ("🎬 +" + needFundsGemAmt() + " 💎 · AD (" + left + "/" + cap + ")")
-    : ("🎬 +" + fmtNum(needFundsCoinAmt()) + " 🪙 · AD (" + left + "/" + cap + ")");
+    ? ("[[ico:clapper]] +" + needFundsGemAmt() + " [[ico:gem]] · AD (" + left + "/" + cap + ")")
+    : ("[[ico:clapper]] +" + fmtNum(needFundsCoinAmt()) + " [[ico:coin]] · AD (" + left + "/" + cap + ")");
   return '<button type="button" class="need-funds-btn' + (extraClass ? " " + extraClass : "") + '" data-needfunds="' + kind + '">' + label + '</button>';
 }
 let _needFundsBusy = false;
@@ -5596,7 +5657,7 @@ function openNeedFundsOffer(kind) {
   const key = k === "gems" ? "needGemsAds" : "needCoinsAds";
   const d = ensureDaily();
   if (dailyCounterLeft(d.counters, key, DAILY_CAPS[key]) <= 0) {
-    toast("🎬 Daily ad bonus limit (3/3) reached — come back tomorrow!", 2600);
+    toast("[[ico:clapper]] Daily ad bonus limit (3/3) reached — come back tomorrow!", 2600);
     return;
   }
   const amt = k === "gems" ? needFundsGemAmt() : needFundsCoinAmt();
@@ -5605,17 +5666,17 @@ function openNeedFundsOffer(kind) {
   playRewardedAd((ok) => {
     _needFundsBusy = false;
     if (!ok) {
-      toast("🎬 Watch the full ad to claim your " + k + "!", 2400);
+      toast("[[ico:clapper]] Watch the full ad to claim your " + k + "!", 2400);
       return;
     }
     const dd = ensureDaily();
     if (!consumeDailyCounter(dd.counters, key, DAILY_CAPS[key])) return;
     if (k === "gems") {
       grantGems(amt);
-      toast("💎 +" + amt + " GEMS ADDED!", 2600);
+      toast("[[ico:gem]] +" + amt + " GEMS ADDED!", 2600);
     } else {
       creditCoinsQuiet(amt);
-      toast("🪙 +" + fmtNum(amt) + " COINS ADDED!", 2600);
+      toast("[[ico:coin]] +" + fmtNum(amt) + " COINS ADDED!", 2600);
     }
     Sound.levelup();
     if (G.tab === "attrs") renderAttrs();
@@ -5653,13 +5714,13 @@ function refillModeWithAd(mode) {
   const cfg = MODE_REFILL_META[mode];
   if (!cfg || _modeRefillBusy) return;
   if (!modeNeedsRefill(mode)) {
-    toast("✅ " + cfg.label + " is already ready!", 2200);
+    toast("[[ico:check]] " + cfg.label + " is already ready!", 2200);
     renderHub();
     return;
   }
   const d = ensureDaily();
   if (dailyCounterLeft(d.counters, cfg.key, DAILY_CAPS[cfg.key]) <= 0) {
-    toast("🎬 Daily " + cfg.label + " refills used (" + DAILY_CAPS[cfg.key] + "/" + DAILY_CAPS[cfg.key] + ")!", 2600);
+    toast("[[ico:clapper]] Daily " + cfg.label + " refills used (" + DAILY_CAPS[cfg.key] + "/" + DAILY_CAPS[cfg.key] + ")!", 2600);
     return;
   }
   _modeRefillBusy = true;
@@ -5667,7 +5728,7 @@ function refillModeWithAd(mode) {
   playRewardedAd((ok) => {
     _modeRefillBusy = false;
     if (!ok) {
-      toast("🎬 Ad cancelled — cooldown unchanged.", 2400);
+      toast("[[ico:clapper]] Ad cancelled — cooldown unchanged.", 2400);
       return;
     }
     const dd = ensureDaily();
@@ -5681,7 +5742,7 @@ function refillModeWithAd(mode) {
       G.prizeReadyAt = 0;
     }
     Sound.levelup();
-    toast("⚡ " + cfg.readyText, 2600);
+    toast("[[ico:bolt]] " + cfg.readyText, 2600);
     renderHub();
     Save.store();
   }, "mode_refill_" + mode);
@@ -5691,17 +5752,17 @@ function promptModeRefill(mode, waitStr) {
   if (!cfg) return;
   const left = dailyCounterLeft(ensureDaily().counters, cfg.key, DAILY_CAPS[cfg.key]);
   if (left <= 0) {
-    toast("⏳ " + cfg.label + " ready in " + waitStr + " (daily ad refills " + DAILY_CAPS[cfg.key] + "/" + DAILY_CAPS[cfg.key] + " used)", 2600);
+    toast("[[ico:hourglass]] " + cfg.label + " ready in " + waitStr + " (daily ad refills " + DAILY_CAPS[cfg.key] + "/" + DAILY_CAPS[cfg.key] + " used)", 2600);
     return;
   }
   openPhase2OfferModal({
-    badge: "⚡ MODE REFILL",
+    badge: "[[ico:bolt]] MODE REFILL",
     title: cfg.label + " ON COOLDOWN",
     desc: mode === "blitz"
       ? "Out of Blitz charges! Watch a short ad for +1 instant charge, or wait " + waitStr + "."
       : (cfg.label + " recharges in " + waitStr + ". Watch a short ad to play again immediately!"),
     meta: "Daily refills remaining: " + left + " / " + DAILY_CAPS[cfg.key],
-    primaryLabel: "🎬 REFILL NOW · AD",
+    primaryLabel: "[[ico:clapper]] REFILL NOW · AD",
     onPrimary: () => refillModeWithAd(mode),
     secondaryLabel: "WAIT (" + waitStr + ")",
     onSecondary: null
@@ -5717,7 +5778,7 @@ function updateAdBoostersUi() {
     raBtn.disabled = raOwned;
     raBtn.classList.toggle("owned", raOwned);
     const raPrice = $("hubRemoveAdsPrice");
-    if (raPrice) raPrice.textContent = raOwned ? "✓" : storePriceOf("feature_remove_ads", "₹199");
+    if (raPrice) raPrice.textContent = raOwned ? "[[ico:check]]" : storePriceOf("feature_remove_ads", "₹199");
     const raSub = $("hubRemoveAdsSub");
     if (raSub) raSub.textContent = raOwned ? "OWNED" : "ONE-TIME";
   }
@@ -5783,15 +5844,15 @@ function updateAdBoostersUi() {
     const titleEl = showcase.querySelector(".bcs-title");
     if (coinActive && dmgActive) {
       showcase.classList.add("both-active");
-      if (titleEl) titleEl.textContent = "⚡ DUAL OVERCHARGE";
+      if (titleEl) titleEl.textContent = "[[ico:bolt]] DUAL OVERCHARGE";
       showcaseDesc.textContent = "2X COINS & 2X DAMAGE ACTIVE";
     } else if (coinActive) {
       showcase.classList.add("coin-active");
-      if (titleEl) titleEl.textContent = "💰 2X COINS ACTIVE";
+      if (titleEl) titleEl.textContent = "[[ico:bag]] 2X COINS ACTIVE";
       showcaseDesc.textContent = "DOUBLE COINS FROM ALL KOS";
     } else if (dmgActive) {
       showcase.classList.add("dmg-active");
-      if (titleEl) titleEl.textContent = "💥 2X DAMAGE ACTIVE";
+      if (titleEl) titleEl.textContent = "[[ico:burst]] 2X DAMAGE ACTIVE";
       showcaseDesc.textContent = "2X DAMAGE \u00B7 " + dmgWins + " WINS LEFT";
     } else {
       if (titleEl) titleEl.textContent = "PASSIVE BUFFS";
@@ -5804,10 +5865,10 @@ function updateAdBoostersUi() {
   if (bossAdBtn) {
     if (dmgActive) {
       bossAdBtn.disabled = true;
-      bossAdBtn.textContent = "⚡ 2X DMG · " + dmgWins + " WINS LEFT";
+      bossAdBtn.textContent = "[[ico:bolt]] 2X DMG · " + dmgWins + " WINS LEFT";
     } else {
       bossAdBtn.disabled = false;
-      bossAdBtn.textContent = "⚡ 2X DAMAGE · AD";
+      bossAdBtn.textContent = "[[ico:bolt]] 2X DAMAGE · AD";
     }
   }
 }
@@ -5817,7 +5878,7 @@ setInterval(updateAdBoostersUi, 500);
  // Hub countdown labels (Boss Rush recharge / Blitz charges) were one-shot
  // strings from renderHub and froze while the player idled on Home; refresh
  // just those labels once a second while Home is on screen.
- function refreshHubCountdowns(){if(G.tab!=="home"||G.menuOpen)return;try{tickCharges()}catch{}const _now=Date.now();const _dlyC=ensureDaily().counters;const chCard=$("hubChallengeCard");if(chCard&&challengeUnlocked()){const dc=currentDailyChallenge();const chSub=$("hubChallengeSub"),chBdg=$("hubChallengeBadge"),chRef=$("hubChallengeRefill");const cLeft=dailyCounterLeft(_dlyC,"challengeRetry",DAILY_CAPS.challengeRetry);const _mg=miniGameForDate(dc.dateKey);paintDailyHub(_mg);if(dc.won&&!G.testMode){if(chSub)chSub.textContent=_mg.icon+" "+_mg.name+" · COMPLETED TODAY";if(chRef)chRef.style.display="none";if(chBdg){chBdg.textContent="WON ✓";{const _ct=$("hubDailyChipTry");if(_ct)_ct.textContent="✅ DONE TODAY"};chBdg.style.display=""}}else if(dc.attempted&&!dc.won&&!G.testMode){if(chSub)chSub.textContent=_mg.icon+" "+_mg.name+" · UP TO +10 💎";if(chRef){chRef.style.display=cLeft>0?"inline-flex":"none";chRef.textContent="🎬 RETRY · AD ("+cLeft+"/"+DAILY_CAPS.challengeRetry+")"}if(chBdg){chBdg.textContent="RETRY · AD";chBdg.style.display=""}}else{if(chSub)chSub.textContent=_mg.icon+" "+_mg.name+" · "+_mg.secs+"s · UP TO +10 💎";if(chRef)chRef.style.display="none";if(chBdg){chBdg.textContent="UP TO +10 💎";chBdg.style.display=""}}}const pkCard=$("hubPlinkoCard");if(pkCard){pkCard.classList.toggle("locked",!plinkoUnlocked());const pkSub=$("hubPlinkoSub");const pkCool=!G.testMode&&plinkoUnlocked()&&_now<(G.plinkoReadyAt||0);if(pkSub){if(!plinkoUnlocked()){pkSub.textContent="DEFEAT THE SUMO (#15) TO UNLOCK";pkCard.style.opacity="0.55"}else if(pkCool){pkSub.textContent="READY IN "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-_now)/1000));pkCard.style.opacity=""}else{pkSub.textContent=(G.plinko&&G.plinko.bestCoins)?("MAX 850× · BEST "+formatPlinkoSummaryCoins(G.plinko.bestCoins)):"MAX 850× JACKPOT";pkCard.style.opacity=""}}const pkRef=$("hubPlinkoRefill");if(pkRef){const pkLeft=dailyCounterLeft(_dlyC,"refillPlinko",DAILY_CAPS.refillPlinko);pkRef.style.display=(pkCool&&pkLeft>0)?"inline-flex":"none";pkRef.textContent="🎬 REFILL · AD ("+pkLeft+"/3)"}}const bCard=$("hubBlitzCard");if(bCard){const bSub=$("hubBlitzSub");const bOpen=G.testMode||G.defeated.size>=10;const bBadge=$("hubBlitzBadge");const bCool=bOpen&&!G.testMode&&(G.blitzCharges||0)<=0;if(bSub){if(!bOpen){bSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";bCard.style.opacity="0.55";bCard.classList.add("locked");if(bBadge)bBadge.textContent="\u{1F512} 10 KOS"}else if(bCool){bSub.textContent="NEXT CHARGE IN "+fmtTime(Math.ceil(((G.blitzChargeAt||0)-_now)/1000));bCard.style.opacity="0.55";bCard.classList.remove("locked");if(bBadge)bBadge.textContent="\u23F3 NO CHARGES"}else{bSub.textContent=(G.blitzBest?"BEST "+fmtNum(G.blitzBest)+" DMG \u00B7 ":"")+"20S SCORE ATTACK \u00B7 "+(G.testMode?"\u221E":(G.blitzCharges||0)+"/2")+" CHARGES";bCard.style.opacity="";bCard.classList.remove("locked");if(bBadge)bBadge.textContent=G.blitzBest?("BEST "+fmtNum(G.blitzBest)):"NEW"}}const bRef=$("hubBlitzRefill");if(bRef){const bLeft=dailyCounterLeft(_dlyC,"refillBlitz",3);bRef.style.display=(bCool&&bLeft>0)?"inline-flex":"none";bRef.textContent="🎬 +1 CHARGE · AD ("+bLeft+"/3)"}}const pCard=$("hubPrizeCard");if(pCard){const pSub=$("hubPrizeSub");const pOpen=prizeUnlocked();const pHasRun=!!(G._activePrizeRun&&G._activePrizeRun.floorsCleared>0);const pCool=pOpen&&!pHasRun&&!G.testMode&&G.prizeReadyAt&&_now<G.prizeReadyAt;if(pSub){if(!pOpen){pSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";pCard.style.opacity="0.55";pCard.classList.add("locked")}else if(pHasRun){pSub.textContent="RESUME FLOOR "+G._activePrizeRun.floor+" · "+fmtNum((G._activePrizeRun.pot&&G._activePrizeRun.pot.coins)||0)+" 🪙 POT";pCard.style.opacity="";pCard.classList.remove("locked")}else if(pCool){pSub.textContent="READY IN "+fmtTime(Math.ceil((G.prizeReadyAt-_now)/1000));pCard.style.opacity="0.55";pCard.classList.remove("locked")}else{pSub.textContent=(G.prizeBestFloor?("BEST FLOOR "+G.prizeBestFloor+" \u00B7 "):"")+"PICK RISK \u00B7 CASH OUT OR BUST";pCard.style.opacity="";pCard.classList.remove("locked")}}const pRef=$("hubPrizeRefill");if(pRef){const pLeft=dailyCounterLeft(_dlyC,"refillPrize",DAILY_CAPS.refillPrize);pRef.style.display=(pCool&&pLeft>0)?"inline-flex":"none";pRef.textContent="🎬 REFILL · AD ("+pLeft+"/3)"}}updateModeStatusPills()}
+ function refreshHubCountdowns(){if(G.tab!=="home"||G.menuOpen)return;try{tickCharges()}catch{}const _now=Date.now();const _dlyC=ensureDaily().counters;const chCard=$("hubChallengeCard");if(chCard&&challengeUnlocked()){const dc=currentDailyChallenge();const chSub=$("hubChallengeSub"),chBdg=$("hubChallengeBadge"),chRef=$("hubChallengeRefill");const cLeft=dailyCounterLeft(_dlyC,"challengeRetry",DAILY_CAPS.challengeRetry);const _mg=miniGameForDate(dc.dateKey);paintDailyHub(_mg);if(dc.won&&!G.testMode){if(chSub)chSub.textContent=_mg.icon+" "+_mg.name+" · COMPLETED TODAY";if(chRef)chRef.style.display="none";if(chBdg){chBdg.textContent="WON [[ico:check]]";{const _ct=$("hubDailyChipTry");if(_ct)_ct.textContent="[[ico:check]] DONE TODAY"};chBdg.style.display=""}}else if(dc.attempted&&!dc.won&&!G.testMode){if(chSub)chSub.textContent=_mg.icon+" "+_mg.name+" · UP TO +10 [[ico:gem]]";if(chRef){chRef.style.display=cLeft>0?"inline-flex":"none";chRef.textContent="[[ico:clapper]] RETRY · AD ("+cLeft+"/"+DAILY_CAPS.challengeRetry+")"}if(chBdg){chBdg.textContent="RETRY · AD";chBdg.style.display=""}}else{if(chSub)chSub.textContent=_mg.icon+" "+_mg.name+" · "+_mg.secs+"s · UP TO +10 [[ico:gem]]";if(chRef)chRef.style.display="none";if(chBdg){chBdg.textContent="UP TO +10 [[ico:gem]]";chBdg.style.display=""}}}const pkCard=$("hubPlinkoCard");if(pkCard){pkCard.classList.toggle("locked",!plinkoUnlocked());const pkSub=$("hubPlinkoSub");const pkCool=!G.testMode&&plinkoUnlocked()&&_now<(G.plinkoReadyAt||0);if(pkSub){if(!plinkoUnlocked()){pkSub.textContent="DEFEAT THE SUMO (#15) TO UNLOCK";pkCard.style.opacity="0.55"}else if(pkCool){pkSub.textContent="READY IN "+fmtTime(Math.ceil(((G.plinkoReadyAt||0)-_now)/1000));pkCard.style.opacity=""}else{pkSub.textContent=(G.plinko&&G.plinko.bestCoins)?("MAX 850× · BEST "+formatPlinkoSummaryCoins(G.plinko.bestCoins)):"MAX 850× JACKPOT";pkCard.style.opacity=""}}const pkRef=$("hubPlinkoRefill");if(pkRef){const pkLeft=dailyCounterLeft(_dlyC,"refillPlinko",DAILY_CAPS.refillPlinko);pkRef.style.display=(pkCool&&pkLeft>0)?"inline-flex":"none";pkRef.textContent="[[ico:clapper]] REFILL · AD ("+pkLeft+"/3)"}}const bCard=$("hubBlitzCard");if(bCard){const bSub=$("hubBlitzSub");const bOpen=G.testMode||G.defeated.size>=10;const bBadge=$("hubBlitzBadge");const bCool=bOpen&&!G.testMode&&(G.blitzCharges||0)<=0;if(bSub){if(!bOpen){bSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";bCard.style.opacity="0.55";bCard.classList.add("locked");if(bBadge)bBadge.textContent="[[ico:lock]] 10 KOS"}else if(bCool){bSub.textContent="NEXT CHARGE IN "+fmtTime(Math.ceil(((G.blitzChargeAt||0)-_now)/1000));bCard.style.opacity="0.55";bCard.classList.remove("locked");if(bBadge)bBadge.textContent="[[ico:hourglass]] NO CHARGES"}else{bSub.textContent=(G.blitzBest?"BEST "+fmtNum(G.blitzBest)+" DMG \u00B7 ":"")+"20S SCORE ATTACK \u00B7 "+(G.testMode?"\u221E":(G.blitzCharges||0)+"/2")+" CHARGES";bCard.style.opacity="";bCard.classList.remove("locked");if(bBadge)bBadge.textContent=G.blitzBest?("BEST "+fmtNum(G.blitzBest)):"NEW"}}const bRef=$("hubBlitzRefill");if(bRef){const bLeft=dailyCounterLeft(_dlyC,"refillBlitz",3);bRef.style.display=(bCool&&bLeft>0)?"inline-flex":"none";bRef.textContent="[[ico:clapper]] +1 CHARGE · AD ("+bLeft+"/3)"}}const pCard=$("hubPrizeCard");if(pCard){const pSub=$("hubPrizeSub");const pOpen=prizeUnlocked();const pHasRun=!!(G._activePrizeRun&&G._activePrizeRun.floorsCleared>0);const pCool=pOpen&&!pHasRun&&!G.testMode&&G.prizeReadyAt&&_now<G.prizeReadyAt;if(pSub){if(!pOpen){pSub.textContent="DEFEAT THE MONKEY (#10) TO UNLOCK";pCard.style.opacity="0.55";pCard.classList.add("locked")}else if(pHasRun){pSub.textContent="RESUME FLOOR "+G._activePrizeRun.floor+" · "+fmtNum((G._activePrizeRun.pot&&G._activePrizeRun.pot.coins)||0)+" [[ico:coin]] POT";pCard.style.opacity="";pCard.classList.remove("locked")}else if(pCool){pSub.textContent="READY IN "+fmtTime(Math.ceil((G.prizeReadyAt-_now)/1000));pCard.style.opacity="0.55";pCard.classList.remove("locked")}else{pSub.textContent=(G.prizeBestFloor?("BEST FLOOR "+G.prizeBestFloor+" \u00B7 "):"")+"PICK RISK \u00B7 CASH OUT OR BUST";pCard.style.opacity="";pCard.classList.remove("locked")}}const pRef=$("hubPrizeRefill");if(pRef){const pLeft=dailyCounterLeft(_dlyC,"refillPrize",DAILY_CAPS.refillPrize);pRef.style.display=(pCool&&pLeft>0)?"inline-flex":"none";pRef.textContent="[[ico:clapper]] REFILL · AD ("+pLeft+"/3)"}}updateModeStatusPills()}
 setInterval(refreshHubCountdowns, 1000);
 
 function todayKey(offsetDays){const d=new Date;const cur=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");const base=(G.lastDayKey&&cur<G.lastDayKey)?G.lastDayKey:cur;if(!offsetDays){if(!G.lastDayKey||cur>G.lastDayKey)G.lastDayKey=cur;return base;}const p=base.split("-").map(Number);const u=new Date(Date.UTC(p[0],p[1]-1,p[2]+(offsetDays|0)));return u.getUTCFullYear()+"-"+String(u.getUTCMonth()+1).padStart(2,"0")+"-"+String(u.getUTCDate()).padStart(2,"0")}function dailyStage(){return Math.max(1,Math.min(10,Math.floor(((G.unlocked||1)-1)/5)+1))}function dailyTier(){const n=G.defeated.size;return n<10?0:n<20?1:n<35?2:3}function highestDefeatedBounty(){let best=-1;for(const idx of G.defeated)if(idx>best)best=idx;return ENEMIES[Math.max(0,best)].bounty}function seededPick(seedStr,pool,count){let h=2166136261;for(let i=0;i<seedStr.length;i++){h^=seedStr.charCodeAt(i);h=Math.imul(h,16777619)}const rnd=()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296};const arr=pool.slice();for(let i=arr.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=arr[i];arr[i]=arr[j];arr[j]=t}return arr.slice(0,count)}
@@ -5838,7 +5899,7 @@ const QUEST_DEFS={
   stuns:{label:(t)=>"Stun enemies "+t+"× today",targets:[3,6,10,15],maxTarget:24,gentleScale:true,unlocked:()=>(G.attrs.stun||0)>=1||hasSkill("thunderclap")||specLevel("uppercut")>0,dynamicCoins:true,reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.70,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
   parries:{label:(t)=>"Block or Counter-Block "+t+" hit"+(t>1?"s":"")+" today",targets:[3,6,10,15],maxTarget:24,gentleScale:true,unlocked:()=>hasSkill("deflect")||specLevel("barrier")>0,dynamicCoins:true,reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.75,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
   heavies:{label:(t)=>"Land "+t+" Heavy or Ultimate slaps today",targets:[6,14,25,40],maxTarget:80,gentleScale:true,unlocked:()=>hasSkill("heavySlap")||hasSkill("ultimateSlap"),dynamicCoins:true,reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.80,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
-  starClears:{label:(t)=>"Earn ≥2★ in "+t+" battle"+(t>1?"s":"")+" today",targets:[2,3,5,7],maxTarget:10,gentleScale:true,reward:()=>({coins:0,gems:3})},
+  starClears:{label:(t)=>"Earn ≥2[[ico:star]] in "+t+" battle"+(t>1?"s":"")+" today",targets:[2,3,5,7],maxTarget:10,gentleScale:true,reward:()=>({coins:0,gems:3})},
   luckyHits:{label:(t)=>"Land "+t+" Lucky Strike"+(t>1?"s":"")+" today",targets:[3,6,10,16],maxTarget:30,gentleScale:true,unlocked:()=>(G.attrs.luck||0)>=1||skinBonus("luck")>0,dynamicCoins:true,reward:()=>({coins:calcCappedBasisCoins({basis:upgradeRewardBasis(),mult:0.75,coinMult:stats().coinMult,bounty:highestDefeatedBounty(),capMult:2}),gems:0})},
   worldKills:{label:(t)=>"Defeat "+t+" World Realm foe"+(t>1?"s":"")+" today",targets:[2,4,6,8],maxTarget:12,gentleScale:true,unlocked:()=>G.defeated.has(59)||!!G.gameCompleted||(G.prestigeCount||0)>0,reward:()=>({coins:0,gems:4})},
   watchAds:{label:(t)=>"Watch "+t+" rewarded ad"+(t>1?"s":"")+" today",targets:[2,3,4,5]}
@@ -5921,23 +5982,23 @@ function rerollQuest(i){
   const onBoard={};d.quests.forEach((x)=>{onBoard[x.id]=true});
   const candidates=questPoolIds().filter((id)=>id!==q.id&&!onBoard[id]);
   const adsAvail=q.id!=="watchAds"&&!onBoard["watchAds"];
-  if(!candidates.length&&!adsAvail){toast("\u{1F3B2} No other quests available today.",2600);return}
+  if(!candidates.length&&!adsAvail){toast("[[ico:dice]] No other quests available today.",2600);return}
   G._questRerollBusy=true;
   Sound.unlock();
   playRewardedAd((ok)=>{
     G._questRerollBusy=false;
-    if(!ok){toast("\u{1F3AC} Ad not completed \u2014 quest kept.",2600);if(G.tab==="quests")renderQuests();return}
+    if(!ok){toast("[[ico:clapper]] Ad not completed \u2014 quest kept.",2600);if(G.tab==="quests")renderQuests();return}
     const dd=ensureDaily();
     const cur=dd.quests[i];
     if(!cur||dd.claimed.indexOf(i)>=0||cur.id!==q.id){if(G.tab==="quests")renderQuests();return}
     const boardNow={};dd.quests.forEach((x)=>{boardNow[x.id]=true});
     const nid=pickRerollQuestId(cur.id,boardNow);
-    if(!nid){toast("\u{1F3B2} No other quests available today.",2600);if(G.tab==="quests")renderQuests();return}
+    if(!nid){toast("[[ico:dice]] No other quests available today.",2600);if(G.tab==="quests")renderQuests();return}
     const nq=buildQuest(nid,dd.date);
     nq.base=dd.counters[nid]||0;
     dd.quests[i]=nq;
     try{Sound.levelup()}catch{}
-    toast("\u{1F3B2} Quest rerolled: "+QUEST_DEFS[nid].label(nq.target),2800);
+    toast("[[ico:dice]] Quest rerolled: "+QUEST_DEFS[nid].label(nq.target),2800);
     if(G.tab==="quests")renderQuests();
     renderQuestBadge();
     Save.store();
@@ -5951,14 +6012,14 @@ function questLiveCoins(q){
 function ensureDaily(){const tk=todayKey();const defCounters=defaultDaily().counters;if(!G.daily||isForwardKey(tk,G.daily.date)){G.daily={date:tk,counters:defCounters,quests:genQuests(tk),claimed:[]}}else{G.daily.counters=Object.assign(defCounters,G.daily.counters||{});if(G.daily.counters.hardClear==null)G.daily.counters.hardClear=G.daily.counters.hardClears||0;if(!Array.isArray(G.daily.quests)||!G.daily.quests.length)G.daily.quests=genQuests(G.daily.date||tk);}return G.daily}
 function weeklyLiveCoins(q){return liveWeeklyCoins(q,{bounty:highestDefeatedBounty(),coinMult:baseCoinMultNoBoost()})}
 function buildWeeklyBoard(weekKey){return buildWeeklyMissions(weekKey,{tier:weeklyTierFor(G.defeated.size),upgradeBasis:upgradeRewardBasis(),coinMult:stats().coinMult,bounty:highestDefeatedBounty()})}
-function ensureWeekly(){const mk=mondayKey();const defC=defaultWeeklyCounters();if(G.weekly&&isForwardKey(mk,G.weekly.weekKey)){const carry=completedUnclaimedWeeklyMissions(G.weekly,{bounty:highestDefeatedBounty(),coinMult:stats().coinMult});if(carry.count>0||carry.completionGems>0){if(carry.coins>0){G.totalCoins+=carry.coins;syncCoinsToTruth()}if(carry.gems>0)grantGems(carry.gems);G.stats.questsDone=(G.stats.questsDone||0)+carry.count;setTimeout(()=>toast("📅 Weekly missions auto-claimed: +"+fmtNum(carry.coins)+" coins"+(carry.gems?" · +"+carry.gems+" 💎":"")+(carry.completionGems?" (incl. +"+carry.completionGems+" 💎 completion bonus)":"")+" ("+carry.count+" completed before rotation)",3600),600)}}if(!G.weekly||isForwardKey(mk,G.weekly.weekKey)){G.weekly={weekKey:mk,counters:defC,quests:buildWeeklyBoard(mk),claimed:[],completionClaimed:false,completionGems:WEEKLY_COMPLETION_GEMS}}else{G.weekly.counters=Object.assign(defC,G.weekly.counters||{});if(!Array.isArray(G.weekly.quests)||!G.weekly.quests.length)G.weekly.quests=buildWeeklyBoard(G.weekly.weekKey||mk);if(!Array.isArray(G.weekly.claimed))G.weekly.claimed=[];if(typeof G.weekly.completionClaimed!=="boolean")G.weekly.completionClaimed=false;if(!(G.weekly.completionGems>0))G.weekly.completionGems=WEEKLY_COMPLETION_GEMS;if(G.weekly.weekKey&&!G.weekly.quests.some((q)=>q&&q.id==="watchAds")){const adsQ=buildWeeklyBoard(G.weekly.weekKey).find((q)=>q.id==="watchAds");if(adsQ)ensureWatchAdsMission(G.weekly,adsQ)}}return G.weekly}
+function ensureWeekly(){const mk=mondayKey();const defC=defaultWeeklyCounters();if(G.weekly&&isForwardKey(mk,G.weekly.weekKey)){const carry=completedUnclaimedWeeklyMissions(G.weekly,{bounty:highestDefeatedBounty(),coinMult:stats().coinMult});if(carry.count>0||carry.completionGems>0){if(carry.coins>0){G.totalCoins+=carry.coins;syncCoinsToTruth()}if(carry.gems>0)grantGems(carry.gems);G.stats.questsDone=(G.stats.questsDone||0)+carry.count;setTimeout(()=>toast("[[ico:calendar]] Weekly missions auto-claimed: +"+fmtNum(carry.coins)+" coins"+(carry.gems?" · +"+carry.gems+" [[ico:gem]]":"")+(carry.completionGems?" (incl. +"+carry.completionGems+" [[ico:gem]] completion bonus)":"")+" ("+carry.count+" completed before rotation)",3600),600)}}if(!G.weekly||isForwardKey(mk,G.weekly.weekKey)){G.weekly={weekKey:mk,counters:defC,quests:buildWeeklyBoard(mk),claimed:[],completionClaimed:false,completionGems:WEEKLY_COMPLETION_GEMS}}else{G.weekly.counters=Object.assign(defC,G.weekly.counters||{});if(!Array.isArray(G.weekly.quests)||!G.weekly.quests.length)G.weekly.quests=buildWeeklyBoard(G.weekly.weekKey||mk);if(!Array.isArray(G.weekly.claimed))G.weekly.claimed=[];if(typeof G.weekly.completionClaimed!=="boolean")G.weekly.completionClaimed=false;if(!(G.weekly.completionGems>0))G.weekly.completionGems=WEEKLY_COMPLETION_GEMS;if(G.weekly.weekKey&&!G.weekly.quests.some((q)=>q&&q.id==="watchAds")){const adsQ=buildWeeklyBoard(G.weekly.weekKey).find((q)=>q.id==="watchAds");if(adsQ)ensureWatchAdsMission(G.weekly,adsQ)}}return G.weekly}
 function questsUnlocked(){return G.defeated.has(9)}
 function weeklyDefById(id){return WEEKLY_MISSION_DEFS.find((m)=>m.id===id)||null}
 function weeklyProg(w,q){return Math.max(0,(w.counters&&w.counters[q.id])||0)}
 function weeklyClaimableCount(){if(!questsUnlocked())return 0;const w=ensureWeekly();let n=0;for(let i=0;i<w.quests.length;i++){if(w.claimed.indexOf(i)<0&&weeklyProg(w,w.quests[i])>=w.quests[i].target)n++}if(weeklyCompletionState(w).claimable)n++;return n}
 function dailyAdd(key,n){if(!questsUnlocked())return;const d=ensureDaily();if(typeof d.counters[key]!=="number")d.counters[key]=0;const prev=d.counters[key];d.counters[key]+=n;const w=ensureWeekly();let wHit=false;if(Object.prototype.hasOwnProperty.call(w.counters,key)){const wPrev=w.counters[key]||0;w.counters[key]=wPrev+n;for(let wi=0;wi<w.quests.length;wi++){const wq=w.quests[wi];if(wq.id===key&&w.claimed.indexOf(wi)<0&&wPrev<wq.target&&w.counters[key]>=wq.target){wHit=true;break}}}if(G.tab==="quests")renderQuests();let dHit=false;for(let i=0;i<d.quests.length;i++){const q=d.quests[i];if(q.id===key&&d.claimed.indexOf(i)<0&&(prev-(q.base||0))<q.target&&questProg(d,q)>=q.target){dHit=true;break}}if(dHit||wHit)renderQuestBadge()}
 function questClaimableCount(){if(!questsUnlocked())return 0;const d=ensureDaily();let n=0;for(let i=0;i<d.quests.length;i++){if(d.claimed.indexOf(i)<0&&questProg(d,d.quests[i])>=d.quests[i].target)n++}return n}
-function renderQuestBadge(){const badge=$("hubQuestBadge");const sub=$("hubQuestsSub");const qBtn=$("hubQuestsBtn");if(!questsUnlocked()){if(badge)badge.style.display="none";if(sub)sub.textContent="🔒 #10";if(qBtn)qBtn.classList.add("locked-slot");updateMoreBadge();return}if(qBtn)qBtn.classList.remove("locked-slot");const dReady=questClaimableCount();const wReady=weeklyClaimableCount();const n=dReady+wReady;if(badge){badge.style.display=n>0?"":"none";badge.textContent=n}if(sub){const d=ensureDaily();sub.textContent=n>0?(n+" READY!"):(d.claimed.length+"/"+d.quests.length+" DONE")}updateMoreBadge()}
+function renderQuestBadge(){const badge=$("hubQuestBadge");const sub=$("hubQuestsSub");const qBtn=$("hubQuestsBtn");if(!questsUnlocked()){if(badge)badge.style.display="none";if(sub)sub.textContent="[[ico:lock]] #10";if(qBtn)qBtn.classList.add("locked-slot");updateMoreBadge();return}if(qBtn)qBtn.classList.remove("locked-slot");const dReady=questClaimableCount();const wReady=weeklyClaimableCount();const n=dReady+wReady;if(badge){badge.style.display=n>0?"":"none";badge.textContent=n}if(sub){const d=ensureDaily();sub.textContent=n>0?(n+" READY!"):(d.claimed.length+"/"+d.quests.length+" DONE")}updateMoreBadge()}
 function renderQuests(){
   const d=ensureDaily();
   const w=ensureWeekly();
@@ -5984,17 +6045,17 @@ function renderQuests(){
       const dow=now.getDay();const daysToMon=dow===0?1:(8-dow);
       const nextMon=new Date(now.getFullYear(),now.getMonth(),now.getDate()+daysToMon);
       const hrsLeft=Math.max(1,Math.floor((nextMon-now)/3600000));
-      rTxt.textContent="⏱ WEEKLY · RESETS MON IN "+Math.floor(hrsLeft/24)+"D "+String(hrsLeft%24)+"H";
+      rTxt.textContent="[[ico:timer]] WEEKLY · RESETS MON IN "+Math.floor(hrsLeft/24)+"D "+String(hrsLeft%24)+"H";
     }else{
       const nextMid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
       const minsLeft=Math.max(1,Math.floor((nextMid-now)/60000));
-      rTxt.textContent="⏱ RESETS IN "+Math.floor(minsLeft/60)+"H "+String(minsLeft%60).padStart(2,"0")+"M";
+      rTxt.textContent="[[ico:timer]] RESETS IN "+Math.floor(minsLeft/60)+"H "+String(minsLeft%60).padStart(2,"0")+"M";
     }
   }
   if(!questsUnlocked()){
     $("questsSub").textContent="LOCKED";
     if(caBtn)caBtn.style.display="none";
-    $("questList").innerHTML='<div class="locked-panel">\uD83D\uDD12 Daily &amp; Weekly quests are locked.<br>Defeat the Mischievous Monkey (#10) to unlock quests.</div>';
+    $("questList").innerHTML='<div class="locked-panel">[[ico:lock]] Daily &amp; Weekly quests are locked.<br>Defeat the Mischievous Monkey (#10) to unlock quests.</div>';
     return;
   }
   if(caBtn&&!caBtn.__bound){
@@ -6038,7 +6099,7 @@ function renderQuests(){
     for(let i=0;i<w.quests.length;i++){if(w.claimed.indexOf(i)<0&&weeklyProg(w,w.quests[i])>=w.quests[i].target)wReady.push(i)}
     if(caBtn){caBtn.style.display=wReady.length>0?"inline-flex":"none";caBtn.textContent="CLAIM ALL ("+wReady.length+")";}
     const comp=weeklyCompletionState(w);
-    const compBanner='<div class="quest-row weekly-completion'+(comp.claimable?" done claimable":"")+'"><div class="quest-main"><div class="quest-medal" aria-hidden="true">🏆</div><div class="quest-body"><div class="quest-top"><div class="quest-name">'+(comp.required<comp.total?("Complete any "+comp.required+" of "+comp.total+" missions"):("Complete all "+comp.total+" missions"))+'</div><div class="quest-reward"><span class="q-chip gem">'+GEM_SVG_SM+"<b>"+comp.gems+"</b></span></div></div>"+'<div class="quest-bar"><i style="width:'+Math.min(100,Math.floor(comp.claimedCount/Math.max(1,comp.required)*100))+'%"></i></div>'+'<div class="quest-bot"><div class="quest-prog">'+comp.claimedCount+" / "+comp.required+' claimed</div>'+(comp.claimed?'<span class="quest-claimed-tag"><span class="qct-check">✓</span>CLAIMED</span>':comp.claimable?'<button class="quest-claim" data-wcompletion="1">CLAIM</button>':'<span class="quest-claimed-tag">IN PROGRESS</span>')+"</div></div></div></div>";
+    const compBanner='<div class="quest-row weekly-completion'+(comp.claimable?" done claimable":"")+'"><div class="quest-main"><div class="quest-medal" aria-hidden="true">[[ico:trophy]]</div><div class="quest-body"><div class="quest-top"><div class="quest-name">'+(comp.required<comp.total?("Complete any "+comp.required+" of "+comp.total+" missions"):("Complete all "+comp.total+" missions"))+'</div><div class="quest-reward"><span class="q-chip gem">'+GEM_SVG_SM+"<b>"+comp.gems+"</b></span></div></div>"+'<div class="quest-bar"><i style="width:'+Math.min(100,Math.floor(comp.claimedCount/Math.max(1,comp.required)*100))+'%"></i></div>'+'<div class="quest-bot"><div class="quest-prog">'+comp.claimedCount+" / "+comp.required+' claimed</div>'+(comp.claimed?'<span class="quest-claimed-tag"><span class="qct-check">[[ico:check]]</span>CLAIMED</span>':comp.claimable?'<button class="quest-claim" data-wcompletion="1">CLAIM</button>':'<span class="quest-claimed-tag">IN PROGRESS</span>')+"</div></div></div></div>";
     $("questList").innerHTML=compBanner+w.quests.map((q,i)=>{
       const def=weeklyDefById(q.id);if(!def)return"";
       const cur=Math.min(weeklyProg(w,q),q.target);
@@ -6047,7 +6108,7 @@ function renderQuests(){
       const pct=Math.min(100,Math.floor(cur/q.target*100));
       const wCoins=claimed?(q.coins||0):weeklyLiveCoins(q);
       const reward=(wCoins?'<span class="q-chip coin">'+COIN_SVG+"<b>"+fmtNum(wCoins)+"</b></span>":"")+(q.gems?'<span class="q-chip gem">'+GEM_SVG_SM+"<b>"+q.gems+"</b></span>":"");
-      return'<div class="quest-row'+(done?" done":"")+(done&&!claimed?" claimable":"")+'">'+'<div class="quest-main"><div class="quest-medal" aria-hidden="true">'+(QUEST_ICONS[q.id]||"\u2B50")+'</div><div class="quest-body"><div class="quest-top"><div class="quest-name">'+def.label(q.target)+'</div><div class="quest-reward">'+reward+"</div></div>"+'<div class="quest-bar"><i style="width:'+pct+'%"></i></div>'+'<div class="quest-bot"><div class="quest-prog">'+fmtNum(cur)+" / "+fmtNum(q.target)+"</div>"+(claimed?'<span class="quest-claimed-tag"><span class="qct-check">✓</span>CLAIMED</span>':done?'<button class="quest-claim" data-wclaim="'+i+'">CLAIM</button>':'<span class="quest-claimed-tag">IN PROGRESS</span>')+"</div></div></div></div>";
+      return'<div class="quest-row'+(done?" done":"")+(done&&!claimed?" claimable":"")+'">'+'<div class="quest-main"><div class="quest-medal" aria-hidden="true">'+(QUEST_ICONS[q.id]||"[[ico:star]]")+'</div><div class="quest-body"><div class="quest-top"><div class="quest-name">'+def.label(q.target)+'</div><div class="quest-reward">'+reward+"</div></div>"+'<div class="quest-bar"><i style="width:'+pct+'%"></i></div>'+'<div class="quest-bot"><div class="quest-prog">'+fmtNum(cur)+" / "+fmtNum(q.target)+"</div>"+(claimed?'<span class="quest-claimed-tag"><span class="qct-check">[[ico:check]]</span>CLAIMED</span>':done?'<button class="quest-claim" data-wclaim="'+i+'">CLAIM</button>':'<span class="quest-claimed-tag">IN PROGRESS</span>')+"</div></div></div></div>";
     }).join("");
     const wbtns=$("questList").querySelectorAll("[data-wclaim]");
     for(let i=0;i<wbtns.length;i++)wbtns[i].addEventListener("click",()=>claimWeeklyMission(parseInt(wbtns[i].getAttribute("data-wclaim"),10)));
@@ -6075,9 +6136,9 @@ function renderQuests(){
     const qCoins=claimed?(q.coins||0):questLiveCoins(q);
     const reward=(qCoins?'<span class="q-chip coin">'+COIN_SVG+"<b>"+fmtNum(qCoins)+"</b></span>":"")+(q.gems?'<span class="q-chip gem">'+GEM_SVG_SM+"<b>"+q.gems+"</b></span>":"");
     const readyActions=canDoubleToday
-      ?('<div class="quest-actions-row"><button class="quest-claim" data-claim="'+i+'">CLAIM</button><button class="quest-double-btn" data-qdouble="'+i+'" type="button">🎬 2× · AD</button></div>')
+      ?('<div class="quest-actions-row"><button class="quest-claim" data-claim="'+i+'">CLAIM</button><button class="quest-double-btn" data-qdouble="'+i+'" type="button">[[ico:clapper]] 2× · AD</button></div>')
       :'<button class="quest-claim" data-claim="'+i+'">CLAIM</button>';
-    return'<div class="quest-row'+(done?" done":"")+(done&&!claimed?" claimable":"")+'">'+'<div class="quest-main"><div class="quest-medal" aria-hidden="true">'+(QUEST_ICONS[q.id]||"\u2B50")+'</div><div class="quest-body"><div class="quest-top"><div class="quest-name">'+def.label(q.target)+'</div><div class="quest-reward">'+reward+"</div></div>"+'<div class="quest-bar"><i style="width:'+pct+'%"></i></div>'+'<div class="quest-bot"><div class="quest-prog">'+fmtNum(cur)+" / "+fmtNum(q.target)+"</div>"+(claimed?'<span class="quest-claimed-tag"><span class="qct-check">✓</span>CLAIMED</span>':done?readyActions:'<button class="quest-reroll" data-reroll="'+i+'" type="button">\u{1F3B2} REROLL \u00B7 AD</button>')+"</div></div></div></div>"
+    return'<div class="quest-row'+(done?" done":"")+(done&&!claimed?" claimable":"")+'">'+'<div class="quest-main"><div class="quest-medal" aria-hidden="true">'+(QUEST_ICONS[q.id]||"[[ico:star]]")+'</div><div class="quest-body"><div class="quest-top"><div class="quest-name">'+def.label(q.target)+'</div><div class="quest-reward">'+reward+"</div></div>"+'<div class="quest-bar"><i style="width:'+pct+'%"></i></div>'+'<div class="quest-bot"><div class="quest-prog">'+fmtNum(cur)+" / "+fmtNum(q.target)+"</div>"+(claimed?'<span class="quest-claimed-tag"><span class="qct-check">[[ico:check]]</span>CLAIMED</span>':done?readyActions:'<button class="quest-reroll" data-reroll="'+i+'" type="button">[[ico:dice]] REROLL \u00B7 AD</button>')+"</div></div></div></div>"
   }).join("");
   const btns=$("questList").querySelectorAll("[data-claim]");
   for(let i=0;i<btns.length;i++)btns[i].addEventListener("click",()=>claimQuest(parseInt(btns[i].getAttribute("data-claim"),10)));
@@ -6093,18 +6154,18 @@ function doubleQuestWithAd(i){
   const d=ensureDaily();
   const q=d.quests[i];
   if(!q||d.claimed.indexOf(i)>=0||questProg(d,q)<q.target)return;
-  if(dailyCounterLeft(d.counters,"questDoubled",DAILY_CAPS.questDoubled)<=0){toast("🎬 Daily 2× Quest reward already used today!",2400);return}
+  if(dailyCounterLeft(d.counters,"questDoubled",DAILY_CAPS.questDoubled)<=0){toast("[[ico:clapper]] Daily 2× Quest reward already used today!",2400);return}
   _questDoubleBusy=true;
   Sound.unlock();
   playRewardedAd((ok)=>{
     _questDoubleBusy=false;
-    if(!ok){toast("🎬 Ad cancelled — quest kept ready to claim.",2400);return}
+    if(!ok){toast("[[ico:clapper]] Ad cancelled — quest kept ready to claim.",2400);return}
     const dd=ensureDaily();
     const qq=dd.quests[i];
     if(!qq||dd.date!==d.date||qq.id!==q.id||dd.claimed.indexOf(i)>=0||questProg(dd,qq)<qq.target)return;
     if(!consumeDailyCounter(dd.counters,"questDoubled",DAILY_CAPS.questDoubled))return;
     claimQuest(i,2);
-    toast("🎉 2× QUEST REWARD CLAIMED!",2600);
+    toast("[[ico:party]] 2× QUEST REWARD CLAIMED!",2600);
   },"quest_double");
 }
 function claimWeeklyMission(i){
@@ -6132,7 +6193,7 @@ function claimWeeklyCompletion(){
   w.completionClaimed=true;
   grantGems(comp.gems);
   Sound.levelup();
-  toast("🏆 Weekly completion bonus: +"+comp.gems+" 💎",3000);
+  toast("[[ico:trophy]] Weekly completion bonus: +"+comp.gems+" [[ico:gem]]",3000);
   renderQuests();
   renderQuestBadge();
   checkAchievements();
@@ -6156,12 +6217,12 @@ function applyStreakFreezeUI(mode){
     Sound.unlock();
     playRewardedAd((ok)=>{
       _chestFreezeBusy=false;
-      if(!ok){toast("🎬 Ad cancelled — streak not frozen.",2400);return}
+      if(!ok){toast("[[ico:clapper]] Ad cancelled — streak not frozen.",2400);return}
       const res=applyStreakFreeze(G.chest,"ad",todayKey(-1),mondayKey(),G.gems);
       if(res.ok){
         G.chest=res.chest;
         Sound.levelup();
-        toast("🧊 Streak saved! Day "+G.chest.cycleDay+" preserved — Day "+((G.chest.cycleDay%7)+1)+" ready!",2800);
+        toast("[[ico:ice]] Streak saved! Day "+G.chest.cycleDay+" preserved — Day "+((G.chest.cycleDay%7)+1)+" ready!",2800);
         Save.store();
         renderChest();
         openChestModal();
@@ -6171,7 +6232,7 @@ function applyStreakFreezeUI(mode){
   }
   const res=applyStreakFreeze(G.chest,mode,todayKey(-1),mondayKey(),G.gems);
   if(!res.ok){
-    if(res.reason==="not_enough_gems")toast("💎 Need "+STREAK_FREEZE_GEM_COST+" gems to freeze streak!",2400);
+    if(res.reason==="not_enough_gems")toast("[[ico:gem]] Need "+STREAK_FREEZE_GEM_COST+" gems to freeze streak!",2400);
     else toast("Streak freeze unavailable right now.",2200);
     return;
   }
@@ -6182,7 +6243,7 @@ function applyStreakFreezeUI(mode){
   G.chest=res.chest;
   Sound.pop();
   if(mode==="decline"){toast("Started fresh at Day 1.",2200);}
-  else{toast("🧊 Streak saved! Claim your next day reward.",2600);}
+  else{toast("[[ico:ice]] Streak saved! Claim your next day reward.",2600);}
   Save.store();
   renderChest();
   openChestModal();
@@ -6191,12 +6252,12 @@ function doubleChestWithAd(){
   if(!chestUnlocked()||_chestDoubleBusy)return;
   const pv=chestPreview();
   if(pv.claimed||pv.atRisk)return;
-  if(dailyCounterLeft(ensureDaily().counters,"chestDoubled",DAILY_CAPS.chestDoubled)<=0){toast("🎬 Daily 2× chest boost already used!",2400);return}
+  if(dailyCounterLeft(ensureDaily().counters,"chestDoubled",DAILY_CAPS.chestDoubled)<=0){toast("[[ico:clapper]] Daily 2× chest boost already used!",2400);return}
   _chestDoubleBusy=true;
   Sound.unlock();
   playRewardedAd((ok)=>{
     _chestDoubleBusy=false;
-    if(!ok){toast("🎬 Ad cancelled — normal claim still available.",2400);return}
+    if(!ok){toast("[[ico:clapper]] Ad cancelled — normal claim still available.",2400);return}
     const pvNow=chestPreview();
     if(pvNow.claimed||pvNow.atRisk)return;
     if(!consumeDailyCounter(ensureDaily().counters,"chestDoubled",DAILY_CAPS.chestDoubled))return;
@@ -6206,7 +6267,7 @@ function doubleChestWithAd(){
 function openChestModal(){
   const ov=$("chestModalOverlay"),body=$("chestModalBody"),closeBtn=$("chestModalClose");
   if(!ov||!body)return;
-  if(!chestUnlocked()){toast("🔒 Defeat Grumpy Teddy (#5) to unlock 7-Day Rewards!",2600);return;}
+  if(!chestUnlocked()){toast("[[ico:lock]] Defeat Grumpy Teddy (#5) to unlock 7-Day Rewards!",2600);return;}
   if(!ov.dataset.bound){
     ov.dataset.bound="1";
     if(closeBtn)closeBtn.addEventListener("click",()=>{Sound.unlock();ov.style.display="none";});
@@ -6219,22 +6280,22 @@ function openChestModal(){
     const isPast=pv.claimed?(d<=pv.day):pv.atRisk?(d<=pv.savedDay):(d<pv.day);
     const isToday=!pv.claimed&&!pv.atRisk&&(d===pv.day);
     const cardCls="ch-day-card"+(isPast?" claimed":isToday?" active":" locked");
-    const statusHtml=isPast?'<span class="ch-day-tag done">✓ CLAIMED</span>':isToday?'<span class="ch-day-tag ready">READY!</span>':'<span class="ch-day-tag lock">DAY '+d+'</span>';
-    const rewardHtml='<div class="ch-day-amt">'+(r.gems?'<span class="ch-gem-val">💎 '+r.gems+'</span>':'')+COIN_SVG+' '+fmtNum(r.coins)+'</div>';
+    const statusHtml=isPast?'<span class="ch-day-tag done">[[ico:check]] CLAIMED</span>':isToday?'<span class="ch-day-tag ready">READY!</span>':'<span class="ch-day-tag lock">DAY '+d+'</span>';
+    const rewardHtml='<div class="ch-day-amt">'+(r.gems?'<span class="ch-gem-val">[[ico:gem]] '+r.gems+'</span>':'')+COIN_SVG+' '+fmtNum(r.coins)+'</div>';
     gridHtml+='<div class="'+cardCls+'" data-day="'+d+'"><div class="ch-day-num">DAY '+d+'</div>'+rewardHtml+statusHtml+'</div>';
   }
   const r7=getDayReward(7);
   const p7=pv.claimed?(7<=pv.day):pv.atRisk?(7<=pv.savedDay):(7<pv.day);
   const t7=!pv.claimed&&!pv.atRisk&&(7===pv.day);
   const d7Cls="ch-day-card day7-grand"+(p7?" claimed":t7?" active":" locked");
-  const d7Status=p7?'<span class="ch-day-tag done">✓ CLAIMED</span>':t7?'<span class="ch-day-tag ready">READY!</span>':'<span class="ch-day-tag lock">JACKPOT</span>';
+  const d7Status=p7?'<span class="ch-day-tag done">[[ico:check]] CLAIMED</span>':t7?'<span class="ch-day-tag ready">READY!</span>':'<span class="ch-day-tag lock">JACKPOT</span>';
   const riskHtml=pv.atRisk?('<div class="ch-risk-banner">'
-    +'<div class="ch-risk-title">🔥 STREAK AT RISK · SAVED DAY '+pv.savedDay+'</div>'
+    +'<div class="ch-risk-title">[[ico:flame]] STREAK AT RISK · SAVED DAY '+pv.savedDay+'</div>'
     +'<div class="ch-risk-sub">You missed yesterday! Freeze your streak to continue at Day '+pv.nextSavedDay+', or start over at Day 1.</div>'
     +'<div class="ch-risk-actions">'
-      +(pv.freeFreezeAvailable?'<button type="button" class="ch-freeze-btn free" id="freezeFreeBtn">🧊 FREE WEEKLY FREEZE</button>':'')
-      +'<button type="button" class="ch-freeze-btn ad" id="freezeAdBtn">🎬 FREEZE · AD</button>'
-      +'<button type="button" class="ch-freeze-btn gems" id="freezeGemsBtn"'+(G.gems>=STREAK_FREEZE_GEM_COST?'':' disabled')+'>💎 '+STREAK_FREEZE_GEM_COST+' FREEZE</button>'
+      +(pv.freeFreezeAvailable?'<button type="button" class="ch-freeze-btn free" id="freezeFreeBtn">[[ico:ice]] FREE WEEKLY FREEZE</button>':'')
+      +'<button type="button" class="ch-freeze-btn ad" id="freezeAdBtn">[[ico:clapper]] FREEZE · AD</button>'
+      +'<button type="button" class="ch-freeze-btn gems" id="freezeGemsBtn"'+(G.gems>=STREAK_FREEZE_GEM_COST?'':' disabled')+'>[[ico:gem]] '+STREAK_FREEZE_GEM_COST+' FREEZE</button>'
       +'<button type="button" class="ch-freeze-btn decline" id="freezeDeclineBtn">Start Over Day 1</button>'
     +'</div>'
   +'</div>'):'';
@@ -6242,12 +6303,12 @@ function openChestModal(){
   const canDoubleChest=!pv.claimed&&!pv.atRisk&&dailyCounterLeft(ensureDaily().counters,"chestDoubled",DAILY_CAPS.chestDoubled)>0;
   const actionHtml=(!pv.claimed&&!pv.atRisk)?('<div class="fin-actions" style="margin-top:12px;">'
     +'<button class="ch-claim-btn" id="claimChestMainBtn">CLAIM DAY '+pv.day+' REWARD</button>'
-    +(canDoubleChest?'<button type="button" class="ch-double-btn" id="doubleChestMainBtn">🎬 2× REWARD · WATCH AD</button>':'')
+    +(canDoubleChest?'<button type="button" class="ch-double-btn" id="doubleChestMainBtn">[[ico:clapper]] 2× REWARD · WATCH AD</button>':'')
   +'</div>'):'';
   body.innerHTML='<div class="ch-cal-sub" style="margin-bottom:10px;text-align:center;">'+subText+'</div>'
     +riskHtml
     +'<div class="ch-cal-grid-6">'+gridHtml+'</div>'
-    +'<div class="'+d7Cls+'" data-day="7" style="margin-top:8px;"><div class="ch-day-num">👑 DAY 7 GRAND PRIZE</div><div class="ch-day-amt grand"><span class="ch-gem-big">💎 '+r7.gems+' GEMS</span><span class="ch-coin-sub">+ '+COIN_SVG+' '+fmtNum(r7.coins)+'</span></div>'+d7Status+'</div>'
+    +'<div class="'+d7Cls+'" data-day="7" style="margin-top:8px;"><div class="ch-day-num">[[ico:crown]] DAY 7 GRAND PRIZE</div><div class="ch-day-amt grand"><span class="ch-gem-big">[[ico:gem]] '+r7.gems+' GEMS</span><span class="ch-coin-sub">+ '+COIN_SVG+' '+fmtNum(r7.coins)+'</span></div>'+d7Status+'</div>'
     +actionHtml;
   body.querySelectorAll(".ch-day-card").forEach(dc=>{
     dc.addEventListener("click",()=>{
@@ -6275,7 +6336,7 @@ function renderChest(){
   const cBtn=$("hubChestBtn"),cDay=$("hubChestDay"),cTimer=$("hubChestTimer"),cBadge=$("hubChestBadge");
   if(!chestUnlocked()){
     if(cBtn){cBtn.classList.add("locked-slot");if(!cBtn.dataset.bound){cBtn.dataset.bound="1";cBtn.addEventListener("click",openChestModal)}}
-    if(cDay)cDay.textContent="🔒";
+    if(cDay)cDay.textContent="[[ico:lock]]";
     if(cTimer)cTimer.textContent="BEAT #5";
     if(cBadge)cBadge.style.display="none";
     if(card){card.style.display="none";card.innerHTML="";}
@@ -6289,23 +6350,23 @@ function renderChest(){
     if(!cBtn.dataset.bound){cBtn.dataset.bound="1";cBtn.addEventListener("click",openChestModal);}
   }
   if(cDay)cDay.textContent=pv.atRisk?("SAVED D"+pv.savedDay):("DAY "+pv.day);
-  if(cTimer)cTimer.textContent=pv.atRisk?"AT RISK!":pv.claimed?"CLAIMED ✓":"CLAIM!";
+  if(cTimer)cTimer.textContent=pv.atRisk?"AT RISK!":pv.claimed?"CLAIMED [[ico:check]]":"CLAIM!";
   if(cBadge){cBadge.style.display=pv.claimed?"none":"flex";cBadge.textContent="!";}
   if(!card)return;
   card.style.display="";
   if(pv.atRisk){
-    card.innerHTML='<div class="ch-slim-banner ready" id="chestSlimBanner"><div class="ch-slim-left"><span class="ch-slim-ico">🧊</span><div><div class="ch-slim-title">DAY '+pv.savedDay+' STREAK AT RISK!</div><div class="ch-slim-sub">'+(pv.freeFreezeAvailable?'Free weekly Streak Freeze ready — tap to save your streak!':'Tap to freeze streak or resume at Day 1')+'</div></div></div><button type="button" class="ch-slim-btn" id="chestSlimClaimBtn">SAVE</button></div>';
+    card.innerHTML='<div class="ch-slim-banner ready" id="chestSlimBanner"><div class="ch-slim-left"><span class="ch-slim-ico">[[ico:ice]]</span><div><div class="ch-slim-title">DAY '+pv.savedDay+' STREAK AT RISK!</div><div class="ch-slim-sub">'+(pv.freeFreezeAvailable?'Free weekly Streak Freeze ready — tap to save your streak!':'Tap to freeze streak or resume at Day 1')+'</div></div></div><button type="button" class="ch-slim-btn" id="chestSlimClaimBtn">SAVE</button></div>';
     const sb=$("chestSlimBanner"),cb=$("chestSlimClaimBtn");
     if(cb)cb.addEventListener("click",(e)=>{e.stopPropagation();Sound.unlock();openChestModal();});
     if(sb)sb.addEventListener("click",()=>{Sound.unlock();openChestModal();});
   }else if(!pv.claimed){
-    const rTxt=(r.gems?"💎 "+r.gems+" + ":"")+COIN_SVG+" "+fmtNum(r.coins);
-    card.innerHTML='<div class="ch-slim-banner ready" id="chestSlimBanner"><div class="ch-slim-left"><span class="ch-slim-ico">🎁</span><div><div class="ch-slim-title">DAY '+pv.day+' REWARD READY!</div><div class="ch-slim-sub">'+rTxt+' · Tap to view 7-day track</div></div></div><button type="button" class="ch-slim-btn" id="chestSlimClaimBtn">CLAIM</button></div>';
+    const rTxt=(r.gems?"[[ico:gem]] "+r.gems+" + ":"")+COIN_SVG+" "+fmtNum(r.coins);
+    card.innerHTML='<div class="ch-slim-banner ready" id="chestSlimBanner"><div class="ch-slim-left"><span class="ch-slim-ico">[[ico:gift]]</span><div><div class="ch-slim-title">DAY '+pv.day+' REWARD READY!</div><div class="ch-slim-sub">'+rTxt+' · Tap to view 7-day track</div></div></div><button type="button" class="ch-slim-btn" id="chestSlimClaimBtn">CLAIM</button></div>';
     const sb=$("chestSlimBanner"),cb=$("chestSlimClaimBtn");
     if(cb)cb.addEventListener("click",(e)=>{e.stopPropagation();Sound.unlock();claimChest(pv.day);});
     if(sb)sb.addEventListener("click",()=>{Sound.unlock();openChestModal();});
   }else{
-    card.innerHTML='<div class="ch-slim-banner claimed" id="chestSlimBanner"><div class="ch-slim-left"><span class="ch-slim-ico">✓</span><div><div class="ch-slim-title">DAY '+pv.day+' REWARD CLAIMED</div><div class="ch-slim-sub">Come back tomorrow · Tap to open 7-day calendar</div></div></div><span class="ch-slim-open">VIEW ›</span></div>';
+    card.innerHTML='<div class="ch-slim-banner claimed" id="chestSlimBanner"><div class="ch-slim-left"><span class="ch-slim-ico">[[ico:check]]</span><div><div class="ch-slim-title">DAY '+pv.day+' REWARD CLAIMED</div><div class="ch-slim-sub">Come back tomorrow · Tap to open 7-day calendar</div></div></div><span class="ch-slim-open">VIEW ›</span></div>';
     const sb=$("chestSlimBanner");
     if(sb)sb.addEventListener("click",()=>{Sound.unlock();openChestModal();});
   }
@@ -6332,9 +6393,9 @@ function claimChest(_dayToClaim,mult=1){
   renderHub();
   checkAchievements();
   Save.store();
-  toast((m>1?"🎉 2× ":"🎉 ")+(d===7?"GRAND PRIZE CLAIMED: +"+addGems+" GEMS!":"Day "+d+" reward claimed!"),3000);
+  toast((m>1?"[[ico:party]] 2× ":"[[ico:party]] ")+(d===7?"GRAND PRIZE CLAIMED: +"+addGems+" GEMS!":"Day "+d+" reward claimed!"),3000);
 }
-const HubScene={timer:null,nextAt:0,side:"R",guestIdx(){const t=currentTarget();return t.kind==="world"?59:t.idx},refresh(){const t=currentTarget(),e=t.kind==="world"?worldEnemyDef(t.world,t.slot):ENEMIES[t.idx];const img=$("hubGuest");if(img)img.src=e.spr.thumb;const cap=$("hubGuestCap");const allDone=t.kind==="campaign"&&t.idx===59&&G.defeated.has(59);if(cap)cap.innerHTML='<span class="cap-k">'+(allDone?"\uD83C\uDFC6 CHAMPION \u2014 ALL 60 CLEARED":"NEXT TARGET")+"</span>"+e.name.toUpperCase();const stage=$("hubStage");if(stage&&e){stage.style.backgroundImage="url('"+(t.kind==="world"?WORLDS[t.world].bg:("/stage-bg/g"+e.group+".webp"))+"')";stage.style.backgroundPosition="center";stage.style.backgroundSize="cover";stage.style.backgroundRepeat="no-repeat";}},start(){if(!this.timer)this.timer=setInterval(()=>this.tick(),650)},stop(){if(this.timer){clearInterval(this.timer);this.timer=null}},tick(){if(G.tab!=="home"||G.menuOpen||document.hidden)return;const now=performance.now();if(now<this.nextAt)return;this.nextAt=now+4000+Math.random()*2500;this.side=this.side==="R"?"L":"R";const wrap=document.querySelector(this.side==="L"?".hub-hand-wrap.left":".hub-hand-wrap.right");const guest=$("hubGuestWrap"),burst=$("hubBurst");if(!wrap||!guest)return;wrap.classList.remove("lunge-l","lunge-r");retriggerAnim(wrap,this.side==="L"?"lunge-l":"lunge-r");setTimeout(()=>{if(G.tab!=="home"||G.menuOpen)return;retriggerAnim(guest,"wobble");if(burst){retriggerAnim(burst,"pop")}Sound.pop()},240);setTimeout(()=>wrap.classList.remove("lunge-l","lunge-r"),580)}};const INTRO_CARDS=[{ico:"✋",h:"TAP A HAND TO SLAP",p:"Tap a glowing hand to slap — alternate hands to build combo, tap right as it flashes white for a Perfect slap (×1.5 damage, +1 combo). Crits come from Crit Chance. Auto Slap unlocks after Monkey (#10)."},{ico:"💪",h:"GROW ON THREE FRONTS",p:"Spend coins on Attributes, Level Up for perks, and unlock Skills like Second Hand to double your slaps."},{ico:"🏆",h:"CLIMB ALL 60 STAGES",p:"Beat enemies to advance, complete Daily Quests, and claim your 7-Day login calendar rewards. Start slapping!"}];let introIdx=0;function renderIntroCard(){const c=INTRO_CARDS[introIdx];$("introK").textContent=introIdx+1+" / "+INTRO_CARDS.length;const ii=$("introIco");if(ii)ii.textContent=c.ico||"⚡";$("introH").textContent=c.h;$("introP").textContent=c.p;$("introNext").textContent=introIdx===INTRO_CARDS.length-1?"START SLAPPING":"NEXT";const dots=$("introDots").children;for(let i=0;i<dots.length;i++)dots[i].className=i===introIdx?"on":""}function showIntro(){introIdx=0;renderIntroCard();$("introOverlay").classList.add("open")}function closeIntro(){$("introOverlay").classList.remove("open");if(!G.seenIntro){G.seenIntro=true;Save.store()}maybeShowGoogleWelcome()}$("introNext").addEventListener("click",()=>{Sound.unlock();if(introIdx<INTRO_CARDS.length-1){introIdx++;renderIntroCard()}else closeIntro()});$("introSkip").addEventListener("click",()=>{Sound.unlock();closeIntro()});function saveMsg(text,ok){const m=$("saveIoMsg");m.textContent=text;m.classList.toggle("ok",!!ok)}function validateSaveObject(o){if(!o||typeof o!=="object")return null;if(typeof o.coins!=="number"||!isFinite(o.coins)||o.coins<0)return null;if(typeof o.level!=="number"||!(o.level>=1)||o.level>1000)return null;if(!o.attrs||typeof o.attrs!=="object")return null;for(const k in o.attrs){const v=o.attrs[k];if(typeof v!=="number"||!isFinite(v)||v<0||v>1e5)return null}if(o.unlocked!=null&&(typeof o.unlocked!=="number"||o.unlocked<0||o.unlocked>ENEMIES.length))return null;if(o.defeated!=null&&(!Array.isArray(o.defeated)||o.defeated.some((n)=>typeof n!=="number"||n<0||n>=ENEMIES.length)))return null;if(o.gems!=null&&(typeof o.gems!=="number"||!isFinite(o.gems)||o.gems<0))return null;return o}const _eb=$("exportBtn");if(_eb)_eb.addEventListener("click",()=>{Sound.unlock();Save.store();let raw=null;try{raw=SafeStore.get(SAVE_KEY)}catch{}if(!raw){saveMsg("No save found to export yet — play a fight first.");return}const box=$("exportBox");box.value=raw.indexOf("TH3.")===0?raw.slice(4):raw;box.style.display="";$("copyCodeBtn").style.display="";saveMsg("Save code ready — copy it somewhere safe.",true)});const _cb=$("copyCodeBtn");if(_cb)_cb.addEventListener("click",()=>{const box=$("exportBox");box.style.display="";box.select();let done=false;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(box.value).then(()=>saveMsg("Copied to clipboard.",true),()=>saveMsg("Copy failed — long-press the code to copy it manually."));done=true}if(!done){try{document.execCommand("copy");saveMsg("Copied to clipboard.",true)}catch{saveMsg("Copy failed — long-press the code to copy it manually.")}}});let importArmT=0,importParsed=null;const _ib=$("importBtn");if(_ib)_ib.addEventListener("click",()=>{Sound.unlock();const btn=$("importBtn");if(!btn.classList.contains("armed")){const code=$("importBox").value.trim();if(!code){saveMsg("Paste a save code first.");return}let obj=null;const cleaned=code.replace(/\s+/g,"");const json=unwrapSave(cleaned.indexOf("TH3.")===0?cleaned:"TH3."+cleaned);if(json!=null){try{obj=validateSaveObject(JSON.parse(json))}catch{obj=null}}if(!obj){saveMsg("This code isn't valid — it may have been edited. Your current game is untouched.");return}importParsed=obj;btn.classList.add("armed");btn.textContent="TAP AGAIN TO CONFIRM — REPLACES THIS SAVE";saveMsg("Code looks valid. Confirm to replace the current save with it.");clearTimeout(importArmT);importArmT=setTimeout(()=>{btn.classList.remove("armed");btn.textContent="IMPORT SAVE";importParsed=null},12000);return}clearTimeout(importArmT);btn.classList.remove("armed");btn.textContent="IMPORT SAVE";if(!importParsed)return;window.__thImportLock=true;try{SafeStore.set(SAVE_KEY,wrapSave(JSON.stringify(importParsed)))}catch{window.__thImportLock=false;saveMsg("Storage blocked — import failed.");return}importParsed=null;saveMsg("Save imported — reloading into it…",true);setTimeout(()=>{try{location.reload()}catch{}},400)});let awardsTabMode="ach";
+const HubScene={timer:null,nextAt:0,side:"R",guestIdx(){const t=currentTarget();return t.kind==="world"?59:t.idx},refresh(){const t=currentTarget(),e=t.kind==="world"?worldEnemyDef(t.world,t.slot):ENEMIES[t.idx];const img=$("hubGuest");if(img)img.src=e.spr.thumb;const cap=$("hubGuestCap");const allDone=t.kind==="campaign"&&t.idx===59&&G.defeated.has(59);if(cap)cap.innerHTML='<span class="cap-k">'+(allDone?"[[ico:trophy]] CHAMPION \u2014 ALL 60 CLEARED":"NEXT TARGET")+"</span>"+e.name.toUpperCase();const stage=$("hubStage");if(stage&&e){stage.style.backgroundImage="url('"+(t.kind==="world"?WORLDS[t.world].bg:("/stage-bg/g"+e.group+".webp"))+"')";stage.style.backgroundPosition="center";stage.style.backgroundSize="cover";stage.style.backgroundRepeat="no-repeat";}},start(){if(!this.timer)this.timer=setInterval(()=>this.tick(),650)},stop(){if(this.timer){clearInterval(this.timer);this.timer=null}},tick(){if(G.tab!=="home"||G.menuOpen||document.hidden)return;const now=performance.now();if(now<this.nextAt)return;this.nextAt=now+4000+Math.random()*2500;this.side=this.side==="R"?"L":"R";const wrap=document.querySelector(this.side==="L"?".hub-hand-wrap.left":".hub-hand-wrap.right");const guest=$("hubGuestWrap"),burst=$("hubBurst");if(!wrap||!guest)return;wrap.classList.remove("lunge-l","lunge-r");retriggerAnim(wrap,this.side==="L"?"lunge-l":"lunge-r");setTimeout(()=>{if(G.tab!=="home"||G.menuOpen)return;retriggerAnim(guest,"wobble");if(burst){retriggerAnim(burst,"pop")}Sound.pop()},240);setTimeout(()=>wrap.classList.remove("lunge-l","lunge-r"),580)}};const INTRO_CARDS=[{ico:"[[ico:hand]]",h:"TAP A HAND TO SLAP",p:"Tap a glowing hand to slap — alternate hands to build combo, tap right as it flashes white for a Perfect slap (×1.5 damage, +1 combo). Crits come from Crit Chance. Auto Slap unlocks after Monkey (#10)."},{ico:"[[ico:arm]]",h:"GROW ON THREE FRONTS",p:"Spend coins on Attributes, Level Up for perks, and unlock Skills like Second Hand to double your slaps."},{ico:"[[ico:trophy]]",h:"CLIMB ALL 60 STAGES",p:"Beat enemies to advance, complete Daily Quests, and claim your 7-Day login calendar rewards. Start slapping!"}];let introIdx=0;function renderIntroCard(){const c=INTRO_CARDS[introIdx];$("introK").textContent=introIdx+1+" / "+INTRO_CARDS.length;const ii=$("introIco");if(ii)ii.textContent=c.ico||"[[ico:bolt]]";$("introH").textContent=c.h;$("introP").textContent=c.p;$("introNext").textContent=introIdx===INTRO_CARDS.length-1?"START SLAPPING":"NEXT";const dots=$("introDots").children;for(let i=0;i<dots.length;i++)dots[i].className=i===introIdx?"on":""}function showIntro(){introIdx=0;renderIntroCard();$("introOverlay").classList.add("open")}function closeIntro(){$("introOverlay").classList.remove("open");if(!G.seenIntro){G.seenIntro=true;Save.store()}maybeShowGoogleWelcome()}$("introNext").addEventListener("click",()=>{Sound.unlock();if(introIdx<INTRO_CARDS.length-1){introIdx++;renderIntroCard()}else closeIntro()});$("introSkip").addEventListener("click",()=>{Sound.unlock();closeIntro()});function saveMsg(text,ok){const m=$("saveIoMsg");m.textContent=text;m.classList.toggle("ok",!!ok)}function validateSaveObject(o){if(!o||typeof o!=="object")return null;if(typeof o.coins!=="number"||!isFinite(o.coins)||o.coins<0)return null;if(typeof o.level!=="number"||!(o.level>=1)||o.level>1000)return null;if(!o.attrs||typeof o.attrs!=="object")return null;for(const k in o.attrs){const v=o.attrs[k];if(typeof v!=="number"||!isFinite(v)||v<0||v>1e5)return null}if(o.unlocked!=null&&(typeof o.unlocked!=="number"||o.unlocked<0||o.unlocked>ENEMIES.length))return null;if(o.defeated!=null&&(!Array.isArray(o.defeated)||o.defeated.some((n)=>typeof n!=="number"||n<0||n>=ENEMIES.length)))return null;if(o.gems!=null&&(typeof o.gems!=="number"||!isFinite(o.gems)||o.gems<0))return null;return o}const _eb=$("exportBtn");if(_eb)_eb.addEventListener("click",()=>{Sound.unlock();Save.store();let raw=null;try{raw=SafeStore.get(SAVE_KEY)}catch{}if(!raw){saveMsg("No save found to export yet — play a fight first.");return}const box=$("exportBox");box.value=raw.indexOf("TH3.")===0?raw.slice(4):raw;box.style.display="";$("copyCodeBtn").style.display="";saveMsg("Save code ready — copy it somewhere safe.",true)});const _cb=$("copyCodeBtn");if(_cb)_cb.addEventListener("click",()=>{const box=$("exportBox");box.style.display="";box.select();let done=false;if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(box.value).then(()=>saveMsg("Copied to clipboard.",true),()=>saveMsg("Copy failed — long-press the code to copy it manually."));done=true}if(!done){try{document.execCommand("copy");saveMsg("Copied to clipboard.",true)}catch{saveMsg("Copy failed — long-press the code to copy it manually.")}}});let importArmT=0,importParsed=null;const _ib=$("importBtn");if(_ib)_ib.addEventListener("click",()=>{Sound.unlock();const btn=$("importBtn");if(!btn.classList.contains("armed")){const code=$("importBox").value.trim();if(!code){saveMsg("Paste a save code first.");return}let obj=null;const cleaned=code.replace(/\s+/g,"");const json=unwrapSave(cleaned.indexOf("TH3.")===0?cleaned:"TH3."+cleaned);if(json!=null){try{obj=validateSaveObject(JSON.parse(json))}catch{obj=null}}if(!obj){saveMsg("This code isn't valid — it may have been edited. Your current game is untouched.");return}importParsed=obj;btn.classList.add("armed");btn.textContent="TAP AGAIN TO CONFIRM — REPLACES THIS SAVE";saveMsg("Code looks valid. Confirm to replace the current save with it.");clearTimeout(importArmT);importArmT=setTimeout(()=>{btn.classList.remove("armed");btn.textContent="IMPORT SAVE";importParsed=null},12000);return}clearTimeout(importArmT);btn.classList.remove("armed");btn.textContent="IMPORT SAVE";if(!importParsed)return;window.__thImportLock=true;try{SafeStore.set(SAVE_KEY,wrapSave(JSON.stringify(importParsed)))}catch{window.__thImportLock=false;saveMsg("Storage blocked — import failed.");return}importParsed=null;saveMsg("Save imported — reloading into it…",true);setTimeout(()=>{try{location.reload()}catch{}},400)});let awardsTabMode="ach";
 function syncAwardsTabs(){
   const aPane=$("achTabPane"),sPane=$("statsTabPane"),tabs=$("awardsTabs");
   if(aPane)aPane.style.display=awardsTabMode==="ach"?"":"none";
@@ -6357,15 +6418,15 @@ function renderAwards(){
     const cStars=totalCampaignStars();
     const codex=codexCompletionStats(G.defeated.size,60,G.worldsDefeated);
     const claimedMs=Array.isArray(G.starMilestonesClaimed)?G.starMilestonesClaimed:[];
-    msBox.innerHTML='<div class="aw-codex-row"><span>📖 ENEMY CODEX · '+codex.defeatedCount+'/'+codex.totalCampaign+' ('+codex.pct+'%)</span><span>★ '+cStars+' / 180</span></div>'
+    msBox.innerHTML='<div class="aw-codex-row"><span>[[ico:book]] ENEMY CODEX · '+codex.defeatedCount+'/'+codex.totalCampaign+' ('+codex.pct+'%)</span><span>[[ico:star]] '+cStars+' / 180</span></div>'
       +'<div class="aw-codex-bar"><i style="width:'+codex.pct+'%"></i></div>'
       +'<div class="aw-ms-grid">'
       +STAR_MILESTONES.map((m)=>{
         const done=claimedMs.indexOf(m.stars)>=0;
         const ready=!done&&cStars>=m.stars;
         return '<button type="button" class="aw-ms-btn'+(done?' done':ready?' ready':'')+'" data-star-ms="'+m.stars+'"'+(ready?'':' disabled')+'>'
-          +'<span>'+m.stars+'★</span>'
-          +'<span class="aw-ms-gems">'+(done?'✓ CLAIMED':ready?('CLAIM +'+m.gems+'💎'):('+'+m.gems+'💎'))+'</span>'
+          +'<span>'+m.stars+'[[ico:star]]</span>'
+          +'<span class="aw-ms-gems">'+(done?'[[ico:check]] CLAIMED':ready?('CLAIM +'+m.gems+'[[ico:gem]]'):('+'+m.gems+'[[ico:gem]]'))+'</span>'
           +'</button>';
       }).join("")
       +'</div>';
@@ -6384,7 +6445,7 @@ function renderAwards(){
         Sound.levelup();
         Save.store();
         renderAwards();
-        toast("★ "+ms.stars+" Star Milestone claimed! +"+ms.gems+" 💎",2800);
+        toast("[[ico:star]] "+ms.stars+" Star Milestone claimed! +"+ms.gems+" [[ico:gem]]",2800);
       });
     }
   }
@@ -6396,22 +6457,22 @@ function renderAwards(){
   if(!G.claimedAchievements)G.claimedAchievements=[];
   const head=$("achSecHead");if(head)head.textContent="ACHIEVEMENTS · "+G.achievements.length+" / "+ACHIEVEMENTS.length+" UNLOCKED";
   const subH=$("awardsHeaderSub");if(subH)subH.textContent=G.achievements.length+"/"+ACHIEVEMENTS.length+" UNLOCKED · 20 LIFETIME STATS";
-  const MEDAL_LABELS=["\u2605","I","II","III","IV","V","VI","VII"];
+  const MEDAL_LABELS=["[[ico:star]]","I","II","III","IV","V","VI","VII"];
   const renderAchRow=(a)=>{
     const owned=G.achievements.indexOf(a.id)>=0;
     const claimed=G.claimedAchievements.indexOf(a.id)>=0;
     const v=a.val(),pct=Math.min(100,Math.floor(v/a.target*100));
     const tIdx=Math.max(0,Math.min(7,a.tier||0));
     let actHtml="";
-    if(owned&&!claimed)actHtml='<button class="ach-claim-btn" data-ach-claim="'+a.id+'"><span class="gem-ico-sm">💎</span>+'+(a.gems||1)+' CLAIM</button>';
-    else if(owned&&claimed)actHtml='<div class="ach-state claimed">✓ CLAIMED</div>';
-    else actHtml='<div class="ach-state locked">'+(a.gems?'<span class="ach-gem-hint">💎+'+a.gems+'</span> ':'')+fmtNum(Math.min(v,a.target))+' / '+fmtNum(a.target)+'</div>';
+    if(owned&&!claimed)actHtml='<button class="ach-claim-btn" data-ach-claim="'+a.id+'"><span class="gem-ico-sm">[[ico:gem]]</span>+'+(a.gems||1)+' CLAIM</button>';
+    else if(owned&&claimed)actHtml='<div class="ach-state claimed">[[ico:check]] CLAIMED</div>';
+    else actHtml='<div class="ach-state locked">'+(a.gems?'<span class="ach-gem-hint">[[ico:gem]]+'+a.gems+'</span> ':'')+fmtNum(Math.min(v,a.target))+' / '+fmtNum(a.target)+'</div>';
     return'<div class="ach-row '+(owned?(claimed?"claimed":"claimable"):"locked")+'"><div class="ach-medal t'+tIdx+'" aria-hidden="true"><span>'+MEDAL_LABELS[tIdx]+'</span></div><div class="ach-main"><div class="ach-name">'+a.name+(owned&&!claimed?' <span class="ach-ready-pill">READY</span>':'')+'</div><div class="ach-desc">'+a.desc+'</div><div class="ach-bar"><i style="width:'+pct+'%"></i></div></div>'+actHtml+'</div>';
   };
   let html="";
   const readyAchs=ACHIEVEMENTS.filter(a=>G.achievements.indexOf(a.id)>=0&&G.claimedAchievements.indexOf(a.id)<0);
   if(readyAchs.length>0){
-    html+='<div class="aw-sec ready-sec" style="margin:6px 2px 6px">🎁 READY TO CLAIM · '+readyAchs.length+'</div>';
+    html+='<div class="aw-sec ready-sec" style="margin:6px 2px 6px">[[ico:gift]] READY TO CLAIM · '+readyAchs.length+'</div>';
     html+=readyAchs.map(renderAchRow).join("");
   }
   for(const cat of ACH_CAT_ORDER){
@@ -6447,7 +6508,7 @@ const updateClaimAllBtn=(btn)=>{
   if(!btn)return;
   if(unclaimedList.length>0){
     btn.style.display="inline-flex";
-    btn.innerHTML='<span class="claim-gem-icon">💎</span> CLAIM ALL ('+unclaimedList.length+') <span class="claim-all-gems">+'+unclaimedGems+'</span>';
+    btn.innerHTML='<span class="claim-gem-icon">[[ico:gem]]</span> CLAIM ALL ('+unclaimedList.length+') <span class="claim-all-gems">+'+unclaimedGems+'</span>';
   } else {
     btn.style.display="none";
   }
@@ -6470,13 +6531,13 @@ function claimAllAchievements(){
   Save.store();
   renderAwards();
   updateAwardsBadge();
-  toast("🏆 CLAIMED ALL! +"+totalGems+" 💎 from "+unclaimed.length+" achievements!",3000);
+  toast("[[ico:trophy]] CLAIMED ALL! +"+totalGems+" [[ico:gem]] from "+unclaimed.length+" achievements!",3000);
 }
 const cBtn1=$("claimAllAwardsBtn"),cBtn2=$("claimAllAchBtn");
 if(cBtn1&&!cBtn1.__bound){cBtn1.__bound=true;cBtn1.addEventListener("click",claimAllAchievements);}
 if(cBtn2&&!cBtn2.__bound){cBtn2.__bound=true;cBtn2.addEventListener("click",claimAllAchievements);}
 
-updateAwardsBadge();}function renderStartShowcase(){try{applySkinVisuals()}catch{}try{const pill=$("menuResumePill");const feats=$("menuFeats");if(pill){if(G.kills>0||G.unlocked>1||G.level>1){pill.textContent="RESUME · STAGE "+Math.min(G.current+1,60)+" / 60 · LV "+G.level;pill.style.display="inline-flex"}else{pill.style.display="none"}}if(feats){const wTag=worldsUnlocked()?'<span class="mf">🌀 2 WORLDS</span>':'<span class="mf">🎁 7-DAY LOOT</span>';feats.innerHTML='<span class="mf">⚡ 60 FOES</span><span class="mf">🌟 '+CONFIG.skills.length+' SKILLS</span>'+wTag}}catch{}}
+updateAwardsBadge();}function renderStartShowcase(){try{applySkinVisuals()}catch{}try{const pill=$("menuResumePill");const feats=$("menuFeats");if(pill){if(G.kills>0||G.unlocked>1||G.level>1){pill.textContent="RESUME · STAGE "+Math.min(G.current+1,60)+" / 60 · LV "+G.level;pill.style.display="inline-flex"}else{pill.style.display="none"}}if(feats){const wTag=worldsUnlocked()?'<span class="mf">[[ico:cyclone]] 2 WORLDS</span>':'<span class="mf">[[ico:gift]] 7-DAY LOOT</span>';feats.innerHTML='<span class="mf">[[ico:bolt]] 60 FOES</span><span class="mf">[[ico:star]] '+CONFIG.skills.length+' SKILLS</span>'+wTag}}catch{}}
 const PLAY_TIPS=["Unlock FRENZY in the skill tree — land hits to charge it, then tap to unleash.","Defeat Bosses #10, #20 and #40 to unlock special combat skills.","Premium skins grant permanent bonuses AND an 11th-slap power — check the Shop.","Tap glowing golden Weak Spots mid-fight for guaranteed Precision Crits.","Hard mode pays 4.25x coins and a one-time +5 gem bonus per enemy."];let playTipTimer=0,playLoaderFailsafe=0;
 function showPlayLoader(pct){const el=$("playLoader");if(!el)return;const ph=el.querySelector(".pl-hand");if(ph&&ph.getAttribute("src")==="data:,")ph.src=HAND_URI;let ti=0;$("playTip").textContent=PLAY_TIPS[0];el.classList.add("show");setPlayProgress(pct==null?8:pct);clearInterval(playTipTimer);playTipTimer=setInterval(()=>{ti=(ti+1)%PLAY_TIPS.length;$("playTip").textContent=PLAY_TIPS[ti]},900);clearTimeout(playLoaderFailsafe);playLoaderFailsafe=setTimeout(hidePlayLoader,6000)}
 function setPlayProgress(pct){const f=$("playFill"),p=$("playPct");if(f)f.style.width=Math.max(0,Math.min(100,pct))+"%";if(p)p.textContent=pct>=100?"READY!":Math.round(pct)+"%"}
@@ -6509,16 +6570,16 @@ function maybeShowAwayCard(force){
     awayAmtEl.innerHTML=COIN_SVG+" +"+fmtNum(p.coins);
     if(awayMinerEl){
       awayMinerEl.style.display="";
-      awayMinerEl.innerHTML="⛏️ Miner 💎"+fmtNum(CONFIG.offline.price)+" · 100%, no ad";
+      awayMinerEl.innerHTML="[[ico:pick]] Miner [[ico:gem]]"+fmtNum(CONFIG.offline.price)+" · 100%, no ad";
     }
     if(awayDoubleBtn){
-      awayDoubleBtn.innerHTML="📺 CLAIM +"+fmtNum(halfCoins)+'<span class="away-btn-sub">Watch ad · 50%</span>';
+      awayDoubleBtn.innerHTML="[[ico:tv]] CLAIM +"+fmtNum(halfCoins)+'<span class="away-btn-sub">Watch ad · 50%</span>';
       awayDoubleBtn.disabled=false;
     }
     if(awayUnlockBtn){
       awayUnlockBtn.style.display="";
       const canBuy=G.gems>=CONFIG.offline.price;
-      awayUnlockBtn.textContent="⛏️ UNLOCK MINER · 💎"+fmtNum(CONFIG.offline.price);
+      awayUnlockBtn.textContent="[[ico:pick]] UNLOCK MINER · [[ico:gem]]"+fmtNum(CONFIG.offline.price);
       awayUnlockBtn.disabled=false;
     }
     if(awayClaimBtn)awayClaimBtn.textContent="Later";
@@ -6531,16 +6592,16 @@ function maybeShowAwayCard(force){
     if(awayDoubleBtn){
       const alreadyBoosted=(p.boostedSecs||0)>=p.away;
       if(alreadyBoosted){
-        awayDoubleBtn.textContent="✓ 2× APPLIED";awayCardEl.classList.add("boosted");
+        awayDoubleBtn.textContent="[[ico:check]] 2× APPLIED";awayCardEl.classList.add("boosted");
         awayDoubleBtn.disabled=true;
       }else{
         const max2xTotal=Math.min(Math.round((p.baseCoins||p.coins)*2.0),p.capCoins||Infinity);
         const addBonus=Math.max(0,max2xTotal-p.coins);
         if(addBonus<=0){
-          awayDoubleBtn.textContent="✓ 2× APPLIED";awayCardEl.classList.add("boosted");
+          awayDoubleBtn.textContent="[[ico:check]] 2× APPLIED";awayCardEl.classList.add("boosted");
           awayDoubleBtn.disabled=true;
         }else{
-          awayDoubleBtn.innerHTML="📺 DOUBLE IT"+'<span class="away-btn-sub">Get +'+fmtNum(max2xTotal)+" instead</span>";
+          awayDoubleBtn.innerHTML="[[ico:tv]] DOUBLE IT"+'<span class="away-btn-sub">Get +'+fmtNum(max2xTotal)+" instead</span>";
           awayDoubleBtn.disabled=false;
         }
       }
@@ -6555,7 +6616,7 @@ $("awayClaim").addEventListener("click",()=>{
     p.snoozedUntil=offlineSnoozeUntil(trustedNowMs());
     awayCardEl.classList.remove("open");
     Save.store();
-    toast("🌙 Saved for later — we'll remind you in a few hours.",2600);
+    toast("[[ico:moon]] Saved for later — we'll remind you in a few hours.",2600);
     maybeShowGoogleWelcome();
     return;
   }
@@ -6573,18 +6634,18 @@ function recreateCanvas(){try{const old=canvas;const nc=document.createElement("
 bindCanvasRecovery(canvas);
 setInterval(()=>{try{if(document.hidden)return;if(G.tab==="battle"||G.fightMode||G.blitz||G.worldFight)Ads.refreshBanner(true);if(G.tab!=="battle")return;const cw=stageWrap.clientWidth,ch=stageWrap.clientHeight;if(_ctxLost||(ctx.isContextLost&&ctx.isContextLost())){recreateCanvas();return}if(cw>0&&ch>0&&(canvas.width===0||canvas.height===0||Math.abs(W-cw)>2||Math.abs(H-ch)>2)){resize();return}if(performance.now()-_lastDrawAt>700)requestDraw()}catch{}},1000);
 const procItemEl=$("procItem");if(procItemEl)procItemEl.addEventListener("click",()=>{if(!fireSkinPower()){const c=$("procCircle");if(c&&skinDef().power){c.classList.remove("denied");void c.offsetWidth;c.classList.add("denied")}}});
-function onCanvasPointerDown(ev){if(G.tab!=="battle"||G.menuOpen||G.phase!=="fighting"||!G.weak||!G.weak.active)return;const r=canvas.getBoundingClientRect();const x=ev.clientX-r.left,y=ev.clientY-r.top;const rad=Math.max(56,enemyGeom().h*0.21);const dx=x-G.weak.x,dy=y-G.weak.y;if(dx*dx+dy*dy<=rad*rad)precisionSlap();else if(!G._wkMissT||G.time-G._wkMissT>0.25){G._wkMissT=G.time;G.dmgNums.push({x:x,y:y-12,vy:-30,t:0,life:0.5,text:"\u2716",tag:"miss",rot:0})}}canvas.addEventListener("pointerdown",onCanvasPointerDown);let W=0,H=0,DPR=1.25;function resize(){DPR=Math.min(DPR||1.25,window.devicePixelRatio||1,1.25);const cw=stageWrap.clientWidth,ch=stageWrap.clientHeight;if(cw<10||ch<10){requestDraw();return}W=cw;H=ch;const bw=Math.round(W*DPR),bh=Math.round(H*DPR);if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh;_stageCache=null}invalidateSafeBounds();requestDraw()}window.addEventListener("resize",resize);if(typeof ResizeObserver!=="undefined"){const _stageRo=new ResizeObserver((entries)=>{let sizeChg=false;for(const ent of entries){if(ent.target===stageWrap)sizeChg=true;}invalidateSafeBounds();if(sizeChg)resize();else requestDraw();});if(stageWrap)_stageRo.observe(stageWrap);for(const _id of ["stageHudHeader","stageLeftFeed","circleRail"]){const _el=$(_id);if(_el)_stageRo.observe(_el);}}function coinTarget(){const r=canvas.getBoundingClientRect(),p=coinPillEl.getBoundingClientRect();return{x:p.left+p.width/2-r.left,y:p.top+p.height/2-r.top}}const STAGE_FLOOR=[0.80,0.85,0.68,0.83,0.85,0.82,0.90,0.86,0.86,0.89,0.82,0.88,0.88,0.80,0.88,0.80,0.88,0.88,0.90,0.82];const BOSS_FLOOR={};const FLOOR_OVERRIDE={52:0.96,54:0.84};let _geoCache=null,_geoKey="";function enemyGeom(){const _gk=G.enemy.uid+"|"+W+"|"+H+"|"+(G.enemy.scale||1);if(_geoCache&&_geoKey===_gk)return _geoCache;const spr=G.enemy.spr;const sc=G.enemy.scale||1.0;let h=Math.min(H*0.50*sc,H*0.72);let w=h*(spr.cols/spr.rows);const maxW=Math.max(120,W-60);if(w>maxW){h*=maxW/w;w=maxW}_geoKey=_gk;return _geoCache={spr,w,h,cx:W/2,feetY:H*(FLOOR_OVERRIDE[G.enemy.idx]||(G.enemy.boss&&BOSS_FLOOR[G.enemy.idx])||STAGE_FLOOR[G.enemy.group]||0.78),px:h/spr.rows}}function slapBounds(){const I=cycleInterval(),S=CONFIG.slap;return{I,windup:S.windup*I,strikeEnd:S.strikeEnd*I,holdEnd:S.holdEnd*I,recoverEnd:S.recoverEnd*I}}function spawnSkinBurst(x,y,tag,procId){const id=effectiveSkinId();if(id==="classic"||!skinDef().power)return;const big=!!procId||tag==="crit"||tag==="heavy"||tag==="ultimate";const n=procId?14:big?9:6;const cols={iron:["#cbd5e1","#64748b","#f59e0b","#fbbf24"],stone:["#8d8578","#6e675c","#a89e8c","#575046"],void:["#7c3aed","#a78bfa","#4c1d95","#e9d5ff"],venom:["#43b04c","#7ed957","#1d6b2a","#c8f169"],flaming:["#ef7d1a","#d63c30","#ffcf3f","#b3540a"],dragon:["#d63c30","#ef7d1a","#8f1f16","#ffcf3f"],hulk:["#22c55e","#16a34a","#4ade80","#15803d","#86efac","#14532d"]}[id];if(!cols)return;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=(procId?150:90)+Math.random()*(procId?190:130);G.bursts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-(id==="flaming"?120:40),grav:id==="stone"?950:id==="void"?-160:id==="venom"?560:id==="flaming"?-260:700,size:(procId?7:5)+Math.random()*6,col:cols[i%cols.length],shape:id==="void"?"shard":"rect",t:0,life:0.45+Math.random()*0.25,rot:Math.random()*Math.PI,vr:(Math.random()*2-1)*9})}if(id==="dragon"){const m=procId?5:3;for(let i=0;i<m;i++)G.claws.push({x:x+(i-(m-1)/2)*13,y:y+(i%2?5:-5),t:0,life:procId?0.4:0.28,rot:(Math.random()*0.3-0.15)+(i%2?0.25:-0.25),big:!!procId})}if(id==="venom")G.venomT=Math.max(G.venomT,0.2);if(id==="void")G.voidT=Math.max(G.voidT,0.2)}
-function applyHit(kind){const e=G.enemy;if(!e||e.dead)return;const st=stats();const hitSide=kind==="barrage"?(Math.random()<0.5?"L":"R"):(activeModFlag("forceLeftHand")?"L":(hasSkill("secondHand")?G.slapHand:"R"));const isPrimary=kind!=="barrage"&&kind!=="special";const _perfect=isPrimary&&!!G._perfectSlap;if(isPrimary)G._perfectSlap=false;const pity=isPrimary&&(G.missStreak||0)>=2;const _dbfMiss=(PFX.accT>0?(PFX.accAmt!=null?PFX.accAmt:0.25):(mudDipping()?SIG_FX.mud.missBonus:0))+activeModNum("extraMissChance",0);if(isPrimary&&!_perfect&&!pity&&_dbfMiss>0&&Math.random()<_dbfMiss){G.slapCount+=1;G.fightSlaps=(G.fightSlaps||0)+1;G.fightMisses=(G.fightMisses||0)+1;dailyAdd("slaps",1);G.missStreak=(G.missStreak||0)+1;G.comboStack=Math.max(0,(G.comboStack||0)-2);updateComboTag();spChargePause(1.5);if(G.frenzyT<=0&&hasSkill("frenzy")&&!activeModFlag("disableFrenzy")){G.frenzyMeter=Math.min(100,G.frenzyMeter+50*cycleInterval()/CONFIG.frenzy.cadence*(hasRunBoon("crowdRoar")?1.5:1));updateFrenzyBar()}const geoB=enemyGeom();G.dmgNums.push({x:geoB.cx+(Math.random()<0.5?-1:1)*geoB.w*0.34,y:geoB.feetY-geoB.h*0.70,vy:-44,t:0,life:0.8,text:"MISS",tag:"miss",rot:0});emitCombatMiss(_combatVfx,{x:geoB.cx,y:geoB.feetY-geoB.h*0.65,side:hitSide});Sound.whiff();return}if(!pity&&Math.random()>=(e.dodgeT>0?Math.max(0.5,st.hitChance-0.15):Math.max(0.05,st.hitChance-(e.evasion||0)))){if(isPrimary){G.slapCount+=1;G.fightSlaps=(G.fightSlaps||0)+1;G.fightMisses=(G.fightMisses||0)+1;dailyAdd("slaps",1);G.missStreak=(G.missStreak||0)+1;G.comboStack=Math.max(0,(G.comboStack||0)-2);updateComboTag();spChargePause(1.5);}const geoM=enemyGeom();G.dmgNums.push({x:geoM.cx+(Math.random()<0.5?-1:1)*geoM.w*0.34,y:geoM.feetY-geoM.h*0.70,vy:-44,t:0,life:0.8,text:"MISS",tag:"miss",rot:0});emitCombatMiss(_combatVfx,{x:geoM.cx,y:geoM.feetY-geoM.h*0.65,side:hitSide});Sound.whiff();return}if(isPrimary)G.missStreak=0;if(isPrimary){G.lastSlapAt=G.time||0;if(PFX.webStacks>0){PFX.webSlaps=(PFX.webSlaps||0)+1;if(PFX.webSlaps>=SIG_FX.sands.shedEverySlaps){PFX.webSlaps=0;PFX.webStacks-=1;pushPlayerFloater("\u{1F578}\uFE0F WEB TORN!","block");updateFxChips()}}}const r=DamageCalculator.roll(kind);let damage=r.damage;
-if(isPrimary&&e.trait){const _tg=traitSlapGate(e,{crit:!!r.crit,perfect:_perfect,stunned:(e.stunT||0)>0,guard:!!(G.barrierActive&&(G.barrierHits||0)>0)});if(_tg.peelCleared)showCombatBanner("🍌 PEEL CLEARED!","proc");if(_tg.stanceBroken)showCombatBanner("🧱 STANCE BROKEN!","proc");if(_tg.blocked){G.slapCount+=1;G.fightSlaps=(G.fightSlaps||0)+1;dailyAdd("slaps",1);if(_tg.peelSlip){G.comboStack=0;G.shake=Math.max(G.shake,8)}else G.comboStack=Math.max(0,(G.comboStack||0)-1);if(_tg.mirrorHealFrac&&e.hp>0){const _mh=Math.max(1,Math.round(damage*_tg.mirrorHealFrac));e.hp=Math.min(e.maxHp,e.hp+_mh);updateEnemyBar()}updateComboTag();const _g=enemyGeom();G.dmgNums.push({x:_g.cx,y:_g.feetY-_g.h*0.72,vy:-52,t:0,life:0.9,text:_tg.label,tag:"miss",rot:0});showCombatBanner(traitForIdx(e.idx).icon+" "+_tg.label,"proc");Sound.whiff();updateFxChips();return}
+function onCanvasPointerDown(ev){if(G.tab!=="battle"||G.menuOpen||G.phase!=="fighting"||!G.weak||!G.weak.active)return;const r=canvas.getBoundingClientRect();const x=ev.clientX-r.left,y=ev.clientY-r.top;const rad=Math.max(56,enemyGeom().h*0.21);const dx=x-G.weak.x,dy=y-G.weak.y;if(dx*dx+dy*dy<=rad*rad)precisionSlap();else if(!G._wkMissT||G.time-G._wkMissT>0.25){G._wkMissT=G.time;G.dmgNums.push({x:x,y:y-12,vy:-30,t:0,life:0.5,text:"[[ico:x]]",tag:"miss",rot:0})}}canvas.addEventListener("pointerdown",onCanvasPointerDown);let W=0,H=0,DPR=1.25;function resize(){DPR=Math.min(DPR||1.25,window.devicePixelRatio||1,1.25);const cw=stageWrap.clientWidth,ch=stageWrap.clientHeight;if(cw<10||ch<10){requestDraw();return}W=cw;H=ch;const bw=Math.round(W*DPR),bh=Math.round(H*DPR);if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh;_stageCache=null}invalidateSafeBounds();requestDraw()}window.addEventListener("resize",resize);if(typeof ResizeObserver!=="undefined"){const _stageRo=new ResizeObserver((entries)=>{let sizeChg=false;for(const ent of entries){if(ent.target===stageWrap)sizeChg=true;}invalidateSafeBounds();if(sizeChg)resize();else requestDraw();});if(stageWrap)_stageRo.observe(stageWrap);for(const _id of ["stageHudHeader","stageLeftFeed","circleRail"]){const _el=$(_id);if(_el)_stageRo.observe(_el);}}function coinTarget(){const r=canvas.getBoundingClientRect(),p=coinPillEl.getBoundingClientRect();return{x:p.left+p.width/2-r.left,y:p.top+p.height/2-r.top}}const STAGE_FLOOR=[0.80,0.85,0.68,0.83,0.85,0.82,0.90,0.86,0.86,0.89,0.82,0.88,0.88,0.80,0.88,0.80,0.88,0.88,0.90,0.82];const BOSS_FLOOR={};const FLOOR_OVERRIDE={52:0.96,54:0.84};let _geoCache=null,_geoKey="";function enemyGeom(){const _gk=G.enemy.uid+"|"+W+"|"+H+"|"+(G.enemy.scale||1);if(_geoCache&&_geoKey===_gk)return _geoCache;const spr=G.enemy.spr;const sc=G.enemy.scale||1.0;let h=Math.min(H*0.50*sc,H*0.72);let w=h*(spr.cols/spr.rows);const maxW=Math.max(120,W-60);if(w>maxW){h*=maxW/w;w=maxW}_geoKey=_gk;return _geoCache={spr,w,h,cx:W/2,feetY:H*(FLOOR_OVERRIDE[G.enemy.idx]||(G.enemy.boss&&BOSS_FLOOR[G.enemy.idx])||STAGE_FLOOR[G.enemy.group]||0.78),px:h/spr.rows}}function slapBounds(){const I=cycleInterval(),S=CONFIG.slap;return{I,windup:S.windup*I,strikeEnd:S.strikeEnd*I,holdEnd:S.holdEnd*I,recoverEnd:S.recoverEnd*I}}function spawnSkinBurst(x,y,tag,procId){const id=effectiveSkinId();if(id==="classic"||!skinDef().power)return;const big=!!procId||tag==="crit"||tag==="heavy"||tag==="ultimate";const n=procId?14:big?9:6;const cols={iron:["#cbd5e1","#64748b","#f59e0b","#fbbf24"],stone:["#8d8578","#6e675c","#a89e8c","#575046"],void:["#7c3aed","#a78bfa","#4c1d95","#e9d5ff"],venom:["#43b04c","#7ed957","#1d6b2a","#c8f169"],flaming:["#ef7d1a","#d63c30","#ffcf3f","#b3540a"],dragon:["#d63c30","#ef7d1a","#8f1f16","#ffcf3f"],hulk:["#22c55e","#16a34a","#4ade80","#15803d","#86efac","#14532d"]}[id];if(!cols)return;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=(procId?150:90)+Math.random()*(procId?190:130);G.bursts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-(id==="flaming"?120:40),grav:id==="stone"?950:id==="void"?-160:id==="venom"?560:id==="flaming"?-260:700,size:(procId?7:5)+Math.random()*6,col:cols[i%cols.length],shape:id==="void"?"shard":"rect",t:0,life:0.45+Math.random()*0.25,rot:Math.random()*Math.PI,vr:(Math.random()*2-1)*9})}if(id==="dragon"){const m=procId?5:3;for(let i=0;i<m;i++)G.claws.push({x:x+(i-(m-1)/2)*13,y:y+(i%2?5:-5),t:0,life:procId?0.4:0.28,rot:(Math.random()*0.3-0.15)+(i%2?0.25:-0.25),big:!!procId})}if(id==="venom")G.venomT=Math.max(G.venomT,0.2);if(id==="void")G.voidT=Math.max(G.voidT,0.2)}
+function applyHit(kind){const e=G.enemy;if(!e||e.dead)return;const st=stats();const hitSide=kind==="barrage"?(Math.random()<0.5?"L":"R"):(activeModFlag("forceLeftHand")?"L":(hasSkill("secondHand")?G.slapHand:"R"));const isPrimary=kind!=="barrage"&&kind!=="special";const _perfect=isPrimary&&!!G._perfectSlap;if(isPrimary)G._perfectSlap=false;const pity=isPrimary&&(G.missStreak||0)>=2;const _dbfMiss=(PFX.accT>0?(PFX.accAmt!=null?PFX.accAmt:0.25):(mudDipping()?SIG_FX.mud.missBonus:0))+activeModNum("extraMissChance",0);if(isPrimary&&!_perfect&&!pity&&_dbfMiss>0&&Math.random()<_dbfMiss){G.slapCount+=1;G.fightSlaps=(G.fightSlaps||0)+1;G.fightMisses=(G.fightMisses||0)+1;dailyAdd("slaps",1);G.missStreak=(G.missStreak||0)+1;G.comboStack=Math.max(0,(G.comboStack||0)-2);updateComboTag();spChargePause(1.5);if(G.frenzyT<=0&&hasSkill("frenzy")&&!activeModFlag("disableFrenzy")){G.frenzyMeter=Math.min(100,G.frenzyMeter+50*cycleInterval()/CONFIG.frenzy.cadence*(hasRunBoon("crowdRoar")?1.5:1));updateFrenzyBar()}const geoB=enemyGeom();G.dmgNums.push({x:geoB.cx+(Math.random()<0.5?-1:1)*geoB.w*0.34,y:geoB.feetY-geoB.h*0.70,vy:-44,t:0,life:0.8,text:"MISS",tag:"miss",rot:0});emitCombatMiss(_combatVfx,{x:geoB.cx,y:geoB.feetY-geoB.h*0.65,side:hitSide});Sound.whiff();return}if(!pity&&Math.random()>=(e.dodgeT>0?Math.max(0.5,st.hitChance-0.15):Math.max(0.05,st.hitChance-(e.evasion||0)))){if(isPrimary){G.slapCount+=1;G.fightSlaps=(G.fightSlaps||0)+1;G.fightMisses=(G.fightMisses||0)+1;dailyAdd("slaps",1);G.missStreak=(G.missStreak||0)+1;G.comboStack=Math.max(0,(G.comboStack||0)-2);updateComboTag();spChargePause(1.5);}const geoM=enemyGeom();G.dmgNums.push({x:geoM.cx+(Math.random()<0.5?-1:1)*geoM.w*0.34,y:geoM.feetY-geoM.h*0.70,vy:-44,t:0,life:0.8,text:"MISS",tag:"miss",rot:0});emitCombatMiss(_combatVfx,{x:geoM.cx,y:geoM.feetY-geoM.h*0.65,side:hitSide});Sound.whiff();return}if(isPrimary)G.missStreak=0;if(isPrimary){G.lastSlapAt=G.time||0;if(PFX.webStacks>0){PFX.webSlaps=(PFX.webSlaps||0)+1;if(PFX.webSlaps>=SIG_FX.sands.shedEverySlaps){PFX.webSlaps=0;PFX.webStacks-=1;pushPlayerFloater("[[ico:web]] WEB TORN!","block");updateFxChips()}}}const r=DamageCalculator.roll(kind);let damage=r.damage;
+if(isPrimary&&e.trait){const _tg=traitSlapGate(e,{crit:!!r.crit,perfect:_perfect,stunned:(e.stunT||0)>0,guard:!!(G.barrierActive&&(G.barrierHits||0)>0)});if(_tg.peelCleared)showCombatBanner("[[ico:banana]] PEEL CLEARED!","proc");if(_tg.stanceBroken)showCombatBanner("[[ico:brick]] STANCE BROKEN!","proc");if(_tg.blocked){G.slapCount+=1;G.fightSlaps=(G.fightSlaps||0)+1;dailyAdd("slaps",1);if(_tg.peelSlip){G.comboStack=0;G.shake=Math.max(G.shake,8)}else G.comboStack=Math.max(0,(G.comboStack||0)-1);if(_tg.mirrorHealFrac&&e.hp>0){const _mh=Math.max(1,Math.round(damage*_tg.mirrorHealFrac));e.hp=Math.min(e.maxHp,e.hp+_mh);updateEnemyBar()}updateComboTag();const _g=enemyGeom();G.dmgNums.push({x:_g.cx,y:_g.feetY-_g.h*0.72,vy:-52,t:0,life:0.9,text:_tg.label,tag:"miss",rot:0});showCombatBanner(traitForIdx(e.idx).icon+" "+_tg.label,"proc");Sound.whiff();updateFxChips();return}
 damage=Math.max(1,Math.round(damage*traitDamageMult(e,{crit:!!r.crit,perfect:_perfect})));
-const _tc=traitCounterDamage(e,G.enemyAtkT||0,e.atkDmg||0);if(_tc>0){const _tcSafe=Math.min(_tc,Math.max(0,G.playerHp-1));if(_tcSafe>0){showCombatBanner("↩️ COUNTER −"+fmtNum(_tcSafe)+"!","proc");pushPlayerFloater("↩️ COUNTER −"+fmtNum(_tcSafe),"block");hurtPlayer(_tcSafe,true,false)}}}
+const _tc=traitCounterDamage(e,G.enemyAtkT||0,e.atkDmg||0);if(_tc>0){const _tcSafe=Math.min(_tc,Math.max(0,G.playerHp-1));if(_tcSafe>0){showCombatBanner("[[ico:back]] COUNTER −"+fmtNum(_tcSafe)+"!","proc");pushPlayerFloater("[[ico:back]] COUNTER −"+fmtNum(_tcSafe),"block");hurtPlayer(_tcSafe,true,false)}}}
 const _condGate=isPrimary?conditionSlapGate(activeChallengeMods(),{crit:!!r.crit,perfect:_perfect,stunned:(e.stunT||0)>0,slapIndex:G.fightSlaps||0,hand:hitSide,prevHand:G._lastCondHand||null,combo:G.comboStack||0,enemyHpFrac:e.maxHp>0?e.hp/e.maxHp:1}):null;if(isPrimary)G._lastCondHand=hitSide;
 if(_condGate&&_condGate.dodged){G.slapCount+=1;G.fightSlaps=(G.fightSlaps||0)+1;dailyAdd("slaps",1);G.comboStack=Math.max(0,(G.comboStack||0)-1);updateComboTag();const _gm=enemyGeom();G.dmgNums.push({x:_gm.cx,y:_gm.feetY-_gm.h*0.72,vy:-52,t:0,life:0.9,text:"DODGED!",tag:"miss",rot:0});Sound.whiff();return}
-if(_condGate&&_condGate.dmgMult!==1){damage=Math.max(1,Math.round(damage*_condGate.dmgMult))}if(isPrimary&&_perfect){const _pm=(_condGate&&_condGate.perfectMult!=null)?_condGate.perfectMult:perfectDamageMult({perfect:true,crit:!!r.crit});if(_pm!==1)damage=Math.max(1,Math.round(damage*_pm))}let _beltExec=false;if(isPrimary&&r.crit&&PFX.decayT>0){PFX.decayStart=G.time||0;pushPlayerFloater("\u{1F940} DECAY RESET!","block")}if(isPrimary&&r.crit&&PFX.overdriveT>0){damage=Math.round(damage*(1+(SIG_FX.overdrive.critBonus||0.20)));PFX.overdriveT=Math.max(0,PFX.overdriveT-(SIG_FX.overdrive.critShaveSec||1.5));pushPlayerFloater("⚡ SHORT-CIRCUIT!","crit");updateFxChips()}if(isPrimary&&G.anomaly){if(G.anomaly.id==="sudden")damage=Math.round(damage*2.2);else if(G.anomaly.id==="storm")damage=Math.round(damage*0.5)}if(isPrimary&&G.runBuffs&&G.runBuffs.heavy)damage=Math.round(damage*1.3);if(isPrimary&&!r.crit&&r.tag==="normal"&&(e.elite||e.miniBoss||e.boss||e.worldBoss)&&((e.world!=null)||e.idx>=8)&&(G.comboStack||0)<=4){damage=Math.max(1,Math.round(damage*0.6))}if(isPrimary&&G.runBuffs&&G.runBuffs.loadedWraps&&(G.slapCount||0)<8)damage=Math.round(damage*1.75);if(isPrimary&&e.bsShield>0&&!(G.runBuffs&&G.runBuffs.loadedWraps&&(G.slapCount||0)<8)){const _bsAmt=e.bsShieldAmt||0.5;const _bsBefore=damage;damage=Math.max(1,Math.round(damage*(1-_bsAmt)));e.bsShield-=1;if(e.bsReflect>0){const _rf=Math.min(Math.round(_bsBefore*(e.bsReflect||0)),Math.round(fightMaxHp()*0.08));safeTimeout(()=>{if(G.phase==="fighting"&&G.playerHp>1)hurtPlayer(Math.min(_rf,Math.max(0,G.playerHp-1)),true,false)},60)}updateFxChips()}let tag = r.tag,F=CONFIG.feel,sf=CONFIG.skillFx;let lucky=false;if(isPrimary&&Math.random()<st.luckChance){lucky=true;damage=Math.max(1,Math.round(damage*CONFIG.fx.luckDmgMult));G.stats.luckyHits=(G.stats.luckyHits||0)+1;dailyAdd("luckyHits",1)}if(isPrimary){
+if(_condGate&&_condGate.dmgMult!==1){damage=Math.max(1,Math.round(damage*_condGate.dmgMult))}if(isPrimary&&_perfect){const _pm=(_condGate&&_condGate.perfectMult!=null)?_condGate.perfectMult:perfectDamageMult({perfect:true,crit:!!r.crit});if(_pm!==1)damage=Math.max(1,Math.round(damage*_pm))}let _beltExec=false;if(isPrimary&&r.crit&&PFX.decayT>0){PFX.decayStart=G.time||0;pushPlayerFloater("[[ico:flower]] DECAY RESET!","block")}if(isPrimary&&r.crit&&PFX.overdriveT>0){damage=Math.round(damage*(1+(SIG_FX.overdrive.critBonus||0.20)));PFX.overdriveT=Math.max(0,PFX.overdriveT-(SIG_FX.overdrive.critShaveSec||1.5));pushPlayerFloater("[[ico:bolt]] SHORT-CIRCUIT!","crit");updateFxChips()}if(isPrimary&&G.anomaly){if(G.anomaly.id==="sudden")damage=Math.round(damage*2.2);else if(G.anomaly.id==="storm")damage=Math.round(damage*0.5)}if(isPrimary&&G.runBuffs&&G.runBuffs.heavy)damage=Math.round(damage*1.3);if(isPrimary&&!r.crit&&r.tag==="normal"&&(e.elite||e.miniBoss||e.boss||e.worldBoss)&&((e.world!=null)||e.idx>=8)&&(G.comboStack||0)<=4){damage=Math.max(1,Math.round(damage*0.6))}if(isPrimary&&G.runBuffs&&G.runBuffs.loadedWraps&&(G.slapCount||0)<8)damage=Math.round(damage*1.75);if(isPrimary&&e.bsShield>0&&!(G.runBuffs&&G.runBuffs.loadedWraps&&(G.slapCount||0)<8)){const _bsAmt=e.bsShieldAmt||0.5;const _bsBefore=damage;damage=Math.max(1,Math.round(damage*(1-_bsAmt)));e.bsShield-=1;if(e.bsReflect>0){const _rf=Math.min(Math.round(_bsBefore*(e.bsReflect||0)),Math.round(fightMaxHp()*0.08));safeTimeout(()=>{if(G.phase==="fighting"&&G.playerHp>1)hurtPlayer(Math.min(_rf,Math.max(0,G.playerHp-1)),true,false)},60)}updateFxChips()}let tag = r.tag,F=CONFIG.feel,sf=CONFIG.skillFx;let lucky=false;if(isPrimary&&Math.random()<st.luckChance){lucky=true;damage=Math.max(1,Math.round(damage*CONFIG.fx.luckDmgMult));G.stats.luckyHits=(G.stats.luckyHits||0)+1;dailyAdd("luckyHits",1)}if(isPrimary){
   if((G.attrs.vampirism||0)>0&&G.slapCount%3===0&&(G.time-(G.lastLeechAt||-99))>=((CONFIG.fx&&CONFIG.fx.leechCd)||1.5)) { G.lastLeechAt=G.time; const hv=Math.max(1,Math.round(fightMaxHp()*Math.min((CONFIG.fx&&CONFIG.fx.leechCap)||0.003,(G.attrs.vampirism||0)*(CONFIG.fx.vampPerLevel||0.00035)*cycleInterval())*healFactor()*(PFX.leechDownT>0?0.75:1))); if(hv>0&&G.playerHp<fightMaxHp()){ G.playerHp=Math.min(fightMaxHp(),G.playerHp+hv); G._leechFx=(G._leechFx||0)+hv; if(G._leechFx>=Math.max(10,Math.round(fightMaxHp()*0.01))){ pushPlayerFloater("+"+fmtNum(G._leechFx)+" HP","heal"); G._leechFx=0; } updatePlayerBar(); } }
   G.slapCount+=1;G.fightSlaps=(G.fightSlaps||0)+1;dailyAdd("slaps",1);
   const _ssMod=activeChallengeMods()&&activeChallengeMods().selfStunEverySlaps;
-  if(_ssMod&&G.slapCount>0&&G.slapCount%_ssMod.every===0){PFX.stunT=Math.max(PFX.stunT,_ssMod.dur);showCombatBanner("🔌 STATIC SHOCK! "+_ssMod.dur+"s","stun");updateFxChips()}
+  if(_ssMod&&G.slapCount>0&&G.slapCount%_ssMod.every===0){PFX.stunT=Math.max(PFX.stunT,_ssMod.dur);showCombatBanner("[[ico:plug]] STATIC SHOCK! "+_ssMod.dur+"s","stun");updateFxChips()}
   const _sdMod=activeModNum("selfDmgPctPerSlap",0);
   if(_sdMod>0&&G.playerHp>1){const _sa=Math.min(G.playerHp-1,Math.max(1,Math.round(fightMaxHp()*_sdMod)));hurtPlayer(_sa,true,false)}
   if(hasRunBoon("vampTape")&&G.slapCount%6===0){const _vh=Math.min(Math.max(1,Math.round(fightMaxHp()*0.02*healFactor())),fightMaxHp()-G.playerHp);if(_vh>0){G.playerHp+=_vh;pushPlayerFloater("+"+fmtNum(_vh)+" HP","heal");updatePlayerBar()}}
@@ -6595,7 +6656,7 @@ if(_condGate&&_condGate.dmgMult!==1){damage=Math.max(1,Math.round(damage*_condGa
     tag = "crit";
     G.shake = Math.max(G.shake, 14);
     const geoT = enemyGeom();
-    showCombatBanner("⚡ SEISMIC SLAM!", "crit");
+    showCombatBanner("[[ico:bolt]] SEISMIC SLAM!", "crit");
     for(let i = 0; i < 12; i++){
       const a = Math.random() * Math.PI * 2, sp = 100 + Math.random() * 140;
       G.bursts.push({x: geoT.cx, y: geoT.feetY - geoT.h * 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, grav: 300, size: 5 + Math.random() * 5, col: ["#ffe95e", "#ffffff", "#ef7d1a"][i % 3], shape: "shard", t: 0, life: 0.45, rot: Math.random() * 3, vr: 6});
@@ -6603,7 +6664,7 @@ if(_condGate&&_condGate.dmgMult!==1){damage=Math.max(1,Math.round(damage*_condGa
   }
   if(Math.random()<st.stunChance+((G.runBuffs&&G.runBuffs.stunPlus)?0.10:0)){
     const sDur = e.boss ? Math.max(0.4, st.stunDuration * 0.5) : st.stunDuration;
-    if(tryStunEnemy(sDur,e.boss))showCombatBanner("💫 STUNNED!", "proc");
+    if(tryStunEnemy(sDur,e.boss))showCombatBanner("[[ico:sparkles]] STUNNED!", "proc");
   }
   if(isPrimary && effLevel() >= 5 && G.slapCount % 5 === 0){
     damage = Math.round(damage * 2.0); if(hasAbility("thunderFocus"))damage=Math.round(damage*(1+(CONFIG.abilityFx.thunderFocusCadencePct||0.25)));
@@ -6615,7 +6676,7 @@ if(_condGate&&_condGate.dmgMult!==1){damage=Math.max(1,Math.round(damage*_condGa
     damage=Math.round(damage*cadMult);
     r.crit=true;
     if(tag==="normal"||tag==="barrage")tag="crit";
-    showCombatBanner("⚡ COUNTER SLAP " + cadMult + "×!", "crit");
+    showCombatBanner("[[ico:bolt]] COUNTER SLAP " + cadMult + "×!", "crit");
   }
   if(effLevel() >= 35 && e && ((e.hp || 0) / Math.max(1, e.maxHp || 1)) < 0.30){
     damage = Math.round(damage * 1.35);
@@ -6624,7 +6685,7 @@ if(_condGate&&_condGate.dmgMult!==1){damage=Math.max(1,Math.round(damage*_condGa
   if(isPrimary && effLevel() >= 40 && G.slapCount % (((CONFIG.abilityFx||{}).godhandEvery) || 25) === 0){
     damage = Math.round(damage * (((CONFIG.abilityFx||{}).godhandMult) || 3.0)); if(hasAbility("thunderFocus"))damage=Math.round(damage*(1+(CONFIG.abilityFx.thunderFocusCadencePct||0.25)));
     tryStunEnemy(((CONFIG.abilityFx||{}).godhandStun) || 1.0);
-    showCombatBanner("👑 GODHAND 3×!", "ultimate");
+    showCombatBanner("[[ico:crown]] GODHAND 3×!", "ultimate");
   }
   if(effLevel() >= 45 && e && e.world != null){
     damage = Math.round(damage * 1.30);
@@ -6638,17 +6699,17 @@ if(_condGate&&_condGate.dmgMult!==1){damage=Math.max(1,Math.round(damage*_condGa
     const shAmt=Math.max(1,Math.round(fightMaxHp()*shPct));
     G.kineticShield=Math.min(maxSh,(G.kineticShield||0)+shAmt);
     pushPlayerFloater("+SHIELD "+fmtNum(shAmt),"shield");
-    showCombatBanner("✨ PURGED!", "proc");
+    showCombatBanner("[[ico:sparkles]] PURGED!", "proc");
   }
   if(tag==="ultimate"){G.ultReady=false;G.ultCharge=0}
   if(hasSkill("rapidBarrage")&&G.slapCount%sf.barrageEvery===0){G.barrage=sf.barrageHits;G.barrageT=0}
-}const _cgm=activeModFlag("disableCombo")?0:activeModNum("comboGainMult",1);let _cgain=kind==="barrage"?0:Math.round(traitComboGain(e,G.slapCount||0)*_cgm);if(isPrimary&&!G.autoSlap&&G._manualComboAdvance===false)_cgain=0;if(isPrimary&&G._manualExtraCombo){_cgain+=G._manualExtraCombo;G._manualExtraCombo=0}G.comboStack+=_cgain;if(G.autoSlap){const _cap=effectiveComboCap(st.comboMax,true);if(_cap>0&&G.comboStack>_cap)G.comboStack=Math.max(_cap,G.comboStack-_cgain)}if(isPrimary&&_cgain>0){const _prevC=G.comboStack-_cgain;for(let _mi=0;_mi<COMBO_MILESTONES.length;_mi++){const _mv=COMBO_MILESTONES[_mi];if(_prevC<_mv&&G.comboStack>=_mv){try{playComboMilestone(Sound,G.comboStack,audioCtxState())}catch{}break}}}if(G.comboStack>G.bestCombo)G.bestCombo=G.comboStack;if(G.comboStack>(G.fightMaxCombo||0))G.fightMaxCombo=G.comboStack;updateComboTag();if(e.stunT>0&&hasSkill("dizzyPunisher"))damage=Math.round(damage*(sf.dizzyMult||1.35));if(e.stunT>0)damage=Math.round(damage*(1+relicVal("venomfangCoil")));if(G.playerHp/fightMaxHp()<=(sf.clutchHpFrac||0.3)&&hasSkill("clutchSurge"))damage=Math.round(damage*(sf.clutchDmg||1.25));if(!_beltExec&&hasAbility("executioner")&&e&&(e.hp/e.maxHp<=CONFIG.abilityFx.executionerHpFrac))damage=Math.round(damage*CONFIG.abilityFx.executionerDmgMult);if(!activeModFlag("disableShields")&&isPrimary&&hasSkill("kineticShield")&&G.slapCount%((CONFIG.skillFx&&CONFIG.skillFx.shieldPerHits)||10)===0&&(G.time-(G.lastShieldAt||-99))>=((CONFIG.skillFx&&CONFIG.skillFx.shieldCd)||12)){G.lastShieldAt=G.time;const shAmt=Math.max(1,Math.round(fightMaxHp()*((CONFIG.skillFx&&CONFIG.skillFx.shieldAmt)||0.06)));G.kineticShield=Math.min(Math.round(fightMaxHp()*((CONFIG.skillFx&&CONFIG.skillFx.shieldMax)||0.08)),(G.kineticShield||0)+shAmt);pushPlayerFloater("+SHIELD "+fmtNum(shAmt),"shield");}if(isPrimary&&!activeModFlag("disableFrenzy")&&G.frenzyT<=0&&hasSkill("frenzy")){const was=G.frenzyMeter;G.frenzyMeter=Math.min(100,G.frenzyMeter+100*cycleInterval()*(hasArt("frenzyHeart")?1.3:1)*(hasSkill("twinMastery")?1.1:1)/(CONFIG.frenzy.cadence*(G.frenzyBoostUnlocked?0.75:1)));if(G.frenzyMeter>=100&&was<100)updateFrenzyBar()}if(isPrimary&&G.runBuffs&&G.runBuffs.freeDouble&&G.slapCount%5===0){const fd=Math.max(1,Math.round(damage*3));safeTimeout(()=>{if(G.enemy&&!G.enemy.dead&&G.phase==="fighting")applySpecialHit(fd,"heavy",Math.random()<0.5?"L":"R")},120);showCombatBanner("✌ FREE DOUBLE SLAP!","crit")}if(isPrimary&&hasArt("echoPalm")){G.echoCount=(G.echoCount||0)+1;if(G.echoCount%8===0){const ed=Math.max(1,Math.round(damage*0.6));safeTimeout(()=>{if(G.enemy&&!G.enemy.dead&&G.phase==="fighting")applySpecialHit(ed,"echo",false)},130);showCombatBanner("🔁 ECHO PALM!","proc")}}let procId=null;if(isPrimary){const skd=skinDef();if(skd.power){if(skinProcPending===skd.id){procId=skd.id;if(procId==="iron"){damage=Math.max(1,Math.round(damage*1.35));tryStunEnemy(0.8);skinFx("bolt",0.55);G.shake=Math.max(G.shake,14);G.procLockT=4.5}else if(procId==="spidey"){damage=Math.max(1,Math.round(damage*1.5));e.webT=2.5;skinFx("web",0.85);G.procLockT=5}else if(procId==="logan"){skinFx("slash",0.9);damage=Math.max(1,Math.round(damage*2.2));r.crit=true;if(tag==="normal"||tag==="barrage")tag="crit";G.procLockT=6;const lh=Math.round(fightMaxHp()*0.02*healFactor());if(lh>0&&G.playerHp>0)G.playerHp=Math.min(fightMaxHp(),G.playerHp+lh)}else if(procId==="thor"){skinFx("bolt",0.6);damage=Math.max(1,Math.round(damage*3));tryStunEnemy(0.6);G.procLockT=6}else if(procId==="hulk"){skinFx("gammaPunch",0.95);G.shake=Math.max(G.shake,24);damage=Math.max(1,Math.round(damage*4));if(e.bsShield>0)e.bsShield=Math.ceil(e.bsShield/2);G.skinDmgBuffT=3;G.procLockT=8}else if(procId==="gauntlet"){G.timeStopT=(CONFIG.timeStop?CONFIG.timeStop.duration:5);G.timeStopDur=G.timeStopT;G.procLockT=G.timeStopT+16}}else{const frozen=(G.timeStopT>0||(G.procLockT||0)>0||(G.skinDmgBuffT||0)>0);if(!frozen&&G.procCount<procEvery()){G.procCount+=1;updateProcChip();}}}}
-const geo=enemyGeom();const hitS=hitSide==="R"?1:-1;const cheekX=geo.cx+hitS*Math.min(geo.w*0.14,20);const cheekY=geo.feetY-geo.h*0.76;const numX=geo.cx+hitS*Math.max(geo.w*0.34,30);const numY=cheekY;const coinNumX=geo.cx,coinNumY=geo.feetY-geo.h-16;if(isPrimary&&r.crit){G.fightCrits=(G.fightCrits||0)+1;dailyAdd("crits",1);if(hasSkill("echoStrike")&&r.crit&&Math.random()<(sf.echoChance||0.2)){safeTimeout(()=>{applySpecialHit(Math.max(1,Math.round(damage*(sf.echoMult||1.0))),"echo",Math.random()<0.5?"L":"R")},200);}}if(isPrimary&&(tag==="heavy"||tag==="ultimate")){G.fightHeavies=(G.fightHeavies||0)+1;dailyAdd("heavies",1);}if((e.sigGuardSlaps||0)>0){damage=Math.max(1,Math.round(damage*0.55));e.sigGuardSlaps-=1;updateFxChips()}else if(e.sigGuardT>0)damage=Math.max(1,Math.round(damage*0.7));let slapCap=Infinity;if(e.worldBoss){slapCap=Math.max(1,Math.round(e.maxHp*0.08));}else if(e.idx===59||(e.miniBoss&&e.world!=null)){slapCap=Math.max(1,Math.round(e.maxHp*0.12));}else if(e.world!=null){slapCap=Math.max(1,Math.round(e.maxHp*0.20));}else if(e.boss){slapCap=Math.max(1,Math.round(e.maxHp*0.35));}else if((e.idx!=null&&e.idx>=15)||e.miniBoss){slapCap=Math.max(1,Math.round(e.maxHp*0.85));}damage=Math.min(damage,slapCap);if(isPrimary&&hasAbility("midasRhythm")&&(G.enemyAtkT||0)<=(CONFIG.abilityFx.midasRhythmWindow||0.60)){damage=Math.round(damage*(CONFIG.abilityFx.midasRhythmDmg||1.20));showCombatBanner("⚡ MIDAS RHYTHM!","lucky");}if(isPrimary&&G.frenzyT>0&&hasAbility("frenzyEcho")&&G.slapCount%(CONFIG.abilityFx.frenzyEchoEvery||5)===0){const echoDmg=damage;safeTimeout(()=>{if(G.enemy&&!G.enemy.dead&&G.phase==="fighting")applySpecialHit(echoDmg,"echo",Math.random()<0.5?"L":"R");},120);showCombatBanner("🌀 FRENZY ECHO!","proc");}if(isPrimary&&hasAbility("toughGrit")&&G.playerHp/fightMaxHp()<=(CONFIG.abilityFx.toughGritHp||0.40)&&(G.time-(G.lastToughGritAt||-99))>=((CONFIG.abilityFx&&CONFIG.abilityFx.toughGritCd)||2.0)){G.lastToughGritAt=G.time;const tgRaw=Math.min(Math.max(1,Math.round(damage*(CONFIG.abilityFx.toughGritLifesteal||0.05))),Math.round(fightMaxHp()*(CONFIG.abilityFx.toughGritLeechCap||0.008)));const tgLeech=Math.min(Math.max(1,Math.round(tgRaw*healFactor())),fightMaxHp()-G.playerHp);if(tgLeech>0){G.playerHp+=tgLeech;pushPlayerFloater("+"+fmtNum(tgLeech)+" HP","heal");updatePlayerBar();}}const hpBefore=e.hp;if(perfectDemoOn())damage=Math.min(damage,Math.max(0,e.hp-1));e.hp-=damage;
-if(isPrimary&&e.trait){const _rf=traitReflect(e,damage,fightMaxHp());if(_rf>0&&e.hp>0){const _rfSafe=Math.min(_rf,Math.max(0,G.playerHp-1));if(_rfSafe>0){pushPlayerFloater("🌵 THORNS −"+fmtNum(_rfSafe),"block");hurtPlayer(_rfSafe,true,false)}}if(traitCheckEnrage(e)){showCombatBanner((e.trait==="honk"?"📣💢 HONK RAGE!":"💢 ENRAGED!")+" +40% ATK & SPEED","enraged");G.shake=Math.max(G.shake,12);Sound.roar();updateFxChips()}}const _mr=activeModNum("reflectFrac",0);if(isPrimary&&_mr>0&&e.hp>0){const _mrf=Math.min(Math.round(damage*_mr),Math.round(fightMaxHp()*0.06));const _mrfS=Math.min(_mrf,Math.max(0,G.playerHp-1));if(_mrfS>0){pushPlayerFloater("🌵 REFLECT −"+fmtNum(_mrfS),"block");hurtPlayer(_mrfS,true,false)}}const _ea=activeModNum("enemyEnrageAt",0);if(_ea>0&&!e._modEnraged&&e.hp>0&&e.hp<=e.maxHp*_ea){e._modEnraged=true;showCombatBanner("💢 BLOODLUST! FOE ENRAGED!","enraged");G.shake=Math.max(G.shake,12);Sound.roar();updateEnemyBar()}if(isPrimary&&e.hp>0){if(PFX.recoilSlaps>0){PFX.recoilSlaps-=1;PFX.recoilCount=(PFX.recoilCount||0)+1;if(PFX.recoilCount%SIG_FX.recoil.every===0){const _rc=Math.min(Math.round(damage*SIG_FX.recoil.frac),Math.round(fightMaxHp()*SIG_FX.recoil.capFrac));const _rcSafe=Math.min(_rc,Math.max(0,G.playerHp-1));if(_rcSafe>0){pushPlayerFloater("\u{1FAA8} RECOIL \u2212"+fmtNum(_rcSafe),"block");hurtPlayer(_rcSafe,true,false)}updateFxChips()}}if(PFX.thornsT>0){const _rf=Math.min(Math.round(damage*SIG_FX.thorns.reflectFrac),Math.round(fightMaxHp()*SIG_FX.thorns.capFrac));const _rfSafe=Math.min(_rf,Math.max(0,G.playerHp-1));if(_rfSafe>0){pushPlayerFloater("\u{1F335} REFLECT \u2212"+fmtNum(_rfSafe),"block");hurtPlayer(_rfSafe,true,false)}}}consumeCritTax();consumeModCritHeal();if(G.fightMode&&G.fightMode.type==="blitz"&&G.blitz){G.blitz.dmg+=damage;e.hp=e.maxHp}const recD=G.enemyRecords[e.idx]||{k:0,f:0,d:0};recD.d=(recD.d||0)+damage;G.enemyRecords[e.idx]=recD;e.hitT=0.28;e.squashT=0.16;G.stats.damage+=damage;G.stats.slaps+=1;if(r.crit)G.stats.crits+=1;if(tag==="heavy")G.stats.heavies+=1;if(tag==="ultimate")G.stats.ultimates+=1;if(G.comboStack>G.stats.bestCombo)G.stats.bestCombo=G.comboStack;/* marks removed */const shakeFor={normal:Math.min(9,5+damage*0.02),crit:F.shakeCritPx,heavy:F.shakeHeavyPx,ultimate:F.shakeUltPx,barrage:4};G.shake=Math.max(G.shake,shakeFor[tag]||F.shakePx);if(isPrimary&&G.skin==="hulk")G.shake=Math.min(34,G.shake*1.6);else if(isPrimary&&G.skin==="gauntlet")G.shake=Math.min(30,G.shake*1.25);G.hitStop=tag==="ultimate"?F.hitStopUlt:tag==="heavy"?F.hitStopHeavy:tag==="crit"?F.hitStopCrit:tag==="barrage"?0.03:F.hitStop;G.dmgLog.push({t:G.time,dmg:damage});Sound.slap(tag);if(isPrimary&&(r.crit||tag==="crit"||tag==="heavy"||tag==="ultimate"))doHaptic(tag==="ultimate"?[28,25,42]:tag==="heavy"?20:14);G.impacts.push({x:cheekX,y:cheekY,t:0,life:tag==="ultimate"?0.42:tag==="normal"||tag==="barrage"?0.2:0.3,tag});if(tag==="ultimate"||procId){try{Music.duck(240)}catch{}}emitCombatHit(_combatVfx,{x:cheekX,y:cheekY,cx:geo.cx,cy:geo.feetY-geo.h*0.5,w:geo.w,h:geo.h,side:hitSide,tag,isCrit:!!(r.crit||tag==="crit"),isLucky:lucky,isPerfect:_perfect,skinId:effectiveSkinId(),frenzy:G.frenzyT>0,barrage:kind==="barrage",dmg:damage});spawnSkinBurst(cheekX,cheekY,tag,procId);if(procId){if(procId==="hulk"){showCombatBanner("💥 GAMMA PUNCH!", "gamma");}else{showCombatBanner("⚡ " + skinDef().power.name.toUpperCase() + "!", "proc");}}const hitDir = hitSide==="R"?1:-1; const spreadVx = hitDir*(38+Math.random()*24); const spreadVy = -72-Math.random()*24; while(G.dmgNums.length > 7) G.dmgNums.shift(); G.dmgNums.push({x:numX+(Math.random()*12-6),y:numY,vx:spreadVx,vy:spreadVy,t:0,life:tag==="normal"||tag==="barrage"?0.85:1.05,text:fmtNum(damage),tag,rot:(Math.random()*0.16-0.08)});if(lucky)showCombatBanner("🍀 LUCKY STRIKE!", "lucky");if(isPrimary&&hasAbility("vampireSlap")&&G.slapCount%CONFIG.abilityFx.vampEvery===0&&(G.time-(G.lastVampSlapAt||-99))>=((CONFIG.abilityFx&&CONFIG.abilityFx.vampCd)||2.5)){G.lastVampSlapAt=G.time;const healed=Math.min(Math.max(10,Math.round(fightMaxHp()*((CONFIG.abilityFx&&CONFIG.abilityFx.vampHealPct)||0.006)*healFactor())),fightMaxHp()-G.playerHp);if(healed>0){G.playerHp+=healed;pushPlayerFloater("+"+fmtNum(healed)+" HP","heal");updatePlayerBar()}}let gain=miteSiphon(slapCoinGain(e,damage,hpBefore,st,r.crit||tag==="crit",lucky));
-if(isPrimary&&e.trait==="hoarder"&&gain>0){const _st=traitStealCoins(e,gain);gain=_st.kept;if(_st.stolen>0&&(G.slapCount%4===0))showCombatBanner("🦝 STOLEN! HOARD "+fmtNum(e.traitStolen),"proc")}if(gain>0){const _pendBefore=pendingFightCoins();G.totalCoins+=gain;G.stats.coinsEarned+=gain;dailyAdd("battleCoins",gain);G.fightHitCoins+=gain;G.coinsDirty=true;const _bankedGain=Math.max(0,gain-(pendingFightCoins()-_pendBefore));G.coinNums.push({x:coinNumX+(Math.random()*20-10),y:coinNumY,vy:-58,t:0,life:0.8,text:"+"+fmtNum(gain),gold:lucky});const tgt2=coinTarget();G.coinsFx.push({x:cheekX,y:cheekY,vx:(Math.random()*2-1)*50,vy:-130,t:0,state:"burst",value:_bankedGain,tx:tgt2.x,ty:tgt2.y,flyT:0,sx:0,sy:0,idx:90+G.slapCount%7});updateCoinHud();}checkAchievements();updateEnemyBar();if(e.boss&&!e.enraged&&(G.enrageGraceT||0)<=0&&e.hp>0&&e.hp<=e.maxHp*CONFIG.boss.enrageBelow){e.enraged=true;showCombatBanner("🔥 ENRAGED!", "enraged");G.shake=Math.max(G.shake,15);Sound.roar();updateEnemyBar()}if(e.hp<=0)killEnemy();return damage}function groupComplete(g){for(let k=0;k<5;k++)if(!G.defeated.has(g*5+k))return false;return true}function groupRewardCoins(g){let sum=0;for(let k=0;k<5;k++)sum+=ENEMIES[g*5+k].bounty||0;return Math.round(sum*CONFIG.groupReward.bountyMult)}
+}const _cgm=activeModFlag("disableCombo")?0:activeModNum("comboGainMult",1);let _cgain=kind==="barrage"?0:Math.round(traitComboGain(e,G.slapCount||0)*_cgm);if(isPrimary&&!G.autoSlap&&G._manualComboAdvance===false)_cgain=0;if(isPrimary&&G._manualExtraCombo){_cgain+=G._manualExtraCombo;G._manualExtraCombo=0}G.comboStack+=_cgain;if(G.autoSlap){const _cap=effectiveComboCap(st.comboMax,true);if(_cap>0&&G.comboStack>_cap)G.comboStack=Math.max(_cap,G.comboStack-_cgain)}if(isPrimary&&_cgain>0){const _prevC=G.comboStack-_cgain;for(let _mi=0;_mi<COMBO_MILESTONES.length;_mi++){const _mv=COMBO_MILESTONES[_mi];if(_prevC<_mv&&G.comboStack>=_mv){try{playComboMilestone(Sound,G.comboStack,audioCtxState())}catch{}break}}}if(G.comboStack>G.bestCombo)G.bestCombo=G.comboStack;if(G.comboStack>(G.fightMaxCombo||0))G.fightMaxCombo=G.comboStack;updateComboTag();if(e.stunT>0&&hasSkill("dizzyPunisher"))damage=Math.round(damage*(sf.dizzyMult||1.35));if(e.stunT>0)damage=Math.round(damage*(1+relicVal("venomfangCoil")));if(G.playerHp/fightMaxHp()<=(sf.clutchHpFrac||0.3)&&hasSkill("clutchSurge"))damage=Math.round(damage*(sf.clutchDmg||1.25));if(!_beltExec&&hasAbility("executioner")&&e&&(e.hp/e.maxHp<=CONFIG.abilityFx.executionerHpFrac))damage=Math.round(damage*CONFIG.abilityFx.executionerDmgMult);if(!activeModFlag("disableShields")&&isPrimary&&hasSkill("kineticShield")&&G.slapCount%((CONFIG.skillFx&&CONFIG.skillFx.shieldPerHits)||10)===0&&(G.time-(G.lastShieldAt||-99))>=((CONFIG.skillFx&&CONFIG.skillFx.shieldCd)||12)){G.lastShieldAt=G.time;const shAmt=Math.max(1,Math.round(fightMaxHp()*((CONFIG.skillFx&&CONFIG.skillFx.shieldAmt)||0.06)));G.kineticShield=Math.min(Math.round(fightMaxHp()*((CONFIG.skillFx&&CONFIG.skillFx.shieldMax)||0.08)),(G.kineticShield||0)+shAmt);pushPlayerFloater("+SHIELD "+fmtNum(shAmt),"shield");}if(isPrimary&&!activeModFlag("disableFrenzy")&&G.frenzyT<=0&&hasSkill("frenzy")){const was=G.frenzyMeter;G.frenzyMeter=Math.min(100,G.frenzyMeter+100*cycleInterval()*(hasArt("frenzyHeart")?1.3:1)*(hasSkill("twinMastery")?1.1:1)/(CONFIG.frenzy.cadence*(G.frenzyBoostUnlocked?0.75:1)));if(G.frenzyMeter>=100&&was<100)updateFrenzyBar()}if(isPrimary&&G.runBuffs&&G.runBuffs.freeDouble&&G.slapCount%5===0){const fd=Math.max(1,Math.round(damage*3));safeTimeout(()=>{if(G.enemy&&!G.enemy.dead&&G.phase==="fighting")applySpecialHit(fd,"heavy",Math.random()<0.5?"L":"R")},120);showCombatBanner("[[ico:hand]] FREE DOUBLE SLAP!","crit")}if(isPrimary&&hasArt("echoPalm")){G.echoCount=(G.echoCount||0)+1;if(G.echoCount%8===0){const ed=Math.max(1,Math.round(damage*0.6));safeTimeout(()=>{if(G.enemy&&!G.enemy.dead&&G.phase==="fighting")applySpecialHit(ed,"echo",false)},130);showCombatBanner("[[ico:repeat]] ECHO PALM!","proc")}}let procId=null;if(isPrimary){const skd=skinDef();if(skd.power){if(skinProcPending===skd.id){procId=skd.id;if(procId==="iron"){damage=Math.max(1,Math.round(damage*1.35));tryStunEnemy(0.8);skinFx("bolt",0.55);G.shake=Math.max(G.shake,14);G.procLockT=4.5}else if(procId==="spidey"){damage=Math.max(1,Math.round(damage*1.5));e.webT=2.5;skinFx("web",0.85);G.procLockT=5}else if(procId==="logan"){skinFx("slash",0.9);damage=Math.max(1,Math.round(damage*2.2));r.crit=true;if(tag==="normal"||tag==="barrage")tag="crit";G.procLockT=6;const lh=Math.round(fightMaxHp()*0.02*healFactor());if(lh>0&&G.playerHp>0)G.playerHp=Math.min(fightMaxHp(),G.playerHp+lh)}else if(procId==="thor"){skinFx("bolt",0.6);damage=Math.max(1,Math.round(damage*3));tryStunEnemy(0.6);G.procLockT=6}else if(procId==="hulk"){skinFx("gammaPunch",0.95);G.shake=Math.max(G.shake,24);damage=Math.max(1,Math.round(damage*4));if(e.bsShield>0)e.bsShield=Math.ceil(e.bsShield/2);G.skinDmgBuffT=3;G.procLockT=8}else if(procId==="gauntlet"){G.timeStopT=(CONFIG.timeStop?CONFIG.timeStop.duration:5);G.timeStopDur=G.timeStopT;G.procLockT=G.timeStopT+16}}else{const frozen=(G.timeStopT>0||(G.procLockT||0)>0||(G.skinDmgBuffT||0)>0);if(!frozen&&G.procCount<procEvery()){G.procCount+=1;updateProcChip();}}}}
+const geo=enemyGeom();const hitS=hitSide==="R"?1:-1;const cheekX=geo.cx+hitS*Math.min(geo.w*0.14,20);const cheekY=geo.feetY-geo.h*0.76;const numX=geo.cx+hitS*Math.max(geo.w*0.34,30);const numY=cheekY;const coinNumX=geo.cx,coinNumY=geo.feetY-geo.h-16;if(isPrimary&&r.crit){G.fightCrits=(G.fightCrits||0)+1;dailyAdd("crits",1);if(hasSkill("echoStrike")&&r.crit&&Math.random()<(sf.echoChance||0.2)){safeTimeout(()=>{applySpecialHit(Math.max(1,Math.round(damage*(sf.echoMult||1.0))),"echo",Math.random()<0.5?"L":"R")},200);}}if(isPrimary&&(tag==="heavy"||tag==="ultimate")){G.fightHeavies=(G.fightHeavies||0)+1;dailyAdd("heavies",1);}if((e.sigGuardSlaps||0)>0){damage=Math.max(1,Math.round(damage*0.55));e.sigGuardSlaps-=1;updateFxChips()}else if(e.sigGuardT>0)damage=Math.max(1,Math.round(damage*0.7));let slapCap=Infinity;if(e.worldBoss){slapCap=Math.max(1,Math.round(e.maxHp*0.08));}else if(e.idx===59||(e.miniBoss&&e.world!=null)){slapCap=Math.max(1,Math.round(e.maxHp*0.12));}else if(e.world!=null){slapCap=Math.max(1,Math.round(e.maxHp*0.20));}else if(e.boss){slapCap=Math.max(1,Math.round(e.maxHp*0.35));}else if((e.idx!=null&&e.idx>=15)||e.miniBoss){slapCap=Math.max(1,Math.round(e.maxHp*0.85));}damage=Math.min(damage,slapCap);if(isPrimary&&hasAbility("midasRhythm")&&(G.enemyAtkT||0)<=(CONFIG.abilityFx.midasRhythmWindow||0.60)){damage=Math.round(damage*(CONFIG.abilityFx.midasRhythmDmg||1.20));showCombatBanner("[[ico:bolt]] MIDAS RHYTHM!","lucky");}if(isPrimary&&G.frenzyT>0&&hasAbility("frenzyEcho")&&G.slapCount%(CONFIG.abilityFx.frenzyEchoEvery||5)===0){const echoDmg=damage;safeTimeout(()=>{if(G.enemy&&!G.enemy.dead&&G.phase==="fighting")applySpecialHit(echoDmg,"echo",Math.random()<0.5?"L":"R");},120);showCombatBanner("[[ico:cyclone]] FRENZY ECHO!","proc");}if(isPrimary&&hasAbility("toughGrit")&&G.playerHp/fightMaxHp()<=(CONFIG.abilityFx.toughGritHp||0.40)&&(G.time-(G.lastToughGritAt||-99))>=((CONFIG.abilityFx&&CONFIG.abilityFx.toughGritCd)||2.0)){G.lastToughGritAt=G.time;const tgRaw=Math.min(Math.max(1,Math.round(damage*(CONFIG.abilityFx.toughGritLifesteal||0.05))),Math.round(fightMaxHp()*(CONFIG.abilityFx.toughGritLeechCap||0.008)));const tgLeech=Math.min(Math.max(1,Math.round(tgRaw*healFactor())),fightMaxHp()-G.playerHp);if(tgLeech>0){G.playerHp+=tgLeech;pushPlayerFloater("+"+fmtNum(tgLeech)+" HP","heal");updatePlayerBar();}}const hpBefore=e.hp;if(perfectDemoOn())damage=Math.min(damage,Math.max(0,e.hp-1));e.hp-=damage;
+if(isPrimary&&e.trait){const _rf=traitReflect(e,damage,fightMaxHp());if(_rf>0&&e.hp>0){const _rfSafe=Math.min(_rf,Math.max(0,G.playerHp-1));if(_rfSafe>0){pushPlayerFloater("[[ico:cactus]] THORNS −"+fmtNum(_rfSafe),"block");hurtPlayer(_rfSafe,true,false)}}if(traitCheckEnrage(e)){showCombatBanner((e.trait==="honk"?"[[ico:mega]][[ico:anger]] HONK RAGE!":"[[ico:anger]] ENRAGED!")+" +40% ATK & SPEED","enraged");G.shake=Math.max(G.shake,12);Sound.roar();updateFxChips()}}const _mr=activeModNum("reflectFrac",0);if(isPrimary&&_mr>0&&e.hp>0){const _mrf=Math.min(Math.round(damage*_mr),Math.round(fightMaxHp()*0.06));const _mrfS=Math.min(_mrf,Math.max(0,G.playerHp-1));if(_mrfS>0){pushPlayerFloater("[[ico:cactus]] REFLECT −"+fmtNum(_mrfS),"block");hurtPlayer(_mrfS,true,false)}}const _ea=activeModNum("enemyEnrageAt",0);if(_ea>0&&!e._modEnraged&&e.hp>0&&e.hp<=e.maxHp*_ea){e._modEnraged=true;showCombatBanner("[[ico:anger]] BLOODLUST! FOE ENRAGED!","enraged");G.shake=Math.max(G.shake,12);Sound.roar();updateEnemyBar()}if(isPrimary&&e.hp>0){if(PFX.recoilSlaps>0){PFX.recoilSlaps-=1;PFX.recoilCount=(PFX.recoilCount||0)+1;if(PFX.recoilCount%SIG_FX.recoil.every===0){const _rc=Math.min(Math.round(damage*SIG_FX.recoil.frac),Math.round(fightMaxHp()*SIG_FX.recoil.capFrac));const _rcSafe=Math.min(_rc,Math.max(0,G.playerHp-1));if(_rcSafe>0){pushPlayerFloater("[[ico:rock]] RECOIL \u2212"+fmtNum(_rcSafe),"block");hurtPlayer(_rcSafe,true,false)}updateFxChips()}}if(PFX.thornsT>0){const _rf=Math.min(Math.round(damage*SIG_FX.thorns.reflectFrac),Math.round(fightMaxHp()*SIG_FX.thorns.capFrac));const _rfSafe=Math.min(_rf,Math.max(0,G.playerHp-1));if(_rfSafe>0){pushPlayerFloater("[[ico:cactus]] REFLECT \u2212"+fmtNum(_rfSafe),"block");hurtPlayer(_rfSafe,true,false)}}}consumeCritTax();consumeModCritHeal();if(G.fightMode&&G.fightMode.type==="blitz"&&G.blitz){G.blitz.dmg+=damage;e.hp=e.maxHp}const recD=G.enemyRecords[e.idx]||{k:0,f:0,d:0};recD.d=(recD.d||0)+damage;G.enemyRecords[e.idx]=recD;e.hitT=0.28;e.squashT=0.16;G.stats.damage+=damage;G.stats.slaps+=1;if(r.crit)G.stats.crits+=1;if(tag==="heavy")G.stats.heavies+=1;if(tag==="ultimate")G.stats.ultimates+=1;if(G.comboStack>G.stats.bestCombo)G.stats.bestCombo=G.comboStack;/* marks removed */const shakeFor={normal:Math.min(9,5+damage*0.02),crit:F.shakeCritPx,heavy:F.shakeHeavyPx,ultimate:F.shakeUltPx,barrage:4};G.shake=Math.max(G.shake,shakeFor[tag]||F.shakePx);if(isPrimary&&G.skin==="hulk")G.shake=Math.min(34,G.shake*1.6);else if(isPrimary&&G.skin==="gauntlet")G.shake=Math.min(30,G.shake*1.25);G.hitStop=tag==="ultimate"?F.hitStopUlt:tag==="heavy"?F.hitStopHeavy:tag==="crit"?F.hitStopCrit:tag==="barrage"?0.03:F.hitStop;G.dmgLog.push({t:G.time,dmg:damage});Sound.slap(tag);if(isPrimary&&(r.crit||tag==="crit"||tag==="heavy"||tag==="ultimate"))doHaptic(tag==="ultimate"?[28,25,42]:tag==="heavy"?20:14);G.impacts.push({x:cheekX,y:cheekY,t:0,life:tag==="ultimate"?0.42:tag==="normal"||tag==="barrage"?0.2:0.3,tag});if(tag==="ultimate"||procId){try{Music.duck(240)}catch{}}emitCombatHit(_combatVfx,{x:cheekX,y:cheekY,cx:geo.cx,cy:geo.feetY-geo.h*0.5,w:geo.w,h:geo.h,side:hitSide,tag,isCrit:!!(r.crit||tag==="crit"),isLucky:lucky,isPerfect:_perfect,skinId:effectiveSkinId(),frenzy:G.frenzyT>0,barrage:kind==="barrage",dmg:damage});spawnSkinBurst(cheekX,cheekY,tag,procId);if(procId){if(procId==="hulk"){showCombatBanner("[[ico:burst]] GAMMA PUNCH!", "gamma");}else{showCombatBanner("[[ico:bolt]] " + skinDef().power.name.toUpperCase() + "!", "proc");}}const hitDir = hitSide==="R"?1:-1; const spreadVx = hitDir*(38+Math.random()*24); const spreadVy = -72-Math.random()*24; while(G.dmgNums.length > 7) G.dmgNums.shift(); G.dmgNums.push({x:numX+(Math.random()*12-6),y:numY,vx:spreadVx,vy:spreadVy,t:0,life:tag==="normal"||tag==="barrage"?0.85:1.05,text:fmtNum(damage),tag,rot:(Math.random()*0.16-0.08)});if(lucky)showCombatBanner("[[ico:clover]] LUCKY STRIKE!", "lucky");if(isPrimary&&hasAbility("vampireSlap")&&G.slapCount%CONFIG.abilityFx.vampEvery===0&&(G.time-(G.lastVampSlapAt||-99))>=((CONFIG.abilityFx&&CONFIG.abilityFx.vampCd)||2.5)){G.lastVampSlapAt=G.time;const healed=Math.min(Math.max(10,Math.round(fightMaxHp()*((CONFIG.abilityFx&&CONFIG.abilityFx.vampHealPct)||0.006)*healFactor())),fightMaxHp()-G.playerHp);if(healed>0){G.playerHp+=healed;pushPlayerFloater("+"+fmtNum(healed)+" HP","heal");updatePlayerBar()}}let gain=miteSiphon(slapCoinGain(e,damage,hpBefore,st,r.crit||tag==="crit",lucky));
+if(isPrimary&&e.trait==="hoarder"&&gain>0){const _st=traitStealCoins(e,gain);gain=_st.kept;if(_st.stolen>0&&(G.slapCount%4===0))showCombatBanner("[[ico:raccoon]] STOLEN! HOARD "+fmtNum(e.traitStolen),"proc")}if(gain>0){const _pendBefore=pendingFightCoins();G.totalCoins+=gain;G.stats.coinsEarned+=gain;dailyAdd("battleCoins",gain);G.fightHitCoins+=gain;G.coinsDirty=true;const _bankedGain=Math.max(0,gain-(pendingFightCoins()-_pendBefore));G.coinNums.push({x:coinNumX+(Math.random()*20-10),y:coinNumY,vy:-58,t:0,life:0.8,text:"+"+fmtNum(gain),gold:lucky});const tgt2=coinTarget();G.coinsFx.push({x:cheekX,y:cheekY,vx:(Math.random()*2-1)*50,vy:-130,t:0,state:"burst",value:_bankedGain,tx:tgt2.x,ty:tgt2.y,flyT:0,sx:0,sy:0,idx:90+G.slapCount%7});updateCoinHud();}checkAchievements();updateEnemyBar();if(e.boss&&!e.enraged&&(G.enrageGraceT||0)<=0&&e.hp>0&&e.hp<=e.maxHp*CONFIG.boss.enrageBelow){e.enraged=true;showCombatBanner("[[ico:flame]] ENRAGED!", "enraged");G.shake=Math.max(G.shake,15);Sound.roar();updateEnemyBar()}if(e.hp<=0)killEnemy();return damage}function groupComplete(g){for(let k=0;k<5;k++)if(!G.defeated.has(g*5+k))return false;return true}function groupRewardCoins(g){let sum=0;for(let k=0;k<5;k++)sum+=ENEMIES[g*5+k].bounty||0;return Math.round(sum*CONFIG.groupReward.bountyMult)}
 function grantGroupReward(g){if(G.groupRewards.indexOf(g)>=0)return 0;G.groupRewards.push(g);const coins=groupRewardCoins(g);creditCoinsQuiet(coins);grantGems(3);G.stats.coinsEarned+=coins;G.pendingGroupToast={group:g,coins,gems:3};return coins}
 function checkCollectionReward(){if(G.collectionReward)return false;const prem=CONFIG.skins.filter((s)=>s.price);if(!prem.length||!prem.every((s)=>G.ownedSkins.indexOf(s.id)>=0))return false;G.collectionReward=true;grantGems(CONFIG.collection.gems);return true}
-function killEnemy(){const e=G.enemy;if(!e||e.dead)return;if((G.fightManualSlaps||0)===0&&!G.autoSlap)G.stats.pacifistWins=(G.stats.pacifistWins||0)+1;else if(G.fightHandsUsed&&Object.keys(G.fightHandsUsed).length===1&&(G.fightManualSlaps||0)>0)G.stats.oneHandWins=(G.stats.oneHandWins||0)+1;if(!(G.fightMode&&(G.fightMode.type==="blitz"||G.fightMode.type==="challenge"||G.fightMode.type==="prize")))consumeAdDmgWin();e.dead=true;if(!currentSkinTrialPractice())G.lossStreak=0;clearAttackTimeouts();SP.dot=null;SP.burn=null;SP.venom=null;SP.stunT=0;SP.curseT=0;SP.bothT=0;SP.uppercutT=0;SP.meteorT=0;SP.beamT=0;G.timeStopT=0;G.timeStopDur=0;PFX.burnT=0;PFX.burnPer=0;PFX.burnTickT=0;PFX.overheatT=0;PFX.defDownT=0;/* SKFX intentionally kept: a killing skin proc (e.g. Gamma Punch) must still play out over the dying enemy */G.barrierActive=false;G.barrierHits=0;PFX.exposedAtk=false;PFX.exposedT=0;bossFx=null;sigFx=null;hideBossWarn();clearBattleBanners();updateGuardHud();updateFxChips();G.phase="dying";G.phaseT=0;G.barrage=0;endSlapBarrage(true);if(e&&(e.boss||e.miniBoss||e.worldBoss))Sound.bossKo();else Sound.ko();doHaptic(e&&(e.boss||e.miniBoss||e.worldBoss)?[45,35,75]:[30,25,45]);const _skinPractice=currentSkinTrialPractice();if(_skinPractice){settleSkinTrialPractice(e,_skinPractice);return}const isHardPayout=G.hardMode||!!(e&&e.hard);const hardRepeatPayout=isHardPayout&&hardAlreadyCleared(e.idx,e.world,e.wslot);const FM=G.fightMode;const inMode=!!(FM&&(FM.type==="challenge"||FM.type==="prize"||FM.type==="event"));const isEventFight=!!(FM&&FM.type==="event");const trackStars=!FM&&e&&!e.hard;const starRes=trackStars?evaluateFightStars(e,collectFightStarMetrics(true)):null;let payout=hardRepeatPayout?0:isEventFight?Math.round((e.bounty||0)*stats().coinMult):inMode?0:Math.round(e.bounty*(isHardPayout&&e.world!=null?((CONFIG.hard&&CONFIG.hard.worldCoinMult)||4.25):1.0)*stats().coinMult*worldCoinMult(e));if(!hardRepeatPayout&&!inMode&&e.trait==="hoarder"&&traitHoardDrop(e)>0){payout+=traitHoardDrop(e);showCombatBanner("🦝 HOARD DROPPED +"+fmtNum(traitHoardDrop(e))+"!","lucky")}if(!hardRepeatPayout&&!inMode&&G.anomaly){if(G.anomaly.id==="sudden")payout=Math.round(payout*1.4);else if(G.anomaly.id==="berserk")payout=Math.round(payout*1.35)}if(!hardRepeatPayout&&!inMode&&e.world==null){const _fi2=frontierIdx();if(e.idx<=_fi2-6)payout=Math.max(1,Math.round(payout*Math.max(0.4,1-0.1*((_fi2-5)-e.idx))))}if(!hardRepeatPayout&&!inMode&&hasSkill("goldenTouch")&&(e.boss||e.elite))payout=Math.round(payout*1.25);if(starRes&&!hardRepeatPayout)payout=Math.max(1,Math.round(payout*starRes.coinMult));G.fightBonus=payout;if(payout>0)G.stats.coinsEarned+=payout;if(payout>0)dailyAdd("battleCoins",payout);dailyAdd("defeats",1);recordEventProgress("defeats",1);if(isEventFight)recordEventProgress(FM.boss?"bossWins":"eventStageWins",1);if(e.hard)dailyAdd("hardClear",1);if(e.boss||e.elite||e.miniBoss||e.worldBoss)dailyAdd("bossKills",1);if(e.world!=null)dailyAdd("worldKills",1);if(starRes&&starRes.stars>=2)dailyAdd("starClears",1);const geo=enemyGeom(),tgt=coinTarget();G.poofs.push({x:geo.cx,y:geo.feetY-geo.h*0.45,t:0,life:0.5});G.impacts.push({x:geo.cx,y:geo.feetY-geo.h*0.55,t:0,life:0.3,tag:"normal"});const firstClear=!inMode&&e.world==null&&!e.hard&&!G.defeated.has(e.idx);const isFinalKill=!inMode&&(e.idx===59||e.idx===ENEMIES.length-1);emitCombatKo(_combatVfx,{cx:geo.cx,cy:geo.feetY-geo.h*0.5,w:geo.w,h:geo.h,isBoss:!!(e.boss||e.miniBoss||e.worldBoss),isFinal:isFinalKill});let prevStars=0,newBestStars=0;
+function killEnemy(){const e=G.enemy;if(!e||e.dead)return;if((G.fightManualSlaps||0)===0&&!G.autoSlap)G.stats.pacifistWins=(G.stats.pacifistWins||0)+1;else if(G.fightHandsUsed&&Object.keys(G.fightHandsUsed).length===1&&(G.fightManualSlaps||0)>0)G.stats.oneHandWins=(G.stats.oneHandWins||0)+1;if(!(G.fightMode&&(G.fightMode.type==="blitz"||G.fightMode.type==="challenge"||G.fightMode.type==="prize")))consumeAdDmgWin();e.dead=true;if(!currentSkinTrialPractice())G.lossStreak=0;clearAttackTimeouts();SP.dot=null;SP.burn=null;SP.venom=null;SP.stunT=0;SP.curseT=0;SP.bothT=0;SP.uppercutT=0;SP.meteorT=0;SP.beamT=0;G.timeStopT=0;G.timeStopDur=0;PFX.burnT=0;PFX.burnPer=0;PFX.burnTickT=0;PFX.overheatT=0;PFX.defDownT=0;/* SKFX intentionally kept: a killing skin proc (e.g. Gamma Punch) must still play out over the dying enemy */G.barrierActive=false;G.barrierHits=0;PFX.exposedAtk=false;PFX.exposedT=0;bossFx=null;sigFx=null;hideBossWarn();clearBattleBanners();updateGuardHud();updateFxChips();G.phase="dying";G.phaseT=0;G.barrage=0;endSlapBarrage(true);if(e&&(e.boss||e.miniBoss||e.worldBoss))Sound.bossKo();else Sound.ko();doHaptic(e&&(e.boss||e.miniBoss||e.worldBoss)?[45,35,75]:[30,25,45]);const _skinPractice=currentSkinTrialPractice();if(_skinPractice){settleSkinTrialPractice(e,_skinPractice);return}const isHardPayout=G.hardMode||!!(e&&e.hard);const hardRepeatPayout=isHardPayout&&hardAlreadyCleared(e.idx,e.world,e.wslot);const FM=G.fightMode;const inMode=!!(FM&&(FM.type==="challenge"||FM.type==="prize"||FM.type==="event"));const isEventFight=!!(FM&&FM.type==="event");const trackStars=!FM&&e&&!e.hard;const starRes=trackStars?evaluateFightStars(e,collectFightStarMetrics(true)):null;let payout=hardRepeatPayout?0:isEventFight?Math.round((e.bounty||0)*stats().coinMult):inMode?0:Math.round(e.bounty*(isHardPayout&&e.world!=null?((CONFIG.hard&&CONFIG.hard.worldCoinMult)||4.25):1.0)*stats().coinMult*worldCoinMult(e));if(!hardRepeatPayout&&!inMode&&e.trait==="hoarder"&&traitHoardDrop(e)>0){payout+=traitHoardDrop(e);showCombatBanner("[[ico:raccoon]] HOARD DROPPED +"+fmtNum(traitHoardDrop(e))+"!","lucky")}if(!hardRepeatPayout&&!inMode&&G.anomaly){if(G.anomaly.id==="sudden")payout=Math.round(payout*1.4);else if(G.anomaly.id==="berserk")payout=Math.round(payout*1.35)}if(!hardRepeatPayout&&!inMode&&e.world==null){const _fi2=frontierIdx();if(e.idx<=_fi2-6)payout=Math.max(1,Math.round(payout*Math.max(0.4,1-0.1*((_fi2-5)-e.idx))))}if(!hardRepeatPayout&&!inMode&&hasSkill("goldenTouch")&&(e.boss||e.elite))payout=Math.round(payout*1.25);if(starRes&&!hardRepeatPayout)payout=Math.max(1,Math.round(payout*starRes.coinMult));G.fightBonus=payout;if(payout>0)G.stats.coinsEarned+=payout;if(payout>0)dailyAdd("battleCoins",payout);dailyAdd("defeats",1);recordEventProgress("defeats",1);if(isEventFight)recordEventProgress(FM.boss?"bossWins":"eventStageWins",1);if(e.hard)dailyAdd("hardClear",1);if(e.boss||e.elite||e.miniBoss||e.worldBoss)dailyAdd("bossKills",1);if(e.world!=null)dailyAdd("worldKills",1);if(starRes&&starRes.stars>=2)dailyAdd("starClears",1);const geo=enemyGeom(),tgt=coinTarget();G.poofs.push({x:geo.cx,y:geo.feetY-geo.h*0.45,t:0,life:0.5});G.impacts.push({x:geo.cx,y:geo.feetY-geo.h*0.55,t:0,life:0.3,tag:"normal"});const firstClear=!inMode&&e.world==null&&!e.hard&&!G.defeated.has(e.idx);const isFinalKill=!inMode&&(e.idx===59||e.idx===ENEMIES.length-1);emitCombatKo(_combatVfx,{cx:geo.cx,cy:geo.feetY-geo.h*0.5,w:geo.w,h:geo.h,isBoss:!!(e.boss||e.miniBoss||e.worldBoss),isFinal:isFinalKill});let prevStars=0,newBestStars=0;
 if(starRes&&e.world==null){prevStars=enemyStarCount(e.idx);newBestStars=Math.max(prevStars,starRes.stars);if(newBestStars>prevStars){if(!G.stageStars||typeof G.stageStars!=="object")G.stageStars={};G.stageStars[e.idx]=newBestStars;}}
 else if(starRes&&e.world!=null){if(!Array.isArray(G.worldStars))G.worldStars=[[],[]];if(!Array.isArray(G.worldStars[e.world]))G.worldStars[e.world]=[];prevStars=worldStarCount(e.world,e.wslot);newBestStars=Math.max(prevStars,starRes.stars);if(newBestStars>prevStars)G.worldStars[e.world][e.wslot]=newBestStars;}
 const reqGemStars=starRes?getRequiredStarsForStageGems(e):0;
@@ -6663,14 +6724,14 @@ if(isFinalKill){
       G.dragonMilestoneGemsClaimed=true;
       dragonMilestoneBonus=100;
       grantGems(100);
-      showCombatBanner("🏆 CAMPAIGN COMPLETE! +100 💎 MILESTONE BONUS", "ultimate");
+      showCombatBanner("[[ico:trophy]] CAMPAIGN COMPLETE! +100 [[ico:gem]] MILESTONE BONUS", "ultimate");
     }else{
       heldDragonGems=100;
     }
   }
-  if(firstClear&&(G.dragonMastery||0)<1){G.dragonMastery=1;showCombatBanner("🐉 DRAGON MASTERY 1 — WORLDS PORTAL OPEN · DAMAGE ×1.25", "proc");}
+  if(firstClear&&(G.dragonMastery||0)<1){G.dragonMastery=1;showCombatBanner("[[ico:dragon]] DRAGON MASTERY 1 — WORLDS PORTAL OPEN · DAMAGE ×1.25", "proc");}
 }
-if(!inMode&&e.idx===59&&!e.hard)G.dragonMilestone=true;const fragCols=(e.spr.colors&&e.spr.colors.length?e.spr.colors:["#d9b878"]).concat(isFinalKill?["#f2b01e","#ffcf3f","#fff3da","#f2b01e"]:[]);const nFrags=isFinalKill?36:16;for(let i=0;i<nFrags;i++){const a=Math.random()*Math.PI*2,sp=110+Math.random()*(isFinalKill?340:270);G.frags.push({x:geo.cx+(Math.random()*44-22),y:geo.feetY-geo.h*0.5+(Math.random()*34-17),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-170,rot:Math.random()*Math.PI*2,vr:(Math.random()*2-1)*10,size:6+Math.random()*11,col:fragCols[i%fragCols.length],t:0,life:(isFinalKill?0.95:0.6)+Math.random()*(isFinalKill?0.5:0.35)})}if(isFinalKill){G.impacts.push({x:geo.cx,y:geo.feetY-geo.h*0.5,t:0,life:0.45,tag:"ultimate"})}const n=payout>0?Math.min(payout,CONFIG.feel.coinVisualsMax):0;const base=n>0?Math.floor(payout/n):0;let rem=n>0?payout-base*n:0;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=90+Math.random()*190;G.coinsFx.push({x:geo.cx,y:geo.feetY-geo.h*0.55,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-190,t:0,state:"burst",value:base+(rem-- >0?1:0),tx:tgt.x,ty:tgt.y,flyT:0,sx:0,sy:0,idx:i})}if(payout>0)G.totalCoins+=payout;G.kills+=1;G.stats.fightsWon+=1;const rec=G.enemyRecords[e.idx]||{k:0,f:0};rec.k+=1;if(!rec.f||G.fightTime<rec.f)rec.f=G.fightTime;G.enemyRecords[e.idx]=rec;if((e.scale||1)>=1.6)G.stats.giantKills+=1;if(e.boss)G.stats.bossKills=(G.stats.bossKills||0)+1;else if(e.elite)G.stats.eliteKills=(G.stats.eliteKills||0)+1;if(G.fightDamageTaken<=0)G.stats.untouchableWins+=1;if(!G.stats.fastestWin||G.fightTime<G.stats.fastestWin)G.stats.fastestWin=G.fightTime;const wasFrontier=!inMode&&e.idx===G.unlocked-1;if(firstClear&&e.idx===4&&G.skills.indexOf("secondHand")<0){G.skills.push("secondHand");G.pendingSkillReward="secondHand";}if(firstClear&&e.idx===9&&!e.hard&&!G.autoGuideShown)G.pendingAutoGuide=true;if(firstClear&&e.idx===9&&!e.hard&&!G.starterSpotlightShown&&G.bundlesOwned.indexOf("starter")<0)G._pendingStarterSpotlight=true;if(!inMode&&e.world==null)G.defeated.add(e.idx);let unlockedName=null,specialUnlock=null,groupReward=null,groupStarBlocked=null,worldReward=null,worldStarBlocked=null,gateNext=null;if(e.world==null&&!inMode){const gg=e.idx/5|0;if(groupComplete(gg)&&G.groupRewards.indexOf(gg)<0){const gStars=groupStarsCount(gg),gReq=getGroupStarReq(gg);if(gStars>=gReq){const gc=grantGroupReward(gg);if(gc>0)groupReward=gc;}else{groupStarBlocked={group:gg,have:gStars,req:gReq,coins:groupRewardCoins(gg),gems:3};}}}if(!inMode&&!e.hard)for(const sp of CONFIG.specials)if(sp.boss===e.idx&&!G.specials[sp.id]){G.specials[sp.id]=1;if(!FM&&(G.claimedSpecials||[]).indexOf(sp.id)<0)G.pendingSpecialUnlock=sp.id;specialUnlock=specialUnlock?specialUnlock+" + "+sp.name:sp.name}if(!inMode&&e.world==null){if(!e.hard&&wasFrontier&&G.unlocked<ENEMIES.length){G.unlocked+=1;if((e.idx+1)%5===0&&((e.idx/5|0)%2===0))unlockedName=ENEMIES[e.idx+1]?ENEMIES[e.idx+1].name:"";else unlockedName=ENEMIES[e.idx+1].name}else if((e.idx+1)%5===0&&((e.idx/5|0)%2===0)){unlockedName=ENEMIES[e.idx+1]?ENEMIES[e.idx+1].name:""}}if(!inMode&&e.world!=null){if(!Array.isArray(G.worldsDefeated[e.world]))G.worldsDefeated[e.world]=[];const wd=G.worldsDefeated[e.world];const firstW=wd.indexOf(e.wslot)<0;if(firstW)wd.push(e.wslot);e.worldFirst=firstW;if(!e.hard&&e.world===0&&e.wslot===5&&!G.specials.whistle){G.specials.whistle=1;if(!FM&&(G.claimedSpecials||[]).indexOf("whistle")<0)G.pendingSpecialUnlock="whistle";specialUnlock=specialUnlock?specialUnlock+" + Slap Barrage":"Slap Barrage"}if(e.hard){G.worldsHardCleared=G.worldsHardCleared||[[],[]];if(!Array.isArray(G.worldsHardCleared[e.world]))G.worldsHardCleared[e.world]=[];const hw=G.worldsHardCleared[e.world];if(hw.indexOf(e.wslot)<0){hw.push(e.wslot);if(hw.length>=6){G.worldsHardMastered=G.worldsHardMastered||[];if(G.worldsHardMastered.indexOf(e.world)<0){G.worldsHardMastered.push(e.world);showCombatBanner("\u{1F525} WORLD HARD MASTERY \u2014 +5% COINS","proc")}}}}if(firstW&&e.wslot===5&&e.world===0&&(G.dragonMastery||0)<2){G.dragonMastery=2;showCombatBanner("🐉 DRAGON MASTERY 2 — DAMAGE ×1.45 (MAX)", "proc")}{const ed2=worldEnemyDef(e.world,e.wslot);let embBase=firstW?ed2.embersFirst:ed2.embersRepeat;if(e.hard)embBase=Math.ceil(embBase*((CONFIG.hard&&CONFIG.hard.emberBonus)||1.5));const embGain=Math.max(1,Math.round(embBase*(1+relicVal("beadsVoid"))));G.embers=(G.embers||0)+embGain;e.worldEmbers=embGain;const rel=(CONFIG.relics||[]).find(function(r){return r.srcW===e.world&&r.srcS===e.wslot});if(rel){G.relics=G.relics||{};G.relicClears=G.relicClears||{};if(!G.relics[rel.id]){G.relics[rel.id]=1;e.worldRelicDrop=rel.name;showCombatBanner("🌀 RELIC DROP — "+rel.name.toUpperCase(),"proc")}else if(!firstW){G.relicClears[rel.id]=(G.relicClears[rel.id]||0)+1;e.worldRelicClears=G.relicClears[rel.id]}}}if(!inMode){const ww=e.world;if((G.worldsDefeated[ww]||[]).length>=6&&(!Array.isArray(G.worldRewards)||G.worldRewards.indexOf(ww)<0)){const wStars=worldStarsCount(ww),wReq=getWorldStarReq(ww);if(wStars>=wReq){worldReward=grantWorldReward(ww);}else{const wr=getWorldClearReward(ww);worldStarBlocked={world:ww,have:wStars,req:wReq,coins:wr.coins,gems:wr.gems};}}}unlockedName=e.wslot<5?WORLDS[e.world].enemies[e.wslot+1].name:(e.world===0?"Shadow Verse":"")}let gemGain=0,hardFirst=false,heldStageGems=0,dragonGemGranted=false;if(FM&&FM.type==="challenge"){gemGain=FM.gems||10;G.dailyChallenge=ensureDailyChallengeState(G.dailyChallenge,todayKey(),defeatedOpponentPool());if(!G.testMode)G.dailyChallenge=recordDailyChallengeWin(G.dailyChallenge,todayKey());recordEventProgress("dailyWins",1);G.dailyChallenge.won=true;G.dailyChallenge.attempted=true}else if(!inMode&&e.hard&&e.world==null){G.stats.hardKills=(G.stats.hardKills||0)+1;if(!G.hardCleared.has(e.idx)){G.hardCleared.add(e.idx);gemGain=CONFIG.hard.gemReward;hardFirst=true}}else if(!inMode&&e.world!=null){const wSlotG=!e.hard?getWorldSlotGemReward(e.wslot):0;if(wSlotG>0&&!isWorldGemsClaimed(e.world,e.wslot)){if(gemsUnlocked){markWorldGemsClaimed(e.world,e.wslot);gemGain=wSlotG;}else{heldStageGems+=wSlotG;}}}else if(!inMode){const stageBaseG=getStageVictoryBaseGems(e);if(stageBaseG>0){if(e.idx===59){const dly=ensureDaily();const maxDragon=(CONFIG.gems&&CONFIG.gems.finalDragonDailyMax)||3;if((dly.counters.dragonGemKills||0)<maxDragon){if(gemsUnlocked){gemGain=stageBaseG;dly.counters.dragonGemKills=(dly.counters.dragonGemKills||0)+1;dragonGemGranted=true;}else heldStageGems+=stageBaseG;}}else{if(gemsUnlocked)gemGain=grantCappedStageGems(ensureDaily().counters,stageBaseG,(CONFIG.gems&&CONFIG.gems.stageGemDailyMax)||20);else heldStageGems+=stageBaseG;}}}if(gemsUnlocked&&!inMode){let bonusGems=0;if(hasSkill("goldenTouch")&&(e.boss||e.elite))bonusGems+=1;if(G.anomaly&&G.anomaly.id==="berserk")bonusGems+=1;if(bonusGems>0){if(e.idx===59&&!e.hard){if(dragonGemGranted)gemGain=(gemGain||0)+bonusGems;}else gemGain=(gemGain||0)+grantCappedStageGems(ensureDaily().counters,bonusGems,(CONFIG.gems&&CONFIG.gems.stageGemDailyMax)||20);}}if(G.anomaly&&!inMode){recordEventProgress("anomalyWins",1)}if(inMode&&FM.type!=="challenge"){gemGain=0;heldStageGems=0;}if(gemGain>0)grantGems(gemGain);let rushBonus=0,rushGem=0,rushEmbers=0;let chestGain=null,heldChestGems=0;const chCfg=(!inMode&&e.world==null&&!e.hard&&CONFIG.firstClearChests)?CONFIG.firstClearChests[e.idx]:null;if(chCfg){const chestCoinsPaid=(firstClear&&!isChestCoinsClaimed(e.idx))?(chCfg.coins||0):0;if(chestCoinsPaid>0)markChestCoinsClaimed(e.idx);if(chestCoinsPaid>0){G.totalCoins+=chestCoinsPaid;G.stats.coinsEarned+=chestCoinsPaid;dailyAdd("battleCoins",chestCoinsPaid);}let chestGemsPaid=0;if((chCfg.gems||0)>0&&!isChestGemsClaimed(e.idx)){if(gemsUnlocked){markChestGemsClaimed(e.idx);chestGemsPaid=chCfg.gems;grantGems(chestGemsPaid);}else if(firstClear){heldChestGems=chCfg.gems;}}if(chestCoinsPaid>0||chestGemsPaid>0){chestGain={coins:chestCoinsPaid,gems:chestGemsPaid};if(chestCoinsPaid>0&&chestGemsPaid>0)showCombatBanner("🎁 FIRST-CLEAR CHEST! +"+fmtNum(chestCoinsPaid)+" COINS +"+chestGemsPaid+" 💎","proc");else if(chestCoinsPaid>0)showCombatBanner("🎁 FIRST-CLEAR CHEST! +"+fmtNum(chestCoinsPaid)+" COINS (💎 AT "+reqGemStars+"★+)","proc");else if(chestGemsPaid>0)showCombatBanner("💎 STAR CHEST GEMS UNLOCKED! +"+chestGemsPaid+" 💎","proc");}}let hardMasteryGain=false;if(!inMode&&e.hard&&e.world==null){const hg=Math.floor(e.idx/5);let hall=true;for(let k=0;k<5;k++)if(!G.hardCleared.has(hg*5+k))hall=false;if(hall&&(G.hardMastered||[]).indexOf(hg)<0){G.hardMastered=G.hardMastered||[];G.hardMastered.push(hg);hardMasteryGain=true;grantGems((CONFIG.hard&&CONFIG.hard.groupMasteryGems)||15);showCombatBanner("🏆 HARD GROUP MASTERED! +"+((CONFIG.hard&&CONFIG.hard.groupMasteryGems)||15)+" 💎 · +6% COINS","proc")}}const heldGems=heldStageGems+heldChestGems+heldDragonGems;updateEmberHud();
+if(!inMode&&e.idx===59&&!e.hard)G.dragonMilestone=true;const fragCols=(e.spr.colors&&e.spr.colors.length?e.spr.colors:["#d9b878"]).concat(isFinalKill?["#f2b01e","#ffcf3f","#fff3da","#f2b01e"]:[]);const nFrags=isFinalKill?36:16;for(let i=0;i<nFrags;i++){const a=Math.random()*Math.PI*2,sp=110+Math.random()*(isFinalKill?340:270);G.frags.push({x:geo.cx+(Math.random()*44-22),y:geo.feetY-geo.h*0.5+(Math.random()*34-17),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-170,rot:Math.random()*Math.PI*2,vr:(Math.random()*2-1)*10,size:6+Math.random()*11,col:fragCols[i%fragCols.length],t:0,life:(isFinalKill?0.95:0.6)+Math.random()*(isFinalKill?0.5:0.35)})}if(isFinalKill){G.impacts.push({x:geo.cx,y:geo.feetY-geo.h*0.5,t:0,life:0.45,tag:"ultimate"})}const n=payout>0?Math.min(payout,CONFIG.feel.coinVisualsMax):0;const base=n>0?Math.floor(payout/n):0;let rem=n>0?payout-base*n:0;for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=90+Math.random()*190;G.coinsFx.push({x:geo.cx,y:geo.feetY-geo.h*0.55,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-190,t:0,state:"burst",value:base+(rem-- >0?1:0),tx:tgt.x,ty:tgt.y,flyT:0,sx:0,sy:0,idx:i})}if(payout>0)G.totalCoins+=payout;G.kills+=1;G.stats.fightsWon+=1;const rec=G.enemyRecords[e.idx]||{k:0,f:0};rec.k+=1;if(!rec.f||G.fightTime<rec.f)rec.f=G.fightTime;G.enemyRecords[e.idx]=rec;if((e.scale||1)>=1.6)G.stats.giantKills+=1;if(e.boss)G.stats.bossKills=(G.stats.bossKills||0)+1;else if(e.elite)G.stats.eliteKills=(G.stats.eliteKills||0)+1;if(G.fightDamageTaken<=0)G.stats.untouchableWins+=1;if(!G.stats.fastestWin||G.fightTime<G.stats.fastestWin)G.stats.fastestWin=G.fightTime;const wasFrontier=!inMode&&e.idx===G.unlocked-1;if(firstClear&&e.idx===4&&G.skills.indexOf("secondHand")<0){G.skills.push("secondHand");G.pendingSkillReward="secondHand";}if(firstClear&&e.idx===9&&!e.hard&&!G.autoGuideShown)G.pendingAutoGuide=true;if(firstClear&&e.idx===9&&!e.hard&&!G.starterSpotlightShown&&G.bundlesOwned.indexOf("starter")<0)G._pendingStarterSpotlight=true;if(!inMode&&e.world==null)G.defeated.add(e.idx);let unlockedName=null,specialUnlock=null,groupReward=null,groupStarBlocked=null,worldReward=null,worldStarBlocked=null,gateNext=null;if(e.world==null&&!inMode){const gg=e.idx/5|0;if(groupComplete(gg)&&G.groupRewards.indexOf(gg)<0){const gStars=groupStarsCount(gg),gReq=getGroupStarReq(gg);if(gStars>=gReq){const gc=grantGroupReward(gg);if(gc>0)groupReward=gc;}else{groupStarBlocked={group:gg,have:gStars,req:gReq,coins:groupRewardCoins(gg),gems:3};}}}if(!inMode&&!e.hard)for(const sp of CONFIG.specials)if(sp.boss===e.idx&&!G.specials[sp.id]){G.specials[sp.id]=1;if(!FM&&(G.claimedSpecials||[]).indexOf(sp.id)<0)G.pendingSpecialUnlock=sp.id;specialUnlock=specialUnlock?specialUnlock+" + "+sp.name:sp.name}if(!inMode&&e.world==null){if(!e.hard&&wasFrontier&&G.unlocked<ENEMIES.length){G.unlocked+=1;if((e.idx+1)%5===0&&((e.idx/5|0)%2===0))unlockedName=ENEMIES[e.idx+1]?ENEMIES[e.idx+1].name:"";else unlockedName=ENEMIES[e.idx+1].name}else if((e.idx+1)%5===0&&((e.idx/5|0)%2===0)){unlockedName=ENEMIES[e.idx+1]?ENEMIES[e.idx+1].name:""}}if(!inMode&&e.world!=null){if(!Array.isArray(G.worldsDefeated[e.world]))G.worldsDefeated[e.world]=[];const wd=G.worldsDefeated[e.world];const firstW=wd.indexOf(e.wslot)<0;if(firstW)wd.push(e.wslot);e.worldFirst=firstW;if(!e.hard&&e.world===0&&e.wslot===5&&!G.specials.whistle){G.specials.whistle=1;if(!FM&&(G.claimedSpecials||[]).indexOf("whistle")<0)G.pendingSpecialUnlock="whistle";specialUnlock=specialUnlock?specialUnlock+" + Slap Barrage":"Slap Barrage"}if(e.hard){G.worldsHardCleared=G.worldsHardCleared||[[],[]];if(!Array.isArray(G.worldsHardCleared[e.world]))G.worldsHardCleared[e.world]=[];const hw=G.worldsHardCleared[e.world];if(hw.indexOf(e.wslot)<0){hw.push(e.wslot);if(hw.length>=6){G.worldsHardMastered=G.worldsHardMastered||[];if(G.worldsHardMastered.indexOf(e.world)<0){G.worldsHardMastered.push(e.world);showCombatBanner("[[ico:flame]] WORLD HARD MASTERY \u2014 +5% COINS","proc")}}}}if(firstW&&e.wslot===5&&e.world===0&&(G.dragonMastery||0)<2){G.dragonMastery=2;showCombatBanner("[[ico:dragon]] DRAGON MASTERY 2 — DAMAGE ×1.45 (MAX)", "proc")}{const ed2=worldEnemyDef(e.world,e.wslot);let embBase=firstW?ed2.embersFirst:ed2.embersRepeat;if(e.hard)embBase=Math.ceil(embBase*((CONFIG.hard&&CONFIG.hard.emberBonus)||1.5));const embGain=Math.max(1,Math.round(embBase*(1+relicVal("beadsVoid"))));G.embers=(G.embers||0)+embGain;e.worldEmbers=embGain;const rel=(CONFIG.relics||[]).find(function(r){return r.srcW===e.world&&r.srcS===e.wslot});if(rel){G.relics=G.relics||{};G.relicClears=G.relicClears||{};if(!G.relics[rel.id]){G.relics[rel.id]=1;e.worldRelicDrop=rel.name;showCombatBanner("[[ico:cyclone]] RELIC DROP — "+rel.name.toUpperCase(),"proc")}else if(!firstW){G.relicClears[rel.id]=(G.relicClears[rel.id]||0)+1;e.worldRelicClears=G.relicClears[rel.id]}}}if(!inMode){const ww=e.world;if((G.worldsDefeated[ww]||[]).length>=6&&(!Array.isArray(G.worldRewards)||G.worldRewards.indexOf(ww)<0)){const wStars=worldStarsCount(ww),wReq=getWorldStarReq(ww);if(wStars>=wReq){worldReward=grantWorldReward(ww);}else{const wr=getWorldClearReward(ww);worldStarBlocked={world:ww,have:wStars,req:wReq,coins:wr.coins,gems:wr.gems};}}}unlockedName=e.wslot<5?WORLDS[e.world].enemies[e.wslot+1].name:(e.world===0?"Shadow Verse":"")}let gemGain=0,hardFirst=false,heldStageGems=0,dragonGemGranted=false;if(FM&&FM.type==="challenge"){gemGain=FM.gems||10;G.dailyChallenge=ensureDailyChallengeState(G.dailyChallenge,todayKey(),defeatedOpponentPool());if(!G.testMode)G.dailyChallenge=recordDailyChallengeWin(G.dailyChallenge,todayKey());recordEventProgress("dailyWins",1);G.dailyChallenge.won=true;G.dailyChallenge.attempted=true}else if(!inMode&&e.hard&&e.world==null){G.stats.hardKills=(G.stats.hardKills||0)+1;if(!G.hardCleared.has(e.idx)){G.hardCleared.add(e.idx);gemGain=CONFIG.hard.gemReward;hardFirst=true}}else if(!inMode&&e.world!=null){const wSlotG=!e.hard?getWorldSlotGemReward(e.wslot):0;if(wSlotG>0&&!isWorldGemsClaimed(e.world,e.wslot)){if(gemsUnlocked){markWorldGemsClaimed(e.world,e.wslot);gemGain=wSlotG;}else{heldStageGems+=wSlotG;}}}else if(!inMode){const stageBaseG=getStageVictoryBaseGems(e);if(stageBaseG>0){if(e.idx===59){const dly=ensureDaily();const maxDragon=(CONFIG.gems&&CONFIG.gems.finalDragonDailyMax)||3;if((dly.counters.dragonGemKills||0)<maxDragon){if(gemsUnlocked){gemGain=stageBaseG;dly.counters.dragonGemKills=(dly.counters.dragonGemKills||0)+1;dragonGemGranted=true;}else heldStageGems+=stageBaseG;}}else{if(gemsUnlocked)gemGain=grantCappedStageGems(ensureDaily().counters,stageBaseG,(CONFIG.gems&&CONFIG.gems.stageGemDailyMax)||20);else heldStageGems+=stageBaseG;}}}if(gemsUnlocked&&!inMode){let bonusGems=0;if(hasSkill("goldenTouch")&&(e.boss||e.elite))bonusGems+=1;if(G.anomaly&&G.anomaly.id==="berserk")bonusGems+=1;if(bonusGems>0){if(e.idx===59&&!e.hard){if(dragonGemGranted)gemGain=(gemGain||0)+bonusGems;}else gemGain=(gemGain||0)+grantCappedStageGems(ensureDaily().counters,bonusGems,(CONFIG.gems&&CONFIG.gems.stageGemDailyMax)||20);}}if(G.anomaly&&!inMode){recordEventProgress("anomalyWins",1)}if(inMode&&FM.type!=="challenge"){gemGain=0;heldStageGems=0;}if(gemGain>0)grantGems(gemGain);let rushBonus=0,rushGem=0,rushEmbers=0;let chestGain=null,heldChestGems=0;const chCfg=(!inMode&&e.world==null&&!e.hard&&CONFIG.firstClearChests)?CONFIG.firstClearChests[e.idx]:null;if(chCfg){const chestCoinsPaid=(firstClear&&!isChestCoinsClaimed(e.idx))?(chCfg.coins||0):0;if(chestCoinsPaid>0)markChestCoinsClaimed(e.idx);if(chestCoinsPaid>0){G.totalCoins+=chestCoinsPaid;G.stats.coinsEarned+=chestCoinsPaid;dailyAdd("battleCoins",chestCoinsPaid);}let chestGemsPaid=0;if((chCfg.gems||0)>0&&!isChestGemsClaimed(e.idx)){if(gemsUnlocked){markChestGemsClaimed(e.idx);chestGemsPaid=chCfg.gems;grantGems(chestGemsPaid);}else if(firstClear){heldChestGems=chCfg.gems;}}if(chestCoinsPaid>0||chestGemsPaid>0){chestGain={coins:chestCoinsPaid,gems:chestGemsPaid};if(chestCoinsPaid>0&&chestGemsPaid>0)showCombatBanner("[[ico:gift]] FIRST-CLEAR CHEST! +"+fmtNum(chestCoinsPaid)+" COINS +"+chestGemsPaid+" [[ico:gem]]","proc");else if(chestCoinsPaid>0)showCombatBanner("[[ico:gift]] FIRST-CLEAR CHEST! +"+fmtNum(chestCoinsPaid)+" COINS ([[ico:gem]] AT "+reqGemStars+"[[ico:star]]+)","proc");else if(chestGemsPaid>0)showCombatBanner("[[ico:gem]] STAR CHEST GEMS UNLOCKED! +"+chestGemsPaid+" [[ico:gem]]","proc");}}let hardMasteryGain=false;if(!inMode&&e.hard&&e.world==null){const hg=Math.floor(e.idx/5);let hall=true;for(let k=0;k<5;k++)if(!G.hardCleared.has(hg*5+k))hall=false;if(hall&&(G.hardMastered||[]).indexOf(hg)<0){G.hardMastered=G.hardMastered||[];G.hardMastered.push(hg);hardMasteryGain=true;grantGems((CONFIG.hard&&CONFIG.hard.groupMasteryGems)||15);showCombatBanner("[[ico:trophy]] HARD GROUP MASTERED! +"+((CONFIG.hard&&CONFIG.hard.groupMasteryGems)||15)+" [[ico:gem]] · +6% COINS","proc")}}const heldGems=heldStageGems+heldChestGems+heldDragonGems;updateEmberHud();
 if(typeof updateStarLiveHud==="function")updateStarLiveHud(true);G.lastDefeatStars=null;G.lastVictory={hitCoins:G.fightHitCoins,bonus:payout,chest:chestGain,hardMastery:hardMasteryGain,total:G.fightHitCoins+payout,gems:gemGain,dragonMilestoneBonus,heldGems,reqGemStars,stars:starRes,prevStars,isNewBestStar:!!(starRes&&starRes.stars>prevStars),embers:e.worldEmbers||0,relicDrop:e.worldRelicDrop||null,relicStar:e.worldRelicStar||null,fightTime:G.fightTime,bestCombo:G.bestCombo,unlockedName,specialUnlock,groupReward:groupReward?{group:(e.idx/5|0),coins:groupReward,gems:3}:null,groupStarBlocked,worldReward,worldStarBlocked,gateNext:gateNext,hard:!!e.hard,hardFirst,hardRepeat:!!hardRepeatPayout,isFirstClear:firstClear,rushBonus,rushGem,rushEmbers};checkAchievements();updateKills();renderAttrs();Save.store()}const SIG_MOVES={0:{id:"mite",name:"POCKET MITE"},1:{id:"mud",name:"MUDDY PALMS"},2:{id:"recoil",name:"BRACED RECOIL"},3:{id:"thorns",name:"SPIKED PLATING"},4:{id:"wither",name:"WITHERING TOUCH"},5:{id:"emp",name:"CHI DISRUPTION"},6:{id:"sands",name:"CURSED WEBBING"},7:{id:"siphon",name:"GILDED SIPHON"},8:{id:"glass",name:"THIN ICE"},9:{id:"overdrive",name:"MAGNETIC OVERDRIVE"},10:{id:"abyss",name:"ABYSSAL UNDERTOW"},11:{id:"dragonfire",name:"DRACONIC SCORCH"}};
 function signatureFor(e){if(!e||enemyTier(e)==="boss"||enemyTier(e)==="worldboss")return null;if(e.world!=null)return null
 else if(e.idx>=60)return null;if(G.fightMode&&G.fightMode.type==="blitz")return null;return SIG_MOVES[e.group]||null}
@@ -6680,43 +6741,43 @@ function sigDamage(sig,e){const enr=e.enraged?(CONFIG.boss.enrageDmgMult||1.10):
 const SIG_INFO=(()=>{
 const F=SIG_FX,p=(x)=>Math.round(x*100);
 return {
-mite:{ico:"\u{1FAB2}",short:`${F.mite.dmgMult}\u00D7 hit \u00B7 a mite eats ${p(F.mite.coinEatFrac)}% of slap coins for ${F.mite.dur}s`,full:`A pocket mite moves in: the hit is soft (${F.mite.dmgMult}\u00D7), but for ${F.mite.dur}s it eats ${p(F.mite.coinEatFrac)}% of every slap coin you earn. KO bounty and chests are safe.`,tip:"Kill fast or wait it out \u2014 your bounty is never nibbled."},
-mud:{ico:"\u{1F9F4}",short:`Palms slip for ${F.mud.slipWindow}s in every ${F.mud.cycle}s \u00B7 +${p(F.mud.missBonus)}% miss while slipping`,full:`Muddy palms for ${F.mud.dur}s: every ${F.mud.cycle}s cycle ends in a ${F.mud.slipWindow}s slip window where your slaps have +${p(F.mud.missBonus)}% miss chance. The chip counts down to each slip.`,tip:"Hold your Specials for the clean windows between slips."},
-recoil:{ico:"\u{1FAA8}",short:`Every ${F.recoil.every}th slap recoils ${p(F.recoil.frac)}% of its damage onto you`,full:`Braced recoil: for your next ${F.recoil.slaps} landed slaps, every ${F.recoil.every}th one recoils \u2014 you take ${p(F.recoil.frac)}% of that slap's damage (max ${p(F.recoil.capFrac)}% of your Max HP, never lethal).`,tip:"Kinetic Shield soaks recoil \u2014 lifesteal offsets it."},
-thorns:{ico:"\u{1F335}",short:`Your slaps reflect ${p(F.thorns.reflectFrac)}% of their damage back for ${F.thorns.dur}s`,full:`Spiked plating: for ${F.thorns.dur}s, every landed slap reflects ${p(F.thorns.reflectFrac)}% of its damage back at you (max ${p(F.thorns.capFrac)}% of your Max HP per slap, never lethal).`,tip:"Kinetic Shield absorbs the reflect \u2014 or wait out the "+F.thorns.dur+"s."},
-wither:{ico:"\u{1F940}",short:`Damage withers \u2212${p(F.wither.decayPerSec)}%/s up to \u2212${p(F.wither.decayCap)}% \u00B7 crits reset it`,full:`Withering touch: for ${F.wither.dur}s your damage decays by ${p(F.wither.decayPerSec)}% per second, down to \u2212${p(F.wither.decayCap)}%. Landing a crit resets the decay to 0%.`,tip:"Crit builds shrug it off \u2014 every crit buys the decay back."},
-emp:{ico:"\u{1F300}",short:`Special cooldowns recharge at \u00BD speed for ${F.emp.dur}s`,full:`Chi disruption: for ${F.emp.dur}s your Special cooldowns tick at half speed \u2014 nothing is reset, charges just crawl.`,tip:"Fire your Specials before the 3rd attack lands."},
-sands:{ico:"\u{1F578}\uFE0F",short:`+${F.sands.stacksPerHit} web stacks \u00B7 \u2212${p(F.sands.slowPerStack)}% slap speed each`,full:`Cursed webbing: +${F.sands.stacksPerHit} web stacks (max ${F.sands.maxStacks}), each slowing your slaps by ${p(F.sands.slowPerStack)}%. Stacks shed 1 every ${F.sands.shedEverySec}s \u2014 and every ${F.sands.shedEverySlaps} landed slaps tears 1 off.`,tip:"Keep slapping \u2014 offense tears the webs off."},
-siphon:{ico:"\u{1F3DC}\uFE0F",short:`Crits taxed for ${F.siphon.dur}s \u00B7 they heal the enemy instead`,full:`Gilded siphon: for ${F.siphon.dur}s your crit chance is untouched, but every crit you roll lands as a normal hit and heals the enemy for ${p(F.siphon.healFrac)}% of its Max HP.`,tip:"Hold crit burst until it fades \u2014 flat damage barely notices."},
-glass:{ico:"\u{1F9CA}",short:`BOTH sides deal +${p(F.glass.dmgMult-1)}% damage for ${F.glass.dur}s`,full:`Thin ice: for ${F.glass.dur}s everything is brittle \u2014 your slaps and Specials deal +${p(F.glass.dmgMult-1)}% damage, and every enemy hit on you deals +${p(F.glass.dmgMult-1)}% too.`,tip:"A lever, not a punishment \u2014 burst it down inside the window."},
-abyss:{ico:"\u{1F30A}",short:`Undertow stacks \u00B7 \u2212${p(F.abyss.slowPerStack)}% spd & \u2212${p(F.abyss.healCutPerStack)}% heal/stack + drains ${p(F.abyss.comboDrainFrac)}% combo`,full:`Abyssal undertow: crushes your speed by ${p(F.abyss.slowPerStack)}% and healing by ${p(F.abyss.healCutPerStack)}% per stack for ${F.abyss.dur}s (max ${F.abyss.maxStacks}, Whale adds +2 stacks) while draining ${p(F.abyss.comboDrainFrac)}% of your active combo on hit.`,tip:"Burst between hits \u2014 don't rely on lifesteal while submerged."},
-overdrive:{ico:"\u26A1",short:`Foe swings +${p(1-F.overdrive.enemySpeedMult)}% faster for ${F.overdrive.dur}s \u00B7 your crits deal +${p(F.overdrive.critBonus)}% & shave ${F.overdrive.critShaveSec}s`,full:`Magnetic overdrive: for ${F.overdrive.dur}s the machine surges ${p(1-F.overdrive.enemySpeedMult)}% faster, exposing its wiring \u2014 your critical slaps deal +${p(F.overdrive.critBonus)}% bonus damage and shave ${F.overdrive.critShaveSec}s off the surge.`,tip:"Stack Crit Chance to short-circuit Overdrive and punish it."},
-dragonfire:{ico:"\u{1F525}",short:`Embers tick ${F.dragonfire.tickFrac*100}% Max HP \u00B7 double if you stop slapping`,full:`Draconic scorch: embers cling for ${F.dragonfire.dur}s, ticking ${F.dragonfire.tickFrac*100}% of your Max HP every ${F.dragonfire.tickEvery}s. If you haven't landed a slap for over ${F.dragonfire.idleAfter}s, the tick doubles \u2014 keep swinging.`,tip:"Stay on offense and every tick stays at base size."}};
+mite:{ico:"[[ico:bug]]",short:`${F.mite.dmgMult}\u00D7 hit \u00B7 a mite eats ${p(F.mite.coinEatFrac)}% of slap coins for ${F.mite.dur}s`,full:`A pocket mite moves in: the hit is soft (${F.mite.dmgMult}\u00D7), but for ${F.mite.dur}s it eats ${p(F.mite.coinEatFrac)}% of every slap coin you earn. KO bounty and chests are safe.`,tip:"Kill fast or wait it out \u2014 your bounty is never nibbled."},
+mud:{ico:"[[ico:bottle]]",short:`Palms slip for ${F.mud.slipWindow}s in every ${F.mud.cycle}s \u00B7 +${p(F.mud.missBonus)}% miss while slipping`,full:`Muddy palms for ${F.mud.dur}s: every ${F.mud.cycle}s cycle ends in a ${F.mud.slipWindow}s slip window where your slaps have +${p(F.mud.missBonus)}% miss chance. The chip counts down to each slip.`,tip:"Hold your Specials for the clean windows between slips."},
+recoil:{ico:"[[ico:rock]]",short:`Every ${F.recoil.every}th slap recoils ${p(F.recoil.frac)}% of its damage onto you`,full:`Braced recoil: for your next ${F.recoil.slaps} landed slaps, every ${F.recoil.every}th one recoils \u2014 you take ${p(F.recoil.frac)}% of that slap's damage (max ${p(F.recoil.capFrac)}% of your Max HP, never lethal).`,tip:"Kinetic Shield soaks recoil \u2014 lifesteal offsets it."},
+thorns:{ico:"[[ico:cactus]]",short:`Your slaps reflect ${p(F.thorns.reflectFrac)}% of their damage back for ${F.thorns.dur}s`,full:`Spiked plating: for ${F.thorns.dur}s, every landed slap reflects ${p(F.thorns.reflectFrac)}% of its damage back at you (max ${p(F.thorns.capFrac)}% of your Max HP per slap, never lethal).`,tip:"Kinetic Shield absorbs the reflect \u2014 or wait out the "+F.thorns.dur+"s."},
+wither:{ico:"[[ico:flower]]",short:`Damage withers \u2212${p(F.wither.decayPerSec)}%/s up to \u2212${p(F.wither.decayCap)}% \u00B7 crits reset it`,full:`Withering touch: for ${F.wither.dur}s your damage decays by ${p(F.wither.decayPerSec)}% per second, down to \u2212${p(F.wither.decayCap)}%. Landing a crit resets the decay to 0%.`,tip:"Crit builds shrug it off \u2014 every crit buys the decay back."},
+emp:{ico:"[[ico:cyclone]]",short:`Special cooldowns recharge at \u00BD speed for ${F.emp.dur}s`,full:`Chi disruption: for ${F.emp.dur}s your Special cooldowns tick at half speed \u2014 nothing is reset, charges just crawl.`,tip:"Fire your Specials before the 3rd attack lands."},
+sands:{ico:"[[ico:web]]",short:`+${F.sands.stacksPerHit} web stacks \u00B7 \u2212${p(F.sands.slowPerStack)}% slap speed each`,full:`Cursed webbing: +${F.sands.stacksPerHit} web stacks (max ${F.sands.maxStacks}), each slowing your slaps by ${p(F.sands.slowPerStack)}%. Stacks shed 1 every ${F.sands.shedEverySec}s \u2014 and every ${F.sands.shedEverySlaps} landed slaps tears 1 off.`,tip:"Keep slapping \u2014 offense tears the webs off."},
+siphon:{ico:"[[ico:desert]]",short:`Crits taxed for ${F.siphon.dur}s \u00B7 they heal the enemy instead`,full:`Gilded siphon: for ${F.siphon.dur}s your crit chance is untouched, but every crit you roll lands as a normal hit and heals the enemy for ${p(F.siphon.healFrac)}% of its Max HP.`,tip:"Hold crit burst until it fades \u2014 flat damage barely notices."},
+glass:{ico:"[[ico:ice]]",short:`BOTH sides deal +${p(F.glass.dmgMult-1)}% damage for ${F.glass.dur}s`,full:`Thin ice: for ${F.glass.dur}s everything is brittle \u2014 your slaps and Specials deal +${p(F.glass.dmgMult-1)}% damage, and every enemy hit on you deals +${p(F.glass.dmgMult-1)}% too.`,tip:"A lever, not a punishment \u2014 burst it down inside the window."},
+abyss:{ico:"[[ico:wave]]",short:`Undertow stacks \u00B7 \u2212${p(F.abyss.slowPerStack)}% spd & \u2212${p(F.abyss.healCutPerStack)}% heal/stack + drains ${p(F.abyss.comboDrainFrac)}% combo`,full:`Abyssal undertow: crushes your speed by ${p(F.abyss.slowPerStack)}% and healing by ${p(F.abyss.healCutPerStack)}% per stack for ${F.abyss.dur}s (max ${F.abyss.maxStacks}, Whale adds +2 stacks) while draining ${p(F.abyss.comboDrainFrac)}% of your active combo on hit.`,tip:"Burst between hits \u2014 don't rely on lifesteal while submerged."},
+overdrive:{ico:"[[ico:bolt]]",short:`Foe swings +${p(1-F.overdrive.enemySpeedMult)}% faster for ${F.overdrive.dur}s \u00B7 your crits deal +${p(F.overdrive.critBonus)}% & shave ${F.overdrive.critShaveSec}s`,full:`Magnetic overdrive: for ${F.overdrive.dur}s the machine surges ${p(1-F.overdrive.enemySpeedMult)}% faster, exposing its wiring \u2014 your critical slaps deal +${p(F.overdrive.critBonus)}% bonus damage and shave ${F.overdrive.critShaveSec}s off the surge.`,tip:"Stack Crit Chance to short-circuit Overdrive and punish it."},
+dragonfire:{ico:"[[ico:flame]]",short:`Embers tick ${F.dragonfire.tickFrac*100}% Max HP \u00B7 double if you stop slapping`,full:`Draconic scorch: embers cling for ${F.dragonfire.dur}s, ticking ${F.dragonfire.tickFrac*100}% of your Max HP every ${F.dragonfire.tickEvery}s. If you haven't landed a slap for over ${F.dragonfire.idleAfter}s, the tick doubles \u2014 keep swinging.`,tip:"Stay on offense and every tick stays at base size."}};
 })();
-function sigInfoFor(e){if(!e||e.world!=null||enemyTier(e)==="boss"||enemyTier(e)==="worldboss")return null;const sig=SIG_MOVES[e.group];if(!sig)return null;return{sig:sig,info:SIG_INFO[sig.id]||{ico:"\u26A0\uFE0F",short:"",full:"",tip:""}}}
+function sigInfoFor(e){if(!e||e.world!=null||enemyTier(e)==="boss"||enemyTier(e)==="worldboss")return null;const sig=SIG_MOVES[e.group];if(!sig)return null;return{sig:sig,info:SIG_INFO[sig.id]||{ico:"[[ico:alert]]",short:"",full:"",tip:""}}}
 function bossSpecialFor(e){if(!e)return null;const bs=(CONFIG.bossSpecials&&CONFIG.bossSpecials[e.idx])||null;const hb=(CONFIG.healBosses&&CONFIG.healBosses[e.idx])||null;return(bs||hb)?{bs,hb}:null}
-function bossSpecTip(bs){if(!bs)return"";switch(bs.kind){case"acc":return"Hold burst Specials until the vision blur wears off.";case"shield":return"Fast slaps or skin powers shred the shield quickly.";case"heavy":case"godhand":return"Watch the \u26A0 warning banner and stay above half HP \u2014 Guard can\u2019t block this!";case"slow":return"Activate Frenzy or speed boosts to offset the slow.";case"burn":return"Cast Barrier or stack healing perks before flames tick down.";case"overheat":return"Cast ANY Special while Overheated to vent the heat, purge the debuff, and deal +35% bonus damage!";case"stun":return"Save your Specials for right after the stagger ends.";case"lock":return"Cast active Specials early before they get sealed!";default:return"Watch the red \u26A0 warning banner mid-fight."}}
-function sigSpecText(e){const si=sigInfoFor(e);return si?("\u26A0 SPECIAL: "+si.sig.name+" \u2014 "+si.info.short):""}
+function bossSpecTip(bs){if(!bs)return"";switch(bs.kind){case"acc":return"Hold burst Specials until the vision blur wears off.";case"shield":return"Fast slaps or skin powers shred the shield quickly.";case"heavy":case"godhand":return"Watch the [[ico:alert]] warning banner and stay above half HP \u2014 Guard can\u2019t block this!";case"slow":return"Activate Frenzy or speed boosts to offset the slow.";case"burn":return"Cast Barrier or stack healing perks before flames tick down.";case"overheat":return"Cast ANY Special while Overheated to vent the heat, purge the debuff, and deal +35% bonus damage!";case"stun":return"Save your Specials for right after the stagger ends.";case"lock":return"Cast active Specials early before they get sealed!";default:return"Watch the red [[ico:alert]] warning banner mid-fight."}}
+function sigSpecText(e){const si=sigInfoFor(e);return si?("[[ico:alert]] SPECIAL: "+si.sig.name+" \u2014 "+si.info.short):""}
 let sigIntelAct=null;
-function openSigIntel(idx,hard){const e=ENEMIES[idx];if(!e)return;const ov=$("sigIntel");if(!ov)return;wireSigIntel();const si=sigInfoFor(e);const bsi=bossSpecialFor(e);const bs=bsi&&bsi.bs;const spr=$("siSpr");spr.src=e.spr.thumb;spr.classList.remove("sil");$("siName").textContent=e.name.toUpperCase();$("siMeta").textContent=(GROUPS[e.group].name.toUpperCase())+" \u00B7 STAGE "+(idx+1)+" / 60"+(e.boss?" \u00B7 BOSS":e.miniBoss?" \u00B7 MINI-BOSS":e.elite?" \u00B7 ELITE":"")+(hard?" \u00B7 \u{1F525} HARD MODE":"");$("siStats").innerHTML='<div class="si-stat-tile"><span>❤️ HP</span><b>'+fmtNum(hard?Math.round(e.hp*(hardMultsFor(idx,(e.boss||e.miniBoss)).hp||1)):e.hp)+'</b></div><div class="si-stat-tile"><span>⚔ ATK</span><b>'+fmtNum(Math.round(e.atkDmg*(hard?(hardMultsFor(idx,(e.boss||e.miniBoss)).atk||1):1)*(hard&&idx<59?campaignAtkMult(idx+1,ENEMIES[idx+1]):campaignAtkMult(idx,e))*overLevelDmgMult(idx)))+'</b></div><div class="si-stat-tile"><span>⏱ SWING</span><b>'+(Math.round(e.atkInterval*(hard?(hardMultsFor(idx,(e.boss||e.miniBoss)).interval||1):1)*100)/100)+'s</b></div><div class="si-stat-tile"><span>🪙 PAYOUT</span><b>'+(hard&&hardAlreadyCleared(idx)?"0 · CLEARED":"~"+fmtNum(expectedFightCoins(e,{hard:!!hard}).total))+'</b></div>'+((e.evasion||0)>0?'<div class="si-stat-tile"><span>👁 EVASION</span><b>'+Math.round(e.evasion*100)+'%</b></div>':'');const siSt=$("siStars");if(siSt){const _sh=buildStageStarIntelHtml(e,hard);siSt.innerHTML=_sh;siSt.style.display=_sh?"":"none";}if(e.boss){$("siSpecName").textContent=bs?("\u{1F451} BOSS SPECIAL \u00B7 "+bs.name):"\u{1F451} BOSS ENCOUNTER";$("siSpecFull").textContent=bs?(bs.blurb||bs.desc||""):"Relentless boss strikes \u2014 no signature debuff.";$("siCad").textContent=bs?((bs.kind==="heavy"||bs.kind==="godhand")?"FIRST AT \u226470% HP OR 6s \u00B7 EVERY 9s (8s ON HARD) \u00B7 UNBLOCKABLE \u2014 GUARD CAN\u2019T STOP IT":"FIRST AT \u226470% HP OR 6s \u00B7 REPEATS EVERY 9s (8s ON HARD) \u00B7 TELEGRAPHED BY \u26A0 BANNER"):"";$("siTip").textContent=bs?("\u{1F4A1} "+bossSpecTip(bs)):""}else{$("siSpecName").textContent=si?("\u26A0 SPECIAL \u00B7 "+si.info.ico+" "+si.sig.name):"\u26A0 NO SPECIAL ATTACK";$("siSpecFull").textContent=si?si.info.full:"Standard swings only \u2014 no signature move.";$("siCad").textContent=si?"EVERY 3RD ATTACK \u00B7 UNBLOCKABLE \u2014 GUARD CAN\u2019T STOP IT":"";$("siTip").textContent=si?("\u{1F4A1} "+si.info.tip):""}const _trI=traitForIdx(idx);if(_trI)$("siSpecFull").textContent=_trI.icon+" TRAIT · "+_trI.name+" — "+_trI.intel+"  "+$("siSpecFull").textContent;const hb=CONFIG.healBosses&&CONFIG.healBosses[idx];$("siHeal").textContent=hb?("\u2625 BOSS HEAL \u00B7 "+hb.name+" \u2014 "+hb.blurb):"";$("siFight").textContent=hard?"\u{1F525} FIGHT HARD \u2192":"FIGHT \u2192";sigIntelAct=function(){if(hard)startHardFight(idx);else chooseEnemy(idx)};ov.classList.add("open")}
-function openSigIntelWorld(w,s,hard){const def=worldEnemyDef(w,s);if(!def)return;const ov=$("sigIntel");if(!ov)return;wireSigIntel();const W=WORLDS[w],raw=W.enemies[s];const done=(G.worldsDefeated[w]||[]).indexOf(s)>=0;const bs=CONFIG.bossSpecials&&CONFIG.bossSpecials[def.idx];const hb=CONFIG.healBosses&&CONFIG.healBosses[def.idx];const spr=$("siSpr");spr.src=def.spr.thumb;spr.classList.toggle("sil",!done);$("siName").textContent=done?def.name.toUpperCase():"???";$("siMeta").textContent=W.name.toUpperCase()+" \u00B7 FOE "+(s+1)+" / 6"+(def.worldBoss?" \u00B7 WORLD BOSS":def.miniBoss?" \u00B7 MINI-BOSS":"");const ev=Math.round((raw.evasion||0)*100);$("siStats").innerHTML=done?('<div class="si-stat-tile"><span>❤️ HP</span><b>'+fmtNum(hard?Math.round(def.hp*(hardMultsFor(def.idx,(def.boss||def.miniBoss)).hp||1)):def.hp)+'</b></div><div class="si-stat-tile"><span>⚔ ATK</span><b>'+fmtNum(hard?Math.round(def.atkDmg*(hardMultsFor(def.idx,(def.boss||def.miniBoss)).atk||1)):def.atkDmg)+'</b></div><div class="si-stat-tile"><span>⏱ SWING</span><b>'+(Math.round(def.atkInterval*(hard?(hardMultsFor(def.idx,(def.boss||def.miniBoss)).interval||1):1)*100)/100)+'s</b></div><div class="si-stat-tile"><span>🔥 EMBERS</span><b>+'+def.embersRepeat+' / 🪙 '+(hard&&hardAlreadyCleared(def.idx,def.world,def.wslot)?"0":"~"+fmtNum(expectedFightCoins(def,{hard:!!hard}).total))+'</b></div>'):('<div class="si-stat-tile"><span>❤️ HP</span><b>???</b></div><div class="si-stat-tile"><span>🔥 FIRST CLEAR</span><b>+'+raw.embersFirst+' EMBERS</b></div>');const siStW=$("siStars");if(siStW){const _shW=buildStageStarIntelHtml(def,hard);siStW.innerHTML=_shW;siStW.style.display=_shW?"":"none";}if(done&&bs){$("siSpecName").textContent="\u{1F451} BOSS SPECIAL \u00B7 "+bs.name;$("siSpecFull").textContent=(bs.blurb||bs.desc||"")+(ev?" · "+ev+"% EVASION":"");$("siCad").textContent="FIRST AT \u226470% HP OR 6s \u00B7 REPEATS EVERY 9s (8s ON HARD) \u00B7 ACCURACY >100% CUTS EVASION";$("siTip").textContent="\u{1F4A1} "+bossSpecTip(bs)}else{$("siSpecName").textContent="\u{1F441}\uFE0F EVASION \u00B7 "+ev+"%";$("siSpecFull").textContent="This realm challenger dodges "+ev+"% of incoming slaps.";$("siCad").textContent="ACCURACY ABOVE 100% CUTS THROUGH EVASION";$("siTip").textContent="\u{1F4A1} Stack Accuracy \u2014 every point over 100% cancels a point of evasion."}$("siHeal").textContent=(done&&hb)?("\u2625 BOSS HEAL \u00B7 "+hb.name+" \u2014 "+hb.blurb):"";if(hard)$("siMeta").textContent+=" \u00B7 \u{1F525} HARD MODE";$("siFight").textContent=hard?"\u{1F525} FIGHT HARD \u2192":"FIGHT \u2192";sigIntelAct=function(){startWorldFight(w,s,hard)};ov.classList.add("open")}
+function openSigIntel(idx,hard){const e=ENEMIES[idx];if(!e)return;const ov=$("sigIntel");if(!ov)return;wireSigIntel();const si=sigInfoFor(e);const bsi=bossSpecialFor(e);const bs=bsi&&bsi.bs;const spr=$("siSpr");spr.src=e.spr.thumb;spr.classList.remove("sil");$("siName").textContent=e.name.toUpperCase();$("siMeta").textContent=(GROUPS[e.group].name.toUpperCase())+" \u00B7 STAGE "+(idx+1)+" / 60"+(e.boss?" \u00B7 BOSS":e.miniBoss?" \u00B7 MINI-BOSS":e.elite?" \u00B7 ELITE":"")+(hard?" \u00B7 [[ico:flame]] HARD MODE":"");$("siStats").innerHTML='<div class="si-stat-tile"><span>[[ico:heart]] HP</span><b>'+fmtNum(hard?Math.round(e.hp*(hardMultsFor(idx,(e.boss||e.miniBoss)).hp||1)):e.hp)+'</b></div><div class="si-stat-tile"><span>[[ico:swords]] ATK</span><b>'+fmtNum(Math.round(e.atkDmg*(hard?(hardMultsFor(idx,(e.boss||e.miniBoss)).atk||1):1)*(hard&&idx<59?campaignAtkMult(idx+1,ENEMIES[idx+1]):campaignAtkMult(idx,e))*overLevelDmgMult(idx)))+'</b></div><div class="si-stat-tile"><span>[[ico:timer]] SWING</span><b>'+(Math.round(e.atkInterval*(hard?(hardMultsFor(idx,(e.boss||e.miniBoss)).interval||1):1)*100)/100)+'s</b></div><div class="si-stat-tile"><span>[[ico:coin]] PAYOUT</span><b>'+(hard&&hardAlreadyCleared(idx)?"0 · CLEARED":"~"+fmtNum(expectedFightCoins(e,{hard:!!hard}).total))+'</b></div>'+((e.evasion||0)>0?'<div class="si-stat-tile"><span>[[ico:eye]] EVASION</span><b>'+Math.round(e.evasion*100)+'%</b></div>':'');const siSt=$("siStars");if(siSt){const _sh=buildStageStarIntelHtml(e,hard);siSt.innerHTML=_sh;siSt.style.display=_sh?"":"none";}if(e.boss){$("siSpecName").textContent=bs?("[[ico:crown]] BOSS SPECIAL \u00B7 "+bs.name):"[[ico:crown]] BOSS ENCOUNTER";$("siSpecFull").textContent=bs?(bs.blurb||bs.desc||""):"Relentless boss strikes \u2014 no signature debuff.";$("siCad").textContent=bs?((bs.kind==="heavy"||bs.kind==="godhand")?"FIRST AT \u226470% HP OR 6s \u00B7 EVERY 9s (8s ON HARD) \u00B7 UNBLOCKABLE \u2014 GUARD CAN\u2019T STOP IT":"FIRST AT \u226470% HP OR 6s \u00B7 REPEATS EVERY 9s (8s ON HARD) \u00B7 TELEGRAPHED BY [[ico:alert]] BANNER"):"";$("siTip").textContent=bs?("[[ico:bulb]] "+bossSpecTip(bs)):""}else{$("siSpecName").textContent=si?("[[ico:alert]] SPECIAL \u00B7 "+si.info.ico+" "+si.sig.name):"[[ico:alert]] NO SPECIAL ATTACK";$("siSpecFull").textContent=si?si.info.full:"Standard swings only \u2014 no signature move.";$("siCad").textContent=si?"EVERY 3RD ATTACK \u00B7 UNBLOCKABLE \u2014 GUARD CAN\u2019T STOP IT":"";$("siTip").textContent=si?("[[ico:bulb]] "+si.info.tip):""}const _trI=traitForIdx(idx);if(_trI)$("siSpecFull").textContent=_trI.icon+" TRAIT · "+_trI.name+" — "+_trI.intel+"  "+$("siSpecFull").textContent;const hb=CONFIG.healBosses&&CONFIG.healBosses[idx];$("siHeal").textContent=hb?("[[ico:ankh]] BOSS HEAL \u00B7 "+hb.name+" \u2014 "+hb.blurb):"";$("siFight").textContent=hard?"[[ico:flame]] FIGHT HARD \u2192":"FIGHT \u2192";sigIntelAct=function(){if(hard)startHardFight(idx);else chooseEnemy(idx)};ov.classList.add("open")}
+function openSigIntelWorld(w,s,hard){const def=worldEnemyDef(w,s);if(!def)return;const ov=$("sigIntel");if(!ov)return;wireSigIntel();const W=WORLDS[w],raw=W.enemies[s];const done=(G.worldsDefeated[w]||[]).indexOf(s)>=0;const bs=CONFIG.bossSpecials&&CONFIG.bossSpecials[def.idx];const hb=CONFIG.healBosses&&CONFIG.healBosses[def.idx];const spr=$("siSpr");spr.src=def.spr.thumb;spr.classList.toggle("sil",!done);$("siName").textContent=done?def.name.toUpperCase():"???";$("siMeta").textContent=W.name.toUpperCase()+" \u00B7 FOE "+(s+1)+" / 6"+(def.worldBoss?" \u00B7 WORLD BOSS":def.miniBoss?" \u00B7 MINI-BOSS":"");const ev=Math.round((raw.evasion||0)*100);$("siStats").innerHTML=done?('<div class="si-stat-tile"><span>[[ico:heart]] HP</span><b>'+fmtNum(hard?Math.round(def.hp*(hardMultsFor(def.idx,(def.boss||def.miniBoss)).hp||1)):def.hp)+'</b></div><div class="si-stat-tile"><span>[[ico:swords]] ATK</span><b>'+fmtNum(hard?Math.round(def.atkDmg*(hardMultsFor(def.idx,(def.boss||def.miniBoss)).atk||1)):def.atkDmg)+'</b></div><div class="si-stat-tile"><span>[[ico:timer]] SWING</span><b>'+(Math.round(def.atkInterval*(hard?(hardMultsFor(def.idx,(def.boss||def.miniBoss)).interval||1):1)*100)/100)+'s</b></div><div class="si-stat-tile"><span>[[ico:flame]] EMBERS</span><b>+'+def.embersRepeat+' / [[ico:coin]] '+(hard&&hardAlreadyCleared(def.idx,def.world,def.wslot)?"0":"~"+fmtNum(expectedFightCoins(def,{hard:!!hard}).total))+'</b></div>'):('<div class="si-stat-tile"><span>[[ico:heart]] HP</span><b>???</b></div><div class="si-stat-tile"><span>[[ico:flame]] FIRST CLEAR</span><b>+'+raw.embersFirst+' EMBERS</b></div>');const siStW=$("siStars");if(siStW){const _shW=buildStageStarIntelHtml(def,hard);siStW.innerHTML=_shW;siStW.style.display=_shW?"":"none";}if(done&&bs){$("siSpecName").textContent="[[ico:crown]] BOSS SPECIAL \u00B7 "+bs.name;$("siSpecFull").textContent=(bs.blurb||bs.desc||"")+(ev?" · "+ev+"% EVASION":"");$("siCad").textContent="FIRST AT \u226470% HP OR 6s \u00B7 REPEATS EVERY 9s (8s ON HARD) \u00B7 ACCURACY >100% CUTS EVASION";$("siTip").textContent="[[ico:bulb]] "+bossSpecTip(bs)}else{$("siSpecName").textContent="[[ico:eye]] EVASION \u00B7 "+ev+"%";$("siSpecFull").textContent="This realm challenger dodges "+ev+"% of incoming slaps.";$("siCad").textContent="ACCURACY ABOVE 100% CUTS THROUGH EVASION";$("siTip").textContent="[[ico:bulb]] Stack Accuracy \u2014 every point over 100% cancels a point of evasion."}$("siHeal").textContent=(done&&hb)?("[[ico:ankh]] BOSS HEAL \u00B7 "+hb.name+" \u2014 "+hb.blurb):"";if(hard)$("siMeta").textContent+=" \u00B7 [[ico:flame]] HARD MODE";$("siFight").textContent=hard?"[[ico:flame]] FIGHT HARD \u2192":"FIGHT \u2192";sigIntelAct=function(){startWorldFight(w,s,hard)};ov.classList.add("open")}
 function closeSigIntel(){const ov=$("sigIntel");if(ov)ov.classList.remove("open")}
 function wireSigIntel(){const ov=$("sigIntel");if(!ov||ov.__bound)return;ov.__bound=true;const b=$("siBack"),f=$("siFight");if(b)b.addEventListener("click",()=>closeSigIntel());if(f)f.addEventListener("click",()=>{const act=sigIntelAct;closeSigIntel();if(act)act()});ov.addEventListener("click",(ev)=>{if(ev.target===ov)closeSigIntel()})}
 function applySignatureHit(sig,e,dmgMult){if(!e||e.dead)return;if(hasAbility("dragonbloodVigour"))dmgMult=(dmgMult||1)*(CONFIG.abilityFx.dragonbloodSigReduction||0.75);const dmg=Math.round(sigDamage(sig,e)*(dmgMult||1));if(dmg>0)hurtPlayer(dmg,true,true,"signature");if(G.phase!=="fighting")return;
-if(sig.id==="mite"){PFX.miteT=SIG_FX.mite.dur;showCombatBanner("\u{1FAB2} "+sig.name+" \u2014 30% OF SLAP COINS EATEN!","proc")}
-else if(sig.id==="mud"){PFX.mudT=SIG_FX.mud.dur;PFX.mudStart=G.time||0;showCombatBanner("\u{1F9F4} "+sig.name+" \u2014 PALMS SLIP EVERY 3s!","proc")}
-else if(sig.id==="recoil"){PFX.recoilSlaps=SIG_FX.recoil.slaps;PFX.recoilCount=0;showCombatBanner("\u{1FAA8} "+sig.name+" \u2014 EVERY 8TH SLAP RECOILS!","proc")}
-else if(sig.id==="thorns"){PFX.thornsT=SIG_FX.thorns.dur;showCombatBanner("\u{1F335} "+sig.name+" \u2014 SLAPS REFLECT 6%!","proc")}
-else if(sig.id==="wither"){PFX.decayT=SIG_FX.wither.dur;PFX.decayStart=G.time||0;showCombatBanner("\u{1F940} "+sig.name+" \u2014 DAMAGE WITHERS, CRITS RESET IT!","proc")}
-else if(sig.id==="emp"){PFX.dragT=SIG_FX.emp.dur;showCombatBanner("\u{1F300} "+sig.name+" \u2014 SPECIALS CHARGE AT \u00BD SPEED!","proc")}
-else if(sig.id==="sands"){PFX.webStacks=Math.min(SIG_FX.sands.maxStacks,(PFX.webStacks||0)+SIG_FX.sands.stacksPerHit);PFX.webShedT=0;showCombatBanner("\u{1F578}\uFE0F "+sig.name+" \u2014 WEBBED \u00D7"+PFX.webStacks+"!","proc")}
-else if(sig.id==="siphon"){PFX.critTaxT=SIG_FX.siphon.dur;showCombatBanner("\u{1F3DC}\uFE0F "+sig.name+" \u2014 YOUR CRITS HEAL IT!","proc")}
-else if(sig.id==="glass"){PFX.glassT=SIG_FX.glass.dur;showCombatBanner("\u{1F9CA} "+sig.name+" \u2014 BOTH SIDES +25% DAMAGE!","proc")}
-else if(sig.id==="abyss"){const _abAdd=(e.idx===54?2:1);PFX.abyssStacks=Math.min(SIG_FX.abyss.maxStacks,(PFX.abyssStacks||0)+_abAdd);PFX.abyssT=SIG_FX.abyss.dur;if((G.comboStack||0)>0){G.comboStack=Math.max(0,Math.floor(G.comboStack*(1-(SIG_FX.abyss.comboDrainFrac||0.25))));updateComboTag();}showCombatBanner("\u{1F30A} "+sig.name+" \u00D7"+PFX.abyssStacks+" \u2014 SPEED & HEAL CRUSHED!","proc")}
-else if(sig.id==="overdrive"){PFX.overdriveT=SIG_FX.overdrive.dur;showCombatBanner("\u26A1 "+sig.name+" \u2014 FOE +20% SPD, YOUR CRITS +20%!","proc")}
-else if(sig.id==="dragonfire"){PFX.emberT=SIG_FX.dragonfire.dur;PFX.emberTickT=0;showCombatBanner("\u{1F525} "+sig.name+" \u2014 KEEP SLAPPING OR IT FLARES!","proc")}
+if(sig.id==="mite"){PFX.miteT=SIG_FX.mite.dur;showCombatBanner("[[ico:bug]] "+sig.name+" \u2014 30% OF SLAP COINS EATEN!","proc")}
+else if(sig.id==="mud"){PFX.mudT=SIG_FX.mud.dur;PFX.mudStart=G.time||0;showCombatBanner("[[ico:bottle]] "+sig.name+" \u2014 PALMS SLIP EVERY 3s!","proc")}
+else if(sig.id==="recoil"){PFX.recoilSlaps=SIG_FX.recoil.slaps;PFX.recoilCount=0;showCombatBanner("[[ico:rock]] "+sig.name+" \u2014 EVERY 8TH SLAP RECOILS!","proc")}
+else if(sig.id==="thorns"){PFX.thornsT=SIG_FX.thorns.dur;showCombatBanner("[[ico:cactus]] "+sig.name+" \u2014 SLAPS REFLECT 6%!","proc")}
+else if(sig.id==="wither"){PFX.decayT=SIG_FX.wither.dur;PFX.decayStart=G.time||0;showCombatBanner("[[ico:flower]] "+sig.name+" \u2014 DAMAGE WITHERS, CRITS RESET IT!","proc")}
+else if(sig.id==="emp"){PFX.dragT=SIG_FX.emp.dur;showCombatBanner("[[ico:cyclone]] "+sig.name+" \u2014 SPECIALS CHARGE AT \u00BD SPEED!","proc")}
+else if(sig.id==="sands"){PFX.webStacks=Math.min(SIG_FX.sands.maxStacks,(PFX.webStacks||0)+SIG_FX.sands.stacksPerHit);PFX.webShedT=0;showCombatBanner("[[ico:web]] "+sig.name+" \u2014 WEBBED \u00D7"+PFX.webStacks+"!","proc")}
+else if(sig.id==="siphon"){PFX.critTaxT=SIG_FX.siphon.dur;showCombatBanner("[[ico:desert]] "+sig.name+" \u2014 YOUR CRITS HEAL IT!","proc")}
+else if(sig.id==="glass"){PFX.glassT=SIG_FX.glass.dur;showCombatBanner("[[ico:ice]] "+sig.name+" \u2014 BOTH SIDES +25% DAMAGE!","proc")}
+else if(sig.id==="abyss"){const _abAdd=(e.idx===54?2:1);PFX.abyssStacks=Math.min(SIG_FX.abyss.maxStacks,(PFX.abyssStacks||0)+_abAdd);PFX.abyssT=SIG_FX.abyss.dur;if((G.comboStack||0)>0){G.comboStack=Math.max(0,Math.floor(G.comboStack*(1-(SIG_FX.abyss.comboDrainFrac||0.25))));updateComboTag();}showCombatBanner("[[ico:wave]] "+sig.name+" \u00D7"+PFX.abyssStacks+" \u2014 SPEED & HEAL CRUSHED!","proc")}
+else if(sig.id==="overdrive"){PFX.overdriveT=SIG_FX.overdrive.dur;showCombatBanner("[[ico:bolt]] "+sig.name+" \u2014 FOE +20% SPD, YOUR CRITS +20%!","proc")}
+else if(sig.id==="dragonfire"){PFX.emberT=SIG_FX.dragonfire.dur;PFX.emberTickT=0;showCombatBanner("[[ico:flame]] "+sig.name+" \u2014 KEEP SLAPPING OR IT FLARES!","proc")}
 updateFxChips()}
-function enemyAttack(){const e=G.enemy;if(!e||e.dead||G.phase!=="fighting")return;e.atkCount=(e.atkCount||0)+1;G.fightEnemyAttacks=(G.fightEnemyAttacks||0)+1;if(traitOnEnemyAttack(e)==="grab"){showCombatBanner("🤼 HAND GRABBED! SLAPS SLOWED","proc");updateFxChips()}const sig=(e.atkCount%3===0)?signatureFor(e):null;const curI=enemyCurInterval();const isSpSig=!!(sig&&!e.boss&&e.spr&&e.spr.poses&&e.spr.poses.spPose&&e.spr.poses.spFollow);const lungeDur=isSpSig?Math.max(0.66,Math.min(0.82,curI*0.36)):Math.max(0.22,Math.min(0.36,curI*0.24));e.lungeDur=lungeDur;e.lungeT=lungeDur;e.sigLunge=!!sig;if(isSpSig){sigFx={kind:sig.id,t:0,dur:lungeDur,chargeFrac:0.38,seed:Math.random()*97};G.shake=Math.max(G.shake,12)}const _modEnrAtk=e._modEnraged?activeModNum("enemyEnrageAtk",1):1;if(sig)applySignatureHit(sig,e);else{enemyNormalHit(Math.round((e.enraged?e.atkDmg*(CONFIG.boss.enrageDmgMult||1.10):e.atkDmg)*traitAtkMult(e)*_modEnrAtk));const _fl=traitFlurryExtra(e,e.atkDmg);if(_fl>0)safeTimeout(()=>{if(G.phase==="fighting"&&G.playerHp>0){showCombatBanner("🥊 FLURRY!","proc");hurtPlayer(_fl,false,true)}},200)}}
+function enemyAttack(){const e=G.enemy;if(!e||e.dead||G.phase!=="fighting")return;e.atkCount=(e.atkCount||0)+1;G.fightEnemyAttacks=(G.fightEnemyAttacks||0)+1;if(traitOnEnemyAttack(e)==="grab"){showCombatBanner("[[ico:wrestle]] HAND GRABBED! SLAPS SLOWED","proc");updateFxChips()}const sig=(e.atkCount%3===0)?signatureFor(e):null;const curI=enemyCurInterval();const isSpSig=!!(sig&&!e.boss&&e.spr&&e.spr.poses&&e.spr.poses.spPose&&e.spr.poses.spFollow);const lungeDur=isSpSig?Math.max(0.66,Math.min(0.82,curI*0.36)):Math.max(0.22,Math.min(0.36,curI*0.24));e.lungeDur=lungeDur;e.lungeT=lungeDur;e.sigLunge=!!sig;if(isSpSig){sigFx={kind:sig.id,t:0,dur:lungeDur,chargeFrac:0.38,seed:Math.random()*97};G.shake=Math.max(G.shake,12)}const _modEnrAtk=e._modEnraged?activeModNum("enemyEnrageAtk",1):1;if(sig)applySignatureHit(sig,e);else{enemyNormalHit(Math.round((e.enraged?e.atkDmg*(CONFIG.boss.enrageDmgMult||1.10):e.atkDmg)*traitAtkMult(e)*_modEnrAtk));const _fl=traitFlurryExtra(e,e.atkDmg);if(_fl>0)safeTimeout(()=>{if(G.phase==="fighting"&&G.playerHp>0){showCombatBanner("[[ico:glove]] FLURRY!","proc");hurtPlayer(_fl,false,true)}},200)}}
 function counterBlockMult(){const sf=CONFIG.skillFx;let mult=(sf&&sf.counterBlockMult)||1.5;if(hasSkill("ironStance2"))mult+=((sf&&sf.counterBlockIS2Bonus)||0.5);return mult}function counterBlockChance(){if(!hasSkill("deflect"))return 0;const sf=CONFIG.skillFx;if(hasSkill("ironStance3"))return (sf&&sf.counterBlockChanceIS3)||0.25;if(hasSkill("ironStance1"))return (sf&&sf.counterBlockChanceIS1)||0.18;return (sf&&sf.counterBlockChance)||0.12}
 
 
@@ -6726,9 +6787,9 @@ function counterBlockMult(){const sf=CONFIG.skillFx;let mult=(sf&&sf.counterBloc
 function enemyNormalHit(dmg){const e=G.enemy;if(!e||e.dead)return;const cbChance=(activeModFlag("disableGuard")||activeModFlag("enemyUnblockable"))?0:counterBlockChance();if(cbChance>0&&Math.random()<cbChance){counterBlock();return}hurtPlayer(dmg,false,true)}
 function parryCallout(txt,miss,subTxt){const co=$("parryCallout");if(!co)return;G.fightFlashT=0;G.frenzyFlashT=0;co.textContent="";const m=document.createElement("span");m.className="pc-main";m.textContent=txt||"";co.appendChild(m);if(subTxt){const s=document.createElement("span");s.className="pc-sub";s.textContent=subTxt;co.appendChild(s)}co.classList.remove("show","miss");void co.offsetWidth;if(miss)co.classList.add("miss");co.classList.add("show")}function counterBlockFx(txt,subTxt){const geo=enemyGeom();if(geo){if(!G.ringFx)G.ringFx=[];G.ringFx.push({x:geo.cx,y:geo.cy,t:0,dur:0.5})}parryCallout(txt||"COUNTER-BLOCK!",false,subTxt)}function counterBlock(){const e=G.enemy;if(!e||e.dead)return;G.fightParries=(G.fightParries||0)+1;dailyAdd("parries",1);{const _bg=enemyGeom();emitCombatBlock(_combatVfx,{x:_bg?_bg.cx:W*0.5,y:_bg?_bg.feetY-_bg.h*0.5:H*0.5,counter:true});}if(G.runBuffs&&G.runBuffs.deflectHeal){const dh=Math.round(playerMaxHp()*0.2);if(G.playerHp<playerMaxHp()){G.playerHp=Math.min(playerMaxHp(),G.playerHp+dh);pushPlayerFloater("+"+fmtNum(dh)+" HP","heal");updatePlayerBar()}}if(hasAbility("riposteMastery")&&hasSkill("frenzy")&&G.frenzyT<=0){G.frenzyMeter=Math.min(100,G.frenzyMeter+((CONFIG.abilityFx&&CONFIG.abilityFx.riposteFrenzyGain)||10));updateFrenzyBar()}const st=stats();const pMult=counterBlockMult();const cd=Math.max(1,Math.round(st.damage*pMult*((e.boss||e.elite||e.miniBoss||e.worldBoss)?st.bossDmgMult:1)));applySpecialHit(cd,"crit");Sound.bossHit("heavy");G.shake=Math.max(G.shake,6);updateFxChips();counterBlockFx("COUNTER-BLOCK!","COUNTER ×"+fmtVal(pMult))}
 function currentFightTimeLimit(){const _tl=activeModNum("timeLimitSec",0);if(_tl>0)return _tl;const e=G.enemy;if(!e||G.testMode)return 0;return fightTimeLimitFor(e,G.fightMode?G.fightMode.type:null)}
-function updateFightTimerHud(){const el=$("fightTimer");if(!el)return;const lim=currentFightTimeLimit();const show=lim>0&&G.tab==="battle"&&!G.menuOpen&&(G.phase==="fighting"||G.phase==="lost");if(!show){el.style.display="none";return}const left=Math.max(0,lim-(G.fightTime||0));el.style.display="";el.textContent="\u23F1 "+Math.ceil(left)+"s";el.classList.toggle("urgent",left<=10);el.classList.toggle("critical",left<=5)}
+function updateFightTimerHud(){const el=$("fightTimer");if(!el)return;const lim=currentFightTimeLimit();const show=lim>0&&G.tab==="battle"&&!G.menuOpen&&(G.phase==="fighting"||G.phase==="lost");if(!show){el.style.display="none";return}const left=Math.max(0,lim-(G.fightTime||0));el.style.display="";el.textContent="[[ico:timer]] "+Math.ceil(left)+"s";el.classList.toggle("urgent",left<=10);el.classList.toggle("critical",left<=5)}
 function loseFight(){if(G.finisherTrial&&G.finisherTrial.started)consumeFinisherTrial();G.lossPendingForfeit=0;if(!G.fightMode&&G.enemy){const _cap=fightLossCoinCap(G.enemy);const _ex=pendingSlapCoins(G.fightHitCoins||0,_cap);if(_ex>0){G.totalCoins=Math.max(0,G.totalCoins-_ex);G.stats.coinsEarned=Math.max(0,(G.stats.coinsEarned||0)-_ex);G.fightHitCoins=_cap;G.lossCapped=true;G.lossPendingForfeit=_ex}}syncCoinsToTruth();if(G.fightMode&&G.fightMode.type==="prize"){if(!G.testMode)G.prizeReadyAt=trustedNowMs()+3600000;G.fightMode._preBustRun=G._activePrizeRun||null;const _cons=prizeBustConsolation(G.fightMode.pot,baseCoinMultNoBoost());G._pendingPrizeBust={coins:_cons.coins,floorsCleared:G.fightMode.floorsCleared||0,startedAt:G.fightMode.startedAt||trustedNowMs()};G._activePrizeRun=null}if(G.fightMode&&G.fightMode.type==="challenge"){G.dailyChallenge=ensureDailyChallengeState(G.dailyChallenge,todayKey(),defeatedOpponentPool());G.dailyChallenge.attempted=true}if(!isChallengeFight())consumeAdDmgAttempt();clearAttackTimeouts();SP.cd={};G.phase="lost";G.phaseT=0;G.lostLast=true;G.lastVictory=null;G.lastDefeatStars=(!G.fightMode&&G.enemy&&!G.enemy.hard)?evaluateFightStars(G.enemy,collectFightStarMetrics(false)):null;G.barrage=0;endSlapBarrage(true);SP.dot=null;SP.burn=null;SP.venom=null;SP.stunT=0;SP.curseT=0;SP.bothT=0;SP.uppercutT=0;SP.meteorT=0;SP.beamT=0;G.timeStopT=0;G.timeStopDur=0;PFX.burnT=0;PFX.burnPer=0;PFX.burnTickT=0;PFX.overheatT=0;PFX.defDownT=0;PFX.exposedT=0;PFX.exposedAtk=false;SKFX.kind=null;SKFX.t=0;SKFX.dur=0;G.barrierActive=false;G.barrierHits=0;bossFx=null;sigFx=null;hideBossWarn();clearBattleBanners();updateGuardHud();updateFxChips();G.stats.fightsLost+=1;G.lossStreak=(G.lossStreak||0)+1;updateStarLiveHud(true);Save.store();try{Sound.defeat()}catch{}}
-function reviveFight(){if(isChallengeFight())return;const e=G.enemy;if(!e||e.dead)return;G.fightRevived=true;if(G.fightMode&&G.fightMode.type==="prize"){G.prizeReadyAt=0;G._pendingPrizeBust=null;if(G.fightMode._preBustRun){G._activePrizeRun=G.fightMode._preBustRun;G.fightMode._preBustRun=null}}if(G.timedOut){const _lim=currentFightTimeLimit();if(_lim>0)G.fightTime=Math.max(0,_lim-15);G.timedOut=false}hideEndOverlay();G.over=null;G.phase="fighting";G.phaseT=0;SP.cd={};SP.dot=null;SP.burn=null;SP.venom=null;SP.stunT=0;SP.curseT=0;SP.bothT=0;SP.uppercutT=0;SP.meteorT=0;SP.beamT=0;resetPlayerDebuffs();G.timeStopT=0;G.timeStopDur=0;G.playerHp=Math.max(1,Math.ceil(fightMaxHp()*0.5));G.enemyAtkT=enemyCurInterval();G.slapT=0;G.lossStreak=0;clearBattleBanners();showCombatBanner("\u{1F49A} REVIVED \u2014 50% HP!","proc");try{Sound.win()}catch{}Save.store();updatePlayerBar();updateFxChips();updateEnemyBar();try{renderSpecRailCd()}catch{}}
+function reviveFight(){if(isChallengeFight())return;const e=G.enemy;if(!e||e.dead)return;G.fightRevived=true;if(G.fightMode&&G.fightMode.type==="prize"){G.prizeReadyAt=0;G._pendingPrizeBust=null;if(G.fightMode._preBustRun){G._activePrizeRun=G.fightMode._preBustRun;G.fightMode._preBustRun=null}}if(G.timedOut){const _lim=currentFightTimeLimit();if(_lim>0)G.fightTime=Math.max(0,_lim-15);G.timedOut=false}hideEndOverlay();G.over=null;G.phase="fighting";G.phaseT=0;SP.cd={};SP.dot=null;SP.burn=null;SP.venom=null;SP.stunT=0;SP.curseT=0;SP.bothT=0;SP.uppercutT=0;SP.meteorT=0;SP.beamT=0;resetPlayerDebuffs();G.timeStopT=0;G.timeStopDur=0;G.playerHp=Math.max(1,Math.ceil(fightMaxHp()*0.5));G.enemyAtkT=enemyCurInterval();G.slapT=0;G.lossStreak=0;clearBattleBanners();showCombatBanner("[[ico:heart-green]] REVIVED \u2014 50% HP!","proc");try{Sound.win()}catch{}Save.store();updatePlayerBar();updateFxChips();updateEnemyBar();try{renderSpecRailCd()}catch{}}
 /* Boss close-revive — the honest near-miss. When the player dies in a campaign/world
    boss fight with the boss GENUINELY left at <= BOSS_REVIVE_HP_FRAC of its max HP, the
    defeat card offers one rewarded-ad revive for that fight. The game only MEASURES the
@@ -6743,9 +6804,9 @@ function bumpAdRevives(){const d=ensureDaily();if(d&&d.counters){const n=d.count
 function isBossReviveFight(e){return !!e&&(e.boss||e.worldBoss)}
 function bossCloseReviveInfo(win){const e=G.enemy;if(win||!e||G.fightMode||!isBossReviveFight(e))return null;if(G.reviveAttemptUsed)return null;if(adRevivesToday()>=BOSS_REVIVE_DAILY_CAP)return null;const frac=e.hp/Math.max(1,e.maxHp);if(!(frac<=BOSS_REVIVE_HP_FRAC))return null;const remHp=Math.max(0,Math.ceil(e.hp));const pct=Math.min(100,Math.max(1,Math.round((remHp/Math.max(1,e.maxHp))*100)));return{pct,frac}}
 function reviveBossClose(){reviveFight()}function showSkillReward(){const ov=$("skillRewardOverlay");if(!ov)return;const def=skillDef("secondHand");if(!def){G.pendingSkillReward=null;return;}if(G.tab==="battle"&&!G.over&&G.enemy&&(G.phase==="fighting"||G.phase==="bossIntro"||G.phase==="loading"||G.phase==="spawning"))return;const ic=$("srIcon");if(ic)ic.src=iconUrl("skill","secondHand");const src=$("srSource");if(src)src.textContent=(ENEMIES[4]?ENEMIES[4].name.toUpperCase():"GRUMPY TEDDY")+" (#5) DEFEATED";const nm=$("srName");if(nm)nm.textContent=def.name;const fx=$("srFx");if(fx)fx.textContent=def.fx;ov.style.display="flex";try{Sound.win()}catch{}}
-function claimSkillReward(){if(!hasSkill("secondHand"))G.skills.push("secondHand");G.pendingSkillReward=null;const ov=$("skillRewardOverlay");if(ov)ov.style.display="none";Save.store();try{renderSkills()}catch{}showCombatBanner("🖐️ SECOND HAND — YOUR LEFT HAND JOINS THE FIGHT!","proc");try{Sound.pop()}catch{}if(G.tab==="battle"&&G.over==="victory"&&!G.pendingSpecialUnlock&&G.autoAdvance&&nextBtnEl&&nextBtnEl.style.display!=="none"){setTimeout(()=>{if(G.over==="victory"&&G.tab==="battle"&&G.autoAdvance&&nextBtnEl.style.display!=="none")nextBtnEl.click()},700)}}
+function claimSkillReward(){if(!hasSkill("secondHand"))G.skills.push("secondHand");G.pendingSkillReward=null;const ov=$("skillRewardOverlay");if(ov)ov.style.display="none";Save.store();try{renderSkills()}catch{}showCombatBanner("[[ico:hand]] SECOND HAND — YOUR LEFT HAND JOINS THE FIGHT!","proc");try{Sound.pop()}catch{}if(G.tab==="battle"&&G.over==="victory"&&!G.pendingSpecialUnlock&&G.autoAdvance&&nextBtnEl&&nextBtnEl.style.display!=="none"){setTimeout(()=>{if(G.over==="victory"&&G.tab==="battle"&&G.autoAdvance&&nextBtnEl.style.display!=="none")nextBtnEl.click()},700)}}
 function showAutoGuide(){const ov=$("autoGuideOverlay");if(!ov||G.autoGuideShown){G.pendingAutoGuide=false;return;}ov.style.display="flex";try{Sound.win()}catch{}}
-function dismissAutoGuide(enable){G.autoGuideShown=true;G.pendingAutoGuide=false;if(enable)G.autoSlap=true;const ov=$("autoGuideOverlay");if(ov)ov.style.display="none";Save.store();updateManualHud();toast(enable?"⚡ AUTO SLAP ON — toggle in pause (combo cap halved)":"✋ MANUAL SLAP — enable auto anytime in pause");try{Sound.pop()}catch{}if(G.tab==="battle"&&G.over==="victory"&&G.autoAdvance&&nextBtnEl&&nextBtnEl.style.display!=="none"){setTimeout(()=>{if(G.over==="victory"&&G.tab==="battle"&&G.autoAdvance&&nextBtnEl.style.display!=="none")nextBtnEl.click()},700)}}
+function dismissAutoGuide(enable){G.autoGuideShown=true;G.pendingAutoGuide=false;if(enable)G.autoSlap=true;const ov=$("autoGuideOverlay");if(ov)ov.style.display="none";Save.store();updateManualHud();toast(enable?"[[ico:bolt]] AUTO SLAP ON — toggle in pause (combo cap halved)":"[[ico:hand]] MANUAL SLAP — enable auto anytime in pause");try{Sound.pop()}catch{}if(G.tab==="battle"&&G.over==="victory"&&G.autoAdvance&&nextBtnEl&&nextBtnEl.style.display!=="none"){setTimeout(()=>{if(G.over==="victory"&&G.tab==="battle"&&G.autoAdvance&&nextBtnEl.style.display!=="none")nextBtnEl.click()},700)}}
 function rewardCardHtml(rows,notes){
   const list=rows||[];
   let summary=[],details=[];
@@ -6784,7 +6845,7 @@ function starCondParts(sr,which){
   const met=which===2?sr.cond2Met:sr.cond3Met;
   let r=(which===2?sr.cond2Result:sr.cond3Result)||"";
   let blitz=false;
-  if(r.indexOf("⚡ Blitz KO")>=0){blitz=true;r=r.replace(" ⚡ Blitz KO","");}
+  if(r.indexOf("[[ico:bolt]] Blitz KO")>=0){blitz=true;r=r.replace(" [[ico:bolt]] Blitz KO","");}
   let val="";
   const m=r.match(/\(([^()]*)\)\s*$/);
   if(m)val=m[1];
@@ -6792,21 +6853,21 @@ function starCondParts(sr,which){
   return{label:cond?cond.label:"Stage Goal",val:val,blitz:blitz,met:met};
 }
 function starRowHtml(met,name,val,blitz){
-  return '<div class="bsp-row '+(met?'ok':'fail')+'"><span class="bsp-badge '+(met?'ok':'fail')+'">'+(met?'✓':'✗')+'</span><span class="bsp-name">'+name+'</span>'+(blitz?'<span class="bsp-blitz">⚡ BLITZ KO</span>':'')+(val?'<span class="bsp-val">'+val+'</span>':'')+'</div>';
+  return '<div class="bsp-row '+(met?'ok':'fail')+'"><span class="bsp-badge '+(met?'ok':'fail')+'">'+(met?'[[ico:check]]':'[[ico:x]]')+'</span><span class="bsp-name">'+name+'</span>'+(blitz?'<span class="bsp-blitz">[[ico:bolt]] BLITZ KO</span>':'')+(val?'<span class="bsp-val">'+val+'</span>':'')+'</div>';
 }
 function starPanelHtml(sr,opts){
   const win=!!opts.win;
   let h='<div class="bsp-stars">';
   for(let i=1;i<=3;i++){
-    let cls,glyph="★";
-    if(win){cls=i<=sr.stars?"on":"off";if(cls==="off")glyph="☆";}
-    else if(i===1){cls="off";glyph="☆";}
-    else{const met=i===2?sr.cond2Met:sr.cond3Met;cls=met?"ghost":"off";if(!met)glyph="☆";}
+    let cls,glyph="[[ico:star]]";
+    if(win){cls=i<=sr.stars?"on":"off";if(cls==="off")glyph="[[ico:star]]";}
+    else if(i===1){cls="off";glyph="[[ico:star]]";}
+    else{const met=i===2?sr.cond2Met:sr.cond3Met;cls=met?"ghost":"off";if(!met)glyph="[[ico:star]]";}
     h+='<span class="bsp-star '+cls+'" style="animation-delay:'+((i-1)*0.12).toFixed(2)+'s">'+glyph+'</span>';
   }
   h+='</div>';
   if(win){
-    const tierLbl=sr.stars===3?"3★ PERFECT MASTER!":sr.stars===2?"2★ STAGE STAR CLEARED!":"1★ STAGE CLEARED";
+    const tierLbl=sr.stars===3?"3[[ico:star]] PERFECT MASTER!":sr.stars===2?"2[[ico:star]] STAGE STAR CLEARED!":"1[[ico:star]] STAGE CLEARED";
     h+='<div class="esb-lbl">'+tierLbl+(opts.isNewBest?' <span class="esb-new">NEW BEST!</span>':'')+'</div>';
   }else{
     h+='<div class="esb-lbl lose">STAR GOALS</div>';
@@ -6849,7 +6910,7 @@ const FIN_PIN_LEGS=[0.27,0.22,0.18,0.15,0.12],FIN_PIN_FLY_TOT=FIN_PIN_LEGS.reduc
    hold pressed, slide back out by FIN_CLAP_OUT; the paper-thin enemy then
    flutters down and lands flat at FIN_CLAP_LAND. */
 const FIN_CLAP_IN=0.30,FIN_CLAP_HOLD=0.55,FIN_CLAP_OUT=0.82,FIN_CLAP_LAND=1.52,FIN_CLAP_DUR=1.95;
-const FIN_TYPES={sky:"\u{1F4A8} FLY-OFF SLAP",pancake:"\u270B GROUND SLAM",pinball:"\u{1F3B1} PINBALL",clap:"\u{1F44F} THE CLAP"};
+const FIN_TYPES={sky:"[[ico:wind]] FLY-OFF SLAP",pancake:"[[ico:hand]] GROUND SLAM",pinball:"[[ico:billiard]] PINBALL",clap:"[[ico:hand]] THE CLAP"};
 /* Victory-card banner copy, shown ONLY when a finisher actually played in
    that fight (G.lastFinisherUsed, set in triggerFinisher, reset every
    spawnEnemy / prompt). Skip/expire leaves it null -> no banner. */
@@ -6870,7 +6931,7 @@ function finisherAvailable(e){return !!(e&&isBossTier(e)&&finActiveId()&&!curren
 function finisherBonusBase(){const v=G.lastVictory||{};const e=G.enemy;let base=(v.hitCoins||0)+(v.bonus||0);if(e&&e.world!=null)base+=(v.worldReward?v.worldReward.coins:0);else base+=(v.groupReward?v.groupReward.coins:0)+(v.chest?v.chest.coins:0);return base}
 function applyFinisherBonus(){const v=G.lastVictory;if(!v||v.finBonus)return;const bonus=Math.round(finisherBonusBase()*FIN_BONUS_PCT/100);v.finBonus=bonus;if(bonus>0){G.totalCoins+=bonus;G.stats.coinsEarned=(G.stats.coinsEarned||0)+bonus;v.total=(v.total||0)+bonus;syncCoinsToTruth()}Save.store()}
 function finLabel(){const fid=finActiveId();return FIN_TYPES[fid]||FIN_TYPES[G.finisher]||FIN_TYPES.sky}
-function showFinPrompt(){const p=$("finPrompt");if(p)p.style.display="flex";const b=$("finBtn");if(b)b.innerHTML='<span class="fin-btn-main">'+(finHasActiveTrial()?"\u{1F3AC} TRIAL FINISH!":"\u{1F4A5} FINISH!")+'</span><span class="fin-btn-sub">'+finLabel()+"</span>";const _at=$("achToast");if(_at)_at.classList.add("fin-shift");updateFinTimerBar()}
+function showFinPrompt(){const p=$("finPrompt");if(p)p.style.display="flex";const b=$("finBtn");if(b)b.innerHTML='<span class="fin-btn-main">'+(finHasActiveTrial()?"[[ico:clapper]] TRIAL FINISH!":"[[ico:burst]] FINISH!")+'</span><span class="fin-btn-sub">'+finLabel()+"</span>";const _at=$("achToast");if(_at)_at.classList.add("fin-shift");updateFinTimerBar()}
 function hideFinPrompt(){const p=$("finPrompt");if(p)p.style.display="none";const _at=$("achToast");if(_at)_at.classList.remove("fin-shift")}
 function updateFinTimerBar(){const f=$("finTimerFill");if(f&&G.finState)f.style.width=Math.max(0,100*(1-G.finState.t/FIN_PROMPT_SECS))+"%"}
 function startFinisherPrompt(){const fid=finActiveId()||"sky";const _isTrial=finHasActiveTrial()&&G.finisherTrial.id===fid;if(_isTrial)consumeFinisherTrial();G.lastFinisherUsed=null;G.finState={stage:"prompt",type:fid,isTrial:_isTrial,t:0,fx:[],impact:false,launched:false,freezeT:0,flashT:0,dropSnd:false,mirror:false,from:null,twinkled:false,bounces:0,pts:null,launchDir:1,starT:null,fallSnd:false,sndIn:false,sndIn2:false,sndOut:false,sndFlut:false,landed:false};showFinPrompt();try{Sound.pop()}catch{}}
@@ -6927,7 +6988,7 @@ function drawFinSlapHand(fs,geo){const img0=HAND_MAIN;if(!img0)return;const side
   else if(t<FIN_SKY_HIT+0.30){const k=easeInOut((t-FIN_SKY_HIT-0.07)/0.23);pos=mix(hit,rest,k);sx=0.84+0.16*k;sy=1.15-0.15*k}
   for(const gh of ghosts)drawHandSprite(img,gh.p.x,gh.p.y,handH,gh.p.r,{flip,sx,sy,alpha:gh.a});
   drawHandSprite(img,pos.x,pos.y,handH,pos.r,{flip,sx,sy})}
-/* Concave 4-point sparkle (\u2726) path centred on the current origin. */
+/* Concave 4-point sparkle ([[ico:sparkles]]) path centred on the current origin. */
 function finSparklePath(r,rot){const tips=[],ctls=[];for(let i=0;i<4;i++){const a=rot+i*Math.PI/2;tips.push([Math.cos(a)*r,Math.sin(a)*r]);const ca=a+Math.PI/4;ctls.push([Math.cos(ca)*r*0.16,Math.sin(ca)*r*0.16])}ctx.beginPath();ctx.moveTo(tips[0][0],tips[0][1]);for(let i=0;i<4;i++){const nx=tips[(i+1)%4];ctx.quadraticCurveTo(ctls[i][0],ctls[i][1],nx[0],nx[1])}ctx.closePath()}
 /* The Fly-Off finale: as the flight completes, a BIG shiny star bursts at
    the star target (finSkyTarget) — the exact point the enemy's centre
@@ -7158,7 +7219,7 @@ function renderFinishers(){
   const so=$("skillOwned");
   if(so&&(G.tab==="finishers"))so.textContent=ownedCount+" / "+FIN_ORDER.length+" FINISHERS OWNED";
   const sub=$("finSub");
-  if(sub)sub.textContent="Boss/mini-boss KO: land it for +20% coins. Trial: 1/day, next boss fight only. "+(ownedCount===0?"First 💎 "+FIN_PRICE_FIRST+" · then 💎 "+FIN_PRICE_NEXT+". ":"")+"You have 💎 "+fmtNum(G.gems)+".";
+  if(sub)sub.textContent="Boss/mini-boss KO: land it for +20% coins. Trial: 1/day, next boss fight only. "+(ownedCount===0?"First [[ico:gem]] "+FIN_PRICE_FIRST+" · then [[ico:gem]] "+FIN_PRICE_NEXT+". ":"")+"You have [[ico:gem]] "+fmtNum(G.gems)+".";
   const sl=$("finList");
   if(!sl)return;
   let html="";
@@ -7172,26 +7233,26 @@ function renderFinishers(){
     let actions="";
     let status="";
     if(!owned){
-      status=afford?"READY TO BUY":"💎 "+fp;
+      status=afford?"READY TO BUY":"[[ico:gem]] "+fp;
       const trialBtn=trialed
-        ? '<span class="fin-trial-armed">🎬 TRIAL ARMED</span>'
+        ? '<span class="fin-trial-armed">[[ico:clapper]] TRIAL ARMED</span>'
         : (finTrialLeft>0&&!G.finisherTrial
-          ? '<button class="skin-btn fin-trial-btn" data-fintrial="'+id+'">🎬 TRY FREE · AD</button>'
-          : '<span class="fin-trial-armed is-used">🎬 TRIAL USED</span>');
-      const buyBtn='<button class="skin-btn fin-buy'+(afford?" is-affordable":"")+'" data-finbuy="'+id+'"'+(afford?"":" disabled")+'>'+(afford?"BUY · ":"NEED ")+"💎 "+fp+"</button>";
+          ? '<button class="skin-btn fin-trial-btn" data-fintrial="'+id+'">[[ico:clapper]] TRY FREE · AD</button>'
+          : '<span class="fin-trial-armed is-used">[[ico:clapper]] TRIAL USED</span>');
+      const buyBtn='<button class="skin-btn fin-buy'+(afford?" is-affordable":"")+'" data-finbuy="'+id+'"'+(afford?"":" disabled")+'>'+(afford?"BUY · ":"NEED ")+"[[ico:gem]] "+fp+"</button>";
       actions='<div class="fin-card-actions">'+buyBtn+trialBtn+(afford?"":needFundsBtnHtml("gems","fin-need-funds"))+'</div>';
     }else if(eq){
       status="EQUIPPED";
-      actions='<div class="fin-card-actions is-single"><button class="skin-btn equipped" disabled>EQUIPPED ✓</button></div>';
+      actions='<div class="fin-card-actions is-single"><button class="skin-btn equipped" disabled>EQUIPPED [[ico:check]]</button></div>';
     }else{
       status="OWNED";
       actions='<div class="fin-card-actions is-single"><button class="skin-btn fin-equip" data-finequip="'+id+'">EQUIP</button></div>';
     }
     const cardState=eq?"is-equipped":owned?"is-owned":trialed?"is-trial":afford?"is-affordable":"is-locked";
     html+='<article class="fin-card fin-'+id+' '+cardState+'">'
-      +'<div class="fin-card-head"><button type="button" class="fin-card-ico" data-finpreview="'+id+'" aria-label="Preview '+f.name+'" style="background:'+FIN_COLORS[id]+'">'+f.ico+'<span class="fin-preview-tag">▶ PREVIEW</span></button>'
+      +'<div class="fin-card-head"><button type="button" class="fin-card-ico" data-finpreview="'+id+'" aria-label="Preview '+f.name+'" style="background:'+FIN_COLORS[id]+'">'+f.ico+'<span class="fin-preview-tag">[[ico:play]] PREVIEW</span></button>'
       +'<div class="fin-card-title"><div class="fin-card-name">'+f.name+'</div><span class="fin-card-status">'+status+'</span></div></div>'
-      +'<p class="fin-card-desc">'+f.line+' <span class="fin-bonus-chip">🪙 +20% BOSS KO COINS</span></p>'
+      +'<p class="fin-card-desc">'+f.line+' <span class="fin-bonus-chip">[[ico:coin]] +20% BOSS KO COINS</span></p>'
       +actions+'</article>';
   }
   sl.innerHTML=html;
@@ -7205,8 +7266,8 @@ function renderFinishers(){
   for(let i=0;i<ts.length;i++)ts[i].addEventListener("click",()=>trialFinisher(ts[i].getAttribute("data-fintrial")));
 }
 let _finTrialBusy=false;
-function trialFinisher(id){expireArmedTrials();if(!FIN_TYPES[id]||finOwned(id)||_finTrialBusy)return;if(G.finisherTrial){toast("🎬 A finisher trial is already armed for your next boss fight.",2600);return}if(dailyCounterLeft(ensureDaily().counters,"finisherTrial",DAILY_CAPS.finisherTrial||1)<=0){toast("⏳ Daily free finisher trial already used — come back tomorrow!",2600);renderFinishers();return}_finTrialBusy=true;Sound.unlock();playRewardedAd((ok)=>{_finTrialBusy=false;if(!ok){toast("🎬 Ad cancelled — trial not armed.",2400);return}if(!consumeDailyCounter(ensureDaily().counters,"finisherTrial",DAILY_CAPS.finisherTrial||1)){toast("⏳ Daily free finisher trial already used — come back tomorrow!",2600);renderFinishers();return}G.finisherTrial={id,started:false,expiresAt:trustedNowMs()+24*3600*1000};Save.store();renderFinishers();toast("🎬 "+FIN_FLAVOR[id].name+" trial armed for your next Boss/Mini-Boss fight only — skip, loss or leaving spends it; unused expires in 24h.",3400)},"finisher_trial_"+id)}
-function buyFinisher(id){if(!FIN_TYPES[id]||finOwned(id))return;const buyState=finisherBuyState(G.gems,(G.ownedFinishers||[]).length,false);const fp=buyState.price;if(!buyState.canBuy){toast("💎 You need "+fp+" gems for this finisher");renderFinishers();return}G.gems-=fp;if(!Array.isArray(G.ownedFinishers))G.ownedFinishers=[];G.ownedFinishers.push(id);if(G.ownedFinishers.length===1)G.finisher=id;updateGemHud();try{Sound.buy()}catch{}toast("🏁 "+FIN_FLAVOR[id].name+" UNLOCKED!");renderFinishers();syncFinChips();updateBuyableIndicators();Save.store()}
+function trialFinisher(id){expireArmedTrials();if(!FIN_TYPES[id]||finOwned(id)||_finTrialBusy)return;if(G.finisherTrial){toast("[[ico:clapper]] A finisher trial is already armed for your next boss fight.",2600);return}if(dailyCounterLeft(ensureDaily().counters,"finisherTrial",DAILY_CAPS.finisherTrial||1)<=0){toast("[[ico:hourglass]] Daily free finisher trial already used — come back tomorrow!",2600);renderFinishers();return}_finTrialBusy=true;Sound.unlock();playRewardedAd((ok)=>{_finTrialBusy=false;if(!ok){toast("[[ico:clapper]] Ad cancelled — trial not armed.",2400);return}if(!consumeDailyCounter(ensureDaily().counters,"finisherTrial",DAILY_CAPS.finisherTrial||1)){toast("[[ico:hourglass]] Daily free finisher trial already used — come back tomorrow!",2600);renderFinishers();return}G.finisherTrial={id,started:false,expiresAt:trustedNowMs()+24*3600*1000};Save.store();renderFinishers();toast("[[ico:clapper]] "+FIN_FLAVOR[id].name+" trial armed for your next Boss/Mini-Boss fight only — skip, loss or leaving spends it; unused expires in 24h.",3400)},"finisher_trial_"+id)}
+function buyFinisher(id){if(!FIN_TYPES[id]||finOwned(id))return;const buyState=finisherBuyState(G.gems,(G.ownedFinishers||[]).length,false);const fp=buyState.price;if(!buyState.canBuy){toast("[[ico:gem]] You need "+fp+" gems for this finisher");renderFinishers();return}G.gems-=fp;if(!Array.isArray(G.ownedFinishers))G.ownedFinishers=[];G.ownedFinishers.push(id);if(G.ownedFinishers.length===1)G.finisher=id;updateGemHud();try{Sound.buy()}catch{}toast("[[ico:flag]] "+FIN_FLAVOR[id].name+" UNLOCKED!");renderFinishers();syncFinChips();updateBuyableIndicators();Save.store()}
 function equipFinisher(id){if(!FIN_TYPES[id]||!finOwned(id))return;G.finisher=id;try{Sound.pop()}catch{}renderFinishers();syncFinChips();Save.store()}
 /* ================= END FINISHER SYSTEM ================= */
 function finaleVictorySpec(e){
@@ -7215,42 +7276,42 @@ function finaleVictorySpec(e){
     const multTxt=G.dragonMastery>=2?"1.45":"1.25";
     return{
       theme:"campaign",
-      crest:"🐉",
-      badge:"🏆 CAMPAIGN COMPLETE · 60 / 60",
+      crest:"[[ico:dragon]]",
+      badge:"[[ico:trophy]] CAMPAIGN COMPLETE · 60 / 60",
       title:"CAMPAIGN CONQUERED!",
       sub:"You conquered all 60 Campaign stages! Campaign Mastery (×"+multTxt+" DMG) & Hard Mode are now active.",
       nextKicker:"WHAT'S NEXT",
-      nextTitle:"👹 ASURA WORLD IS NOW OPEN!",
+      nextTitle:"[[ico:ogre]] ASURA WORLD IS NOW OPEN!",
       nextDesc:"Enter the Worlds Portal to battle 6 mythic Asura challengers, earn Soul Embers, and unlock World Arts & Relics.",
-      primaryLabel:"👹 ENTER ASURA WORLD →",
+      primaryLabel:"[[ico:ogre]] ENTER ASURA WORLD →",
       onPrimary:()=>{hideFinaleVictory();hideEndOverlay();switchTab("worlds");},
     };
   }
   if(e.world===0&&e.wslot===5){
     return{
       theme:"asura",
-      crest:"👹",
-      badge:"👑 ASURA WORLD COMPLETE · 6 / 6",
+      crest:"[[ico:ogre]]",
+      badge:"[[ico:crown]] ASURA WORLD COMPLETE · 6 / 6",
       title:"ASURA WORLD CONQUERED!",
       sub:"You conquered every challenger in Asura World and awakened Dragon Mastery Rank 2 (×1.45 Damage)!",
       nextKicker:"WHAT'S NEXT",
-      nextTitle:"🌑 DARK WORLD IS NOW OPEN!",
+      nextTitle:"[[ico:moon]] DARK WORLD IS NOW OPEN!",
       nextDesc:"The Shadow Verse portal has torn open — step into the Dark World to face 6 shadowy titans and their supreme boss!",
-      primaryLabel:"🌑 ENTER DARK WORLD →",
+      primaryLabel:"[[ico:moon]] ENTER DARK WORLD →",
       onPrimary:()=>{hideFinaleVictory();hideEndOverlay();startWorldFight(1,0);},
     };
   }
   if(e.world===1&&e.wslot===5){
     return{
       theme:"dark",
-      crest:"👑",
-      badge:"🌑 ALL REALMS CONQUERED",
+      crest:"[[ico:crown]]",
+      badge:"[[ico:moon]] ALL REALMS CONQUERED",
       title:"DARK WORLD CONQUERED!",
       sub:"You have conquered the Campaign, Asura World, and the Dark World — every realm bows to these hands!",
       nextKicker:"WHAT'S NEXT",
-      nextTitle:"✨ NEWER CAMPAIGNS & WORLDS COMING SOON!",
-      nextDesc:"Newer campaigns and worlds are coming soon! Meanwhile, master Hard Mode, hunt 3★ Relics, and compete in Daily Challenges & Prize Fight.",
-      primaryLabel:"🌍 BACK TO WORLDS",
+      nextTitle:"[[ico:sparkles]] NEWER CAMPAIGNS & WORLDS COMING SOON!",
+      nextDesc:"Newer campaigns and worlds are coming soon! Meanwhile, master Hard Mode, hunt 3[[ico:star]] Relics, and compete in Daily Challenges & Prize Fight.",
+      primaryLabel:"[[ico:globe]] BACK TO WORLDS",
       onPrimary:()=>{hideFinaleVictory();hideEndOverlay();switchTab("worlds");},
     };
   }
@@ -7345,28 +7406,28 @@ if(e&&e.world!=null&&!(FM2&&FM2.type==="bossrush")){
   if(e.spr&&e.spr.thumb){endSpriteEl.src=e.spr.thumb;endSpriteEl.alt=e.name;const ps=Math.round(92*Math.min(e.scale||1,1.6));endSpriteEl.style.width=ps+"px";endSpriteEl.style.height=ps+"px"}
   
   if(win){
-    if(e.worldBoss){if(endTrophyEl)endTrophyEl.style.display="";setEndBadge(e.hard?"\u{1F525} HARD WORLD BOSS!":"\u{1F451} WORLD BOSS SLAIN!","boss");endHeadEl.textContent=e.world===0?(e.hard?"HARD ASURA CLEAR!":"ASURA WORLD CONQUERED!"):(e.hard?"HARD DARK WORLD CLEAR!":"DARK WORLD CONQUERED!")}
-    else if(e.miniBoss){setEndBadge(e.hard?"\u{1F525} HARD MINI-BOSS!":"\u2B50 MINI-BOSS SLAIN!","elite");endHeadEl.textContent="KNOCKOUT!"}
-    else{setEndBadge(e.worldFirst?"\u26A1 FIRST REALM CLEAR!":e.hard?"\u{1F525} HARD REALM CLEAR!":"\u2713 REALM VICTORY",e.hard?"hard":e.worldFirst?"first":"");endHeadEl.textContent="KNOCKOUT!"}
-    endSubEl.textContent=(e.worldBoss?"\uD83D\uDC51 ":e.miniBoss?"\u2B50 ":"")+e.name+" \u2014 DEFEATED \u2713";
+    if(e.worldBoss){if(endTrophyEl)endTrophyEl.style.display="";setEndBadge(e.hard?"[[ico:flame]] HARD WORLD BOSS!":"[[ico:crown]] WORLD BOSS SLAIN!","boss");endHeadEl.textContent=e.world===0?(e.hard?"HARD ASURA CLEAR!":"ASURA WORLD CONQUERED!"):(e.hard?"HARD DARK WORLD CLEAR!":"DARK WORLD CONQUERED!")}
+    else if(e.miniBoss){setEndBadge(e.hard?"[[ico:flame]] HARD MINI-BOSS!":"[[ico:star]] MINI-BOSS SLAIN!","elite");endHeadEl.textContent="KNOCKOUT!"}
+    else{setEndBadge(e.worldFirst?"[[ico:bolt]] FIRST REALM CLEAR!":e.hard?"[[ico:flame]] HARD REALM CLEAR!":"[[ico:check]] REALM VICTORY",e.hard?"hard":e.worldFirst?"first":"");endHeadEl.textContent="KNOCKOUT!"}
+    endSubEl.textContent=(e.worldBoss?"[[ico:crown]] ":e.miniBoss?"[[ico:star]] ":"")+e.name+" \u2014 DEFEATED [[ico:check]]";
     const vW=G.lastVictory||{};
     const wrows=[];const wnotes=[];
-    if(vW.hitCoins)wrows.push(["\u{1F590} Slap coins","+"+fmtNum(vW.hitCoins)]);
-    if(vW.bonus)wrows.push(["\u{1F3C6} KO bonus"+(vW.stars?" ("+vW.stars.stars+"★ ×"+vW.stars.coinMult.toFixed(2)+")":""),"+"+fmtNum(vW.bonus)]);
-    if(vW.finBonus)wrows.push(["\u{1F3C1} Finisher bonus (+20%)","+"+fmtNum(vW.finBonus)]);
-    if(vW.worldReward)wrows.push(["\u{1F3C6} Realm Clear Bonus","+"+fmtNum(vW.worldReward.coins)+" \u{1FA99} \u00B7 +"+vW.worldReward.gems+" \u{1F48E}"]);
+    if(vW.hitCoins)wrows.push(["[[ico:hand]] Slap coins","+"+fmtNum(vW.hitCoins)]);
+    if(vW.bonus)wrows.push(["[[ico:trophy]] KO bonus"+(vW.stars?" ("+vW.stars.stars+"[[ico:star]] ×"+vW.stars.coinMult.toFixed(2)+")":""),"+"+fmtNum(vW.bonus)]);
+    if(vW.finBonus)wrows.push(["[[ico:flag]] Finisher bonus (+20%)","+"+fmtNum(vW.finBonus)]);
+    if(vW.worldReward)wrows.push(["[[ico:trophy]] Realm Clear Bonus","+"+fmtNum(vW.worldReward.coins)+" [[ico:coin]] \u00B7 +"+vW.worldReward.gems+" [[ico:gem]]"]);
     const wCoinSum=(vW.total||0)+(vW.worldReward?vW.worldReward.coins:0);
-    if(wCoinSum)wrows.push(["\u{1FA99} TOTAL COINS","+"+fmtNum(wCoinSum),1]);
-    if(vW.gems)wrows.push(["\u{1F48E} Stage gems (≥2★)","+"+vW.gems]);
-    if(vW.embers)wrows.push(["\u{1F525} Soul embers","+"+vW.embers]);
-    if(vW.heldGems>0)wnotes.push(["starwarn","\u{1F512} EARN \u2265"+(vW.reqGemStars||2)+"\u2605 TO CLAIM +"+vW.heldGems+" \u{1F48E} ON THIS STAGE!"]);
-    if(vW.worldStarBlocked){const wb=vW.worldStarBlocked;wnotes.push(["starwarn","\u{1F512} REALM 6/6 FELLED \u2014 NEED "+wb.have+"/"+wb.req+"\u2605 FOR +"+fmtNum(wb.coins)+" \u{1FA99} \u00B7 +"+wb.gems+" \u{1F48E}!"]);}
-    if(vW.worldReward)wnotes.push(["group","\u{1F3C6} REALM STAR BONUS UNLOCKED \u2014 +"+fmtNum(vW.worldReward.coins)+" \u{1FA99} \u00B7 +"+vW.worldReward.gems+" \u{1F48E}!"]);
-    if(vW.relicDrop)wnotes.push(["special","\u{1F300} RELIC OBTAINED \u2014 "+vW.relicDrop.toUpperCase()]);
-    if(vW.relicStar)wnotes.push(["group","\u2B50 RELIC ASCENDED \u2014 "+vW.relicStar.toUpperCase()]);
-    if(e.wslot<5)wnotes.push(["next","\u{1F513} NEXT CHALLENGER \u2014 "+WORLDS[e.world].enemies[e.wslot+1].name.toUpperCase()]);
-    else if(e.world===0)wnotes.push(["mastery","\u{1F311} DARK WORLD (SHADOW VERSE) IS NOW OPEN!"]);
-    else wnotes.push(["mastery","\u2728 NEWER CAMPAIGNS & WORLDS COMING SOON!"]);
+    if(wCoinSum)wrows.push(["[[ico:coin]] TOTAL COINS","+"+fmtNum(wCoinSum),1]);
+    if(vW.gems)wrows.push(["[[ico:gem]] Stage gems (≥2[[ico:star]])","+"+vW.gems]);
+    if(vW.embers)wrows.push(["[[ico:flame]] Soul embers","+"+vW.embers]);
+    if(vW.heldGems>0)wnotes.push(["starwarn","[[ico:lock]] EARN \u2265"+(vW.reqGemStars||2)+"[[ico:star]] TO CLAIM +"+vW.heldGems+" [[ico:gem]] ON THIS STAGE!"]);
+    if(vW.worldStarBlocked){const wb=vW.worldStarBlocked;wnotes.push(["starwarn","[[ico:lock]] REALM 6/6 FELLED \u2014 NEED "+wb.have+"/"+wb.req+"[[ico:star]] FOR +"+fmtNum(wb.coins)+" [[ico:coin]] \u00B7 +"+wb.gems+" [[ico:gem]]!"]);}
+    if(vW.worldReward)wnotes.push(["group","[[ico:trophy]] REALM STAR BONUS UNLOCKED \u2014 +"+fmtNum(vW.worldReward.coins)+" [[ico:coin]] \u00B7 +"+vW.worldReward.gems+" [[ico:gem]]!"]);
+    if(vW.relicDrop)wnotes.push(["special","[[ico:cyclone]] RELIC OBTAINED \u2014 "+vW.relicDrop.toUpperCase()]);
+    if(vW.relicStar)wnotes.push(["group","[[ico:star]] RELIC ASCENDED \u2014 "+vW.relicStar.toUpperCase()]);
+    if(e.wslot<5)wnotes.push(["next","[[ico:unlock]] NEXT CHALLENGER \u2014 "+WORLDS[e.world].enemies[e.wslot+1].name.toUpperCase()]);
+    else if(e.world===0)wnotes.push(["mastery","[[ico:moon]] DARK WORLD (SHADOW VERSE) IS NOW OPEN!"]);
+    else wnotes.push(["mastery","[[ico:sparkles]] NEWER CAMPAIGNS & WORLDS COMING SOON!"]);
     if(wrows.length||wnotes.length){endUnlockEl.innerHTML=rewardCardHtml(wrows,wnotes);endUnlockEl.classList.add("show")}
     else{endUnlockEl.classList.remove("show");endUnlockEl.innerHTML=""}
     if(e.wslot<5){nextBtnEl.style.display="";nextBtnEl.textContent="NEXT VICTIM \u2192"}
@@ -7376,7 +7437,7 @@ if(e&&e.world!=null&&!(FM2&&FM2.type==="bossrush")){
     chooseBtnEl.textContent="WORLDS";
     chooseBtnEl.style.display="";
   }else{
-    setEndBadge(e.hard?"\u{1F525} HARD DEFEAT":(e.worldBoss||e.miniBoss)?"\u{1F451} BOSS DEFEAT":"\u{1F480} KNOCKED OUT","lose");
+    setEndBadge(e.hard?"[[ico:flame]] HARD DEFEAT":(e.worldBoss||e.miniBoss)?"[[ico:crown]] BOSS DEFEAT":"[[ico:skull]] KNOCKED OUT","lose");
     endHeadEl.textContent="DEFEATED";
     endSubEl.textContent="You were knocked out by "+e.name+" in the "+WORLDS[e.world].name+". Upgrade your hands and fight back!";
     
@@ -7402,25 +7463,25 @@ if(e&&e.world!=null&&!(FM2&&FM2.type==="bossrush")){
   if(win && isGroupEnd){
     const grpName = GROUPS[g] ? GROUPS[g].name.toUpperCase() : ("GROUP "+(g+1));
     if(e.idx===59||e.idx===ENEMIES.length-1){
-      setEndBadge("\u{1F409} CAMPAIGN CONQUERED!","boss");
+      setEndBadge("[[ico:dragon]] CAMPAIGN CONQUERED!","boss");
       endHeadEl.textContent="CAMPAIGN COMPLETE!";
       endSubEl.textContent="Dragon Mastery Rank "+G.dragonMastery+" \u2014 damage \u00D7"+(G.dragonMastery>=2?"1.45":"1.25")+". Hard Mode is open!";
     }else if(vCheck&&vCheck.groupReward){
-      setEndBadge("\u2605 GROUP "+(g+1)+" · "+grpName+" COMPLETE! \u2605","group");
+      setEndBadge("[[ico:star]] GROUP "+(g+1)+" · "+grpName+" COMPLETE! [[ico:star]]","group");
       endHeadEl.textContent=e.boss?"BOSS & GROUP CLEARED!":"GROUP CLEARED!";
-      endSubEl.textContent=e.name+" \u2014 DEFEATED \u2713";
+      endSubEl.textContent=e.name+" \u2014 DEFEATED [[ico:check]]";
     }else if(vCheck&&vCheck.hardMastery){
-      setEndBadge("\u{1F3C6} GROUP "+(g+1)+" MASTERED!","mastery");
+      setEndBadge("[[ico:trophy]] GROUP "+(g+1)+" MASTERED!","mastery");
       endHeadEl.textContent="HARD MASTERY!";
-      endSubEl.textContent=e.name+" \u2014 DEFEATED ON HARD \u2713";
+      endSubEl.textContent=e.name+" \u2014 DEFEATED ON HARD [[ico:check]]";
     }else if(e.hard){
-      setEndBadge(vCheck&&vCheck.hardFirst?"\u{1F525} FIRST HARD CLEAR!":vCheck&&vCheck.hardRepeat?"\u{1F525} HARD REPEAT · 0 COINS":"\u{1F525} HARD VICTORY!","hard");
+      setEndBadge(vCheck&&vCheck.hardFirst?"[[ico:flame]] FIRST HARD CLEAR!":vCheck&&vCheck.hardRepeat?"[[ico:flame]] HARD REPEAT · 0 COINS":"[[ico:flame]] HARD VICTORY!","hard");
       endHeadEl.textContent=e.boss?"HARD BOSS SLAIN!":"HARD CLEAR!";
-      endSubEl.textContent=e.name+" \u2014 DEFEATED \u2713";
+      endSubEl.textContent=e.name+" \u2014 DEFEATED [[ico:check]]";
     }else{
-      setEndBadge(e.boss?(vCheck&&vCheck.isFirstClear?"\u{1F451} NEW BOSS CONQUERED!":"\u{1F451} BOSS DEFEATED!"):(vCheck&&vCheck.isFirstClear?"\u2B50 STAGE ELITE CLEARED!":"\u2713 STAGE "+((e.idx%5)+1)+" CLEARED"),e.boss?"boss":"elite");
+      setEndBadge(e.boss?(vCheck&&vCheck.isFirstClear?"[[ico:crown]] NEW BOSS CONQUERED!":"[[ico:crown]] BOSS DEFEATED!"):(vCheck&&vCheck.isFirstClear?"[[ico:star]] STAGE ELITE CLEARED!":"[[ico:check]] STAGE "+((e.idx%5)+1)+" CLEARED"),e.boss?"boss":"elite");
       endHeadEl.textContent=e.boss?"BOSS KNOCKOUT!":"KNOCKOUT!";
-      endSubEl.textContent=e.name+" \u2014 DEFEATED \u2713";
+      endSubEl.textContent=e.name+" \u2014 DEFEATED [[ico:check]]";
     }
     const vG=G.lastVictory;
     if(e.idx===59||e.idx===ENEMIES.length-1){
@@ -7444,30 +7505,30 @@ if(e&&e.world!=null&&!(FM2&&FM2.type==="bossrush")){
   }else if(win){
     const isCampaignFinal = e.idx === 59 || e.idx === ENEMIES.length - 1;
     if(isCampaignFinal){
-      setEndBadge("\u{1F409} CAMPAIGN CONQUERED!","boss");
+      setEndBadge("[[ico:dragon]] CAMPAIGN CONQUERED!","boss");
       endHeadEl.textContent="CAMPAIGN COMPLETE!";
       endSubEl.textContent="Dragon Mastery Rank "+G.dragonMastery+" \u2014 damage \u00D7"+(G.dragonMastery>=2?"1.45":"1.25")+". Asura World & Hard Mode open!";
     }else if(vCheck&&vCheck.groupReward){
       const grpName = GROUPS[g] ? GROUPS[g].name.toUpperCase() : ("GROUP "+(g+1));
-      setEndBadge("\u2605 GROUP "+(g+1)+" · "+grpName+" COMPLETE! \u2605","group");
+      setEndBadge("[[ico:star]] GROUP "+(g+1)+" · "+grpName+" COMPLETE! [[ico:star]]","group");
       endHeadEl.textContent="GROUP CLEARED!";
-      endSubEl.textContent=e.name+" \u2014 DEFEATED \u2713";
+      endSubEl.textContent=e.name+" \u2014 DEFEATED [[ico:check]]";
     }else if(vCheck&&vCheck.hardMastery){
-      setEndBadge("\u{1F3C6} GROUP "+(g+1)+" MASTERED!","mastery");
+      setEndBadge("[[ico:trophy]] GROUP "+(g+1)+" MASTERED!","mastery");
       endHeadEl.textContent="HARD MASTERY!";
-      endSubEl.textContent=e.name+" \u2014 DEFEATED ON HARD \u2713";
+      endSubEl.textContent=e.name+" \u2014 DEFEATED ON HARD [[ico:check]]";
     }else if(e.hard){
-      setEndBadge(vCheck&&vCheck.hardFirst?"\u{1F525} FIRST HARD CLEAR!":vCheck&&vCheck.hardRepeat?"\u{1F525} HARD REPEAT · 0 COINS":"\u{1F525} HARD VICTORY!","hard");
+      setEndBadge(vCheck&&vCheck.hardFirst?"[[ico:flame]] FIRST HARD CLEAR!":vCheck&&vCheck.hardRepeat?"[[ico:flame]] HARD REPEAT · 0 COINS":"[[ico:flame]] HARD VICTORY!","hard");
       endHeadEl.textContent="DOMINATED!";
-      endSubEl.textContent=e.name+" \u2014 DEFEATED \u2713";
+      endSubEl.textContent=e.name+" \u2014 DEFEATED [[ico:check]]";
     }else if(e.elite){
-      setEndBadge(vCheck&&vCheck.isFirstClear?"\u2B50 ELITE CONQUERED!":"\u2B50 ELITE DEFEATED!","elite");
+      setEndBadge(vCheck&&vCheck.isFirstClear?"[[ico:star]] ELITE CONQUERED!":"[[ico:star]] ELITE DEFEATED!","elite");
       endHeadEl.textContent="ELITE KNOCKOUT!";
-      endSubEl.textContent=e.name+" \u2014 DEFEATED \u2713";
+      endSubEl.textContent=e.name+" \u2014 DEFEATED [[ico:check]]";
     }else{
-      setEndBadge(vCheck&&vCheck.isFirstClear?"\u26A1 FIRST CLEAR!":"\u2713 ENEMY DEFEATED",vCheck&&vCheck.isFirstClear?"first":"");
+      setEndBadge(vCheck&&vCheck.isFirstClear?"[[ico:bolt]] FIRST CLEAR!":"[[ico:check]] ENEMY DEFEATED",vCheck&&vCheck.isFirstClear?"first":"");
       endHeadEl.textContent="KNOCKOUT!";
-      endSubEl.textContent=e.name+" \u2014 DEFEATED \u2713";
+      endSubEl.textContent=e.name+" \u2014 DEFEATED [[ico:check]]";
     }
     
     nextBtnEl.style.display="";
@@ -7476,7 +7537,7 @@ if(e&&e.world!=null&&!(FM2&&FM2.type==="bossrush")){
     chooseBtnEl.textContent="STAGES";
     chooseBtnEl.style.display="";
   }else{
-    setEndBadge(e.hard?"\u{1F525} HARD DEFEAT":e.boss?"\u{1F451} BOSS DEFEAT":"\u{1F480} KNOCKED OUT","lose");
+    setEndBadge(e.hard?"[[ico:flame]] HARD DEFEAT":e.boss?"[[ico:crown]] BOSS DEFEAT":"[[ico:skull]] KNOCKED OUT","lose");
     endHeadEl.textContent="DEFEATED";
     endSubEl.textContent="You were knocked out by "+e.name+". Upgrade your hands and fight back!";
     
@@ -7492,7 +7553,7 @@ if(e&&e.world!=null&&!(FM2&&FM2.type==="bossrush")){
       if(!isHard && lossCount>=2){
         if(hardUnlocked(e.idx)){
           const hBounty=expectedFightCoins(ENEMIES[e.idx]||e,{hard:true}).total;
-          hmHintEl.innerHTML=hBounty>0?"💡 <b>Want more coins?</b> Defeat <b>Hard Mode</b> once for <b style=\"color:var(--gold);\">+"+fmtNum(hBounty)+" coins</b> on victory (no per-slap drops, repeats pay 0).":"💡 <b>Hard Mode cleared</b> — repeats pay 0 coins.";
+          hmHintEl.innerHTML=hBounty>0?"[[ico:bulb]] <b>Want more coins?</b> Defeat <b>Hard Mode</b> once for <b style=\"color:var(--gold);\">+"+fmtNum(hBounty)+" coins</b> on victory (no per-slap drops, repeats pay 0).":"[[ico:bulb]] <b>Hard Mode cleared</b> — repeats pay 0 coins.";
           hmHintEl.style.display="block";
         }else{
           let anyHard=false;
@@ -7500,7 +7561,7 @@ if(e&&e.world!=null&&!(FM2&&FM2.type==="bossrush")){
             if(hardUnlocked(k)){anyHard=true;break;}
           }
           if(anyHard){
-            hmHintEl.innerHTML="💡 <b>Need coins for upgrades?</b> Defeat earlier foes on <b>Hard Mode</b> in Stages for high victory bounties!";
+            hmHintEl.innerHTML="[[ico:bulb]] <b>Need coins for upgrades?</b> Defeat earlier foes on <b>Hard Mode</b> in Stages for high victory bounties!";
             hmHintEl.style.display="block";
           }else{
             hmHintEl.style.display="none";
@@ -7518,21 +7579,21 @@ if(FM3&&FM3.type==="challenge"){
   nextBtnEl.style.display="none";chooseBtnEl.textContent="BACK TO HUB";chooseBtnEl.style.display="";
   if(win){
     if(endTrophyEl)endTrophyEl.style.display="";
-    setEndBadge("⚔️ DAILY CHALLENGE CONQUERED!","boss");
+    setEndBadge("[[ico:swords]] DAILY CHALLENGE CONQUERED!","boss");
     endHeadEl.textContent="CHALLENGE WON!";
     endSubEl.textContent="Defeated "+e.name+" under "+(FM3.cond?FM3.cond.name:"Challenge Rules")+"!";
-    endUnlockEl.innerHTML=rewardCardHtml([["💎 CHALLENGE GEMS","+"+(FM3.gems||10),1]]);
+    endUnlockEl.innerHTML=rewardCardHtml([["[[ico:gem]] CHALLENGE GEMS","+"+(FM3.gems||10),1]]);
     endUnlockEl.classList.add("show");
     againBtnEl.style.display="none";
   }else{
-    setEndBadge("⚔️ CHALLENGE FAILED","lose");
+    setEndBadge("[[ico:swords]] CHALLENGE FAILED","lose");
     endHeadEl.textContent="CHALLENGE LOST";
     endSubEl.textContent="No revives or ad boosts in Daily Challenge. Watch an ad to restart from full HP!";
     endUnlockEl.classList.remove("show");endUnlockEl.innerHTML="";
     const cLeft=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);
     if(G.testMode||cLeft>0){
       againBtnEl.style.display="";
-      againBtnEl.textContent=G.testMode?"RETRY CHALLENGE":("🎬 RETRY · AD ("+cLeft+"/"+DAILY_CAPS.challengeRetry+")");
+      againBtnEl.textContent=G.testMode?"RETRY CHALLENGE":("[[ico:clapper]] RETRY · AD ("+cLeft+"/"+DAILY_CAPS.challengeRetry+")");
     }else{
       againBtnEl.style.display="none";
     }
@@ -7545,29 +7606,29 @@ if(FM3&&FM3.type==="challenge"){
   if(!win){
     consCoins=G._pendingPrizeBust?Math.max(0,Math.floor(G._pendingPrizeBust.coins||0)):prizeBustConsolation(FM3.pot,baseCoinMultNoBoost()).coins;
   }
-  setEndBadge("🎰 PRIZE FIGHT · BUSTED","lose");
+  setEndBadge("[[ico:slot]] PRIZE FIGHT · BUSTED","lose");
   endHeadEl.textContent="BUSTED ON FLOOR "+(FM3.floor||1);
-  endSubEl.textContent=cleared>0?("Cleared "+cleared+" floor"+(cleared===1?"":"s")+". Salvaged 10% Prize Pot (+"+fmtNum(consCoins)+" 🪙)."):"Lost on Floor 1 — better luck next run!";
-  endUnlockEl.innerHTML=consCoins>0?rewardCardHtml([["🪙 10% CONSOLATION POT","+"+fmtNum(consCoins),1]]):"";
+  endSubEl.textContent=cleared>0?("Cleared "+cleared+" floor"+(cleared===1?"":"s")+". Salvaged 10% Prize Pot (+"+fmtNum(consCoins)+" [[ico:coin]])."):"Lost on Floor 1 — better luck next run!";
+  endUnlockEl.innerHTML=consCoins>0?rewardCardHtml([["[[ico:coin]] 10% CONSOLATION POT","+"+fmtNum(consCoins),1]]):"";
   if(consCoins>0)endUnlockEl.classList.add("show");else endUnlockEl.classList.remove("show");
 }else if(FM3&&FM3.type==="event"){
   nextBtnEl.style.display="none";chooseBtnEl.textContent="BACK TO EVENT";chooseBtnEl.style.display="";
   againBtnEl.style.display="none";
   if(win){
     if(endTrophyEl)endTrophyEl.style.display="";
-    setEndBadge(FM3.boss?"🎪 EVENT BOSS CLEARED!":"🎪 EVENT STAGE CLEARED!",FM3.boss?"boss":"elite");
+    setEndBadge(FM3.boss?"[[ico:tent]] EVENT BOSS CLEARED!":"[[ico:tent]] EVENT STAGE CLEARED!",FM3.boss?"boss":"elite");
     endHeadEl.textContent=FM3.boss?"EVENT BOSS KO!":"EVENT VICTORY!";
-    endSubEl.textContent=e.name+" — DEFEATED ✓";
+    endSubEl.textContent=e.name+" — DEFEATED [[ico:check]]";
     const vEv=G.lastVictory||{};
     const evRows=[];
-    if(vEv.hitCoins)evRows.push(["🖐 Slap coins","+"+fmtNum(vEv.hitCoins)]);
-    if(vEv.bonus)evRows.push(["🏆 KO bonus","+"+fmtNum(vEv.bonus)]);
+    if(vEv.hitCoins)evRows.push(["[[ico:hand]] Slap coins","+"+fmtNum(vEv.hitCoins)]);
+    if(vEv.bonus)evRows.push(["[[ico:trophy]] KO bonus","+"+fmtNum(vEv.bonus)]);
     const evTotal=(vEv.hitCoins||0)+(vEv.bonus||0);
-    if(evTotal>0)evRows.push(["🪙 TOTAL COINS","+"+fmtNum(evTotal),1]);
+    if(evTotal>0)evRows.push(["[[ico:coin]] TOTAL COINS","+"+fmtNum(evTotal),1]);
     if(evRows.length){endUnlockEl.innerHTML=rewardCardHtml(evRows,[]);endUnlockEl.classList.add("show");}
     else{endUnlockEl.classList.remove("show");endUnlockEl.innerHTML="";}
   }else{
-    setEndBadge("🎪 EVENT DEFEAT","lose");
+    setEndBadge("[[ico:tent]] EVENT DEFEAT","lose");
     endHeadEl.textContent="DEFEATED";
     endSubEl.textContent="Knocked out by "+e.name+" — check Event Missions & try again!";
     endUnlockEl.classList.remove("show");endUnlockEl.innerHTML="";
@@ -7576,28 +7637,28 @@ if(FM3&&FM3.type==="challenge"){
   const vNorm=G.lastVictory;
   if(win&&vNorm&&!FM2&&!(G.enemy&&G.enemy.world!=null)){
     const rows=[];const notes=[];
-    if(vNorm.hitCoins)rows.push(["\u{1F590} Slap coins","+"+fmtNum(vNorm.hitCoins)]);
-    if(vNorm.bonus)rows.push(["\u{1F3C6} KO bonus"+(vNorm.stars?" ("+vNorm.stars.stars+"★ ×"+vNorm.stars.coinMult.toFixed(2)+")":""),"+"+fmtNum(vNorm.bonus)]);
-    if(vNorm.groupReward)rows.push(["\u{1F465} Group star bonus","+"+fmtNum(vNorm.groupReward.coins)+" \u{1FA99} \u00B7 +"+(vNorm.groupReward.gems||3)+" \u{1F48E}"]);
-    if(vNorm.chest&&vNorm.chest.coins>0)rows.push(["\u{1F381} First-clear chest","+"+fmtNum(vNorm.chest.coins)+" \u{1FA99}"+(vNorm.chest.gems?" \u00B7 +"+vNorm.chest.gems+" \u{1F48E}":"")]);
-    else if(vNorm.chest&&vNorm.chest.gems>0)rows.push(["\u{1F48E} Star chest gems","+"+vNorm.chest.gems+" \u{1F48E}"]);
-    if(vNorm.finBonus)rows.push(["\u{1F3C1} Finisher bonus (+20%)","+"+fmtNum(vNorm.finBonus)]);
-    if(vNorm.dragonMilestoneBonus>0)rows.push(["\u{1F409} Dragon milestone (\u22652\u2605)","+"+vNorm.dragonMilestoneBonus+" \u{1F48E}"]);
-    if(vNorm.gems)rows.push(["\u{1F48E} Stage gems (\u22652\u2605)","+"+vNorm.gems]);
-    if(vNorm.hardMastery)rows.push(["\u{1F3C6} Hard group mastered","+"+((CONFIG.hard&&CONFIG.hard.groupMasteryGems)||15)+" \u{1F48E} \u00B7 +6% coins"]);
+    if(vNorm.hitCoins)rows.push(["[[ico:hand]] Slap coins","+"+fmtNum(vNorm.hitCoins)]);
+    if(vNorm.bonus)rows.push(["[[ico:trophy]] KO bonus"+(vNorm.stars?" ("+vNorm.stars.stars+"[[ico:star]] ×"+vNorm.stars.coinMult.toFixed(2)+")":""),"+"+fmtNum(vNorm.bonus)]);
+    if(vNorm.groupReward)rows.push(["[[ico:users]] Group star bonus","+"+fmtNum(vNorm.groupReward.coins)+" [[ico:coin]] \u00B7 +"+(vNorm.groupReward.gems||3)+" [[ico:gem]]"]);
+    if(vNorm.chest&&vNorm.chest.coins>0)rows.push(["[[ico:gift]] First-clear chest","+"+fmtNum(vNorm.chest.coins)+" [[ico:coin]]"+(vNorm.chest.gems?" \u00B7 +"+vNorm.chest.gems+" [[ico:gem]]":"")]);
+    else if(vNorm.chest&&vNorm.chest.gems>0)rows.push(["[[ico:gem]] Star chest gems","+"+vNorm.chest.gems+" [[ico:gem]]"]);
+    if(vNorm.finBonus)rows.push(["[[ico:flag]] Finisher bonus (+20%)","+"+fmtNum(vNorm.finBonus)]);
+    if(vNorm.dragonMilestoneBonus>0)rows.push(["[[ico:dragon]] Dragon milestone (\u22652[[ico:star]])","+"+vNorm.dragonMilestoneBonus+" [[ico:gem]]"]);
+    if(vNorm.gems)rows.push(["[[ico:gem]] Stage gems (\u22652[[ico:star]])","+"+vNorm.gems]);
+    if(vNorm.hardMastery)rows.push(["[[ico:trophy]] Hard group mastered","+"+((CONFIG.hard&&CONFIG.hard.groupMasteryGems)||15)+" [[ico:gem]] \u00B7 +6% coins"]);
     const coinTotal=(vNorm.hitCoins||0)+(vNorm.bonus||0)+(vNorm.groupReward?vNorm.groupReward.coins:0)+(vNorm.chest?vNorm.chest.coins:0)+(vNorm.finBonus||0);
-    if(coinTotal>0)rows.push(["\u{1FA99} TOTAL COINS","+"+fmtNum(coinTotal),1]);
-    if(vNorm.heldGems>0){const _gHint=vNorm.stars?(vNorm.stars.cond2.shortLabel+' OR '+vNorm.stars.cond3.shortLabel):'A STAGE GOAL';notes.push(["starwarn","\u{1F512} EARN \u2265"+(vNorm.reqGemStars||2)+"\u2605 TO CLAIM +"+vNorm.heldGems+" \u{1F48E} \u2014 REPLAY TO CLEAR "+_gHint.toUpperCase()+"!"]);}
-    if(vNorm.groupStarBlocked){const gb=vNorm.groupStarBlocked;notes.push(["starwarn","\u{1F512} GROUP "+(gb.group+1)+" 5/5 CLEARED \u2014 NEED "+gb.have+"/"+gb.req+"\u2605 FOR +"+fmtNum(gb.coins)+" \u{1FA99} \u00B7 +"+gb.gems+" \u{1F48E}!"]);}
-    if(vNorm.groupReward){const grpN=GROUPS[vNorm.groupReward.group]?GROUPS[vNorm.groupReward.group].name.toUpperCase():("GROUP "+(vNorm.groupReward.group+1));notes.push(["group","\u{1F3C6} GROUP "+(vNorm.groupReward.group+1)+" ("+grpN+") STAR GOAL & 5/5 COMPLETE \u00B7 \u{1F525} HARD MODE UNLOCKED!"])}
-    if(vNorm.hardMastery)notes.push(["mastery","\u{1F3C6} HARD MASTERY COMPLETE \u2014 +6% PERMANENT COINS!"]);
-    if(vNorm.specialUnlock)notes.push(["special","\u26A1 SPECIAL UNLOCKED \u2014 "+vNorm.specialUnlock.toUpperCase()]);
-    if(vNorm.unlockedName)notes.push(["next","\u{1F513} NEXT CHALLENGER \u2014 "+vNorm.unlockedName.toUpperCase()]);
+    if(coinTotal>0)rows.push(["[[ico:coin]] TOTAL COINS","+"+fmtNum(coinTotal),1]);
+    if(vNorm.heldGems>0){const _gHint=vNorm.stars?(vNorm.stars.cond2.shortLabel+' OR '+vNorm.stars.cond3.shortLabel):'A STAGE GOAL';notes.push(["starwarn","[[ico:lock]] EARN \u2265"+(vNorm.reqGemStars||2)+"[[ico:star]] TO CLAIM +"+vNorm.heldGems+" [[ico:gem]] \u2014 REPLAY TO CLEAR "+_gHint.toUpperCase()+"!"]);}
+    if(vNorm.groupStarBlocked){const gb=vNorm.groupStarBlocked;notes.push(["starwarn","[[ico:lock]] GROUP "+(gb.group+1)+" 5/5 CLEARED \u2014 NEED "+gb.have+"/"+gb.req+"[[ico:star]] FOR +"+fmtNum(gb.coins)+" [[ico:coin]] \u00B7 +"+gb.gems+" [[ico:gem]]!"]);}
+    if(vNorm.groupReward){const grpN=GROUPS[vNorm.groupReward.group]?GROUPS[vNorm.groupReward.group].name.toUpperCase():("GROUP "+(vNorm.groupReward.group+1));notes.push(["group","[[ico:trophy]] GROUP "+(vNorm.groupReward.group+1)+" ("+grpN+") STAR GOAL & 5/5 COMPLETE \u00B7 [[ico:flame]] HARD MODE UNLOCKED!"])}
+    if(vNorm.hardMastery)notes.push(["mastery","[[ico:trophy]] HARD MASTERY COMPLETE \u2014 +6% PERMANENT COINS!"]);
+    if(vNorm.specialUnlock)notes.push(["special","[[ico:bolt]] SPECIAL UNLOCKED \u2014 "+vNorm.specialUnlock.toUpperCase()]);
+    if(vNorm.unlockedName)notes.push(["next","[[ico:unlock]] NEXT CHALLENGER \u2014 "+vNorm.unlockedName.toUpperCase()]);
     if(rows.length||notes.length){endUnlockEl.innerHTML=rewardCardHtml(rows,notes);endUnlockEl.classList.add("show");}
     else{endUnlockEl.classList.remove("show");endUnlockEl.innerHTML="";}
   }else if(!win&&!(FM3&&(FM3.type==="prize"||FM3.type==="event"))){
     if(G.lossCapped&&(G.lossPendingForfeit||0)>0){
-      endUnlockEl.innerHTML=rewardCardHtml([["\u{1F590} Slap coins kept","+"+fmtNum(G.fightHitCoins||0)]],[["starwarn","\u23F3 PENDING +"+fmtNum(G.lossPendingForfeit)+" FORFEITED \u2014 WIN TO KEEP PENDING COINS"]]);
+      endUnlockEl.innerHTML=rewardCardHtml([["[[ico:hand]] Slap coins kept","+"+fmtNum(G.fightHitCoins||0)]],[["starwarn","[[ico:hourglass]] PENDING +"+fmtNum(G.lossPendingForfeit)+" FORFEITED \u2014 WIN TO KEEP PENDING COINS"]]);
       endUnlockEl.classList.add("show");
     }else{
       endUnlockEl.classList.remove("show");
@@ -7622,9 +7683,9 @@ if(FM3&&FM3.type==="challenge"){
       bossAdWrap.style.display="";
       const dmgOn=adDmgBoostActive();
       if(dmgOn){
-        if(bossAdBtn){bossAdBtn.disabled=true;bossAdBtn.textContent="⚡ 2X DMG · "+(G.adDmgWins||0)+" WINS LEFT";}
+        if(bossAdBtn){bossAdBtn.disabled=true;bossAdBtn.textContent="[[ico:bolt]] 2X DMG · "+(G.adDmgWins||0)+" WINS LEFT";}
       }else{
-        if(bossAdBtn){bossAdBtn.disabled=false;bossAdBtn.textContent="⚡ 2X DAMAGE · AD";}
+        if(bossAdBtn){bossAdBtn.disabled=false;bossAdBtn.textContent="[[ico:bolt]] 2X DAMAGE · AD";}
       }
       if(bossAdBtn)bossAdBtn.classList.toggle("rec",(e.hp/Math.max(1,e.maxHp))>=0.35);
     }else{
@@ -7648,7 +7709,7 @@ if(FM3&&FM3.type==="challenge"){
         endAdBtn.disabled=true;
         endAdBtn.classList.add("claimed");
         if(dText)dText.textContent="DOUBLED! REWARD APPLIED";
-        if(dBonus)dBonus.textContent="✓ +"+fmtNum(totalFightCoins);
+        if(dBonus)dBonus.textContent="[[ico:check]] +"+fmtNum(totalFightCoins);
       }else{
         endAdBtn.disabled=false;
         endAdBtn.classList.remove("claimed");
@@ -7677,7 +7738,7 @@ if(FM3&&FM3.type==="challenge"){
     const card=endUnlockEl.querySelector(".rw-card");
     if(card){
       const d=document.createElement("div");d.className="rw-row";
-      const a1=document.createElement("span");a1.className="rw-lbl";a1.textContent="\u23F1 Fight \u00B7 Combo";
+      const a1=document.createElement("span");a1.className="rw-lbl";a1.textContent="[[ico:timer]] Fight \u00B7 Combo";
       const b1=document.createElement("span");b1.className="rw-val";b1.textContent=fmtTime(G.fightTime)+" \u00B7 x"+Math.max(1,G.bestCombo);
       d.appendChild(a1);d.appendChild(b1);
       const anchorRow=card.querySelector(".rw-details-toggle")||card.querySelector(".rw-banners")||card.querySelector(".rw-note");
@@ -7685,7 +7746,7 @@ if(FM3&&FM3.type==="challenge"){
       if(endStatsEl)endStatsEl.style.display="none";
     }
   }
-  if(FM2&&FM2.type==="prize"&&endStatsEl){const _rr=[["🎰 FLOORS CLEARED",String(FM2.floorsCleared||0)],["🎰 PRIZE BEST FLOOR",String(G.prizeBestFloor||0)]];endStatsEl.innerHTML+=_rr.map((r)=>'<div class="es"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join("")}
+  if(FM2&&FM2.type==="prize"&&endStatsEl){const _rr=[["[[ico:slot]] FLOORS CLEARED",String(FM2.floorsCleared||0)],["[[ico:slot]] PRIZE BEST FLOOR",String(G.prizeBestFloor||0)]];endStatsEl.innerHTML+=_rr.map((r)=>'<div class="es"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join("")}
   const triggerAutoAdvance=()=>{
     const hasPending=!!(G.pendingSkillReward||G.pendingSpecialUnlock||G.pendingAutoGuide);
     const canAdv=!!(nextBtnEl&&nextBtnEl.style.display!=="none");
@@ -7713,7 +7774,7 @@ if(FM3&&FM3.type==="challenge"){
       }
     },res.delayMs);
   };
-  if(!win&&G.timedOut&&e){setEndBadge("\u23F0 TIME UP!","lose");endHeadEl.textContent="TIME'S UP!";endSubEl.textContent=e.name+" survived the clock. Slap faster \u2014 upgrade damage and fight back!"}
+  if(!win&&G.timedOut&&e){setEndBadge("[[ico:clock]] TIME UP!","lose");endHeadEl.textContent="TIME'S UP!";endSubEl.textContent=e.name+" survived the clock. Slap faster \u2014 upgrade damage and fight back!"}
   const rvWrap=$("endReviveWrap");
   const brWrap=$("endBossReviveWrap");
   const _brInfo=isChallengeFight()?null:bossCloseReviveInfo(win);
@@ -7733,7 +7794,7 @@ if(FM3&&FM3.type==="challenge"){
     const rvBtn=$("endReviveBtn");
     const rvSub=$("endReviveSub");if(rvSub)rvSub.style.display="none";
     rvWrap.classList.toggle("wide",!!(canRv&&_modeRv));
-    if(rvBtn){rvBtn.classList.toggle("endless-revive",_modeRv);rvBtn.textContent=_modeRv?"\u{1F49A} REVIVE \u00B7 WATCH AD":"\u{1F3AC} REVIVE \u00B7 50% HP";if(canRv){rvBtn.disabled=false;rvBtn.classList.toggle("rec",!_modeRv&&(e.hp/Math.max(1,e.maxHp))<0.35)}}
+    if(rvBtn){rvBtn.classList.toggle("endless-revive",_modeRv);rvBtn.textContent=_modeRv?"[[ico:heart-green]] REVIVE \u00B7 WATCH AD":"[[ico:clapper]] REVIVE \u00B7 50% HP";if(canRv){rvBtn.disabled=false;rvBtn.classList.toggle("rec",!_modeRv&&(e.hp/Math.max(1,e.maxHp))<0.35)}}
   }
   if(bossAdWrap){
     const showDmgAd=!win&&!isChallengeFight()&&!_brInfo&&!canRv&&e&&(e.boss||e.elite||e.hard||G.hardMode);
@@ -7744,7 +7805,7 @@ if(FM3&&FM3.type==="challenge"){
   if(practiceEnd){
     const trialSkin=skinDef(practiceEnd.id);
     const trialName=trialSkin?trialSkin.name:"Skin";
-    setEndBadge("🥊 SKIN TRIAL · PRACTICE","first");
+    setEndBadge("[[ico:glove]] SKIN TRIAL · PRACTICE","first");
     endHeadEl.textContent=win?"TRIAL KO!":"TRIAL DEFEAT";
     endSubEl.textContent=trialName+" trial vs "+e.name+" — practice only. Stage not cleared; no stars, unlock or clear rewards.";
     if(endTrophyEl)endTrophyEl.style.display="none";
@@ -7761,11 +7822,11 @@ if(FM3&&FM3.type==="challenge"){
     if(win){
       const hitCoins=(G.lastVictory&&G.lastVictory.hitCoins)||G.fightHitCoins||0;
       const rows=[];
-      if(hitCoins)rows.push(["🖐 Slap coins kept","+"+fmtNum(hitCoins)]);
-      rows.push(["🏆 KO bonus / clear rewards","0"]);
-      rows.push(["⏱ Fight · Combo",fmtTime(G.fightTime)+" · x"+Math.max(1,G.bestCombo)]);
-      if(hitCoins)rows.push(["🪙 TOTAL COINS","+"+fmtNum(hitCoins),1]);
-      endUnlockEl.innerHTML=rewardCardHtml(rows,[["next","🥊 PRACTICE ONLY — SAME ENEMY STAYS YOUR TARGET"]]);
+      if(hitCoins)rows.push(["[[ico:hand]] Slap coins kept","+"+fmtNum(hitCoins)]);
+      rows.push(["[[ico:trophy]] KO bonus / clear rewards","0"]);
+      rows.push(["[[ico:timer]] Fight · Combo",fmtTime(G.fightTime)+" · x"+Math.max(1,G.bestCombo)]);
+      if(hitCoins)rows.push(["[[ico:coin]] TOTAL COINS","+"+fmtNum(hitCoins),1]);
+      endUnlockEl.innerHTML=rewardCardHtml(rows,[["next","[[ico:glove]] PRACTICE ONLY — SAME ENEMY STAYS YOUR TARGET"]]);
       endUnlockEl.classList.add("show");
       if(endStatsEl)endStatsEl.style.display="none";
     }else{
@@ -7783,21 +7844,21 @@ if(FM3&&FM3.type==="challenge"){
       if(_farmTogEl){
         const _fOn=G.autoMode==="farm";
         _farmTogEl.classList.toggle("active",_fOn);
-        _farmTogEl.textContent=_fOn?"🔁 AUTO-FARM: ON":"🔁 AUTO-FARM: OFF";
+        _farmTogEl.textContent=_fOn?"[[ico:repeat]] AUTO-FARM: ON":"[[ico:repeat]] AUTO-FARM: OFF";
       }
       if(!win){
         if(_farmUpgEl){
           const _bc=buyableCounts();
           const _canLv=G.level<progressionCaps().maxPlayerLv&&!beltGateFor(G.level+1)&&G.totalCoins>=levelUpCost();
           const _upgTot=(_bc.total||0)+(_canLv?1:0);
-          if(_upgTot>0){_farmUpgEl.textContent="⬆ UPGRADE ("+_upgTot+")";_farmUpgEl.style.display="";}
+          if(_upgTot>0){_farmUpgEl.textContent="[[ico:up]] UPGRADE ("+_upgTot+")";_farmUpgEl.style.display="";}
           else{_farmUpgEl.style.display="none";}
         }
         if(_farmPrevEl){
           const _pt=previousFarmTargetFor({enemy:e,isModeFight:!!FM2,isHard:!!(e&&e.hard)||!!G.hardMode,defeatedSet:G.defeated,worldsDefeated:G.worldsDefeated});
           if(_pt){
             G._endFarmPrevTarget=_pt;
-            _farmPrevEl.textContent=_pt.kind==="world"?("🔁 FARM FOE "+(_pt.slot+1)):("🔁 FARM #"+(_pt.idx+1));
+            _farmPrevEl.textContent=_pt.kind==="world"?("[[ico:repeat]] FARM FOE "+(_pt.slot+1)):("[[ico:repeat]] FARM #"+(_pt.idx+1));
             _farmPrevEl.style.display="";
           }else{
             _farmPrevEl.style.display="none";
@@ -7846,13 +7907,13 @@ function doAgain(){
   if(G.pendingSpecialUnlock)acknowledgeSpecialUnlock(G.pendingSpecialUnlock);
   const FM=G.fightMode;
   if(FM&&FM.type==="challenge"){
-    if(FM.dateKey&&FM.dateKey!==todayKey()){hideEndOverlay();G.fightMode=null;restoreCampaignStage();switchTab("home");toast("🌅 New Daily Challenge is live!",2600);openDailyChallengeModal();return}
+    if(FM.dateKey&&FM.dateKey!==todayKey()){hideEndOverlay();G.fightMode=null;restoreCampaignStage();switchTab("home");toast("[[ico:sunrise]] New Daily Challenge is live!",2600);openDailyChallengeModal();return}
     if(_modeLoading)return;
     if(G.testMode){hideEndOverlay();startDailyChallenge(true);return}
     const left=dailyCounterLeft(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry);
-    if(left<=0){toast("❌ Daily Challenge retries used up today!",2400);return}
+    if(left<=0){toast("[[ico:x]] Daily Challenge retries used up today!",2400);return}
     playRewardedAd((ok)=>{
-      if(!ok){toast("🎬 Ad cancelled — complete the ad to retry.",2200);return}
+      if(!ok){toast("[[ico:clapper]] Ad cancelled — complete the ad to retry.",2200);return}
       if(_modeLoading)return;
       if(!consumeDailyCounter(ensureDaily().counters,"challengeRetry",DAILY_CAPS.challengeRetry))return;
       G.dailyChallenge=ensureDailyChallengeState(G.dailyChallenge,todayKey(),defeatedOpponentPool());
@@ -7889,7 +7950,7 @@ function doNext(){
   const maxPlayable=G.testMode?ENEMIES.length-1:59;
   if(G.enemy.idx>=59&&G.over==="victory"){hideEndOverlay();switchTab("worlds");return}
   const nx=Math.min(maxPlayable,G.enemy.idx+1);
-  if(!enemyUnlocked(nx)){hideEndOverlay();switchTab("levels");toast("\u{1F512} That challenger is still locked \u2014 beat the current stage to advance!",2600);return}
+  if(!enemyUnlocked(nx)){hideEndOverlay();switchTab("levels");toast("[[ico:lock]] That challenger is still locked \u2014 beat the current stage to advance!",2600);return}
   G.current=nx;
   G.hardMode=false;
   spawnEnemy(false);
@@ -7944,7 +8005,7 @@ function tutSteps(fromSettings){
     {page:"skills",sel:'[data-skill="secondHand"]',kicker:"7 · TWO HANDS",title:"Second Hand (Free @ #5)",body:function(){return "Beat Grumpy Teddy (#5) to unlock SECOND HAND for free. Your left hand joins in, alternating L/R to double slap speed and build combos faster."},mode:"button",btn:"NEXT ▸"},
     {page:"skills",sel:'[data-skill="precisionInstinct"]',kicker:"8 · WEAK SPOTS",title:"Precision Instinct",body:function(){return "Unlock PRECISION INSTINCT to spawn glowing Weak Spots on enemies. Tap them for guaranteed huge critical hits!"},mode:"button",btn:"NEXT ▸"},
     {page:"home",sel:"#hubChallengeCard",kicker:"9 · SPECIAL MODES",title:"Unlock Daily Modes",body:function(){return "Beat Monkey (#10) to unlock Auto-Slap, Daily Challenge (gems), Prize Fight, and Golden Blitz. Beat Sumo (#15) for Vault Arcade!"},mode:"button",btn:"NEXT ▸"},
-    {page:"home",sel:"#hubBattleCta",kicker:"10 · PRO TIP",title:fromSettings?"Tour Complete!":"Ready for Your Rematch!",body:function(){return "In manual fights, tap right as your hand FLASHES WHITE to land a PERFECT SLAP (×1.5 damage & +1 combo). Replay this tour or Perfect Practice anytime in Settings."},mode:"button",btn:fromSettings?"DONE ✓":"BACK TO BATTLE ✓"}
+    {page:"home",sel:"#hubBattleCta",kicker:"10 · PRO TIP",title:fromSettings?"Tour Complete!":"Ready for Your Rematch!",body:function(){return "In manual fights, tap right as your hand FLASHES WHITE to land a PERFECT SLAP (×1.5 damage & +1 combo). Replay this tour or Perfect Practice anytime in Settings."},mode:"button",btn:fromSettings?"DONE [[ico:check]]":"BACK TO BATTLE [[ico:check]]"}
   ];
 }
 function tutBuild(){
@@ -8045,12 +8106,12 @@ function tutEnd(skipped){
   tutState=null;
   if(!G.tutorialDone){G.tutorialDone=true;Save.store()}
   if(!skipped&&!fromSettings&&G.tab==="home")switchTab("battle");
-  else if(fromSettings)toast("📖 Tour finished — replay anytime in Settings!",2400);
+  else if(fromSettings)toast("[[ico:book]] Tour finished — replay anytime in Settings!",2400);
   maybeShowGoogleWelcome();
 }
 function update(dt){if(G.hitStop>0)G.hitStop=Math.max(0,G.hitStop-dt);if(G.levelUpHold)return;if(G.skinFreezeT>0){G.skinFreezeT=Math.max(0,G.skinFreezeT-dt);return}G.time+=dt;if(G.bursts.length>110)G.bursts.splice(0,G.bursts.length-110);if(G.frags.length>70)G.frags.splice(0,G.frags.length-70);if(G.dmgNums.length>26)G.dmgNums.splice(0,G.dmgNums.length-26);if(G.coinNums.length>16)G.coinNums.splice(0,G.coinNums.length-16);const e=G.enemy;if(e&&e.hitT>0)e.hitT=Math.max(0,e.hitT-dt);if(e&&e.squashT>0)e.squashT=Math.max(0,e.squashT-dt);if(e&&e.lungeT>0){e.lungeT=Math.max(0,e.lungeT-dt);if(e.lungeT<=0)e.sigLunge=false}if(e&&e.stunT>0){e.stunT=Math.max(0,e.stunT-dt);if(e.stunT<=0)e.stunImmuneUntil=(G.time||0)+(CONFIG.fx.stunImmunitySec||2.5)}if(e&&(e.freezeT||0)>0)e.freezeT=Math.max(0,e.freezeT-dt);if(G.playerFlashT>0)G.playerFlashT=Math.max(0,G.playerFlashT-dt);if(G.swFlashT>0)G.swFlashT=Math.max(0,G.swFlashT-dt);if(G.fightFlashT>0)G.fightFlashT=Math.max(0,G.fightFlashT-dt);if(G.doubleFlashT>0)G.doubleFlashT=Math.max(0,G.doubleFlashT-dt);for(let i=G.impacts.length-1;i>=0;i--){const im=G.impacts[i];im.t+=dt;if(im.t>=im.life)G.impacts.splice(i,1)}for(let i=G.poofs.length-1;i>=0;i--){const pf=G.poofs[i];pf.t+=dt;if(pf.t>=pf.life)G.poofs.splice(i,1)}for(let i=G.frags.length-1;i>=0;i--){const f=G.frags[i];f.t+=dt;f.vy+=880*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.rot+=f.vr*dt;if(f.t>=f.life)G.frags.splice(i,1)}for(let i=G.bursts.length-1;i>=0;i--){const p=G.bursts[i];p.t+=dt;p.vy+=p.grav*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;if(p.t>=p.life)G.bursts.splice(i,1)}for(let i=G.claws.length-1;i>=0;i--){const c=G.claws[i];c.t+=dt;if(c.t>=c.life)G.claws.splice(i,1)}if(G.venomT>0)G.venomT=Math.max(0,G.venomT-dt);if(G.voidT>0)G.voidT=Math.max(0,G.voidT-dt);while(G.dmgLog.length&&G.dmgLog[0].t<G.time-5)G.dmgLog.shift();G.dpsUiT=(G.dpsUiT||0)+dt;if(G.dpsUiT>0.2){G.dpsUiT=0;let sum=0;for(let i=0;i<G.dmgLog.length;i++)sum+=G.dmgLog[i].dmg;if(dpsActualEl)dpsActualEl.textContent=fmtDPS(sum/5);if(dpsEl)dpsEl.textContent=fmtDPS(DamageCalculator.theoreticalDPS());updateFrenzyBar();renderSpecRailCd();if(hasSkill("unstoppable"))updatePlayerBar();updateFxChips();updateStarLiveHud();if(G.coinsDirty){G.coinsDirty=false;_attrsDrawerDirty=true;_attrsPageDirty=true;if((G.tab==="battle"&&G.panelOpen)||G.tab==="attrs"){renderAttrs();}else{updateBuyableIndicators();}}}if(e&&e.marks)for(let i=e.marks.length-1;i>=0;i--){e.marks[i].t+=dt;if(e.marks[i].t>=2.5)e.marks.splice(i,1)}if(G.shake>0)G.shake=Math.max(0,G.shake-dt*55);G.leftTwitchAt-=dt;if(G.leftTwitchAt<=0){G.leftTwitchT=0;G.leftTwitchAt=2.5+Math.random()*3.5}if(G.leftTwitchT>=0){G.leftTwitchT+=dt;if(G.leftTwitchT>0.22)G.leftTwitchT=-1}if(!hasSkill("secondHand")&&Math.random()<dt*0.55)G.zzz.push({t:0,x:W*0.1+Math.random()*14,y:H*0.74});if(G.tab==="battle"&&!G.menuOpen&&G.frenzyT>0){G.frenzyT=Math.max(0,G.frenzyT-dt);G.frenzyMeter=G.frenzyT/(CONFIG.frenzy.duration+(G.frenzyBoostUnlocked?3:0))*100;if(G.frenzyT<=0){G.frenzyMeter=0;updateFrenzyBar();if(dpsEl)dpsEl.textContent=fmtDPS(DamageCalculator.theoreticalDPS())}}if(G.frenzyFlashT>0)G.frenzyFlashT=Math.max(0,G.frenzyFlashT-dt);if(G.spawnGate){const sg=G.spawnGate;sg.t+=dt;if(G.tab==="battle"&&((spritesReady(sg.def)&&sg.t>=0.45)||sg.t>=3.5)){G.spawnGate=null;hideFightLoader();if(sg.def.boss)startBossIntro(sg.def);else{bossIntroEl.classList.remove("open");G.phase="spawning";G.phaseT=0}}}
-const inBattle=G.tab==="battle"&&!G.menuOpen;if(atkRowEl){const _atkShow=inBattle&&e&&!e.dead&&G.phase==="fighting"&&!G.menuOpen&&e.atkInterval<900&&e.atkDmg>0&&!activeModFlag("hideAtkBar");if(_atkShow){if(atkRowEl.style.display!=="flex"){atkRowEl.style.display="flex";invalidateSafeBounds();}const iv=Math.max(0.15,enemyCurInterval());const rem=Math.max(0,G.enemyAtkT||0);const pct=Math.max(0,Math.min(100,(1-rem/iv)*100));if(atkFillEl)atkFillEl.style.transform="scaleX("+(pct/100).toFixed(3)+")";const stunned=(e.stunT>0)||(SP.stunT>0);const frozen=(e.freezeT||0)>0;if(atkTimeEl){const _at=frozen?("\u{1F9CA} "+Math.ceil(e.freezeT)+"s"):stunned?"STUN":rem.toFixed(1)+"s";if(atkTimeEl._v!==_at){atkTimeEl._v=_at;atkTimeEl.textContent=_at}}atkRowEl.classList.toggle("warn",rem<=0.45&&!stunned&&!frozen);atkRowEl.classList.toggle("imminent",rem<=1.0&&rem>0.45&&!stunned&&!frozen);}else if(atkRowEl.style.display!=="none"){atkRowEl.style.display="none";atkRowEl.classList.remove("warn","imminent");invalidateSafeBounds();}}if(!inBattle){}else if(G.phase==="bossIntro"){G.phaseT+=dt;if(G.phaseT>0.3&&G.phaseT<CONFIG.boss.introSeconds-0.3&&Math.random()<dt*7)G.shake=Math.max(G.shake,6);if(G.phaseT>=CONFIG.boss.introSeconds)endBossIntro()}else if(G.phase==="spawning"){G.phaseT+=dt;if(G.phaseT>=0.35){G.phase="fighting";G.slapT=0;G.damageDone=false;flushPendingStageBanner();if(typeof updateStarLiveHud==="function")updateStarLiveHud(true)}}else if(G.phase==="dying"){G.phaseT+=dt;const finArm=e&&!G.finPromptDone&&finisherAvailable(e);if(e&&!G.finState&&!finArm)e.fallA=Math.min(1,G.phaseT/0.55);if(G.finState){tickFinisher(dt)}else if(finArm){if(G.phaseT>=FIN_ARM_DELAY){G.finPromptDone=true;startFinisherPrompt()}}else if(G.phaseT>=0.95){if(G.fightMode&&G.fightMode.type==="prize"){G.phase="over";onPrizeFloorWin()}else{G.phase="over";showEndOverlay(true)}}}else if(G.phase==="lost"){G.phaseT+=dt;if(G.phaseT>=0.85){G.phase="over";showEndOverlay(false)}}else if(G.phase==="fighting"&&G.running){if(G.slapBarrage)tickSlapBarrage(dt);if(G.timeStopT<=0&&!G.slapBarrage&&!perfectDemoOn())G.fightTime+=dt;updateFightTimerHud();{const _lim=currentFightTimeLimit();if(_lim>0&&e&&!e.dead&&!G.finState&&G.fightTime>=_lim){G.timedOut=true;showCombatBanner("\u23F0 TIME UP!","proc");loseFight()}}G.stats.playTime+=dt;const _bskAt=activeModNum("timeLimitSec",0)>0?Math.max(5,activeModNum("timeLimitSec",0)-5):berserkAtFor(e,G.fightMode?G.fightMode.type:null);if(e&&!e.dead&&!e.berserk&&!(G.fightMode&&G.fightMode.type==="blitz")&&G.fightTime>=_bskAt){e.berserk=true;e.atkDmg=Math.max(1,Math.round(e.atkDmg*2));e.atkInterval=Math.max(0.2,Math.round(e.atkInterval*0.75*100)/100);showCombatBanner("\u{1F525} BERSERK!","enraged");G.shake=Math.max(G.shake,15);try{Sound.roar()}catch{}updateEnemyBar();}if(G.anomaly&&G.anomaly.id==="pinata"&&e&&!e.dead&&G.fightTime>=15)fleeFight();if(G.fightMode&&G.fightMode.type==="blitz"&&G.blitz)tickBlitz(dt);if(G.timeStopT<=0&&e&&!e.dead){const _mc=activeChallengeMods();if(_mc){if(_mc.periodicPlayerStun){G._modStunTimer=(G._modStunTimer||0)+dt;if(G._modStunTimer>=_mc.periodicPlayerStun.every){G._modStunTimer-=_mc.periodicPlayerStun.every;PFX.stunT=Math.max(PFX.stunT,_mc.periodicPlayerStun.dur);showCombatBanner("⚡ SHOCKED! "+_mc.periodicPlayerStun.dur+"s STUN","stun");updateFxChips()}}if(_mc.periodicComboReset>0){G._modComboTimer=(G._modComboTimer||0)+dt;if(G._modComboTimer>=_mc.periodicComboReset){G._modComboTimer-=_mc.periodicComboReset;if((G.comboStack||0)>0){G.comboStack=0;updateComboTag();showCombatBanner("💫 COMBO WIPED!","proc")}}}if(_mc.playerDotPctPerSec>0){G._modDotTimer=(G._modDotTimer||0)+dt;while(G._modDotTimer>=0.5){G._modDotTimer-=0.5;if(G.phase==="fighting"&&G.playerHp>0&&!e.dead)hurtPlayer(Math.max(1,Math.round(fightMaxHp()*_mc.playerDotPctPerSec*0.5)),true,true,"dot")}}if(_mc.enemyRegenPctPerSec>0){G._modRegenTimer=(G._modRegenTimer||0)+dt;while(G._modRegenTimer>=0.5){G._modRegenTimer-=0.5;if(G.phase==="fighting"&&!e.dead&&e.hp>0&&e.hp<e.maxHp){const _eh=Math.max(1,Math.round(e.maxHp*_mc.enemyRegenPctPerSec*0.5));e.hp=Math.min(e.maxHp,e.hp+_eh);const _gR=enemyGeom();G.dmgNums.push({x:_gR.cx,y:_gR.feetY-_gR.h*0.8,vy:-36,t:0,life:0.75,text:"💚 +"+fmtNum(_eh),tag:"heal",rot:0});updateEnemyBar()}}}}}if((G.comboStack||0)>(G.fightMaxCombo||0))G.fightMaxCombo=G.comboStack;updateModeHud();if(G._manualPending&&G._manualPending.length){for(let i=G._manualPending.length-1;i>=0;i--){const mp=G._manualPending[i];if(G.time>=mp.at){G._manualPending.splice(i,1);if(e&&!e.dead&&e===mp.enemy&&G.phase==="fighting"){G.slapHand=mp.hand;G._manualComboAdvance=mp.comboAdvance;G._manualExtraCombo=mp.extraCombo;if(mp.perfect){G._perfectSlap=true;const _cm=activeChallengeMods();showCombatBanner(_cm&&_cm.perfectDmgMult===1?"🎯 PERFECT SLAP!":"🎯 PERFECT SLAP ×1.5!","proc")}applyHit()}}}}
-const B=slapBounds();if(G.slapBarrage){/* time stopped: only barrage taps slap */}else if(G.fightMode&&G.fightMode.type==="training"){/* parry-only: slap cycle stays down */}else if(PFX.stunT>0){/* boss stun: slap cycle paused, hands droop */}else if(!G.autoSlap){if(G.barrage>0&&e&&!e.dead){G.barrageT+=dt;if(G.barrageT>=0.09){G.barrageT=0;G.barrage-=1;applyHit("barrage")}}}else{const prevSlapT=G.slapT;G.slapT+=dt;if(prevSlapT<B.windup&&G.slapT>=B.windup)Sound.whoosh();if(!G.damageDone&&G.slapT>=B.strikeEnd){G.damageDone=true;applyHit()}if(G.slapT>=B.I){G.slapT-=B.I;G.damageDone=false;if(hasSkill("secondHand"))G.slapHand=G.slapHand==="R"?"L":"R"}if(G.barrage>0&&e&&!e.dead){G.barrageT+=dt;if(G.barrageT>=0.09){G.barrageT=0;G.barrage-=1;applyHit("barrage")}}}if(hasSkill("ultimateSlap")&&!G.ultReady){G.ultCharge+=dt;if(G.ultCharge>=CONFIG.skillFx.ultEvery)G.ultReady=true}if(hasSkill("unstoppable")&&G.playerHp>0){G.playerHp=Math.min(fightMaxHp(),G.playerHp+(CONFIG.skillFx.regen||0.0012)*fightMaxHp()*healFactor()*dt)}if(e&&!e.dead&&G.phase==="fighting"){const isStunned=(e.stunT>0)||(SP.stunT>0)||((e.freezeT||0)>0);if(isStunned){/* Bible v3.0: stun (and the whistle freeze) PAUSE the swing timer — never reset */}else if(G.timeStopT<=0&&e.bsState!=="telegraph"&&e.bsState!=="anim"){{const _tev=traitTick(e,dt);for(const _ev of _tev){if(_ev==="peel"){showCombatBanner("🍌 BANANA PEEL! NEXT SLAP SLIPS","proc");Sound.whiff()}else if(_ev==="honk"){showCombatBanner("📣 HONK BLAST! SLAPS SLOWED","stun");G.shake=Math.max(G.shake,14);PFX.slowT=Math.max(PFX.slowT,2);PFX.slowAmt=Math.max(PFX.slowAmt,0.3);PFX.slowName="📣 HONK";try{Sound.bossWarn()}catch{}const _hg=enemyGeom();G.ringFx=G.ringFx||[];G.ringFx.push({x:_hg.cx,y:_hg.feetY-_hg.h*0.7,t:0,dur:0.6});G.ringFx.push({x:_hg.cx,y:_hg.feetY-_hg.h*0.7,t:-0.15,dur:0.6})}updateFxChips()}}if(!perfectDemoOn()){G.enemyAtkT-=dt;if(G.enemyAtkT<=0){G.enemyAtkT=enemyCurInterval();enemyAttack()}}}}if(G.slapBarrage){/* boss special + debuffs frozen */}else if(G.timeStopT>0)tickPFX(dt);else tickBossSpecial(dt);if(G.ringFx&&G.ringFx.length){for(let i=G.ringFx.length-1;i>=0;i--){G.ringFx[i].t+=dt;if(G.ringFx[i].t>=G.ringFx[i].dur)G.ringFx.splice(i,1)}}if(!G.slapBarrage){tickSpecials(dt);tickWeakSpot(dt);}}for(let i=G.dmgNums.length-1;i>=0;i--){
+const inBattle=G.tab==="battle"&&!G.menuOpen;if(atkRowEl){const _atkShow=inBattle&&e&&!e.dead&&G.phase==="fighting"&&!G.menuOpen&&e.atkInterval<900&&e.atkDmg>0&&!activeModFlag("hideAtkBar");if(_atkShow){if(atkRowEl.style.display!=="flex"){atkRowEl.style.display="flex";invalidateSafeBounds();}const iv=Math.max(0.15,enemyCurInterval());const rem=Math.max(0,G.enemyAtkT||0);const pct=Math.max(0,Math.min(100,(1-rem/iv)*100));if(atkFillEl)atkFillEl.style.transform="scaleX("+(pct/100).toFixed(3)+")";const stunned=(e.stunT>0)||(SP.stunT>0);const frozen=(e.freezeT||0)>0;if(atkTimeEl){const _at=frozen?("[[ico:ice]] "+Math.ceil(e.freezeT)+"s"):stunned?"STUN":rem.toFixed(1)+"s";if(atkTimeEl._v!==_at){atkTimeEl._v=_at;atkTimeEl.textContent=_at}}atkRowEl.classList.toggle("warn",rem<=0.45&&!stunned&&!frozen);atkRowEl.classList.toggle("imminent",rem<=1.0&&rem>0.45&&!stunned&&!frozen);}else if(atkRowEl.style.display!=="none"){atkRowEl.style.display="none";atkRowEl.classList.remove("warn","imminent");invalidateSafeBounds();}}if(!inBattle){}else if(G.phase==="bossIntro"){G.phaseT+=dt;if(G.phaseT>0.3&&G.phaseT<CONFIG.boss.introSeconds-0.3&&Math.random()<dt*7)G.shake=Math.max(G.shake,6);if(G.phaseT>=CONFIG.boss.introSeconds)endBossIntro()}else if(G.phase==="spawning"){G.phaseT+=dt;if(G.phaseT>=0.35){G.phase="fighting";G.slapT=0;G.damageDone=false;flushPendingStageBanner();if(typeof updateStarLiveHud==="function")updateStarLiveHud(true)}}else if(G.phase==="dying"){G.phaseT+=dt;const finArm=e&&!G.finPromptDone&&finisherAvailable(e);if(e&&!G.finState&&!finArm)e.fallA=Math.min(1,G.phaseT/0.55);if(G.finState){tickFinisher(dt)}else if(finArm){if(G.phaseT>=FIN_ARM_DELAY){G.finPromptDone=true;startFinisherPrompt()}}else if(G.phaseT>=0.95){if(G.fightMode&&G.fightMode.type==="prize"){G.phase="over";onPrizeFloorWin()}else{G.phase="over";showEndOverlay(true)}}}else if(G.phase==="lost"){G.phaseT+=dt;if(G.phaseT>=0.85){G.phase="over";showEndOverlay(false)}}else if(G.phase==="fighting"&&G.running){if(G.slapBarrage)tickSlapBarrage(dt);if(G.timeStopT<=0&&!G.slapBarrage&&!perfectDemoOn())G.fightTime+=dt;updateFightTimerHud();{const _lim=currentFightTimeLimit();if(_lim>0&&e&&!e.dead&&!G.finState&&G.fightTime>=_lim){G.timedOut=true;showCombatBanner("[[ico:clock]] TIME UP!","proc");loseFight()}}G.stats.playTime+=dt;const _bskAt=activeModNum("timeLimitSec",0)>0?Math.max(5,activeModNum("timeLimitSec",0)-5):berserkAtFor(e,G.fightMode?G.fightMode.type:null);if(e&&!e.dead&&!e.berserk&&!(G.fightMode&&G.fightMode.type==="blitz")&&G.fightTime>=_bskAt){e.berserk=true;e.atkDmg=Math.max(1,Math.round(e.atkDmg*2));e.atkInterval=Math.max(0.2,Math.round(e.atkInterval*0.75*100)/100);showCombatBanner("[[ico:flame]] BERSERK!","enraged");G.shake=Math.max(G.shake,15);try{Sound.roar()}catch{}updateEnemyBar();}if(G.anomaly&&G.anomaly.id==="pinata"&&e&&!e.dead&&G.fightTime>=15)fleeFight();if(G.fightMode&&G.fightMode.type==="blitz"&&G.blitz)tickBlitz(dt);if(G.timeStopT<=0&&e&&!e.dead){const _mc=activeChallengeMods();if(_mc){if(_mc.periodicPlayerStun){G._modStunTimer=(G._modStunTimer||0)+dt;if(G._modStunTimer>=_mc.periodicPlayerStun.every){G._modStunTimer-=_mc.periodicPlayerStun.every;PFX.stunT=Math.max(PFX.stunT,_mc.periodicPlayerStun.dur);showCombatBanner("[[ico:bolt]] SHOCKED! "+_mc.periodicPlayerStun.dur+"s STUN","stun");updateFxChips()}}if(_mc.periodicComboReset>0){G._modComboTimer=(G._modComboTimer||0)+dt;if(G._modComboTimer>=_mc.periodicComboReset){G._modComboTimer-=_mc.periodicComboReset;if((G.comboStack||0)>0){G.comboStack=0;updateComboTag();showCombatBanner("[[ico:sparkles]] COMBO WIPED!","proc")}}}if(_mc.playerDotPctPerSec>0){G._modDotTimer=(G._modDotTimer||0)+dt;while(G._modDotTimer>=0.5){G._modDotTimer-=0.5;if(G.phase==="fighting"&&G.playerHp>0&&!e.dead)hurtPlayer(Math.max(1,Math.round(fightMaxHp()*_mc.playerDotPctPerSec*0.5)),true,true,"dot")}}if(_mc.enemyRegenPctPerSec>0){G._modRegenTimer=(G._modRegenTimer||0)+dt;while(G._modRegenTimer>=0.5){G._modRegenTimer-=0.5;if(G.phase==="fighting"&&!e.dead&&e.hp>0&&e.hp<e.maxHp){const _eh=Math.max(1,Math.round(e.maxHp*_mc.enemyRegenPctPerSec*0.5));e.hp=Math.min(e.maxHp,e.hp+_eh);const _gR=enemyGeom();G.dmgNums.push({x:_gR.cx,y:_gR.feetY-_gR.h*0.8,vy:-36,t:0,life:0.75,text:"[[ico:heart-green]] +"+fmtNum(_eh),tag:"heal",rot:0});updateEnemyBar()}}}}}if((G.comboStack||0)>(G.fightMaxCombo||0))G.fightMaxCombo=G.comboStack;updateModeHud();if(G._manualPending&&G._manualPending.length){for(let i=G._manualPending.length-1;i>=0;i--){const mp=G._manualPending[i];if(G.time>=mp.at){G._manualPending.splice(i,1);if(e&&!e.dead&&e===mp.enemy&&G.phase==="fighting"){G.slapHand=mp.hand;G._manualComboAdvance=mp.comboAdvance;G._manualExtraCombo=mp.extraCombo;if(mp.perfect){G._perfectSlap=true;const _cm=activeChallengeMods();showCombatBanner(_cm&&_cm.perfectDmgMult===1?"[[ico:target]] PERFECT SLAP!":"[[ico:target]] PERFECT SLAP ×1.5!","proc")}applyHit()}}}}
+const B=slapBounds();if(G.slapBarrage){/* time stopped: only barrage taps slap */}else if(G.fightMode&&G.fightMode.type==="training"){/* parry-only: slap cycle stays down */}else if(PFX.stunT>0){/* boss stun: slap cycle paused, hands droop */}else if(!G.autoSlap){if(G.barrage>0&&e&&!e.dead){G.barrageT+=dt;if(G.barrageT>=0.09){G.barrageT=0;G.barrage-=1;applyHit("barrage")}}}else{const prevSlapT=G.slapT;G.slapT+=dt;if(prevSlapT<B.windup&&G.slapT>=B.windup)Sound.whoosh();if(!G.damageDone&&G.slapT>=B.strikeEnd){G.damageDone=true;applyHit()}if(G.slapT>=B.I){G.slapT-=B.I;G.damageDone=false;if(hasSkill("secondHand"))G.slapHand=G.slapHand==="R"?"L":"R"}if(G.barrage>0&&e&&!e.dead){G.barrageT+=dt;if(G.barrageT>=0.09){G.barrageT=0;G.barrage-=1;applyHit("barrage")}}}if(hasSkill("ultimateSlap")&&!G.ultReady){G.ultCharge+=dt;if(G.ultCharge>=CONFIG.skillFx.ultEvery)G.ultReady=true}if(hasSkill("unstoppable")&&G.playerHp>0){G.playerHp=Math.min(fightMaxHp(),G.playerHp+(CONFIG.skillFx.regen||0.0012)*fightMaxHp()*healFactor()*dt)}if(e&&!e.dead&&G.phase==="fighting"){const isStunned=(e.stunT>0)||(SP.stunT>0)||((e.freezeT||0)>0);if(isStunned){/* Bible v3.0: stun (and the whistle freeze) PAUSE the swing timer — never reset */}else if(G.timeStopT<=0&&e.bsState!=="telegraph"&&e.bsState!=="anim"){{const _tev=traitTick(e,dt);for(const _ev of _tev){if(_ev==="peel"){showCombatBanner("[[ico:banana]] BANANA PEEL! NEXT SLAP SLIPS","proc");Sound.whiff()}else if(_ev==="honk"){showCombatBanner("[[ico:mega]] HONK BLAST! SLAPS SLOWED","stun");G.shake=Math.max(G.shake,14);PFX.slowT=Math.max(PFX.slowT,2);PFX.slowAmt=Math.max(PFX.slowAmt,0.3);PFX.slowName="[[ico:mega]] HONK";try{Sound.bossWarn()}catch{}const _hg=enemyGeom();G.ringFx=G.ringFx||[];G.ringFx.push({x:_hg.cx,y:_hg.feetY-_hg.h*0.7,t:0,dur:0.6});G.ringFx.push({x:_hg.cx,y:_hg.feetY-_hg.h*0.7,t:-0.15,dur:0.6})}updateFxChips()}}if(!perfectDemoOn()){G.enemyAtkT-=dt;if(G.enemyAtkT<=0){G.enemyAtkT=enemyCurInterval();enemyAttack()}}}}if(G.slapBarrage){/* boss special + debuffs frozen */}else if(G.timeStopT>0)tickPFX(dt);else tickBossSpecial(dt);if(G.ringFx&&G.ringFx.length){for(let i=G.ringFx.length-1;i>=0;i--){G.ringFx[i].t+=dt;if(G.ringFx[i].t>=G.ringFx[i].dur)G.ringFx.splice(i,1)}}if(!G.slapBarrage){tickSpecials(dt);tickWeakSpot(dt);}}for(let i=G.dmgNums.length-1;i>=0;i--){
   const d=G.dmgNums[i];
   d.t+=dt;
   d.x+=(d.vx||0)*dt;
@@ -8187,7 +8248,7 @@ function drawEventCostume(e,geo,sprW,sprH,xOff){
     if(!img){img=new Image();img.src=c.src;_costumeImgCache[c.src]=img}
     if(img.complete&&img.naturalWidth>0){const ar=img.naturalHeight/img.naturalWidth;ctx.drawImage(img,-size/2,-size*ar/2,size,size*ar);drew=true}
   }
-  if(!drew&&c.emoji){ctx.font=size+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(c.emoji,0,0)}
+  if(!drew&&c.emoji){drawCanvasIcon(ctx,c.emoji,0,0,size,"#451a03")}
   ctx.restore();
 }
 function drawEnemy(){const e=G.enemy;if(!e)return;const spr=e.spr;const geo=enemyGeom();const isStunned=(e.stunT>0)||(typeof SP!=="undefined"&&SP.stunT>0);const dizzy=!e.dead&&isStunned;let uppercutLift=0;const uppercutActiveT=typeof SP!=="undefined"?Math.max(SP.uppercutT||0,SP.meteorT||0):0;if(uppercutActiveT>0){const ut=1-uppercutActiveT/0.9;if(ut>=0.40&&ut<=0.88){const lk=(ut-0.40)/0.48;uppercutLift=-Math.sin(lk*Math.PI)*44;}}const shadowSc=uppercutLift<0?Math.max(0.38,1+uppercutLift/65):1;ctx.fillStyle="rgba(30,15,5,.30)";ctx.beginPath();ctx.ellipse(geo.cx,geo.feetY+6,geo.w*0.42*shadowSc,10*shadowSc,0,0,Math.PI*2);ctx.fill();ctx.save();const _rec=getCombatRecoil(_combatVfx);ctx.translate(geo.cx+_rec.x,geo.feetY+uppercutLift+_rec.y);let spawnScale=1;if(G.phase==="spawning"){const k=easeOut(clamp01(G.phaseT/0.35));spawnScale=0.55+0.45*k}if(e.dead&&G.finState){finTransform(e)}else if(e.dead){const fa=e.fallA;ctx.translate(0,-Math.sin(fa*Math.PI)*17);ctx.rotate(-fa*1.35);ctx.scale(1+Math.sin(fa*Math.PI)*0.06,1-fa*0.22);ctx.globalAlpha=1-fa*0.85}else if(e.hitT>0){const k=e.hitT/0.28;ctx.rotate(Math.sin(e.hitT*55)*0.055*k);ctx.translate(10*k,0);if(e.squashT>0){const sq=e.squashT/0.16;ctx.scale(1+0.08*sq,1-0.08*sq)}}else if(dizzy){const db=Math.sin(G.time*2.4);ctx.rotate(Math.sin(G.time*2.6)*0.045);ctx.translate(0,-db*geo.h*0.006);ctx.scale(1-0.003*db,1+0.008*db)}else{const br=Math.sin(G.time*3.1);ctx.rotate(Math.sin(G.time*1.4)*0.012);ctx.translate(0,-br*geo.h*0.012);ctx.scale(1-0.006*br,1+0.016*br)}if(e.lungeT>0){const maxLunge=e.lungeDur||0.36;const lk=Math.sin((1-Math.max(0,Math.min(1,e.lungeT/maxLunge)))*Math.PI);ctx.translate(0,lk*17);ctx.scale(1+lk*0.11,1+lk*0.11)}if(isBossTierEnemy(e)&&e.bsState==="anim"){if(e.bsAt<0.34){const cp=e.bsAt/0.34;ctx.translate(Math.sin(G.time*95)*3.5*cp,6*cp);ctx.scale(1+0.04*cp,1-0.06*cp)}else{const rp=Math.min(1,(e.bsAt-0.34)/0.52);const rk=Math.sin(Math.min(1,rp*1.45)*Math.PI);ctx.translate(Math.sin(G.time*80)*2.5*(1-rp),20*rk);ctx.scale(1+0.14*rk,1+0.14*rk)}}if(G.phase==="lost"||G.over==="lose"){ctx.translate(0,-Math.abs(Math.sin(G.time*5.5))*8)}ctx.scale(spawnScale,spawnScale);if(spr.isV2){ctx.imageSmoothingEnabled=true;if(e.boss&&e.enraged&&!e.dead){ctx.save();ctx.globalAlpha=0.17+0.07*Math.sin(G.time*6);ctx.fillStyle="#e02318";ctx.beginPath();ctx.arc(0,-geo.h*0.52,geo.w*0.62,0,Math.PI*2);ctx.fill();ctx.restore();ctx.shadowBlur=0}const deadAlpha=e.dead?(G.finState?1:1-e.fallA*0.85):1;ctx.globalAlpha=deadAlpha;let poseKey="idle";if(e.dead){poseKey="dizzy"}else if(e.boss&&G.phase==="bossIntro"){poseKey=spr.poses.roar?"roar":"idle"}else if(isBossTierEnemy(e)&&e.bsState==="telegraph"){poseKey="idle"}else if(isBossTierEnemy(e)&&e.bsState==="anim"){if(spr.poses.rockStun2||spr.poses.rockStun){poseKey=spr.poses.rockStun2?"rockStun2":"rockStun"}else if(spr.poses.spFollow&&e.bsAt>=0.34){poseKey="spFollow"}else if(spr.poses.spPose){poseKey="spPose"}else{poseKey=spr.poses.bananaSling?"bananaSling":"attack"}}else if(e.lungeT>0||(G.timeStopT<=0&&G.phase==="fighting"&&G.enemyAtkT<=Math.max(0.18,Math.min(0.32,enemyCurInterval()*0.22)))){const isShogun=e.idx===29||e.name==="Shogun Warlord";const curI=enemyCurInterval();const windupDur=Math.max(0.18,Math.min(0.32,curI*0.22));const maxL=e.lungeDur||0.36;if(e.lungeT<=0&&G.enemyAtkT<=windupDur){if(spr.poses.atkWindup&&(isShogun?G.enemyAtkT>windupDur*0.5:G.enemyAtkT>windupDur*0.4)){poseKey="atkWindup"}else if(spr.poses.attack1){poseKey="attack1"}else{poseKey="attack"}}else if(e.lungeT>0){if(e.sigLunge&&!e.boss&&spr.poses.spPose){poseKey=(spr.poses.spFollow&&e.lungeT<=maxL*0.62)?"spFollow":"spPose"}else if(spr.poses.atkFollow&&e.lungeT<=maxL*0.5){poseKey="atkFollow"}else{poseKey=spr.poses.attack2?"attack2":"attack"}}else{poseKey="attack"}}else if(e.enraged&&spr.poses.enrage){poseKey="enrage"}else if((dizzy||isStunned)&&spr.poses.dizzy){poseKey="dizzy"}let activePose=spr.getPose(poseKey);const isPoseReady=p=>p&&p.ready&&!p.isBlank&&p.img&&p.img.width>0;if(!isPoseReady(activePose)){if(isPoseReady(spr.poses&&spr.poses.idle)){activePose=spr.poses.idle;}else if(spr.poses){for(const p of Object.values(spr.poses)){if(isPoseReady(p)){activePose=p;break;}}}}const baseScale=geo.h/spr.refH;const maxScaleY=(geo.feetY-16)/Math.max(1,activePose.h||1);const maxScaleX=(W-24)/Math.max(1,activePose.w||1);const scale=Math.min(baseScale,maxScaleY,maxScaleX)*(typeof activePose.gs==="number"?activePose.gs:1);const dw=(activePose.w||1)*scale,dh=(activePose.h||1)*scale;const gBot=(typeof activePose.gBot==="number")?activePose.gBot:1,gTop=(typeof activePose.gTop==="number")?activePose.gTop:0,gCx=(typeof activePose.gCx==="number")?activePose.gCx:0.5;const yOff=dh*(1-gBot)+(typeof activePose.gy==="number"?dh*activePose.gy:0);const atkPose=(poseKey==="attack"||poseKey==="attack1"||poseKey==="attack2"||poseKey==="bananaSling"||poseKey==="roar"||poseKey==="enrage"||poseKey==="atkWindup"||poseKey==="atkFollow"||poseKey==="spPose"||poseKey==="spFollow");let xOff=dw*(0.5-gCx)*(activePose.gFull?1:(atkPose?0.45:1));xOff=Math.max(-dw*0.18,Math.min(dw*0.18,xOff));const sprReady = !spr.isV2 || isPoseReady(activePose);if(!sprReady)requestDraw();
@@ -8227,7 +8288,7 @@ ctx.save();ctx.globalAlpha=perfWin?0.95:0.45+0.35*pulse;ctx.strokeStyle=perfWin?
 if(lockedManual){mAlpha=0.55}
 for(const gh of ghosts)drawHandSprite(img,gh.p.x,gh.p.y,handH,gh.p.r,{flip:handFlip,alpha:gh.a,sx,sy});
 drawHandSprite(img,pos.x,pos.y,handH,rot,{flip:handFlip,sx,sy,alpha:mAlpha,filter:mFilter,glow:mGlow,glowColor:mGlowColor});
-if(lockedManual&&G.phase==="fighting"){ctx.save();ctx.fillStyle="rgba(120,150,210,.9)";ctx.font="800 16px Nunito, sans-serif";ctx.textAlign="center";for(let zi=0;zi<2;zi++){const zt=((G.time*0.55+zi*0.5)%1);ctx.globalAlpha=0.85*(1-zt);ctx.fillText("Z",pos.x+(side==="R"?-1:1)*(handW*0.34+zt*8),pos.y-handH*0.42-zt*26)}ctx.restore()}};drawOne("L");if(!awake){ctx.fillStyle="rgba(70,90,140,.75)";ctx.font="800 15px Nunito, sans-serif";ctx.textAlign="center";for(const z of G.zzz){ctx.globalAlpha=Math.max(0,0.8-z.t*0.5);ctx.fillText("Z",z.x,z.y)}ctx.globalAlpha=1}drawOne("R")}function drawFx(){for(const f of G.frags){const k=f.t/f.life;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.globalAlpha=k>0.55?1-(k-0.55)/0.45:1;ctx.fillStyle=f.col;ctx.fillRect(-f.size/2,-f.size/2,f.size,f.size*0.82);ctx.restore()}ctx.globalAlpha=1;for(const pf of G.poofs){const k=pf.t/pf.life;ctx.fillStyle="rgba(122,102,80,1)";for(let i=0;i<5;i++){const off=(i-2)*22,r=7+k*15-Math.abs(i-2)*1.6;ctx.globalAlpha=(1-k)*0.45;ctx.beginPath();ctx.arc(pf.x+off*(0.6+k),pf.y-k*12+Math.abs(i-2)*3,Math.max(2,r),0,Math.PI*2);ctx.fill()}}ctx.globalAlpha=1;for(const im of G.impacts){const big=im.tag==="crit"||im.tag==="heavy"||im.tag==="ultimate";const base=im.tag==="ultimate"?46:im.tag==="heavy"?36:big?30:20;const k=im.t/im.life,R=base+k*(big?52:32);ctx.save();ctx.translate(im.x,im.y);ctx.rotate(big?0.4:-0.2);ctx.globalAlpha=1-k;ctx.strokeStyle=big?"#d63c30":"#f2b01e";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,R*1.08,0,Math.PI*2);ctx.stroke();ctx.fillStyle=big?"#ffcf3f":"#fff3da";ctx.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,rr=i%2?R*0.42:R;const px=Math.cos(a)*rr,py=Math.sin(a)*rr;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)}ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}ctx.globalAlpha=1;for(const p of G.bursts){const k=p.t/p.life;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=1-k;ctx.fillStyle=p.col;if(p.shape==="coin"){ctx.beginPath();ctx.ellipse(0,0,p.size*0.62,p.size,0,0,Math.PI*2);ctx.fill()}else if(p.shape==="shard"){ctx.beginPath();ctx.moveTo(0,-p.size);ctx.lineTo(p.size*0.55,p.size*0.7);ctx.lineTo(-p.size*0.55,p.size*0.7);ctx.closePath();ctx.fill()}else ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.8);ctx.restore()}ctx.globalAlpha=1;for(const c of G.claws){const k=c.t/c.life;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);ctx.globalAlpha=(1-k)*0.9;ctx.strokeStyle="#ff5a2a";ctx.lineWidth=c.big?5:3.5;ctx.lineCap="round";for(let j=-1;j<=1;j++){ctx.beginPath();ctx.arc(j*7,-4,(c.big?26:18)+j*3,Math.PI*1.15,Math.PI*1.75);ctx.stroke()}ctx.restore()}ctx.globalAlpha=1;if(G.voidT>0&&G.enemy){const geoF=enemyGeom();ctx.fillStyle="rgba(124,58,237,"+Math.min(0.34,G.voidT*0.8).toFixed(3)+")";ctx.fillRect(geoF.cx-geoF.w/2,geoF.feetY-geoF.h,geoF.w,geoF.h)}if(G.enemy&&(G.enemy.freezeT||0)>0&&!G.enemy.dead){const geoFz=enemyGeom();ctx.fillStyle="rgba(125,211,252,0.30)";ctx.fillRect(geoFz.cx-geoFz.w/2,geoFz.feetY-geoFz.h,geoFz.w,geoFz.h);ctx.font="900 24px Nunito, sans-serif";ctx.textAlign="center";ctx.fillStyle="#e0f2fe";ctx.fillText("\u{1F9CA}",geoFz.cx,geoFz.feetY-geoFz.h-6);ctx.fillStyle="rgba(224,242,254,0.9)";ctx.fillText("❄",geoFz.cx-geoFz.w*0.32,geoFz.feetY-geoFz.h*0.5);ctx.fillText("❄",geoFz.cx+geoFz.w*0.32,geoFz.feetY-geoFz.h*0.68)}for(const c of G.coinsFx){const rx=Math.max(2.4,8*(0.3+0.7*Math.abs(Math.cos(c.t*9+c.idx*1.3))));ctx.fillStyle="#f2b01e";ctx.strokeStyle="#b97e08";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(c.x,c.y,rx,8,0,0,Math.PI*2);ctx.fill();ctx.stroke();if(rx>4.5){ctx.beginPath();ctx.ellipse(c.x,c.y,rx*0.5,4,0,0,Math.PI*2);ctx.stroke()}}const sbFx=getSafeStageBounds();
+if(lockedManual&&G.phase==="fighting"){ctx.save();ctx.fillStyle="rgba(120,150,210,.9)";ctx.font="800 16px Nunito, sans-serif";ctx.textAlign="center";for(let zi=0;zi<2;zi++){const zt=((G.time*0.55+zi*0.5)%1);ctx.globalAlpha=0.85*(1-zt);ctx.fillText("Z",pos.x+(side==="R"?-1:1)*(handW*0.34+zt*8),pos.y-handH*0.42-zt*26)}ctx.restore()}};drawOne("L");if(!awake){ctx.fillStyle="rgba(70,90,140,.75)";ctx.font="800 15px Nunito, sans-serif";ctx.textAlign="center";for(const z of G.zzz){ctx.globalAlpha=Math.max(0,0.8-z.t*0.5);ctx.fillText("Z",z.x,z.y)}ctx.globalAlpha=1}drawOne("R")}function drawFx(){for(const f of G.frags){const k=f.t/f.life;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.globalAlpha=k>0.55?1-(k-0.55)/0.45:1;ctx.fillStyle=f.col;ctx.fillRect(-f.size/2,-f.size/2,f.size,f.size*0.82);ctx.restore()}ctx.globalAlpha=1;for(const pf of G.poofs){const k=pf.t/pf.life;ctx.fillStyle="rgba(122,102,80,1)";for(let i=0;i<5;i++){const off=(i-2)*22,r=7+k*15-Math.abs(i-2)*1.6;ctx.globalAlpha=(1-k)*0.45;ctx.beginPath();ctx.arc(pf.x+off*(0.6+k),pf.y-k*12+Math.abs(i-2)*3,Math.max(2,r),0,Math.PI*2);ctx.fill()}}ctx.globalAlpha=1;for(const im of G.impacts){const big=im.tag==="crit"||im.tag==="heavy"||im.tag==="ultimate";const base=im.tag==="ultimate"?46:im.tag==="heavy"?36:big?30:20;const k=im.t/im.life,R=base+k*(big?52:32);ctx.save();ctx.translate(im.x,im.y);ctx.rotate(big?0.4:-0.2);ctx.globalAlpha=1-k;ctx.strokeStyle=big?"#d63c30":"#f2b01e";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,R*1.08,0,Math.PI*2);ctx.stroke();ctx.fillStyle=big?"#ffcf3f":"#fff3da";ctx.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,rr=i%2?R*0.42:R;const px=Math.cos(a)*rr,py=Math.sin(a)*rr;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)}ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}ctx.globalAlpha=1;for(const p of G.bursts){const k=p.t/p.life;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.globalAlpha=1-k;ctx.fillStyle=p.col;if(p.shape==="coin"){ctx.beginPath();ctx.ellipse(0,0,p.size*0.62,p.size,0,0,Math.PI*2);ctx.fill()}else if(p.shape==="shard"){ctx.beginPath();ctx.moveTo(0,-p.size);ctx.lineTo(p.size*0.55,p.size*0.7);ctx.lineTo(-p.size*0.55,p.size*0.7);ctx.closePath();ctx.fill()}else ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.8);ctx.restore()}ctx.globalAlpha=1;for(const c of G.claws){const k=c.t/c.life;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);ctx.globalAlpha=(1-k)*0.9;ctx.strokeStyle="#ff5a2a";ctx.lineWidth=c.big?5:3.5;ctx.lineCap="round";for(let j=-1;j<=1;j++){ctx.beginPath();ctx.arc(j*7,-4,(c.big?26:18)+j*3,Math.PI*1.15,Math.PI*1.75);ctx.stroke()}ctx.restore()}ctx.globalAlpha=1;if(G.voidT>0&&G.enemy){const geoF=enemyGeom();ctx.fillStyle="rgba(124,58,237,"+Math.min(0.34,G.voidT*0.8).toFixed(3)+")";ctx.fillRect(geoF.cx-geoF.w/2,geoF.feetY-geoF.h,geoF.w,geoF.h)}if(G.enemy&&(G.enemy.freezeT||0)>0&&!G.enemy.dead){const geoFz=enemyGeom();ctx.fillStyle="rgba(125,211,252,0.30)";ctx.fillRect(geoFz.cx-geoFz.w/2,geoFz.feetY-geoFz.h,geoFz.w,geoFz.h);ctx.font="900 24px Nunito, sans-serif";ctx.textAlign="center";ctx.fillStyle="#e0f2fe";drawCanvasIcon(ctx,"ice",geoFz.cx,geoFz.feetY-geoFz.h-6,24,"#e0f2fe");ctx.fillStyle="rgba(224,242,254,0.9)";drawCanvasIcon(ctx,"snow",geoFz.cx-geoFz.w*0.32,geoFz.feetY-geoFz.h*0.5,20,"#e0f2fe");drawCanvasIcon(ctx,"snow",geoFz.cx+geoFz.w*0.32,geoFz.feetY-geoFz.h*0.68,20,"#e0f2fe")}for(const c of G.coinsFx){const rx=Math.max(2.4,8*(0.3+0.7*Math.abs(Math.cos(c.t*9+c.idx*1.3))));ctx.fillStyle="#f2b01e";ctx.strokeStyle="#b97e08";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(c.x,c.y,rx,8,0,0,Math.PI*2);ctx.fill();ctx.stroke();if(rx>4.5){ctx.beginPath();ctx.ellipse(c.x,c.y,rx*0.5,4,0,0,Math.PI*2);ctx.stroke()}}const sbFx=getSafeStageBounds();
 const maxRightAt=(y)=>(y>=sbFx.railTop-18&&y<=sbFx.railBot+12)?sbFx.maxRight:(W-10);
 ctx.textAlign="center";ctx.textBaseline="middle";
 for(const cn of G.coinNums){
@@ -8249,7 +8310,7 @@ for(const cn of G.coinNums){
   ctx.fillStyle=cn.gold?"#fde047":"#f2b01e";ctx.fill();
   ctx.lineWidth=1.8;ctx.strokeStyle="#221407";ctx.stroke();
   ctx.lineWidth=4;ctx.lineJoin="round";ctx.strokeStyle="#221407";ctx.strokeText(cn.text,6,0);
-  ctx.fillStyle=cn.gold?"#fef08a":"#ffcf3f";ctx.fillText(cn.text,6,0);
+  ctx.fillStyle=cn.gold?"#fef08a":"#ffcf3f";ctx.fillText(iconTokenText(cn.text),6,0);
   ctx.restore();
 }
 ctx.globalAlpha=1;ctx.textAlign="center";ctx.textBaseline="middle";
@@ -8279,7 +8340,7 @@ for(const hh of G.heals){
   ctx.fillStyle=bgCol;
   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(-pw/2,-ph/2,pw,ph,9);else ctx.rect(-pw/2,-ph/2,pw,ph);ctx.fill();
   ctx.strokeStyle=bdCol;ctx.lineWidth=1.8;ctx.stroke();
-  ctx.fillStyle=txtCol;ctx.fillText(hh.text,0,0.5);
+  ctx.fillStyle=txtCol;ctx.fillText(iconTokenText(hh.text),0,0.5);
   ctx.restore();
 }
 ctx.globalAlpha=1;
@@ -8335,7 +8396,7 @@ function getDmgStamp(d,isUlt,isCrit,isHeavy,isBig,isWeakMiss,baseFontSz,txt,tagT
     scx.strokeStyle=isUlt?"#fca5a5":isCrit?"#fde047":"#fdba74";scx.lineWidth=1.4;scx.stroke();
     scx.font="900 13px Bungee, Nunito, sans-serif";
     scx.fillStyle=isUlt?"#fef08a":isCrit?"#fef9c3":"#ffedd5";
-    scx.fillText(tagTxt,0,by+bh/2+0.5);
+    scx.fillText(iconTokenText(tagTxt),0,by+bh/2+0.5);
   }
   scx.font=baseFontSz+"px Bungee, Nunito, sans-serif";
   scx.lineWidth=baseFontSz*0.27;
@@ -8349,7 +8410,7 @@ function getDmgStamp(d,isUlt,isCrit,isHeavy,isBig,isWeakMiss,baseFontSz,txt,tagT
   }else{
     scx.fillStyle=d.tag==="miss"?"#d6d3d1":isWeakMiss?"#fb923c":d.tag==="heal"?"#86efac":"#ffffff";
   }
-  scx.fillText(txt,0,0);
+  scx.fillText(iconTokenText(txt),0,0);
   d._stamp={c,ox,oy,w,h};
   d._stampKey=key;
   return d._stamp;
@@ -8369,7 +8430,7 @@ for(const d of G.dmgNums){
   if(d._w==null||d._wt!==txt){ctx.font=baseFontSz+"px Bungee, Nunito, sans-serif";d._w=ctx.measureText(txt).width;d._wt=txt;}
   let tagTxt="",tagW=0;
   if(isBig){
-    tagTxt=isUlt?"👑 ULTIMATE":isCrit?"⚡ CRIT":"💥 HEAVY";
+    tagTxt=isUlt?"[[ico:crown]] ULTIMATE":isCrit?"[[ico:bolt]] CRIT":"[[ico:burst]] HEAVY";
     if(!d._tw){ctx.font="900 13px Bungee, Nunito, sans-serif";d._tw=Math.max(70,Math.ceil(ctx.measureText(tagTxt).width)+20);}
     tagW=d._tw;
   }
@@ -8421,7 +8482,7 @@ function drawFlashCallout(txt,t,dur,fadeT,yPos,cTop,cBot,sb){
   let g=_calloutGradCache[gk];
   if(!g){g=ctx.createLinearGradient(0,-20,0,20);g.addColorStop(0,cTop);g.addColorStop(1,cBot);_calloutGradCache[gk]=g;}
   ctx.fillStyle=g;
-  ctx.fillText(txt,0,0);
+  ctx.fillText(iconTokenText(txt),0,0);
   ctx.restore();
   ctx.globalAlpha=1;
 }
@@ -8953,7 +9014,7 @@ function updateAutoAdvanceBtn(){
   if(endAutoFarmToggleEl){
     const fOn=G.autoMode==="farm";
     endAutoFarmToggleEl.classList.toggle("active",fOn);
-    endAutoFarmToggleEl.textContent=fOn?"🔁 AUTO-FARM: ON":"🔁 AUTO-FARM: OFF";
+    endAutoFarmToggleEl.textContent=fOn?"[[ico:repeat]] AUTO-FARM: ON":"[[ico:repeat]] AUTO-FARM: OFF";
   }
 }
 if(pauseAutoBtn){
@@ -8994,7 +9055,7 @@ if(endAutoFarmToggleEl){
         if(G.over==="victory"&&G.autoMode==="farm"&&againBtnEl&&againBtnEl.style.display!=="none")againBtnEl.click();
       },950);
     }
-    toast(turnOn?"🔁 Auto-Farm ON — loops current stage on win!":"Auto-Farm OFF.",2000);
+    toast(turnOn?"[[ico:repeat]] Auto-Farm ON — loops current stage on win!":"Auto-Farm OFF.",2000);
   });
 }
 if(endFarmPrevBtnEl){
@@ -9027,7 +9088,7 @@ if(endFarmPrevBtnEl){
       updateAutoAdvanceBtn();
       spawnEnemy(false);
       Save.store();
-      toast("🔁 Auto-Farming "+targetName+" — open ATTRIBUTES to upgrade live!",2600);
+      toast("[[ico:repeat]] Auto-Farming "+targetName+" — open ATTRIBUTES to upgrade live!",2600);
     };
     if((G.over==="victory"||G.over==="lose")&&!G.fightMode){Ads.maybeShowAtBreak(goFarmPrev);return}
     goFarmPrev();
@@ -9058,7 +9119,7 @@ function setRunning(v){
   requestDraw();
   const pb=$("pauseBtn"),pIco=$("pauseIco"),pLbl=$("pauseLbl"),po=$("pauseOverlay");
   if(pb){pb.classList.toggle("paused",!G.running);pb.setAttribute("aria-pressed",!G.running?"true":"false");}
-  if(pIco)pIco.textContent=G.running?"⏸":"▶";
+  if(pIco)pIco.textContent=G.running?"[[ico:pause]]":"[[ico:play]]";
   if(pLbl)pLbl.textContent=G.running?"PAUSE":"RESUME";
   if(po){po.style.display=(!G.running&&G.tab==="battle"&&!G.menuOpen&&G.phase==="fighting")?"flex":"none";if(po.style.display==="flex"&&typeof renderPauseEffects==="function")renderPauseEffects();}
   if(typeof updateAutoAdvanceBtn==="function")updateAutoAdvanceBtn();
@@ -9088,10 +9149,10 @@ function updatePerfectDemo(){
     step=4;cls="pd-win";barPct=100;
     if(practice){
       const hits=G._perfectPracticeHits||0;
-      title=hits>=3?"🏆 NICE RHYTHM! 3/3 PERFECTS!":"🎯 PERFECT ×1.5! ("+hits+"/3)";
+      title=hits>=3?"[[ico:trophy]] NICE RHYTHM! 3/3 PERFECTS!":"[[ico:target]] PERFECT ×1.5! ("+hits+"/3)";
       sub=hits>=3?"You nailed the timing! Real fights use a quick white flash (0.12s).":"Wait for the bar to refill and hit the white flash again!";
     }else{
-      title="🎯 PERFECT SLAP! ×1.5 DMG (+1 COMBO)";
+      title="[[ico:target]] PERFECT SLAP! ×1.5 DMG (+1 COMBO)";
       sub="You've got it! In real fights the white flash is quicker (0.12s) — tap right as it lights up!";
     }
   }else if(slaps===0){
@@ -9104,7 +9165,7 @@ function updatePerfectDemo(){
     barPct=Math.max(0,Math.min(84,((now-lastHit)/total)*84));
     if(showEarly){
       cls="pd-early";
-      title="⏳ TOO EARLY — WAIT FOR THE FLASH!";
+      title="[[ico:hourglass]] TOO EARLY — WAIT FOR THE FLASH!";
       sub="Your hand is still cooling down. Watch the bar reach the white zone on the right!";
     }else{
       title="WAIT FOR THE BAR TO FILL…";
@@ -9112,7 +9173,7 @@ function updatePerfectDemo(){
     }
   }else if(now-readyAt<=DEMO_PERFECT_WINDOW_SEC){
     step=3;cls="pd-flash";barPct=100;
-    title="⚡ TAP NOW — PERFECT ×1.5!";
+    title="[[ico:bolt]] TAP NOW — PERFECT ×1.5!";
     sub="The hand & bar are flashing white! Slap right now!";
   }else{
     step=1;barPct=0;
@@ -9142,7 +9203,7 @@ function updatePerfectDemo(){
   if(box.style.display==="none")box.style.display="block";
 }
 function updateSlapBarrageHud(){const el=$("slapBarrage");if(!el)return;const b=G.slapBarrage;el.style.display=b?"block":"none";if(!b)return;const tm=$("sbTime"),tp=$("sbTaps"),dm=$("sbDmg"),fl=$("sbBarFill");if(tm)tm.textContent=Math.max(0,b.t).toFixed(1)+"s";if(tp)tp.textContent=b.taps+" SLAPS";if(dm)dm.textContent=fmtNum(b.totalDmg)+" DMG";if(fl)fl.style.transform="scaleX("+Math.max(0,Math.min(1,b.t/b.dur))+")"}
-function endSlapBarrage(silent){const b=G.slapBarrage;if(!b)return;G.slapBarrage=null;if(G.enemy&&(G.enemy.freezeT||0)>0)G.enemy.freezeT=0;updateSlapBarrageHud();if(!silent)showCombatBanner("⏱ TIME RESUMES — "+b.taps+" SLAPS · "+fmtNum(b.totalDmg)+" DMG","proc");window.__thLastBarrage={taps:b.taps,totalDmg:b.totalDmg}}
+function endSlapBarrage(silent){const b=G.slapBarrage;if(!b)return;G.slapBarrage=null;if(G.enemy&&(G.enemy.freezeT||0)>0)G.enemy.freezeT=0;updateSlapBarrageHud();if(!silent)showCombatBanner("[[ico:timer]] TIME RESUMES — "+b.taps+" SLAPS · "+fmtNum(b.totalDmg)+" DMG","proc");window.__thLastBarrage={taps:b.taps,totalDmg:b.totalDmg}}
 function tickSlapBarrage(dt){const b=G.slapBarrage;if(!b)return;if(!G.enemy||G.enemy.dead||G.phase!=="fighting"){endSlapBarrage(true);return}b.t-=dt;if(G.enemy)G.enemy.freezeT=Math.max(G.enemy.freezeT||0,b.t);updateSlapBarrageHud();if(b.t<=0)endSlapBarrage(false)}
 function barrageTap(hand){const b=G.slapBarrage;if(!b||G.tab!=="battle"||G.menuOpen||G.phase!=="fighting"||!G.running||!G.enemy||G.enemy.dead)return;const now=performance.now()/1000;if(now-b.lastTapAt<0.045)return;b.lastTapAt=now;b.hand=hand||(b.hand==="L"?"R":"L");G.slapHand=b.hand;G._manualAnim=G._manualAnim||{};G._manualAnim[b.hand]={t0:G.time||0,perfect:false};const dmg=applyHit("barrage")||0;b.taps+=1;b.totalDmg+=dmg;G.shake=Math.max(G.shake,Math.min(14,5+b.taps*0.25));if(b.taps%5===0)doHaptic(10);updateSlapBarrageHud();if(!G.enemy||G.enemy.dead)endSlapBarrage(true)}
 {const _sb=$("slapBarrage");if(_sb)_sb.addEventListener("pointerdown",(ev)=>{ev.preventDefault();Sound.unlock();barrageTap()});}
@@ -9196,9 +9257,9 @@ for(const [id,hand] of [["handBtnL","L"],["handBtnR","R"]]){
   const btn=$(id);if(btn)btn.addEventListener("pointerdown",(ev)=>{ev.preventDefault();manualTap(hand)});
 }
 {const b=$("pauseSlapModeBtn");if(b)b.addEventListener("click",()=>{
-  if(G._perfectPractice){toast("🎯 Practice is manual-only — perfect timing!");return}
-  if(!G.autoSlap&&!(autoSlapUnlocked(G.defeated)||G._autoGrandfathered)){toast("⚡ AUTO SLAP unlocks after beating Monkey (#10)");return}
-  G.autoSlap=!G.autoSlap;Save.store();updateManualHud();toast(G.autoSlap?"⚡ AUTO SLAP ON (combo cap halved)":"✋ MANUAL SLAP — tap a hand!");
+  if(G._perfectPractice){toast("[[ico:target]] Practice is manual-only — perfect timing!");return}
+  if(!G.autoSlap&&!(autoSlapUnlocked(G.defeated)||G._autoGrandfathered)){toast("[[ico:bolt]] AUTO SLAP unlocks after beating Monkey (#10)");return}
+  G.autoSlap=!G.autoSlap;Save.store();updateManualHud();toast(G.autoSlap?"[[ico:bolt]] AUTO SLAP ON (combo cap halved)":"[[ico:hand]] MANUAL SLAP — tap a hand!");
 });}
 function toggleBattlePause(){
   if(G.tab!=="battle"||G.menuOpen||G.phase!=="fighting")return;
@@ -9356,7 +9417,7 @@ $("setNotifBtn")?.addEventListener("click",()=>{
   G.settings.notificationsOptIn=next;
   if(next){
     NotificationService.requestPermissionIfNeeded({explicit:true}).then((granted)=>{
-      if(granted===false){G.settings.notifications=false;G.settings.notificationsOptIn=false;G.notifPromptDismissed=true;persistNotifPrefs();renderSettings();updateNotifPromptBanner();Save.store();toast("🔔 Notification permission denied — notifications stay off.",3000);}
+      if(granted===false){G.settings.notifications=false;G.settings.notificationsOptIn=false;G.notifPromptDismissed=true;persistNotifPrefs();renderSettings();updateNotifPromptBanner();Save.store();toast("[[ico:bell]] Notification permission denied — notifications stay off.",3000);}
     }).catch(()=>{});
   }
   else{NotificationService.cancelAllManaged().catch(()=>{});}
@@ -9381,12 +9442,12 @@ $("setNotifTestBtn")?.addEventListener("click",()=>{
   Sound.unlock();
   if(typeof NotificationService.sendTestNotification==="function"){
     NotificationService.sendTestNotification().then((res)=>{
-      if(res&&res.webPreview){toast("🔔 Test preview: native device reminders fire after 3s.",3200);}
-      else if(res&&res.ok){toast("🔔 Test reminder scheduled in 3 seconds!",3000);}
-      else{toast("🔔 Enable notification permission to test reminders.",3000);}
+      if(res&&res.webPreview){toast("[[ico:bell]] Test preview: native device reminders fire after 3s.",3200);}
+      else if(res&&res.ok){toast("[[ico:bell]] Test reminder scheduled in 3 seconds!",3000);}
+      else{toast("[[ico:bell]] Enable notification permission to test reminders.",3000);}
     }).catch(()=>{});
   }else{
-    toast("🔔 Reminders check ready.",2400);
+    toast("[[ico:bell]] Reminders check ready.",2400);
   }
 });
 $("notifPromptYes")?.addEventListener("click",()=>{
@@ -9400,9 +9461,9 @@ $("notifPromptYes")?.addEventListener("click",()=>{
       G.settings.notifications=false;
       G.settings.notificationsOptIn=false;
       persistNotifPrefs();
-      toast("🔔 Permission denied — you can enable later in Settings.",3000);
+      toast("[[ico:bell]] Permission denied — you can enable later in Settings.",3000);
     }else{
-      toast("🔔 Reminders enabled! Quiet hours 10 PM – 8 AM respected.",2800);
+      toast("[[ico:bell]] Reminders enabled! Quiet hours 10 PM – 8 AM respected.",2800);
     }
     renderSettings();
     updateNotifPromptBanner();
@@ -9473,9 +9534,9 @@ function dbgLaunchPrizeAtFloor(floorNum){
 }
 function dbgPreviewOverlay(kind){
   closeDebugModal();
-  if(kind==="win")showModeResult({badge:"🎰 PRIZE FIGHT · CASHED OUT!",head:"CASHED OUT AT FLOOR 5!",sub:"Locked in ×2.60 Streak Multiplier!",stats:[["COINS WON","+125.4K"],["FLOORS CLEARED","5"],["MULTIPLIER","×2.60"],["GEMS WON","+8 💎"],["EMBERS","+3 🔥"]],adDouble:true,board:"prize",primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}});
-  else if(kind==="jackpot")showModeResult({badge:"🪙 VAULT PLINKO",head:"🎰 VAULT JACKPOT!",sub:"Hit the outer 850× Jackpot 2×! Gold poured into your coffers.",stats:[["COINS WON","+1.2M"],["BALLS COST","-50K"],["NET","+1.15M"],["JACKPOTS (850×)","2"],["BEST SINGLE DROP","300K 🪙"],["JACKPOT GEMS","+4 💎"]],primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}});
-  else if(kind==="loss")showModeResult({badge:"🎰 PRIZE FIGHT · BUSTED",head:"BUSTED ON FLOOR 4!",sub:"Salvaged 10% Prize Pot consolation coins.",loss:true,stats:[["COINS WON","+8.5K"],["FLOORS CLEARED","3"],["BEST FLOOR",String(G.prizeBestFloor||4)],["JACKPOT GEMS","0 💎"]],primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}});
+  if(kind==="win")showModeResult({badge:"[[ico:slot]] PRIZE FIGHT · CASHED OUT!",head:"CASHED OUT AT FLOOR 5!",sub:"Locked in ×2.60 Streak Multiplier!",stats:[["COINS WON","+125.4K"],["FLOORS CLEARED","5"],["MULTIPLIER","×2.60"],["GEMS WON","+8 [[ico:gem]]"],["EMBERS","+3 [[ico:flame]]"]],adDouble:true,board:"prize",primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}});
+  else if(kind==="jackpot")showModeResult({badge:"[[ico:coin]] VAULT PLINKO",head:"[[ico:slot]] VAULT JACKPOT!",sub:"Hit the outer 850× Jackpot 2×! Gold poured into your coffers.",stats:[["COINS WON","+1.2M"],["BALLS COST","-50K"],["NET","+1.15M"],["JACKPOTS (850×)","2"],["BEST SINGLE DROP","300K [[ico:coin]]"],["JACKPOT GEMS","+4 [[ico:gem]]"]],primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}});
+  else if(kind==="loss")showModeResult({badge:"[[ico:slot]] PRIZE FIGHT · BUSTED",head:"BUSTED ON FLOOR 4!",sub:"Salvaged 10% Prize Pot consolation coins.",loss:true,stats:[["COINS WON","+8.5K"],["FLOORS CLEARED","3"],["BEST FLOOR",String(G.prizeBestFloor||4)],["JACKPOT GEMS","0 [[ico:gem]]"]],primary:"BACK TO HUB",onPrimary:()=>{hideModeResult();switchTab("home")}});
   else if(kind==="levelup")showLevelUp({oldLevel:Math.max(1,G.level-1),oldMax:Math.max(80,playerMaxHp()-50)});
   else if(kind==="skill")showSkillReward();
   else if(kind==="special"){const sp=(CONFIG.specials||[])[0];if(sp)showSpecialUnlock(sp);}
@@ -9539,7 +9600,7 @@ function openDebugModal(tab){
       else if(act==="fightStage"){const idx=Math.max(0,Math.min(59,(parseInt(inp("dbgSelStage"),10)||1)-1));G.worldFight=null;G.fightMode=null;G.hardMode=(val==="hard");G.current=idx;closeDebugModal();switchTab("battle");}
       else if(act==="setFrontier"){const idx=Math.max(0,Math.min(59,(parseInt(inp("dbgSelStage"),10)||1)-1));G.unlocked=idx+1;G.current=idx;dbgToast("Frontier set to stage "+(idx+1));dbgSyncAll();}
       else if(act==="clearToStage"){const n=parseInt(inp("dbgInClearN"),10)||0;const st=parseInt(inp("dbgInStars"),10)||3;const hd=$("dbgChkHard")?!!$("dbgChkHard").checked:false;dbgClearUpToStage(G,n,{stars:st,hard:hd});dbgToast("Cleared up to stage "+n);dbgSyncAll();}
-      else if(act==="clear60Hard"){dbgClearUpToStage(G,60,{stars:3,hard:true});dbgToast("All 60 stages 3★ + Hard cleared!");dbgSyncAll();}
+      else if(act==="clear60Hard"){dbgClearUpToStage(G,60,{stars:3,hard:true});dbgToast("All 60 stages 3[[ico:star]] + Hard cleared!");dbgSyncAll();}
       else if(act==="fightWorld"){const parts=String(inp("dbgSelWorld")||"0:0").split(":");G.fightMode=null;G.worldFight={world:parseInt(parts[0],10)||0,slot:parseInt(parts[1],10)||0};G.hardMode=(val==="hard");closeDebugModal();switchTab("battle");}
       else if(act==="unlockWorlds"){dbgUnlockWorlds(G,{clearAll:val==="clear",hard:val==="clear"});dbgToast(val==="clear"?"All 12 World foes cleared!":"Worlds Portal unlocked!");dbgSyncAll();}
       else if(act==="forceAnom"){G._debugForceAnomaly=val||null;dbgToast("Forced Anomaly: "+(G._debugForceAnomaly||"Random"));renderDebugConsole();}
@@ -9580,7 +9641,7 @@ function openDebugModal(tab){
 }
 function renderDebugConsole(){
   const lb=$("dbgLiveBar");
-  if(lb)lb.textContent="LV "+G.level+" · STG "+G.unlocked+"/60 · "+fmtNum(G.totalCoins)+" 🪙 · "+fmtNum(G.gems)+" 💎 · "+(G.embers||0)+" 🔥";
+  if(lb)lb.textContent="LV "+G.level+" · STG "+G.unlocked+"/60 · "+fmtNum(G.totalCoins)+" [[ico:coin]] · "+fmtNum(G.gems)+" [[ico:gem]] · "+(G.embers||0)+" [[ico:flame]]";
   document.querySelectorAll("#dbgTabBar [data-dbgtab]").forEach((b)=>b.classList.toggle("active",b.getAttribute("data-dbgtab")===_dbgTab));
   const body=$("dbgTabBody");if(!body)return;
   const fBtn=(label,act,val,on,cls)=>'<button type="button" class="dbg-btn'+(on?" on":"")+(cls?" "+cls:"")+'" data-dbgact="'+act+'" data-val="'+(val||"")+'">'+label+'</button>';
@@ -9590,7 +9651,7 @@ function renderDebugConsole(){
       +'<div class="dbg-row"><span class="dbg-lbl">Coins</span><input id="dbgIn_coins" class="dbg-input" type="number" value="'+Math.floor(G.totalCoins)+'"/>'+fBtn("SET","setRes","coins",false,"pri")+fBtn("+1B","addRes","coins:1000000000")+fBtn("0","zeroRes","coins",false,"danger")+'</div>'
       +'<div class="dbg-row"><span class="dbg-lbl">Gems</span><input id="dbgIn_gems" class="dbg-input" type="number" value="'+Math.floor(G.gems)+'"/>'+fBtn("SET","setRes","gems",false,"pri")+fBtn("+1K","addRes","gems:1000")+fBtn("0","zeroRes","gems",false,"danger")+'</div>'
       +'<div class="dbg-row"><span class="dbg-lbl">Embers</span><input id="dbgIn_embers" class="dbg-input" type="number" value="'+Math.floor(G.embers||0)+'"/>'+fBtn("SET","setRes","embers",false,"pri")+fBtn("+100","addRes","embers:100")+fBtn("0","zeroRes","embers",false,"danger")+'</div>'
-      +'<div class="dbg-row"><span class="dbg-lbl">Event 🎟️</span><input id="dbgIn_eventTokens" class="dbg-input" type="number" value="'+Math.floor((G.event&&G.event.active&&G.event.active.tokens)||0)+'"/>'+fBtn("SET","setRes","eventTokens",false,"pri")+fBtn("+50","addRes","eventTokens:50")+'</div>'
+      +'<div class="dbg-row"><span class="dbg-lbl">Event [[ico:ticket]]</span><input id="dbgIn_eventTokens" class="dbg-input" type="number" value="'+Math.floor((G.event&&G.event.active&&G.event.active.tokens)||0)+'"/>'+fBtn("SET","setRes","eventTokens",false,"pri")+fBtn("+50","addRes","eventTokens:50")+'</div>'
       +'</div>'
       +'<div class="dbg-sec"><div class="dbg-sec-h">Level, Prestige &amp; Mastery</div>'
       +'<div class="dbg-row"><span class="dbg-lbl">Level (1–50)</span><input id="dbgInLevel" class="dbg-input" type="number" min="1" max="50" value="'+G.level+'"/>'+fBtn("SET LV","setLevel","",false,"pri")+'</div>'
@@ -9605,7 +9666,7 @@ function renderDebugConsole(){
       +fBtn("Ads Removed: "+(G.adsRemoved?"ON":"OFF"),"togFlag","noads",G.adsRemoved)
       +fBtn("Offline Miner: "+(G.offlineUnlocked?"ON":"OFF"),"togFlag","offline",G.offlineUnlocked)
       +fBtn("Frenzy Boost: "+(G.frenzyBoostUnlocked?"ON":"OFF"),"togFlag","frenzy",G.frenzyBoostUnlocked)
-      +fBtn("Floating 🐞: "+(_dbgFabOn?"ON":"OFF"),"togFlag","fab",_dbgFabOn)
+      +fBtn("Floating [[ico:bug]]: "+(_dbgFabOn?"ON":"OFF"),"togFlag","fab",_dbgFabOn)
       +'</div></div>';
   }else if(_dbgTab==="build"){
     const attrHtml=(CONFIG.attrOrder||[]).map((k)=>{
@@ -9621,8 +9682,8 @@ function renderDebugConsole(){
     const finOpts=FIN_ORDER.map((fid)=>'<option value="'+fid+'"'+(G.finisher===fid?" selected":"")+'>'+escHtml((FIN_FLAVOR[fid]&&FIN_FLAVOR[fid].name)||fid)+'</option>').join("");
     body.innerHTML=
       '<div class="dbg-sec"><div class="dbg-sec-h">Quick Build Presets</div><div class="dbg-grid-2">'
-      +fBtn("⚡ MAX ALL ATTRS","maxAllAttrs","",false,"pri")+fBtn("🔄 RESET ATTRS","resetAttrs","",false,"danger")
-      +fBtn("🌀 UNLOCK WORLD GEAR","worldsGear","",false,"warn")+fBtn("👑 MAX ENTIRE BUILD","maxBuild","",false,"on")
+      +fBtn("[[ico:bolt]] MAX ALL ATTRS","maxAllAttrs","",false,"pri")+fBtn("[[ico:repeat]] RESET ATTRS","resetAttrs","",false,"danger")
+      +fBtn("[[ico:cyclone]] UNLOCK WORLD GEAR","worldsGear","",false,"warn")+fBtn("[[ico:crown]] MAX ENTIRE BUILD","maxBuild","",false,"on")
       +'</div></div>'
       +'<div class="dbg-sec"><div class="dbg-sec-h">Attributes (Lv '+G.level+')</div>'+attrHtml+'</div>'
       +'<div class="dbg-sec"><div class="dbg-sec-h">Skills ('+G.skills.length+'/'+CONFIG.skills.length+')<div>'+fBtn("ALL","allSkills","",false,"pri")+" "+fBtn("RESET","resetSkills","",false,"danger")+'</div></div><div class="dbg-chips">'+skillChips+'</div></div>'
@@ -9639,55 +9700,55 @@ function renderDebugConsole(){
     body.innerHTML=
       '<div class="dbg-sec"><div class="dbg-sec-h">Jump to Campaign Stage</div>'
       +'<div class="dbg-row"><select id="dbgSelStage" class="dbg-select">'+stOpts+'</select></div>'
-      +'<div class="dbg-grid-3">'+fBtn("⚔️ NORMAL","fightStage","norm",false,"pri")+fBtn("🔥 HARD","fightStage","hard",false,"warn")+fBtn("📍 FRONTIER","setFrontier")+'</div>'
+      +'<div class="dbg-grid-3">'+fBtn("[[ico:swords]] NORMAL","fightStage","norm",false,"pri")+fBtn("[[ico:flame]] HARD","fightStage","hard",false,"warn")+fBtn("[[ico:pin]] FRONTIER","setFrontier")+'</div>'
       +'</div>'
       +'<div class="dbg-sec"><div class="dbg-sec-h">Campaign Progress Editor</div>'
       +'<div class="dbg-row"><span class="dbg-lbl">Clear 0–60</span><input id="dbgInClearN" class="dbg-input" type="number" min="0" max="60" value="'+highestStageCleared()+'"/><span class="dbg-lbl" style="min-width:34px">Stars</span><input id="dbgInStars" class="dbg-input" style="max-width:48px" type="number" min="1" max="3" value="3"/></div>'
-      +'<div class="dbg-row"><label style="font-size:11.5px;font-weight:800;display:flex;align-items:center;gap:5px"><input id="dbgChkHard" type="checkbox"/> Include Hard Clear</label>'+fBtn("APPLY CLEAR","clearToStage","",false,"pri")+fBtn("ALL 60 3★+HARD","clear60Hard","",false,"on")+'</div>'
+      +'<div class="dbg-row"><label style="font-size:11.5px;font-weight:800;display:flex;align-items:center;gap:5px"><input id="dbgChkHard" type="checkbox"/> Include Hard Clear</label>'+fBtn("APPLY CLEAR","clearToStage","",false,"pri")+fBtn("ALL 60 3[[ico:star]]+HARD","clear60Hard","",false,"on")+'</div>'
       +'</div>'
       +'<div class="dbg-sec"><div class="dbg-sec-h">World Realms (Asura &amp; Shadow)</div>'
-      +'<div class="dbg-row"><select id="dbgSelWorld" class="dbg-select">'+wOpts.join("")+'</select>'+fBtn("⚔️ FIGHT","fightWorld","norm",false,"pri")+fBtn("🔥 HARD","fightWorld","hard",false,"warn")+'</div>'
-      +'<div class="dbg-grid-2">'+fBtn("🔓 OPEN WORLDS","unlockWorlds","open")+fBtn("🏆 CLEAR ALL 12 (HARD)","unlockWorlds","clear",false,"on")+'</div>'
+      +'<div class="dbg-row"><select id="dbgSelWorld" class="dbg-select">'+wOpts.join("")+'</select>'+fBtn("[[ico:swords]] FIGHT","fightWorld","norm",false,"pri")+fBtn("[[ico:flame]] HARD","fightWorld","hard",false,"warn")+'</div>'
+      +'<div class="dbg-grid-2">'+fBtn("[[ico:unlock]] OPEN WORLDS","unlockWorlds","open")+fBtn("[[ico:trophy]] CLEAR ALL 12 (HARD)","unlockWorlds","clear",false,"on")+'</div>'
       +'</div>'
       +'<div class="dbg-sec"><div class="dbg-sec-h">Force Next Campaign Anomaly</div><div class="dbg-chips">'
-      +[["","Random"],["pinata","🪅 Piñata"],["sudden","💀 Sudden Death"],["storm","🎯 Storm"],["berserk","😤 Berserk"]].map(([k,lbl])=>fBtn(lbl,"forceAnom",k,fa===k,"dbg-chip")).join("")
+      +[["","Random"],["pinata","[[ico:party]] Piñata"],["sudden","[[ico:skull]] Sudden Death"],["storm","[[ico:target]] Storm"],["berserk","[[ico:anger]] Berserk"]].map(([k,lbl])=>fBtn(lbl,"forceAnom",k,fa===k,"dbg-chip")).join("")
       +'</div></div>';
   }else if(_dbgTab==="modes"){
     const condOpts=CHALLENGE_CONDITIONS.map((c)=>'<option value="'+c.id+'">'+escHtml(c.icon+" "+c.name+" ("+c.tier.toUpperCase()+")")+'</option>').join("");
     const chalEnemyOpts=Array.from({length:60},(_,i)=>'<option value="'+i+'">#'+(i+1)+" "+escHtml((ENEMIES[i]&&ENEMIES[i].name)||"Foe")+'</option>').join("");
     body.innerHTML=
       '<div class="dbg-sec"><div class="dbg-sec-h">Timers, Charges &amp; Daily Limits</div>'
-      +fBtn("⚡ CLEAR ALL COOLDOWNS, RETRIES & DAILY CAPS","clearCds","",false,"pri")
+      +fBtn("[[ico:bolt]] CLEAR ALL COOLDOWNS, RETRIES & DAILY CAPS","clearCds","",false,"pri")
       +'</div>'
       +'<div class="dbg-sec"><div class="dbg-sec-h">Daily Challenge Sandbox (Test Any of 55 Rules)</div>'
       +'<div class="dbg-row"><select id="dbgSelCond" class="dbg-select">'+condOpts+'</select></div>'
-      +'<div class="dbg-row"><select id="dbgSelChalEnemy" class="dbg-select">'+chalEnemyOpts+'</select>'+fBtn("⚔️ LAUNCH","goChallenge","",false,"warn")+'</div>'
+      +'<div class="dbg-row"><select id="dbgSelChalEnemy" class="dbg-select">'+chalEnemyOpts+'</select>'+fBtn("[[ico:swords]] LAUNCH","goChallenge","",false,"warn")+'</div>'
       +'</div>'
       +'<div class="dbg-sec"><div class="dbg-sec-h">Launch Modes Immediately</div>'
-      +'<div class="dbg-row"><span class="dbg-lbl">Prize Floor</span><input id="dbgInPrizeFloor" class="dbg-input" type="number" min="1" max="30" value="1"/>'+fBtn("🎰 OPEN PRIZE","goPrize","",false,"pri")+'</div>'
-      +'<div class="dbg-grid-2">'+fBtn("🪙 VAULT PLINKO","goPlinko","",false,"on")+fBtn("⚡ GOLDEN BLITZ","goBlitz","",false,"warn")+'</div>'
+      +'<div class="dbg-row"><span class="dbg-lbl">Prize Floor</span><input id="dbgInPrizeFloor" class="dbg-input" type="number" min="1" max="30" value="1"/>'+fBtn("[[ico:slot]] OPEN PRIZE","goPrize","",false,"pri")+'</div>'
+      +'<div class="dbg-grid-2">'+fBtn("[[ico:coin]] VAULT PLINKO","goPlinko","",false,"on")+fBtn("[[ico:bolt]] GOLDEN BLITZ","goBlitz","",false,"warn")+'</div>'
       +'</div>'
       +'<div class="dbg-sec"><div class="dbg-sec-h">Preview All Post-Event UI Popups</div><div class="dbg-grid-3">'
-      +fBtn("🏆 Mode Win","preview","win")+fBtn("🎰 Jackpot","preview","jackpot")+fBtn("💀 Mode Loss","preview","loss")
-      +fBtn("⬆️ Level Up","preview","levelup")+fBtn("🥊 Skill","preview","skill")+fBtn("⚡ Special","preview","special")
-      +fBtn("🎮 Mode Unlock","preview","mode")+fBtn("🃏 Buff Draft","preview","draft")+fBtn("💰 Offline","preview","away")
+      +fBtn("[[ico:trophy]] Mode Win","preview","win")+fBtn("[[ico:slot]] Jackpot","preview","jackpot")+fBtn("[[ico:skull]] Mode Loss","preview","loss")
+      +fBtn("[[ico:up]] Level Up","preview","levelup")+fBtn("[[ico:glove]] Skill","preview","skill")+fBtn("[[ico:bolt]] Special","preview","special")
+      +fBtn("[[ico:gamepad]] Mode Unlock","preview","mode")+fBtn("[[ico:joker]] Buff Draft","preview","draft")+fBtn("[[ico:bag]] Offline","preview","away")
       +'</div></div>';
   }else{
     const e=G.enemy;
     body.innerHTML=
       '<div class="dbg-sec"><div class="dbg-sec-h">Live Fight Controls ('+(e?(escHtml(e.name)+" · "+fmtNum(e.hp)+"/"+fmtNum(e.maxHp)):"No Active Fight")+')</div>'
-      +'<div class="dbg-grid-2">'+fBtn("💥 INSTANT KO","combatAct","ko",false,"on")+fBtn("💀 INSTANT LOSE","combatAct","lose",false,"danger")+'</div>'
+      +'<div class="dbg-grid-2">'+fBtn("[[ico:burst]] INSTANT KO","combatAct","ko",false,"on")+fBtn("[[ico:skull]] INSTANT LOSE","combatAct","lose",false,"danger")+'</div>'
       +'<div class="dbg-grid-3">'+fBtn("Enemy 1%","combatAct","e1")+fBtn("Enemy 50%","combatAct","e50")+fBtn("Enemy 100%","combatAct","e100")+'</div>'
-      +'<div class="dbg-grid-2">'+fBtn("❤️ Full HP","combatAct","pfull")+fBtn("🔥 Frenzy 100%","combatAct","frenzy")+fBtn("⚡ Zero Spec CDs","combatAct","resetCd")+fBtn("💫 Stun 5s","combatAct","stun")+'</div>'
+      +'<div class="dbg-grid-2">'+fBtn("[[ico:heart]] Full HP","combatAct","pfull")+fBtn("[[ico:flame]] Frenzy 100%","combatAct","frenzy")+fBtn("[[ico:bolt]] Zero Spec CDs","combatAct","resetCd")+fBtn("[[ico:sparkles]] Stun 5s","combatAct","stun")+'</div>'
       +'</div>'
       +'<div class="dbg-sec"><div class="dbg-sec-h">Save JSON Backup / Transfer / Reset</div>'
       +'<textarea id="dbgSaveBox" class="dbg-textarea" placeholder="Click EXPORT to view/copy current JSON save, or paste JSON / TH3 save to import..."></textarea>'
-      +'<div class="dbg-grid-3">'+fBtn("📤 EXPORT","exportSave","",false,"pri")+fBtn("📥 IMPORT","importSave","",false,"warn")+fBtn("💣 WIPE SAVE","wipeSave","",false,"danger")+'</div>'
+      +'<div class="dbg-grid-3">'+fBtn("[[ico:inbox]] EXPORT","exportSave","",false,"pri")+fBtn("[[ico:inbox]] IMPORT","importSave","",false,"warn")+fBtn("[[ico:bomb]] WIPE SAVE","wipeSave","",false,"danger")+'</div>'
       +'</div>';
   }
 }
 function renderDebug(){const p=$("debugPanel");const row=$("dbgToggleBtn")?.closest(".set-row");const allowed=allowDebugTools();if(!allowed){G.debugUnlocked=false;G.debugGod=false;G.debugOpen=false;G.testMode=false;if(row)row.style.display="none";if(p)p.style.display="none";syncDebugFab();return}if(row)row.style.display="";G.debugUnlocked=true;if(p)p.style.display=G.debugOpen?"":"none";const setT=(id,on)=>{const b=$(id);if(b){b.textContent=on?"ON":"OFF";b.classList.toggle("off",!on);b.setAttribute("aria-pressed",on?"true":"false")}};setT("dbgToggleBtn",_dbgFabOn);setT("dbgGodBtn",G.debugGod);setT("dbgTestBtn",G.testMode);syncDebugFab();}
-function debugMaxBuild(){if(!allowDebugTools())return;G.level=50;G.unlocked=60;G.gameCompleted=true;if(CONFIG.attrOrder)for(const k of CONFIG.attrOrder)G.attrs[k]=attrPermanentMax(k);G.skills=CONFIG.skills.map(function(s){return s.id});for(const sp of CONFIG.specials){G.specials[sp.id]=Math.max(G.specials[sp.id]||0,5)}for(let i=0;i<60;i++)G.defeated.add(i);G.arts=(CONFIG.worldArts||[]).map(function(a){return a.id});G.relics={};for(const r of (CONFIG.relics||[]))G.relics[r.id]=3;G.dragonMastery=Math.max(G.dragonMastery||0,2);Save.store();updateCoinHud();updateGemHud();renderAttrs();showCombatBanner("\uD83D\uDC1E DEBUG \u2014 MAX BUILD","proc")}
+function debugMaxBuild(){if(!allowDebugTools())return;G.level=50;G.unlocked=60;G.gameCompleted=true;if(CONFIG.attrOrder)for(const k of CONFIG.attrOrder)G.attrs[k]=attrPermanentMax(k);G.skills=CONFIG.skills.map(function(s){return s.id});for(const sp of CONFIG.specials){G.specials[sp.id]=Math.max(G.specials[sp.id]||0,5)}for(let i=0;i<60;i++)G.defeated.add(i);G.arts=(CONFIG.worldArts||[]).map(function(a){return a.id});G.relics={};for(const r of (CONFIG.relics||[]))G.relics[r.id]=3;G.dragonMastery=Math.max(G.dragonMastery||0,2);Save.store();updateCoinHud();updateGemHud();renderAttrs();showCombatBanner("[[ico:bug]] DEBUG \u2014 MAX BUILD","proc")}
 $("dbgOpenBtn")?.addEventListener("click",()=>{if(!allowDebugTools())return;Sound.unlock();openDebugModal();});
 $("debugFab")?.addEventListener("click",()=>{if(!allowDebugTools())return;Sound.unlock();openDebugModal();});
 $("dbgToggleBtn")?.addEventListener("click",()=>{if(!allowDebugTools())return;_dbgFabOn=!_dbgFabOn;SafeStore.set("th_debug_fab",_dbgFabOn?"1":"0");G.debugOpen=_dbgFabOn;renderDebug();});
@@ -9787,7 +9848,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)handleAppHi
 window.addEventListener("blur",handleAppHide);
 window.addEventListener("focus",handleAppShow);
 window.addEventListener("pagehide",handleAppHide);
-window.addEventListener("pageshow",handleAppShow);window.addEventListener("beforeunload",()=>Save.store(true));window.addEventListener("online",()=>{flushWeeklySubmissions()});if(window.__bootSet)window.__bootSet(45,"Loading your save…");const saved=Save.load();let savedLastSeen=0,savedPending=null;if(saved){anchorTrustedClock(saved.clockHighWaterMs||0,saved.lastSeen||0);G.totalCoins=saved.coins;G.kills=saved.kills||0;G.level=saved.level||1;G.beltGrandfatherLv=typeof saved.beltGrandfatherLv==="number"?saved.beltGrandfatherLv:G.level;G.attrs=Object.assign(defaultAttrs(),saved.attrs||{});for(const k of Object.keys(G.attrs)){if(CONFIG.attrs[k]&&CONFIG.attrs[k].maxLevel)G.attrs[k]=Math.min(CONFIG.attrs[k].maxLevel,G.attrs[k]);}G.unlocked=Math.max(1,Math.min(ENEMIES.length,saved.unlocked||1));G.defeated=new Set(saved.defeated||[]);G.current=Math.max(0,Math.min(ENEMIES.length-1,saved.current||0));if(G.current>=G.unlocked)G.current=G.unlocked-1;G.autoSlap=resolveAutoSlapDefault(saved);G._autoGrandfathered=typeof saved.autoSlap!=="boolean"&&G.autoSlap;G.autoGuideShown=saved.autoGuideShown===true||(Array.isArray(saved.defeated)&&saved.defeated.some((i)=>i>9));G.perfectDemoDone=saved.perfectDemoDone===true||(saved.kills||0)>0||(Array.isArray(saved.defeated)&&saved.defeated.length>0);G.pendingAutoGuide=!G.autoGuideShown&&Array.isArray(saved.defeated)&&saved.defeated.indexOf(9)>=0;G.panelOpen=false;G.skills=Array.isArray(saved.skills)&&saved.skills.length?saved.skills.slice():["basic"];G.skills=G.skills.filter((id)=>CONFIG.skills.some((s)=>s.id===id));if(G.skills.indexOf("basic")<0)G.skills.unshift("basic");G.stats=Object.assign(defaultStats(),saved.stats||{});if(!saved.stats)G.stats.fightsWon=G.kills;G.enemyRecords=saved.records&&typeof saved.records==="object"?saved.records:{};if(G.skills.indexOf("frenzy")<0&&(G.stats.frenzies||0)>0)G.skills.push("frenzy");G.specials={};if(saved.specials&&typeof saved.specials==="object")for(const sp of CONFIG.specials){const lv=saved.specials[sp.id];if(typeof lv==="number"&&lv>=1)G.specials[sp.id]=Math.min(sp.maxLevel||5,Math.floor(lv))}if(saved.specials&&typeof saved.specials.goldHand==="number"&&saved.specials.goldHand>=1&&!G.specials.restoreHealth){const _gh=Math.floor(saved.specials.goldHand);G.specials.restoreHealth=Math.min(4,_gh);if(_gh>=5)G.totalCoins=(G.totalCoins||0)+5700000000;setTimeout(()=>toast("💚 Coin Shower became Restore Health LV "+G.specials.restoreHealth+(_gh>=5?" · final upgrade refunded":""),4200),1200)}for(const sp of CONFIG.specials)if(G.defeated.has(sp.boss)&&!G.specials[sp.id])G.specials[sp.id]=1;if(typeof saved.frenzyMeter==="number")G.frenzyMeter=Math.max(0,Math.min(100,saved.frenzyMeter));for(const idx of G.defeated)if(!G.enemyRecords[idx])G.enemyRecords[idx]={k:1,f:0};G.achievements=Array.isArray(saved.achievements)?saved.achievements.filter((id)=>ACHIEVEMENTS.some((a)=>a.id===id)):[];G.claimedAchievements=Array.isArray(saved.claimedAchievements)?saved.claimedAchievements.filter((id)=>G.achievements.indexOf(id)>=0&&ACHIEVEMENTS.some((a)=>a.id===id)):[];G.worldsDefeated=(function(){const wd=saved.worldsDefeated;if(!Array.isArray(wd))return[[],[]];return[0,1].map(function(wi){return Array.isArray(wd[wi])?wd[wi].filter(function(nn){return Number.isInteger(nn)&&nn>=0&&nn<6}):[]})})();if(!G.specials.whistle&&!(saved.prestigeCount>0)&&(G.worldsDefeated[0]||[]).indexOf(5)>=0)G.specials.whistle=1;G.worldsHardCleared=(function(){const wd=saved.worldsHardCleared;if(!Array.isArray(wd))return[[],[]];return[0,1].map(function(wi){return Array.isArray(wd[wi])?wd[wi].filter(function(nn){return Number.isInteger(nn)&&nn>=0&&nn<6}):[]})})();G.worldsHardMastered=Array.isArray(saved.worldsHardMastered)?saved.worldsHardMastered.filter(function(nn){return nn===0||nn===1}):[];G.embers=Math.max(0,saved.embers|0);G.arts=Array.isArray(saved.arts)?saved.arts.filter(function(id){return (CONFIG.worldArts||[]).some(function(a){return a.id===id})}):[];G.relics={};if(saved.relics&&typeof saved.relics==="object")for(const rk in saved.relics){if(relicDef(rk))G.relics[rk]=Math.max(1,Math.min(3,saved.relics[rk]|0||1))}G.relicClears={};if(saved.relicClears&&typeof saved.relicClears==="object")for(const rk in saved.relicClears){if(relicDef(rk))G.relicClears[rk]=Math.max(0,saved.relicClears[rk]|0)}G.relicsEquipped=Array.isArray(saved.relicsEquipped)?saved.relicsEquipped.filter(function(id){return !!G.relics[id]}).slice(0,3):[];G.bossRush=(saved.bossRush&&typeof saved.bossRush==="object")?{clears:saved.bossRush.clears|0,best:saved.bossRush.best|0}:{clears:0,best:0};G.endlessBest=saved.endlessBest|0;G.plinko=(saved.plinko&&typeof saved.plinko==="object")?{runs:saved.plinko.runs|0,bestCoins:saved.plinko.bestCoins|0,jackpots:saved.plinko.jackpots|0}:{runs:0,bestCoins:0,jackpots:0};G.plinkoReadyAt=finiteClamp(saved.plinkoReadyAt,0,4102444800000,0);if(G.plinko.runs>0&&!G.defeated.has(14)&&!(saved.prestigeCount>0)){G.plinko={runs:0,bestCoins:0,jackpots:0};G.plinkoReadyAt=0;G.achievements=G.achievements.filter((id)=>id.indexOf("L_bossRush_")!==0||G.claimedAchievements.indexOf(id)>=0)}G.plinkoCfg=(saved.plinkoCfg&&typeof saved.plinkoCfg==="object")?saved.plinkoCfg:G.plinkoCfg;G.minesCfg=(saved.minesCfg&&typeof saved.minesCfg==="object")?saved.minesCfg:G.minesCfg;G.wheelCfg=(saved.wheelCfg&&typeof saved.wheelCfg==="object")?saved.wheelCfg:G.wheelCfg;G.prizeBestFloor=saved.prizeBestFloor|0;G.prizeReadyAt=finiteClamp(saved.prizeReadyAt,0,4102444800000,0);G.prizeRuns=Math.floor(finiteClamp(saved.prizeRuns,0,1e7,0));G.wipeEpoch=Math.floor(finiteClamp(saved.wipeEpoch,0,1e6,0));G.modeReviveUsed=saved.modeReviveUsed===true;G._prizePendingFloor1=Array.isArray(saved.prizePendingFloor1)&&saved.prizePendingFloor1.length>0?saved.prizePendingFloor1:null;if(saved.spCd&&typeof saved.spCd==="object"){SP.cd=saved.spCd;}const _apr=(saved.activePrizeRun&&typeof saved.activePrizeRun==="object"&&saved.activePrizeRun.floor>=1&&Array.isArray(saved.activePrizeRun.contracts)&&saved.activePrizeRun.contracts.length>0&&!(G.prizeReadyAt>trustedNowMs()))?saved.activePrizeRun:null;if(_apr&&_apr.inFight&&!G.testMode){const _cBust=prizeBustConsolation(_apr.pot,baseCoinMultNoBoost());G.prizeReadyAt=trustedNowMs()+3600000;G._pendingPrizeBust={coins:_cBust.coins,floorsCleared:_apr.floorsCleared||0,startedAt:_apr.startedAt||trustedNowMs()};G._activePrizeRun=null;}else{G._activePrizeRun=_apr;}G._pendingPrizeBust=null;if(saved.pendingPrizeBust&&typeof saved.pendingPrizeBust==="object"){const _ppb=saved.pendingPrizeBust;const _pbc=Math.max(0,Math.floor(_ppb.coins||0));if(_pbc>0){G.totalCoins+=_pbc;G.stats.coinsEarned+=_pbc}if((_ppb.floorsCleared||0)>0){try{recordWeeklyBoardScore("prize",_ppb.floorsCleared,0)}catch{}}G.prizeRuns=(G.prizeRuns||0)+1;if(!G.testMode&&!(G.prizeReadyAt>Date.now()))G.prizeReadyAt=Date.now()+3600000;G._activePrizeRun=null;setTimeout(()=>{try{Save.store();updateCoinHud()}catch{}},50);if(_pbc>0&&typeof toast==="function")setTimeout(()=>toast("🎰 Salvaged +"+fmtNum(_pbc)+" coins from your last Prize Fight bust.",3200),900)}G.dailyChallenge=ensureDailyChallengeState(saved.dailyChallenge,todayKey(),defeatedOpponentPool());G.modeReturn=saved.modeReturn!=null?saved.modeReturn:null;if(G.modeReturn!=null&&!G.fightMode){G.current=G.modeReturn;G.modeReturn=null}if(saved.modeRun&&!G.testMode&&!G._activePrizeRun){const mr=saved.modeRun;if(mr.t==="prize"&&(mr.fc||0)>0&&!(G.prizeReadyAt>Date.now()))G.prizeReadyAt=Date.now()+3600000;}G.claimedSpecials=Array.isArray(saved.claimedSpecials)?saved.claimedSpecials.map((id)=>id==="goldHand"?"restoreHealth":id):[];
+window.addEventListener("pageshow",handleAppShow);window.addEventListener("beforeunload",()=>Save.store(true));window.addEventListener("online",()=>{flushWeeklySubmissions()});if(window.__bootSet)window.__bootSet(45,"Loading your save…");const saved=Save.load();let savedLastSeen=0,savedPending=null;if(saved){anchorTrustedClock(saved.clockHighWaterMs||0,saved.lastSeen||0);G.totalCoins=saved.coins;G.kills=saved.kills||0;G.level=saved.level||1;G.beltGrandfatherLv=typeof saved.beltGrandfatherLv==="number"?saved.beltGrandfatherLv:G.level;G.attrs=Object.assign(defaultAttrs(),saved.attrs||{});for(const k of Object.keys(G.attrs)){if(CONFIG.attrs[k]&&CONFIG.attrs[k].maxLevel)G.attrs[k]=Math.min(CONFIG.attrs[k].maxLevel,G.attrs[k]);}G.unlocked=Math.max(1,Math.min(ENEMIES.length,saved.unlocked||1));G.defeated=new Set(saved.defeated||[]);G.current=Math.max(0,Math.min(ENEMIES.length-1,saved.current||0));if(G.current>=G.unlocked)G.current=G.unlocked-1;G.autoSlap=resolveAutoSlapDefault(saved);G._autoGrandfathered=typeof saved.autoSlap!=="boolean"&&G.autoSlap;G.autoGuideShown=saved.autoGuideShown===true||(Array.isArray(saved.defeated)&&saved.defeated.some((i)=>i>9));G.perfectDemoDone=saved.perfectDemoDone===true||(saved.kills||0)>0||(Array.isArray(saved.defeated)&&saved.defeated.length>0);G.pendingAutoGuide=!G.autoGuideShown&&Array.isArray(saved.defeated)&&saved.defeated.indexOf(9)>=0;G.panelOpen=false;G.skills=Array.isArray(saved.skills)&&saved.skills.length?saved.skills.slice():["basic"];G.skills=G.skills.filter((id)=>CONFIG.skills.some((s)=>s.id===id));if(G.skills.indexOf("basic")<0)G.skills.unshift("basic");G.stats=Object.assign(defaultStats(),saved.stats||{});if(!saved.stats)G.stats.fightsWon=G.kills;G.enemyRecords=saved.records&&typeof saved.records==="object"?saved.records:{};if(G.skills.indexOf("frenzy")<0&&(G.stats.frenzies||0)>0)G.skills.push("frenzy");G.specials={};if(saved.specials&&typeof saved.specials==="object")for(const sp of CONFIG.specials){const lv=saved.specials[sp.id];if(typeof lv==="number"&&lv>=1)G.specials[sp.id]=Math.min(sp.maxLevel||5,Math.floor(lv))}if(saved.specials&&typeof saved.specials.goldHand==="number"&&saved.specials.goldHand>=1&&!G.specials.restoreHealth){const _gh=Math.floor(saved.specials.goldHand);G.specials.restoreHealth=Math.min(4,_gh);if(_gh>=5)G.totalCoins=(G.totalCoins||0)+5700000000;setTimeout(()=>toast("[[ico:heart-green]] Coin Shower became Restore Health LV "+G.specials.restoreHealth+(_gh>=5?" · final upgrade refunded":""),4200),1200)}for(const sp of CONFIG.specials)if(G.defeated.has(sp.boss)&&!G.specials[sp.id])G.specials[sp.id]=1;if(typeof saved.frenzyMeter==="number")G.frenzyMeter=Math.max(0,Math.min(100,saved.frenzyMeter));for(const idx of G.defeated)if(!G.enemyRecords[idx])G.enemyRecords[idx]={k:1,f:0};G.achievements=Array.isArray(saved.achievements)?saved.achievements.filter((id)=>ACHIEVEMENTS.some((a)=>a.id===id)):[];G.claimedAchievements=Array.isArray(saved.claimedAchievements)?saved.claimedAchievements.filter((id)=>G.achievements.indexOf(id)>=0&&ACHIEVEMENTS.some((a)=>a.id===id)):[];G.worldsDefeated=(function(){const wd=saved.worldsDefeated;if(!Array.isArray(wd))return[[],[]];return[0,1].map(function(wi){return Array.isArray(wd[wi])?wd[wi].filter(function(nn){return Number.isInteger(nn)&&nn>=0&&nn<6}):[]})})();if(!G.specials.whistle&&!(saved.prestigeCount>0)&&(G.worldsDefeated[0]||[]).indexOf(5)>=0)G.specials.whistle=1;G.worldsHardCleared=(function(){const wd=saved.worldsHardCleared;if(!Array.isArray(wd))return[[],[]];return[0,1].map(function(wi){return Array.isArray(wd[wi])?wd[wi].filter(function(nn){return Number.isInteger(nn)&&nn>=0&&nn<6}):[]})})();G.worldsHardMastered=Array.isArray(saved.worldsHardMastered)?saved.worldsHardMastered.filter(function(nn){return nn===0||nn===1}):[];G.embers=Math.max(0,saved.embers|0);G.arts=Array.isArray(saved.arts)?saved.arts.filter(function(id){return (CONFIG.worldArts||[]).some(function(a){return a.id===id})}):[];G.relics={};if(saved.relics&&typeof saved.relics==="object")for(const rk in saved.relics){if(relicDef(rk))G.relics[rk]=Math.max(1,Math.min(3,saved.relics[rk]|0||1))}G.relicClears={};if(saved.relicClears&&typeof saved.relicClears==="object")for(const rk in saved.relicClears){if(relicDef(rk))G.relicClears[rk]=Math.max(0,saved.relicClears[rk]|0)}G.relicsEquipped=Array.isArray(saved.relicsEquipped)?saved.relicsEquipped.filter(function(id){return !!G.relics[id]}).slice(0,3):[];G.bossRush=(saved.bossRush&&typeof saved.bossRush==="object")?{clears:saved.bossRush.clears|0,best:saved.bossRush.best|0}:{clears:0,best:0};G.endlessBest=saved.endlessBest|0;G.plinko=(saved.plinko&&typeof saved.plinko==="object")?{runs:saved.plinko.runs|0,bestCoins:saved.plinko.bestCoins|0,jackpots:saved.plinko.jackpots|0}:{runs:0,bestCoins:0,jackpots:0};G.plinkoReadyAt=finiteClamp(saved.plinkoReadyAt,0,4102444800000,0);if(G.plinko.runs>0&&!G.defeated.has(14)&&!(saved.prestigeCount>0)){G.plinko={runs:0,bestCoins:0,jackpots:0};G.plinkoReadyAt=0;G.achievements=G.achievements.filter((id)=>id.indexOf("L_bossRush_")!==0||G.claimedAchievements.indexOf(id)>=0)}G.plinkoCfg=(saved.plinkoCfg&&typeof saved.plinkoCfg==="object")?saved.plinkoCfg:G.plinkoCfg;G.minesCfg=(saved.minesCfg&&typeof saved.minesCfg==="object")?saved.minesCfg:G.minesCfg;G.wheelCfg=(saved.wheelCfg&&typeof saved.wheelCfg==="object")?saved.wheelCfg:G.wheelCfg;G.prizeBestFloor=saved.prizeBestFloor|0;G.prizeReadyAt=finiteClamp(saved.prizeReadyAt,0,4102444800000,0);G.prizeRuns=Math.floor(finiteClamp(saved.prizeRuns,0,1e7,0));G.wipeEpoch=Math.floor(finiteClamp(saved.wipeEpoch,0,1e6,0));G.modeReviveUsed=saved.modeReviveUsed===true;G._prizePendingFloor1=Array.isArray(saved.prizePendingFloor1)&&saved.prizePendingFloor1.length>0?saved.prizePendingFloor1:null;if(saved.spCd&&typeof saved.spCd==="object"){SP.cd=saved.spCd;}const _apr=(saved.activePrizeRun&&typeof saved.activePrizeRun==="object"&&saved.activePrizeRun.floor>=1&&Array.isArray(saved.activePrizeRun.contracts)&&saved.activePrizeRun.contracts.length>0&&!(G.prizeReadyAt>trustedNowMs()))?saved.activePrizeRun:null;if(_apr&&_apr.inFight&&!G.testMode){const _cBust=prizeBustConsolation(_apr.pot,baseCoinMultNoBoost());G.prizeReadyAt=trustedNowMs()+3600000;G._pendingPrizeBust={coins:_cBust.coins,floorsCleared:_apr.floorsCleared||0,startedAt:_apr.startedAt||trustedNowMs()};G._activePrizeRun=null;}else{G._activePrizeRun=_apr;}G._pendingPrizeBust=null;if(saved.pendingPrizeBust&&typeof saved.pendingPrizeBust==="object"){const _ppb=saved.pendingPrizeBust;const _pbc=Math.max(0,Math.floor(_ppb.coins||0));if(_pbc>0){G.totalCoins+=_pbc;G.stats.coinsEarned+=_pbc}if((_ppb.floorsCleared||0)>0){try{recordWeeklyBoardScore("prize",_ppb.floorsCleared,0)}catch{}}G.prizeRuns=(G.prizeRuns||0)+1;if(!G.testMode&&!(G.prizeReadyAt>Date.now()))G.prizeReadyAt=Date.now()+3600000;G._activePrizeRun=null;setTimeout(()=>{try{Save.store();updateCoinHud()}catch{}},50);if(_pbc>0&&typeof toast==="function")setTimeout(()=>toast("[[ico:slot]] Salvaged +"+fmtNum(_pbc)+" coins from your last Prize Fight bust.",3200),900)}G.dailyChallenge=ensureDailyChallengeState(saved.dailyChallenge,todayKey(),defeatedOpponentPool());G.modeReturn=saved.modeReturn!=null?saved.modeReturn:null;if(G.modeReturn!=null&&!G.fightMode){G.current=G.modeReturn;G.modeReturn=null}if(saved.modeRun&&!G.testMode&&!G._activePrizeRun){const mr=saved.modeRun;if(mr.t==="prize"&&(mr.fc||0)>0&&!(G.prizeReadyAt>Date.now()))G.prizeReadyAt=Date.now()+3600000;}G.claimedSpecials=Array.isArray(saved.claimedSpecials)?saved.claimedSpecials.map((id)=>id==="goldHand"?"restoreHealth":id):[];
 const _hasSavedStars=!!(saved.stageStars&&typeof saved.stageStars==="object");
 G.stageStars={};
 if(_hasSavedStars){for(const sk in saved.stageStars){const n=parseInt(sk,10);const v=saved.stageStars[sk]|0;if(Number.isInteger(n)&&n>=0&&n<60&&v>=1&&v<=3)G.stageStars[n]=v;}}else{G.defeated.forEach((di)=>{if(di>=0&&di<60)G.stageStars[di]=1;});}
@@ -9880,7 +9941,7 @@ function ensureEventState(){
     let coins=0,tokens=0;
     for(const c of out.conversions){coins+=c.coins!=null?c.coins:eventTokenCoinValue(null,c.tokens);tokens+=c.tokens}
     if(coins>0){G.totalCoins+=coins;G.stats.coinsEarned+=coins;syncCoinsToTruth()}
-    if(tokens>0&&typeof toast==="function")setTimeout(()=>toast("🎟️ Event ended — "+tokens+" leftover tokens converted to +"+fmtNum(coins)+" coins",3600),600);
+    if(tokens>0&&typeof toast==="function")setTimeout(()=>toast("[[ico:ticket]] Event ended — "+tokens+" leftover tokens converted to +"+fmtNum(coins)+" coins",3600),600);
   }
   _evResolvedCache={at:now,val:out.resolved};
   return out;
@@ -9895,7 +9956,7 @@ function recordEventProgress(counter,amount){
     const {state,resolved}=ensureEventState();
     if(!resolved||resolved.phase!=="active")return;
     const done=recordEventCounter(state,resolved.def,counter,amount||1,trustedNowMs());
-    if(done.length){Save.store();toast("🎉 Event mission complete: "+done[0].name+" — claim 🎟️"+done[0].tokens+" in the event!",3200);if(G.tab==="home")updateHubPhase4Cards()}
+    if(done.length){Save.store();toast("[[ico:party]] Event mission complete: "+done[0].name+" — claim [[ico:ticket]]"+done[0].tokens+" in the event!",3200);if(G.tab==="home")updateHubPhase4Cards()}
   }catch{}
 }
 function startEventFight(kind,stageId){
@@ -9959,21 +10020,21 @@ function updateHubPhase4Cards(){
     const def=resolved.def;
     const claimable=resolved.phase==="active"?missionProgress(state,def).filter((m)=>m.claimable).length:0;
     if(evBtn&&def.theme&&def.theme.accent)evBtn.style.background="linear-gradient(120deg,"+def.theme.accent+"33,#fffdf4)";
-    if(evIco)evIco.textContent=def.ico||"🎉";
+    if(evIco)evIco.textContent=def.ico||"[[ico:party]]";
     if(evTitle)evTitle.textContent=def.name;
     if(evSub)evSub.textContent=resolved.phase==="teaser"
-      ?("🔜 "+eventCountdownLabel(def,Date.now()))
-      :("🎟️ "+fmtNum((state.active&&state.active.tokens)||0)+" TOKENS · "+eventCountdownLabel(def,Date.now())+(claimable?" · 🎁 "+claimable+" TO CLAIM":""));
+      ?("[[ico:soon]] "+eventCountdownLabel(def,Date.now()))
+      :("[[ico:ticket]] "+fmtNum((state.active&&state.active.tokens)||0)+" TOKENS · "+eventCountdownLabel(def,Date.now())+(claimable?" · [[ico:gift]] "+claimable+" TO CLAIM":""));
   }
   const wb=ensureWeeklyBoardsState();
   maybePrefetchLeaderboards();
   const lbSub=$("hubLbSub");
   if(lbSub){
     const parts=[];
-    if(wb.prizeFloor>0)parts.push("🎰 F"+wb.prizeFloor);
-    if(wb.blitzDmg>0)parts.push("⚡ "+fmtNum(wb.blitzDmg));
-    if(wb.pendingRewards&&wb.pendingRewards.length)parts.push("🎁 CLAIM +"+wb.pendingRewards.reduce((s2,r)=>s2+(r.gems||0),0)+"💎"+(wb.pendingRewards.length>1?" ("+wb.pendingRewards.length+" WEEKS)":""));
-    lbSub.textContent=parts.length?parts.join(" · "):("QUALIFY +"+WEEKLY_QUALIFY.gems+"💎 · FLOOR "+WEEKLY_QUALIFY.prizeFloor+" / TIER "+WEEKLY_QUALIFY.blitzTier);
+    if(wb.prizeFloor>0)parts.push("[[ico:slot]] F"+wb.prizeFloor);
+    if(wb.blitzDmg>0)parts.push("[[ico:bolt]] "+fmtNum(wb.blitzDmg));
+    if(wb.pendingRewards&&wb.pendingRewards.length)parts.push("[[ico:gift]] CLAIM +"+wb.pendingRewards.reduce((s2,r)=>s2+(r.gems||0),0)+"[[ico:gem]]"+(wb.pendingRewards.length>1?" ("+wb.pendingRewards.length+" WEEKS)":""));
+    lbSub.textContent=parts.length?parts.join(" · "):("QUALIFY +"+WEEKLY_QUALIFY.gems+"[[ico:gem]] · FLOOR "+WEEKLY_QUALIFY.prizeFloor+" / TIER "+WEEKLY_QUALIFY.blitzTier);
   }
   const ascCard=$("hubAscendCard");
   if(ascCard){
@@ -9982,7 +10043,7 @@ function updateHubPhase4Cards(){
     const readyNow=!!G.defeated.has(59);
     const tEl=$("hubAscendTitle"),sEl=$("hubAscendSub");
     if(tEl)tEl.textContent="DRAGON ASCENSION"+((G.prestigeCount||0)>0?" · RANK "+G.prestigeCount:"");
-    if(sEl)sEl.textContent=readyNow?"✅ READY NOW · RESET #1–60 FOR +35% DMG, +25% COINS & +10 💎":"COMPLETE CAMPAIGN (#60) TO ASCEND AGAIN";
+    if(sEl)sEl.textContent=readyNow?"[[ico:check]] READY NOW · RESET #1–60 FOR +35% DMG, +25% COINS & +10 [[ico:gem]]":"COMPLETE CAMPAIGN (#60) TO ASCEND AGAIN";
   }
 }
 function openAscendModal(){
@@ -9998,12 +10059,12 @@ function openAscendModal(){
     bx.innerHTML='<div class="p4-asc-row"><span>Your Damage Mult</span><b>×'+cur.dmgMult.toFixed(2)+' → ×'+nxt.dmgMult.toFixed(2)+'</b></div>'
       +'<div class="p4-asc-row"><span>Your Coin Mult</span><b>×'+cur.coinMult.toFixed(2)+' → ×'+nxt.coinMult.toFixed(2)+'</b></div>'
       +'<div class="p4-asc-row"><span>Enemy Scaling (Campaign &amp; Worlds; modes scale to you)</span><b>HP ×'+nxt.enemyHpMult.toFixed(2)+' · ATK ×'+nxt.enemyAtkMult.toFixed(2)+' · Coins ×'+nxt.enemyBountyMult.toFixed(2)+'</b></div>'
-      +'<div class="p4-asc-keep">✅ KEPT: Gems, Skins, Finishers, Worlds, Relics, Arts, Achievements, Stars, Hard Clears, Claimed Chest/Group Rewards &amp; IAPs</div>'
-      +'<div class="p4-asc-reset">🔄 RESET: Coins → 0, Campaign Stages &amp; Unlocks (#1–60), Level → 1, Attributes → 0, Skills → Basic, Specials, Hard Mode Off, Frenzy Meter, Pending Offline Claim &amp; Special Modes (re-unlock at #10 / #15)</div>';
+      +'<div class="p4-asc-keep">[[ico:check]] KEPT: Gems, Skins, Finishers, Worlds, Relics, Arts, Achievements, Stars, Hard Clears, Claimed Chest/Group Rewards &amp; IAPs</div>'
+      +'<div class="p4-asc-reset">[[ico:repeat]] RESET: Coins → 0, Campaign Stages &amp; Unlocks (#1–60), Level → 1, Attributes → 0, Skills → Basic, Specials, Hard Mode Off, Frenzy Meter, Pending Offline Claim &amp; Special Modes (re-unlock at #10 / #15)</div>';
   }
   if(cb){
     cb.disabled=!readyNow;
-    cb.textContent=readyNow?("🐉 ASCEND TO RANK "+(p+1)+" (+"+nxt.gemBonus+" 💎)"):"🔒 DEFEAT STAGE #60 FIRST";
+    cb.textContent=readyNow?("[[ico:dragon]] ASCEND TO RANK "+(p+1)+" (+"+nxt.gemBonus+" [[ico:gem]])"):"[[ico:lock]] DEFEAT STAGE #60 FIRST";
   }
   if(!ov.dataset.w){
     ov.dataset.w="1";
@@ -10050,7 +10111,7 @@ function performDragonAscension(){
   Save.store();
   try{playGamesFlush()}catch{}
   Sound.levelup();
-  toast("🐉 DRAGON ASCENSION RANK "+G.prestigeCount+"! +"+gemBonus+" 💎 · Damage ×"+dmgMult.toFixed(2),4000);
+  toast("[[ico:dragon]] DRAGON ASCENSION RANK "+G.prestigeCount+"! +"+gemBonus+" [[ico:gem]] · Damage ×"+dmgMult.toFixed(2),4000);
   return true;
 }
 function escHtml(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
@@ -10112,7 +10173,7 @@ function renderTitleBuilder(wb,handleName){
   const choice=(wb&&wb.titleChoice)||{};
   const chipRow=(elId,list,key)=>{
     const el=$(elId);if(!el)return;
-    el.innerHTML=list.map((pt)=>'<button type="button" class="lb-part-chip rarity-'+pt.rarity+(choice[key]===pt.id?' active':'')+(pt.unlocked?'':' locked')+'" data-lbpart="'+key+':'+pt.id+'"'+(pt.unlocked?'':' disabled title="🔒 '+escHtml(pt.hint)+'"')+'>'+(pt.icon?escHtml(pt.icon):escHtml(pt.text))+(pt.unlocked?'':' 🔒')+'</button>').join("");
+    el.innerHTML=list.map((pt)=>'<button type="button" class="lb-part-chip rarity-'+pt.rarity+(choice[key]===pt.id?' active':'')+(pt.unlocked?'':' locked')+'" data-lbpart="'+key+':'+pt.id+'"'+(pt.unlocked?'':' disabled title="[[ico:lock]] '+escHtml(pt.hint)+'"')+'>'+(pt.icon?escHtml(pt.icon):escHtml(pt.text))+(pt.unlocked?'':' [[ico:lock]]')+'</button>').join("");
   };
   chipRow("lbTitleAdjRow",parts.adjs,"adj");
   chipRow("lbTitleNounRow",parts.nouns,"noun");
@@ -10193,7 +10254,7 @@ function wireLeaderboardPage(){
     const dr=$("ranksTitleDrawer"),bt=$("ranksEditToggle");
     if(dr)dr.style.display="none";
     if(bt)bt.setAttribute("aria-expanded","false");
-    toast("✏️ Slap Title set to "+val,2000);
+    toast("[[ico:pencil]] Slap Title set to "+val,2000);
     await flushWeeklySubmissions();
     renderLeaderboardRows(_lbActiveBoard);
   });
@@ -10212,8 +10273,8 @@ function lbScoreParts(board,r){
   if(board==="endless")return{main:"WAVE "+Math.max(0,Math.floor(Number(r.score)||0)),sub:""};
   return{main:"FLOOR "+Math.max(0,Math.floor(Number(r.score)||0)),sub:""};
 }
-function lbEntryIcon(r){return titleEmblemIcon(r.titleEmblem)||emblemIcon(r.emblem)||"🖐️"}
-function lbPrestigeTxt(p){return p>0?("🐉"+Math.max(0,Math.min(1000,p|0))):""}
+function lbEntryIcon(r){return titleEmblemIcon(r.titleEmblem)||emblemIcon(r.emblem)||"[[ico:hand]]"}
+function lbPrestigeTxt(p){return p>0?("[[ico:dragon]]"+Math.max(0,Math.min(1000,p|0))):""}
 async function renderLeaderboardRows(board){
   wireLeaderboardPage();
   _lbActiveBoard=board==="blitz"?board:"prize";
@@ -10224,13 +10285,13 @@ async function renderLeaderboardRows(board){
   const safeName=sanitizeName(wb.playerName);
   if(wb.playerName!==safeName)wb.playerName=safeName;
   document.querySelectorAll("#lbBoardTabs [data-lbtab]").forEach((b)=>{const on=b.getAttribute("data-lbtab")===_lbActiveBoard;b.classList.toggle("active",on);b.setAttribute("aria-selected",on?"true":"false")});
-  if(hdrSub)hdrSub.textContent="⏱ RESETS IN "+nextMondayCountdown()+" · WK "+wb.weekKey;
+  if(hdrSub)hdrSub.textContent="[[ico:timer]] RESETS IN "+nextMondayCountdown()+" · WK "+wb.weekKey;
   const prevBox=$("lbPrevRewardBanner");
   if(prevBox){
     if(wb.pendingReward){
       const pr=wb.pendingReward;
       prevBox.style.display="flex";
-      prevBox.innerHTML='<span>🏆 Last week ('+escHtml(pr.weekKey)+') qualify reward ready!'+((wb.pendingRewards&&wb.pendingRewards.length>1)?' ('+wb.pendingRewards.length+' weeks)':'')+'</span><button type="button" class="lb-save-btn" id="lbClaimPrevBtn">CLAIM +'+Math.max(0,pr.gems|0)+'💎</button>';
+      prevBox.innerHTML='<span>[[ico:trophy]] Last week ('+escHtml(pr.weekKey)+') qualify reward ready!'+((wb.pendingRewards&&wb.pendingRewards.length>1)?' ('+wb.pendingRewards.length+' weeks)':'')+'</span><button type="button" class="lb-save-btn" id="lbClaimPrevBtn">CLAIM +'+Math.max(0,pr.gems|0)+'[[ico:gem]]</button>';
       $("lbClaimPrevBtn")?.addEventListener("click",()=>{
         if(!wb.pendingRewards||!wb.pendingRewards.length)return;
         const r=wb.pendingRewards.shift();
@@ -10242,7 +10303,7 @@ async function renderLeaderboardRows(board){
         Save.store();
         updateHubPhase4Cards();
         renderLeaderboardRows(_lbActiveBoard);
-        toast("🏅 Claimed Weekly qualify reward: +"+r.gems+" 💎 & Weekly Badge!"+(wb.pendingRewards.length?" ("+wb.pendingRewards.length+" more waiting)":""),3000);
+        toast("[[ico:medal]] Claimed Weekly qualify reward: +"+r.gems+" [[ico:gem]] & Weekly Badge!"+(wb.pendingRewards.length?" ("+wb.pendingRewards.length+" more waiting)":""),3000);
       });
     }else{
       prevBox.style.display="none";
@@ -10259,22 +10320,22 @@ async function renderLeaderboardRows(board){
   if(qLbl)qLbl.textContent="QUALIFY · "+(_lbActiveBoard==="blitz"?"TIER":"FLOOR")+" "+Math.min(qVal,qTarget)+" / "+qTarget;
   if(qFill)qFill.style.width=qPct+"%";
   if(qRew){
-    qRew.textContent=qualAny?"QUALIFIED ✓":("+"+WEEKLY_QUALIFY.gems+" 💎 NEXT WEEK");
+    qRew.textContent=qualAny?"QUALIFIED [[ico:check]]":("+"+WEEKLY_QUALIFY.gems+" [[ico:gem]] NEXT WEEK");
     qRew.classList.toggle("done",qualAny);
   }
-  if(playBtn)playBtn.textContent=_lbActiveBoard==="blitz"?"▶ PLAY BLITZ":"▶ PLAY PRIZE FIGHT";
+  if(playBtn)playBtn.textContent=_lbActiveBoard==="blitz"?"[[ico:play]] PLAY BLITZ":"[[ico:play]] PLAY PRIZE FIGHT";
 
   const drawStanding=(list)=>{
     const selfIdx=list.findIndex((r)=>r.isSelf);
     const rankNum=selfIdx>=0?(selfIdx+1):0;
     const rankEl=$("ranksMeRank"),nameEl=$("ranksMeName"),subEl=$("ranksMeSub"),scoreEl=$("ranksMeScore"),avEl=$("ranksMeAvatar");
-    const pTxt=(G.prestigeCount||0)>0?(" 🐉"+Math.min(1000,G.prestigeCount|0)):"";
+    const pTxt=(G.prestigeCount||0)>0?(" [[ico:dragon]]"+Math.min(1000,G.prestigeCount|0)):"";
     if(rankEl){
       rankEl.textContent=rankNum>0?("#"+rankNum):(myScore>0?"25+":"#—");
       rankEl.className="ranks-me-rank"+(rankNum>=1&&rankNum<=3?(" r"+rankNum):"")+(rankNum>99?" long":"");
     }
     const _idnS=myIdentity(wb);
-    if(avEl)avEl.textContent=_idnS.emblemIcon||"🖐️";
+    if(avEl)avEl.textContent=_idnS.emblemIcon||"[[ico:hand]]";
     if(nameEl)nameEl.textContent=_idnS.handle+pTxt;
     if(scoreEl){
       if(myScore>0){
@@ -10298,7 +10359,7 @@ async function renderLeaderboardRows(board){
     drawStanding(list);
     if(!list.length){
       if(podEl){podEl.style.display="none";podEl.innerHTML="";}
-      rowsEl.innerHTML='<div class="lb-empty"><div class="lb-empty-trophy" aria-hidden="true">🏆</div><div class="lb-empty-title">THE THRONE IS EMPTY</div><div class="lb-empty-txt">No '+escHtml(boardLbl)+' runs posted this week yet. Post a run and claim #1!</div><button type="button" class="ranks-act-btn primary lb-empty-cta" data-lbplay="1">▶ PLAY '+escHtml(boardLbl)+'</button></div>';
+      rowsEl.innerHTML='<div class="lb-empty"><div class="lb-empty-trophy" aria-hidden="true">[[ico:trophy]]</div><div class="lb-empty-title">THE THRONE IS EMPTY</div><div class="lb-empty-txt">No '+escHtml(boardLbl)+' runs posted this week yet. Post a run and claim #1!</div><button type="button" class="ranks-act-btn primary lb-empty-cta" data-lbplay="1">[[ico:play]] PLAY '+escHtml(boardLbl)+'</button></div>';
       return;
     }
     if(podEl){
@@ -10312,7 +10373,7 @@ async function renderLeaderboardRows(board){
         const pTxt=lbPrestigeTxt(r.prestige);
         return '<div class="ranks-pod-card '+cls[pos]+(r.isSelf?' self':'')+'">'
           +'<div class="rp-info">'
-          +(pos===0?'<div class="rp-crown" aria-hidden="true">👑</div>':'')
+          +(pos===0?'<div class="rp-crown" aria-hidden="true">[[ico:crown]]</div>':'')
           +'<div class="rp-avatar"><span>'+escHtml(lbEntryIcon(r))+'</span>'+(r.isSelf?'<em class="rp-you">YOU</em>':'')+'</div>'
           +'<div class="rp-name">'+escHtml(displayHandle(r.name,r.uid))+'</div>'
           +((r.title||pTxt)?'<div class="rp-title">'+escHtml(pTxt?(pTxt+(r.title?" · "+r.title:"")):r.title)+'</div>':"")
@@ -10384,7 +10445,7 @@ function renderEventModal(){
   const {state,resolved}=ensureEventState();
   const ht=$("evHeadTitle"),eb=$("evBadge"),et=$("evTagline"),ew=$("evTokensVal"),earnEl=$("evEarnBox"),emEl=$("evEmblemsRow"),shEl=$("evShopList"),msEl=$("evMissionsList"),stEl=$("evStagesBox");
   if(!resolved){
-    if(ht)ht.textContent="🎉 SPECIAL EVENTS";
+    if(ht)ht.textContent="[[ico:party]] SPECIAL EVENTS";
     if(eb)eb.textContent="NO EVENT LIVE";
     if(et)et.textContent="Special events run occasionally — watch this space.";
     if(ew)ew.textContent="";
@@ -10397,10 +10458,10 @@ function renderEventModal(){
   }
   const def=resolved.def,now=Date.now();
   const tokens=(state.active&&state.active.tokens)||0;
-  if(ht)ht.textContent=(def.ico||"🎉")+" "+def.name;
-  if(eb)eb.textContent=(resolved.phase==="teaser"?"🔜 COMING SOON":"🎉 LIMITED EVENT")+" · "+eventCountdownLabel(def,now);
+  if(ht)ht.textContent=(def.ico||"[[ico:party]]")+" "+def.name;
+  if(eb)eb.textContent=(resolved.phase==="teaser"?"[[ico:soon]] COMING SOON":"[[ico:party]] LIMITED EVENT")+" · "+eventCountdownLabel(def,now);
   if(et)et.textContent=def.tagline||"";
-  if(ew)ew.textContent=resolved.phase==="active"?("🎟️ "+fmtNum(tokens)+" EVENT TOKENS"):"";
+  if(ew)ew.textContent=resolved.phase==="active"?("[[ico:ticket]] "+fmtNum(tokens)+" EVENT TOKENS"):"";
   const bannerBox=document.querySelector(".ev-banner-box");
   if(bannerBox){
     bannerBox.style.background=def.theme&&def.theme.banner?("linear-gradient(90deg,rgba(20,10,40,.55),rgba(20,10,40,.05)),url("+def.theme.banner+") center/cover"):(def.theme&&def.theme.accent?("linear-gradient(120deg,"+def.theme.accent+"44,#fef3c7)"):"");
@@ -10409,21 +10470,21 @@ function renderEventModal(){
   if(stEl){
     if(resolved.phase!=="active"){stEl.innerHTML="";}
     else{
-      const stageBtns=(def.stages||[]).map((st)=>'<button type="button" class="ev-stage-btn" data-evstage="'+escHtml(st.id)+'">'+escHtml(st.ico||"⚔️")+" "+escHtml(st.name)+"</button>").join("");
-      const bossBtn=def.boss?'<button type="button" class="ev-stage-btn boss" data-evboss="1">'+escHtml(def.boss.ico||"👹")+" BOSS: "+escHtml(def.boss.name||"EVENT BOSS")+"</button>":"";
+      const stageBtns=(def.stages||[]).map((st)=>'<button type="button" class="ev-stage-btn" data-evstage="'+escHtml(st.id)+'">'+escHtml(st.ico||"[[ico:swords]]")+" "+escHtml(st.name)+"</button>").join("");
+      const bossBtn=def.boss?'<button type="button" class="ev-stage-btn boss" data-evboss="1">'+escHtml(def.boss.ico||"[[ico:ogre]]")+" BOSS: "+escHtml(def.boss.name||"EVENT BOSS")+"</button>":"";
       stEl.innerHTML=(stageBtns||bossBtn)?('<div class="ev-earn-head">EVENT FIGHTS</div><div class="ev-stage-row">'+stageBtns+bossBtn+"</div>"):"";
     }
   }
   if(msEl){
     if(resolved.phase!=="active"){msEl.innerHTML='<div class="ev-earn-head">MISSIONS</div><div class="ev-earn-sub">Missions unlock when the event starts.</div>';}
     else{
-      msEl.innerHTML='<div class="ev-earn-head">MISSIONS · EARN 🎟️</div>'+missionProgress(state,def).map((m)=>{
+      msEl.innerHTML='<div class="ev-earn-head">MISSIONS · EARN [[ico:ticket]]</div>'+missionProgress(state,def).map((m)=>{
         const pct=Math.min(100,Math.round((m.progress/Math.max(1,m.target))*100));
         return '<div class="ev-mission-row'+(m.claimed?" claimed":"")+'">'
-          +'<div class="ev-s-info"><div class="ev-s-title">'+escHtml(m.ico||"🎯")+" "+escHtml(m.name)+'</div>'
+          +'<div class="ev-s-info"><div class="ev-s-title">'+escHtml(m.ico||"[[ico:target]]")+" "+escHtml(m.name)+'</div>'
           +'<div class="ev-prog"><div class="ev-prog-fill" style="width:'+pct+'%"></div></div>'
           +'<div class="ev-s-desc">'+m.progress+" / "+m.target+"</div></div>"
-          +'<button type="button" class="ev-buy-btn" data-evclaim="'+escHtml(m.id)+'"'+(m.claimable?"":" disabled")+">"+(m.claimed?"DONE ✓":("🎟️ "+m.tokens))+"</button></div>";
+          +'<button type="button" class="ev-buy-btn" data-evclaim="'+escHtml(m.id)+'"'+(m.claimable?"":" disabled")+">"+(m.claimed?"DONE [[ico:check]]":("[[ico:ticket]] "+m.tokens))+"</button></div>";
       }).join("");
     }
   }
@@ -10431,7 +10492,7 @@ function renderEventModal(){
   if(emEl){
     if(state.emblems&&state.emblems.length){
       emEl.style.display="";
-      emEl.innerHTML=state.emblems.map((id)=>'<span class="ev-emblem-chip">🏅 '+escHtml(emblemIcon(id)?(emblemIcon(id)+" "):"")+escHtml(id)+"</span>").join("");
+      emEl.innerHTML=state.emblems.map((id)=>'<span class="ev-emblem-chip">[[ico:medal]] '+escHtml(emblemIcon(id)?(emblemIcon(id)+" "):"")+escHtml(id)+"</span>").join("");
     }else{emEl.style.display="none";emEl.innerHTML="";}
   }
   if(shEl){
@@ -10439,22 +10500,22 @@ function renderEventModal(){
     else{
       shEl.innerHTML='<div class="ev-earn-head">EVENT SHOP</div>'+shopItemState(state,def,{ownedSkins:G.ownedSkins}).map((it)=>{
         return '<div class="ev-shop-row">'
-          +'<div class="ev-s-info"><div class="ev-s-title">'+escHtml(it.ico||"🎁")+" "+escHtml(it.name)+" ("+it.bought+"/"+(it.limit||1)+')</div><div class="ev-s-desc">'+escHtml(it.desc||"")+"</div></div>"
-          +'<button type="button" class="ev-buy-btn" data-evbuy="'+escHtml(it.id)+'"'+(it.affordable?"":" disabled")+">"+(it.owned?"OWNED ✓":it.capped?"SOLD OUT":("🎟️ "+it.cost))+"</button></div>";
+          +'<div class="ev-s-info"><div class="ev-s-title">'+escHtml(it.ico||"[[ico:gift]]")+" "+escHtml(it.name)+" ("+it.bought+"/"+(it.limit||1)+')</div><div class="ev-s-desc">'+escHtml(it.desc||"")+"</div></div>"
+          +'<button type="button" class="ev-buy-btn" data-evbuy="'+escHtml(it.id)+'"'+(it.affordable?"":" disabled")+">"+(it.owned?"OWNED [[ico:check]]":it.capped?"SOLD OUT":("[[ico:ticket]] "+it.cost))+"</button></div>";
       }).join("");
     }
   }
 }
 function applyEventReward(it){
-  if(it.kind==="gems"){grantGems(it.gems||15);toast("💎 Event reward: +"+(it.gems||15)+" gems!",2800);}
-  else if(it.kind==="coins"){const cGain=Math.max(100,Math.round(((ENEMIES[frontierIdx()]&&ENEMIES[frontierIdx()].bounty)||50)*(it.frontierMult||4)*stats().coinMult));G.totalCoins+=cGain;G.stats.coinsEarned+=cGain;syncCoinsToTruth();toast("🪙 Event crate: +"+fmtNum(cGain)+" coins!",2800);}
-  else if(it.kind==="boost"){G.gemCoinBoostUntil=extendBoostUntil(G.gemCoinBoostUntil,trustedNowMs(),(it.hours||1)*3600000);updateFxChips();toast("⚡ Event 2× Coins Overdrive active!",2800);}
-  else if(it.kind==="emblem"){toast("🏅 Permanent "+it.name+" unlocked!",3000);}
+  if(it.kind==="gems"){grantGems(it.gems||15);toast("[[ico:gem]] Event reward: +"+(it.gems||15)+" gems!",2800);}
+  else if(it.kind==="coins"){const cGain=Math.max(100,Math.round(((ENEMIES[frontierIdx()]&&ENEMIES[frontierIdx()].bounty)||50)*(it.frontierMult||4)*stats().coinMult));G.totalCoins+=cGain;G.stats.coinsEarned+=cGain;syncCoinsToTruth();toast("[[ico:coin]] Event crate: +"+fmtNum(cGain)+" coins!",2800);}
+  else if(it.kind==="boost"){G.gemCoinBoostUntil=extendBoostUntil(G.gemCoinBoostUntil,trustedNowMs(),(it.hours||1)*3600000);updateFxChips();toast("[[ico:bolt]] Event 2× Coins Overdrive active!",2800);}
+  else if(it.kind==="emblem"){toast("[[ico:medal]] Permanent "+it.name+" unlocked!",3000);}
   else if(it.kind==="skin"){
     if(G.ownedSkins.indexOf(it.skinId)<0)G.ownedSkins.push(it.skinId);
-    toast("🧤 "+it.name+" unlocked forever! Equip it in Shop → Hand Skins.",3600);
+    toast("[[ico:glove]] "+it.name+" unlocked forever! Equip it in Shop → Hand Skins.",3600);
   }
-  else if(it.kind==="finisherTrial"){const fid=Object.keys(FIN_TYPES).find((id)=>!finOwned(id));if(fid&&!G.finisherTrial){G.finisherTrial={id:fid,started:false,expiresAt:trustedNowMs()+24*3600*1000};toast("💥 "+FIN_FLAVOR[fid].name+" trial armed for your next boss fight!",3000)}else toast("💥 Finisher trial already armed / all finishers owned.",3000)}
+  else if(it.kind==="finisherTrial"){const fid=Object.keys(FIN_TYPES).find((id)=>!finOwned(id));if(fid&&!G.finisherTrial){G.finisherTrial={id:fid,started:false,expiresAt:trustedNowMs()+24*3600*1000};toast("[[ico:burst]] "+FIN_FLAVOR[fid].name+" trial armed for your next boss fight!",3000)}else toast("[[ico:burst]] Finisher trial already armed / all finishers owned.",3000)}
 }
 function openEventModal(){
   const ov=$("eventOverlay");if(!ov)return;
@@ -10473,8 +10534,8 @@ function openEventModal(){
       if(!resolved||resolved.phase!=="active")return;
       if(claimBtn&&!claimBtn.disabled){
         const r=claimEventMission(state,resolved.def,claimBtn.getAttribute("data-evclaim"),trustedNowMs());
-        if(r.ok){Sound.levelup();toast("🎟️ +"+r.tokens+" event tokens!",2400)}
-        else if(r.reason==="daily-cap")toast("🎟️ Daily token cap reached — claim tomorrow!",2800);
+        if(r.ok){Sound.levelup();toast("[[ico:ticket]] +"+r.tokens+" event tokens!",2400)}
+        else if(r.reason==="daily-cap")toast("[[ico:ticket]] Daily token cap reached — claim tomorrow!",2800);
         Save.store();updateHubPhase4Cards();renderEventModal();return;
       }
       if(buyBtn&&!buyBtn.disabled){
@@ -10604,7 +10665,7 @@ if (awayDoubleBtn) {
         checkAchievements();
         Save.store();
         try { playGamesFlush(); } catch {}
-        toast("🎉 Claimed +" + fmtNum(halfCoins) + " coins! Unlock Miner (" + CONFIG.offline.price + "💎) for 100% offline gains.", 3200);
+        toast("[[ico:party]] Claimed +" + fmtNum(halfCoins) + " coins! Unlock Miner (" + CONFIG.offline.price + "[[ico:gem]]) for 100% offline gains.", 3200);
       }, "offline_teaser_half");
       return;
     }
@@ -10619,10 +10680,10 @@ if (awayDoubleBtn) {
       p.coins = max2xTotal;
       p.boostedSecs = p.away;
       awayAmtEl.innerHTML = COIN_SVG + " +" + fmtNum(max2xTotal);
-      awayDoubleBtn.textContent = "✓ DOUBLED"; awayCardEl.classList.add("boosted"); const _ac=$("awayClaim"); if(_ac)_ac.textContent="Claim +"+fmtNum(max2xTotal);
+      awayDoubleBtn.textContent = "[[ico:check]] DOUBLED"; awayCardEl.classList.add("boosted"); const _ac=$("awayClaim"); if(_ac)_ac.textContent="Claim +"+fmtNum(max2xTotal);
       awayDoubleBtn.disabled = true;
       Save.store();
-      toast("🎉 Offline earnings doubled to 2× max! Tap Collect to claim.", 3000);
+      toast("[[ico:party]] Offline earnings doubled to 2× max! Tap Collect to claim.", 3000);
     }, "offline_double");
   });
 }
@@ -10672,7 +10733,7 @@ if (endAdDoubleBtn) {
       const dText = $("endAdDoubleText");
       const dBonus = $("endAdDoubleBonus");
       if (dText) dText.textContent = "DOUBLED! REWARD APPLIED";
-      if (dBonus) dBonus.textContent = "✓ +" + fmtNum(bonus);
+      if (dBonus) dBonus.textContent = "[[ico:check]] +" + fmtNum(bonus);
 
       const endStats = $("endStats");
       if (endStats && !endStats.querySelector(".es-ad-bonus")) {
@@ -10682,7 +10743,7 @@ if (endAdDoubleBtn) {
         endStats.appendChild(row);
       }
 
-      toast("🎉 +" + fmtNum(bonus) + " COINS AWARDED FROM AD!", 3200);
+      toast("[[ico:party]] +" + fmtNum(bonus) + " COINS AWARDED FROM AD!", 3200);
       try { if (PFX.blast) PFX.blast(window.innerWidth * 0.5, window.innerHeight * 0.5); } catch{}
     }, "round_end_double");
   });

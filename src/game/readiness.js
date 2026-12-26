@@ -36,11 +36,11 @@ export function computeStageReadiness({
   //   Impossible >= 0.25  needs ~2.2-4x more DPS
   //   Miracle    <  0.25  needs >4x more DPS
   const difficulty =
-    ratio >= 1.0 ? { tier: 'easy', dot: '🟢', label: 'EASY' }
-    : ratio >= 0.72 ? { tier: 'hard', dot: '🟡', label: 'HARD' }
-    : ratio >= 0.45 ? { tier: 'insane', dot: '🟠', label: 'INSANE' }
-    : ratio >= 0.25 ? { tier: 'impossible', dot: '🔴', label: 'IMPOSSIBLE' }
-    : { tier: 'miracle', dot: '🟣', label: 'MIRACLE' };
+    ratio >= 1.0 ? { tier: 'easy', dot: '[[ico:dot-green]]', label: 'EASY' }
+    : ratio >= 0.72 ? { tier: 'hard', dot: '[[ico:dot-yellow]]', label: 'HARD' }
+    : ratio >= 0.45 ? { tier: 'insane', dot: '[[ico:dot-orange]]', label: 'INSANE' }
+    : ratio >= 0.25 ? { tier: 'impossible', dot: '[[ico:dot-red]]', label: 'IMPOSSIBLE' }
+    : { tier: 'miracle', dot: '[[ico:dot-purple]]', label: 'MIRACLE' };
 
   return {
     ...difficulty,

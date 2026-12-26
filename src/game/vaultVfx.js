@@ -3,6 +3,7 @@
 
 import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, plinkoGeometry } from './plinko.js';
 import { MINES_W, MINES_H, MINES_TILES, minesTileRect, WHEEL_W, WHEEL_H } from './vaultGames.js';
+import { iconTokenText } from './uiIcons.js';
 
 const MAX_PARTICLES = 160;
 const MAX_RINGS = 48;
@@ -670,7 +671,7 @@ export function drawVaultVfx(ctx, vfx, game, run = null, opts = null) {
     ctx.lineWidth = 4;
     ctx.strokeText(pop.text, pop.x, pop.y);
     ctx.fillStyle = pop.color || '#065f46';
-    ctx.fillText(pop.text, pop.x, pop.y);
+    ctx.fillText(iconTokenText(pop.text), pop.x, pop.y);
     ctx.restore();
   }
 }
