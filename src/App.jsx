@@ -242,18 +242,20 @@ export default function App() {
           </button>
 
           <div className="hub-sec-label">SPECIAL MODES</div>
-          <button className="hub-card challenge-featured mode-card mode-daily" id="hubChallengeCard" type="button">
-            <span className="hc-ico crimson"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 2.5 19 7l-9.8 9.8 2.1 2.1-1.4 1.4-2.8-2.8-3.6 3.6-1.4-1.4 3.6-3.6-2.8-2.8 1.4-1.4 2.1 2.1L14.5 2.5zM9.5 6.8 6 3.3 3.3 6l3.5 3.5 2.7-2.7zm7.7 7.7L20.7 18 18 20.7l-3.5-3.5 2.7-2.7z" fill="currentColor"/></svg></span>
+          <button className="hub-card challenge-featured mode-card mode-daily" id="hubChallengeCard" type="button" data-game="whack">
+            <img className="hub-daily-art" id="hubDailyArt" src="/minigames/mole.webp" alt=""/>
+            <img className="hub-daily-art2" id="hubDailyArt2" src="/minigames/mallet.webp" alt=""/>
             <span className="hc-main">
+              <span className="hub-daily-kicker">🎮 TODAY'S MINI-GAME</span>
               <span className="hub-mode-badge mode-new-badge" id="hubChallengeBadge" style={{'display': 'none'}}>DAILY</span>
-              <span className="hc-title">DAILY CHALLENGE</span>
-              <span className="hc-identity">HOW you fight: 1 foe + condition · gems · 1 free/day</span>
-              
+              <span className="hc-title" id="hubDailyTitle">WHACK-A-MOLE</span>
+              <span className="hc-identity" id="hubDailyHow">Whack moles · dodge the bombs!</span>
+              <span className="hub-daily-chips"><span id="hubDailyChipTime">⏱ 30s</span><span>💎 UP TO +10</span><span id="hubDailyChipTry">🎟 1 FREE TRY</span></span>
               <span className="hc-sub" id="hubChallengeSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
               <span className="hc-status" id="hubChallengeStatus" style={{ display: 'none' }}></span>
               <span role="button" tabIndex={0} className="hc-refill-btn" id="hubChallengeRefill" style={{ display: 'none' }}>🎬 RETRY · AD</span>
             </span>
-            <span className="hc-banner" id="hubChallengeBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> TODAY</span>
+            <span className="hc-banner" id="hubChallengeBanner" style={{ display: 'none' }}><span className="hc-banner-play">▶</span> PLAY</span>
           </button>
 
           <div className="hub-grid hub-modes-grid">
@@ -1280,47 +1282,33 @@ export default function App() {
       </div>
 
       <div id="challengeOverlay" className="sig-intel" role="dialog" aria-label="Daily Challenge">
-        <div className="si-card ch-card">
-          <div className="ch-head-row">
-            <span className="ch-tier-badge" id="chTierBadge">NORMAL</span>
-            <span className="ch-reward-pill" id="chRewardVal">💎 +20</span>
-          </div>
-          <img id="chSpr" alt="" />
-          <div className="si-name" id="chEnemyName">DAILY CHALLENGE</div>
-          <div className="si-meta" id="chEnemyStats">SCALED TO YOUR POWER</div>
-          <div className="ch-cond-box">
-            <div className="ch-cond-head"><span id="chCondIcon">⚔️</span> <span id="chCondName">CONDITION</span></div>
-            <div className="ch-cond-desc" id="chCondDesc"></div>
-          </div>
-          <div className="ch-rules-note" id="chRulesNote">Daily duel: 1 seeded foe + condition · win gems · 1 free try/day. No revives/boosts · ad to retry.</div>
-          <div className="ch-info-grid">
-            <div className="ch-info-card ch-ready-card">
-              <div className="ch-info-head">⚖️ READINESS <b id="chReadyVerdict">—</b></div>
-              <div className="ch-ready-track"><i id="chReadyFill"></i></div>
-              <div className="ch-info-line" id="chReadyLine">—</div>
-            </div>
-            <div className="ch-info-card">
-              <div className="ch-info-head">💎 REWARD TIERS</div>
-              <div className="ch-tier-row" id="chTierRow">
-                <span data-tier="normal">NORMAL<b>+10</b></span>
-                <span data-tier="hard">HARD<b>+15</b></span>
-                <span data-tier="brutal">BRUTAL<b>+20</b></span>
-              </div>
-              <div className="ch-info-line" id="chRecordLine">🔥 —</div>
-            </div>
-            <div className="ch-info-card">
-              <div className="ch-info-head">💡 FIGHT TIP</div>
-              <div className="ch-info-line ch-tip" id="chTipLine">—</div>
-            </div>
-            <div className="ch-info-card">
-              <div className="ch-info-head">🌅 TOMORROW</div>
-              <div className="ch-info-line ch-tip" id="chTomorrowLine">—</div>
+        <div className="si-card ch-card" id="chCard" data-game="whack">
+          <div className="ch-scene">
+            <img className="ch-float f1" src="/minigames/gem.webp" alt=""/>
+            <img className="ch-float f2" src="/minigames/coin.webp" alt=""/>
+            <img className="ch-side left" id="chArtL" src="/minigames/mole-gold.webp" alt=""/>
+            <img className="ch-side right" id="chArtR" src="/minigames/mole-bomb.webp" alt=""/>
+            <img id="chSpr" src="/minigames/mole.webp" alt=""/>
+            <div className="ch-head-row">
+              <span className="ch-tier-badge" id="chTierBadge">🎮 DAILY</span>
+              <span className="ch-reward-pill" id="chRewardVal">💎 up to +10</span>
             </div>
           </div>
+          <div className="si-name" id="chEnemyName">WHACK-A-MOLE</div>
+          <div className="si-meta" id="chEnemyStats">TODAY'S MINI-GAME · 30s</div>
+          <div className="ch-how"><span id="chCondIcon">🔨</span><span><b id="chCondName">HOW TO PLAY</b><span className="ch-cond-desc" id="chCondDesc"></span></span></div>
+          <div className="ch-ladder-label">🏆 SCORE BIG · WIN GEMS</div>
+          <div className="ch-ladder" id="chTierRow"></div>
+          <div className="ch-strip">
+            <div><span>⭐ YOUR BEST</span><b id="chBestVal">—</b><small id="chBestLine">Set one today!</small></div>
+            <div><span>🎟 ATTEMPTS</span><b id="chAttemptsVal">1 FREE</b><small id="chAttemptsLine">Ad to retry</small></div>
+            <div><span>🌅 TOMORROW</span><b id="chTomorrowVal">—</b><small id="chTomorrowLine">Resets midnight</small></div>
+          </div>
+          <div className="ch-rules-note" id="chRulesNote">New mini-game daily · 1 free try · ad to retry</div>
           <div className="ch-status-note" id="chStatusNote" style={{ display: 'none' }}></div>
           <div className="si-btns">
-            <button id="chBackBtn" className="ctl-btn" type="button">BACK</button>
-            <button id="chStartBtn" className="ctl-btn primary" type="button">⚔️ FIGHT →</button>
+            <button id="chBackBtn" className="ctl-btn" type="button">← BACK</button>
+            <button id="chStartBtn" className="ctl-btn primary" type="button">▶ PLAY</button>
           </div>
         </div>
       </div>

@@ -846,7 +846,7 @@ test('new daily gate mechanics: alternate/combo/budget/perfect/phase/nth/opening
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(eng.includes('prevHand:G._lastCondHand'), 'engine passes prev hand');
   assert.ok(eng.includes('_condGate.dmgMult!==1'), 'engine applies bonus multipliers too');
-  assert.ok(eng.includes('rhythm:"Alternate left-right'), 'rhythm tip present');
+  assert.ok(!eng.includes('chReadyLine'), 'mini-game intro has no fight readiness');
 });
 
 test('every daily condition has rotating fight tips', () => {
@@ -856,8 +856,9 @@ test('every daily condition has rotating fight tips', () => {
     for (const t of tips) assert.ok(typeof t === 'string' && t.length > 15, `${c.id} tip too thin`);
   }
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
-  assert.ok(eng.includes('tipsForCondition(dc.cond)'), 'daily screen shows per-condition tips');
-  assert.ok(eng.includes('tap for more'), 'tips rotate on tap');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.ok(!app.includes('READINESS') && !app.includes('FIGHT TIP'), 'mini-game intro has no fight UI');
+  assert.ok(app.includes('YOUR BEST') && eng.includes('miniBest'), 'mini-game intro shows best score');
 });
 
 test('Slap Mines: combinatorial math, cashout/bust/full-clear & hand slap anim', () => {
@@ -1293,7 +1294,7 @@ test('Audit regressions: back button overlays, Prize bust/revive, Daily stabilit
   assert.ok(eng.includes('G._pendingPrizeBust=null;if(G.fightMode._preBustRun)'), 'reviveFight restores Prize run without double-dip');
 
   // 4. Daily Challenge World foe preview, stability mid-day, badge visibility, refill wiring & midnight guard
-  assert.ok(eng.includes('const fo=modeEnemyDef(dc.challengerIdx);'), 'Daily modal resolves World foes');
+  assert.ok(eng.includes('const mg=miniGameForDate(dc.dateKey);'), 'Daily modal resolves mini-game');
   assert.ok(eng.includes('const tm=miniGameForDate(todayKey(1));'), 'Daily tomorrow preview resolves mini-game');
   assert.ok(eng.includes('triggerDailyRetryAd()'), 'hubChallengeRefill wired to retry ad');
   assert.ok(eng.includes('_nb(chCard,null,challengeUnlocked()&&!modeWasPlayed("challenge"))'), 'hubChallengeBadge stays visible after first play');

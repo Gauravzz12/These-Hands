@@ -497,6 +497,7 @@ export function defaultDailyChallengeState() {
     streak: 0,
     bestStreak: 0,
     lastWinKey: '',
+    miniBest: {},
   };
 }
 
@@ -513,6 +514,17 @@ export function recordDailyChallengeWin(state, dateKey) {
     bestStreak: Math.max(cur.bestStreak | 0, streak),
     lastWinKey: key,
   });
+}
+
+export function sanitizeMiniBest(v) {
+  const out = {};
+  if (v && typeof v === 'object') {
+    for (const k of ['whack', 'memory', 'knife', 'bell']) {
+      const n = Math.floor(Number(v[k]) || 0);
+      if (n > 0) out[k] = Math.min(9999, n);
+    }
+  }
+  return out;
 }
 
 export function ensureDailyChallengeState(saved, dateKey, opponentPool) {
@@ -532,6 +544,7 @@ export function ensureDailyChallengeState(saved, dateKey, opponentPool) {
       streak: Math.max(0, cur.streak | 0),
       bestStreak: Math.max(0, cur.bestStreak | 0),
       lastWinKey: cur.lastWinKey || '',
+      miniBest: sanitizeMiniBest(cur.miniBest),
     };
   }
   if (cur.dateKey === pick.dateKey) {
@@ -555,6 +568,7 @@ export function ensureDailyChallengeState(saved, dateKey, opponentPool) {
       streak: Math.max(0, cur.streak | 0),
       bestStreak: Math.max(0, cur.bestStreak | 0),
       lastWinKey: cur.lastWinKey || '',
+      miniBest: sanitizeMiniBest(cur.miniBest),
     };
   }
   if (isForwardKey(pick.dateKey, cur.dateKey)) {
@@ -571,6 +585,7 @@ export function ensureDailyChallengeState(saved, dateKey, opponentPool) {
       streak: Math.max(0, cur.streak | 0),
       bestStreak: Math.max(0, cur.bestStreak | 0),
       lastWinKey: cur.lastWinKey || '',
+      miniBest: sanitizeMiniBest(cur.miniBest),
     };
   }
   // Backward clock guard: preserve stored date state unchanged

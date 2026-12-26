@@ -10578,7 +10578,7 @@ html, body { overflow-x: clip; }
 
 #ascendOverlay .mr-sub{color:#ffeecf;text-shadow:0 2px 0 rgba(23,10,46,.8)}
 
-/* Daily Challenge: info grid fills the bottom half (readiness/tiers/tip/tomorrow) */
+/* Daily mini-game intro: info grid fills the bottom half (best/tiers/attempts/tomorrow) */
 #challengeOverlay #chSpr{width:min(50vw,205px);height:min(50vw,205px);margin-top:14px}
 #challengeOverlay .ch-cond-box{margin-top:14px;padding:12px 14px}
 #challengeOverlay .ch-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;flex:1 1 auto;align-content:stretch}
@@ -13158,3 +13158,102 @@ html, body { overflow-x: clip; }
 .mini-how{font-weight:800;color:#7a5a2e;margin:4px 0 8px;font-size:14px}
 #miniCanvas{width:100%;height:auto;border-radius:20px;border:3px solid #5b3a12;touch-action:none;background:#87ceeb;box-shadow:inset 0 0 0 3px #fff8ea}
 .mini-result{padding:30px 10px}.mini-big{font-size:76px}.mini-gems{font-size:28px;font-weight:900;color:#0a7d42}
+
+#challengeOverlay .ch-best-val{font-size:34px;font-weight:900;color:#3d2e1e;line-height:1.1;margin-top:4px}
+
+/* ── Daily mini-game: themed full-screen intro + hub card (2026-12-26) ── */
+#challengeOverlay{padding:0;background:#160b04}
+#challengeOverlay .ch-card{width:min(100vw,430px);max-width:430px;height:100dvh;max-height:100dvh;border:none;border-radius:0;box-shadow:none;padding:0 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden;text-align:center;color:#fff;background:#2b1608}
+#challengeOverlay .ch-scene{position:relative;margin:0 -16px;min-height:37dvh;flex:0 0 37dvh;background-size:cover;background-position:center 38%;overflow:hidden}
+#challengeOverlay .ch-scene::after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(180deg,transparent,#2b1608)}
+#challengeOverlay .ch-card[data-game="whack"]{background:#173d12}#challengeOverlay .ch-card[data-game="whack"] .ch-scene{background-image:url("/minigames/bg-garden.webp")}#challengeOverlay .ch-card[data-game="whack"] .ch-scene::after{background:linear-gradient(180deg,transparent,#173d12)}
+#challengeOverlay .ch-card[data-game="memory"]{background:#2a1450}#challengeOverlay .ch-card[data-game="memory"] .ch-scene{background-image:url("/minigames/bg-carnival.webp")}#challengeOverlay .ch-card[data-game="memory"] .ch-scene::after{background:linear-gradient(180deg,transparent,#2a1450)}
+#challengeOverlay .ch-card[data-game="knife"]{background:#241105}#challengeOverlay .ch-card[data-game="knife"] .ch-scene{background-image:url("/minigames/bg-woodtable.webp");background-position:center}#challengeOverlay .ch-card[data-game="knife"] .ch-scene::after{background:linear-gradient(180deg,transparent,#241105)}
+#challengeOverlay .ch-card[data-game="bell"]{background:#4a2a05}#challengeOverlay .ch-card[data-game="bell"] .ch-scene{background-image:url("/minigames/bg-carnival.webp");background-position:center 30%}#challengeOverlay .ch-card[data-game="bell"] .ch-scene::after{background:linear-gradient(180deg,transparent,#4a2a05)}
+#challengeOverlay #chSpr{position:absolute;z-index:2;left:50%;bottom:2%;transform:translateX(-50%);width:min(56vw,238px);height:min(56vw,238px);object-fit:contain;margin:0;filter:drop-shadow(0 16px 12px rgba(0,0,0,.5));animation:chHeroBob 2.2s ease-in-out infinite}
+#challengeOverlay .ch-card[data-game="knife"] #chSpr{width:min(52vw,220px);height:min(68vw,290px)}
+@keyframes chHeroBob{0%,100%{transform:translateX(-50%) translateY(0) rotate(-1deg)}50%{transform:translateX(-50%) translateY(-9px) rotate(1.2deg)}}
+#challengeOverlay .ch-side{position:absolute;z-index:1;bottom:7%;width:27%;max-width:112px;object-fit:contain;filter:drop-shadow(0 10px 8px rgba(0,0,0,.45));animation:chSideBob 2.6s ease-in-out infinite}
+#challengeOverlay .ch-side.left{left:3%;transform:rotate(-7deg)}
+#challengeOverlay .ch-side.right{right:3%;transform:rotate(7deg);animation-delay:-1.3s}
+#challengeOverlay .ch-card[data-game="knife"] .ch-side{width:17%;bottom:22%}
+@keyframes chSideBob{0%,100%{translate:0 0}50%{translate:0 -7px}}
+#challengeOverlay .ch-float{position:absolute;z-index:1;width:38px;object-fit:contain;animation:chFloat 3s ease-in-out infinite;filter:drop-shadow(0 5px 4px rgba(0,0,0,.4))}
+#challengeOverlay .ch-float.f1{top:15%;left:9%}#challengeOverlay .ch-float.f2{top:12%;right:10%;animation-delay:-1.5s;width:34px}
+@keyframes chFloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-11px) rotate(7deg)}}
+#challengeOverlay .ch-head-row{position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;margin:0}
+#challengeOverlay .ch-tier-badge{background:#ffd60a;color:#221407;border:2.5px solid #221407;box-shadow:0 3px 0 #221407;font-size:12px;padding:6px 12px}
+#challengeOverlay .ch-reward-pill{background:#e63946;color:#fff;border:2.5px solid #221407;box-shadow:0 3px 0 #221407;font-size:13px;padding:6px 12px;animation:chPulse 1.6s ease-in-out infinite}
+@keyframes chPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+#challengeOverlay .ch-card .si-name{font-family:"Bungee",sans-serif;font-size:clamp(27px,8.4vw,38px);line-height:1.04;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.55);margin-top:-8px;position:relative;z-index:2}
+#challengeOverlay .si-meta{color:#ffe9a8;font-weight:900;letter-spacing:1.6px;font-size:12px;margin-top:5px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+#challengeOverlay .ch-how{display:flex;gap:11px;align-items:center;text-align:left;background:#fff8ea;color:#3d2e1e;border:3px solid #221407;border-radius:16px;box-shadow:0 4px 0 #221407;padding:11px 14px;margin-top:13px}
+#challengeOverlay .ch-how>span:first-child{font-size:30px;line-height:1}
+#challengeOverlay .ch-how b{font-family:"Bungee",sans-serif;font-size:12px;letter-spacing:.6px;color:#b45309;display:block}
+#challengeOverlay .ch-cond-desc{display:block;font-size:15px;font-weight:900;line-height:1.3;margin-top:1px}
+#challengeOverlay .ch-ladder-label{font-family:"Bungee",sans-serif;font-size:12px;letter-spacing:1px;color:#ffe9a8;margin:15px 0 7px}
+#challengeOverlay .ch-ladder{display:flex;align-items:flex-end;gap:8px}
+#challengeOverlay .ch-step{flex:1;border:3px solid #221407;border-radius:15px;box-shadow:0 4px 0 #221407;padding:9px 4px 8px;color:#221407}
+#challengeOverlay .ch-step i{font-style:normal;font-size:25px;display:block;line-height:1}
+#challengeOverlay .ch-step span{display:block;font-size:10px;font-weight:900;letter-spacing:.5px;margin-top:4px;opacity:.75}
+#challengeOverlay .ch-step b{display:block;font-family:"Bungee",sans-serif;font-size:17px;margin-top:1px}
+#challengeOverlay .ch-step.bronze{background:#f0b27a}
+#challengeOverlay .ch-step.silver{background:#e5edf7;padding-top:16px}
+#challengeOverlay .ch-step.gold{background:#ffd60a;padding-top:24px;animation:chPulse 1.8s ease-in-out infinite}
+#challengeOverlay .ch-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:13px}
+#challengeOverlay .ch-strip>div{background:rgba(255,248,234,.13);border:2px solid rgba(255,248,234,.35);border-radius:14px;padding:8px 5px;min-width:0}
+#challengeOverlay .ch-strip span{display:block;font-size:9.5px;font-weight:900;letter-spacing:.6px;color:#ffe9a8}
+#challengeOverlay .ch-strip b{display:block;font-family:"Bungee",sans-serif;font-size:16px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#challengeOverlay .ch-strip small{display:block;font-size:10px;font-weight:800;opacity:.82;margin-top:2px;line-height:1.25}
+#challengeOverlay .ch-rules-note{background:transparent;border:none;color:rgba(255,248,234,.78);font-size:11px;margin-top:10px;padding:0}
+#challengeOverlay .ch-status-note{background:#dcfce7;border:2.5px solid #221407;color:#14532d;border-radius:12px;box-shadow:0 3px 0 #221407;margin-top:10px;padding:9px}
+#challengeOverlay .si-btns{display:flex;gap:10px;margin-top:auto;padding-top:13px}
+#challengeOverlay .si-btns .ctl-btn{flex:0 0 31%;background:transparent;color:#fff;border:2.5px solid rgba(255,248,234,.65);border-radius:16px;padding:15px 6px;font-weight:900}
+#challengeOverlay .si-btns #chStartBtn{flex:1;background:#22c55e;color:#fff;border:3px solid #221407;box-shadow:0 5px 0 #14532d;border-radius:16px;padding:16px 6px;font-family:"Bungee",sans-serif;font-size:16px;animation:chPulse 1.7s ease-in-out infinite}
+#challengeOverlay .si-btns #chStartBtn:disabled{background:#8a7a63;box-shadow:0 5px 0 #55483a;animation:none}
+@media (max-height:740px){#challengeOverlay .ch-scene{flex-basis:31dvh;min-height:31dvh}#challengeOverlay #chSpr{width:min(46vw,190px);height:min(46vw,190px)}#challengeOverlay .ch-card[data-game="knife"] #chSpr{height:min(58vw,240px)}#challengeOverlay .ch-how{padding:8px 12px;margin-top:9px}#challengeOverlay .ch-ladder-label{margin-top:10px}#challengeOverlay .ch-step.gold{padding-top:15px}#challengeOverlay .ch-strip{margin-top:9px}}
+@media (prefers-reduced-motion:reduce){#challengeOverlay #chSpr,#challengeOverlay .ch-side,#challengeOverlay .ch-float,#challengeOverlay .ch-reward-pill,#challengeOverlay .ch-step.gold,#challengeOverlay .si-btns #chStartBtn{animation:none}}
+
+/* Hub Daily card: today's game art + chips */
+.hub-card.mode-daily{min-height:118px;padding:13px 14px!important}
+.hub-card.mode-daily[data-game="whack"]{background-image:linear-gradient(90deg,rgba(10,38,8,.94) 0%,rgba(20,83,45,.62) 52%,rgba(20,83,45,.08) 84%),url("/minigames/bg-garden.webp")!important;background-position:center 42%!important}
+.hub-card.mode-daily[data-game="memory"]{background-image:linear-gradient(90deg,rgba(32,12,66,.95) 0%,rgba(76,29,149,.62) 52%,rgba(76,29,149,.08) 84%),url("/minigames/bg-carnival.webp")!important;background-position:center 35%!important}
+.hub-card.mode-daily[data-game="knife"]{background-image:linear-gradient(90deg,rgba(34,16,4,.96) 0%,rgba(120,53,15,.66) 52%,rgba(120,53,15,.10) 84%),url("/minigames/bg-woodtable.webp")!important;background-position:center!important}
+.hub-card.mode-daily[data-game="bell"]{background-image:linear-gradient(90deg,rgba(58,32,3,.95) 0%,rgba(180,83,9,.62) 52%,rgba(180,83,9,.08) 84%),url("/minigames/bg-carnival.webp")!important;background-position:center 28%!important}
+.hub-daily-art{position:absolute;right:8px;bottom:-4px;width:104px;height:104px;object-fit:contain;z-index:1;filter:drop-shadow(0 9px 7px rgba(0,0,0,.5));animation:chSideBob 2.4s ease-in-out infinite;pointer-events:none}
+.hub-card.mode-daily[data-game="knife"] .hub-daily-art{width:82px;height:118px;right:20px}
+.hub-daily-art2{position:absolute;right:96px;top:8px;width:44px;height:44px;object-fit:contain;z-index:1;transform:rotate(14deg);filter:drop-shadow(0 5px 4px rgba(0,0,0,.45));pointer-events:none}
+.hub-card.mode-daily .hc-main{max-width:72%}
+.hub-daily-kicker{font-family:"Bungee",sans-serif;font-size:10px;letter-spacing:1.2px;color:#ffd60a;text-shadow:0 2px 0 rgba(0,0,0,.55)}
+.hub-card.mode-daily .hc-title{font-family:"Bungee",sans-serif;font-size:clamp(17px,5.2vw,22px);line-height:1.05;margin-top:2px}
+.hub-card.mode-daily .hc-identity{color:#fff3d6;font-weight:900;font-size:11.5px;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.hub-daily-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.hub-daily-chips span{background:#ffd60a;color:#221407;border:2px solid #221407;border-radius:999px;box-shadow:0 2px 0 #221407;font-size:9.5px;font-weight:900;padding:3px 8px;white-space:nowrap}
+.hub-daily-chips span:nth-child(2){background:#67e8f9}
+.hub-daily-chips span:nth-child(3){background:#86efac}
+.hub-card.mode-daily .hc-sub{margin-top:6px;font-size:10px;letter-spacing:.4px}
+.hub-card.mode-daily .hc-banner{z-index:2}
+@media (max-width:380px){.hub-daily-art{width:88px;height:88px}.hub-daily-art2{right:80px;width:36px;height:36px}.hub-card.mode-daily .hc-main{max-width:70%}}
+@media (prefers-reduced-motion:reduce){.hub-daily-art{animation:none}}
+#challengeOverlay{z-index:220}
+#challengeOverlay .ch-card{background:#2b1608!important;height:100dvh!important;max-height:100dvh!important}
+#challengeOverlay .ch-card[data-game="whack"]{background:#173d12!important}
+#challengeOverlay .ch-card[data-game="memory"]{background:#2a1450!important}
+#challengeOverlay .ch-card[data-game="knife"]{background:#241105!important}
+#challengeOverlay .ch-card[data-game="bell"]{background:#4a2a05!important}
+#challengeOverlay .ch-scene{flex-basis:34dvh;min-height:34dvh}
+#challengeOverlay .si-btns{flex-direction:row-reverse}
+#challengeOverlay .si-btns #chBackBtn{color:#fff!important}
+#challengeOverlay .ch-strip b{font-size:14px}
+#challengeOverlay .ch-card[data-game="bell"] #chSpr{width:min(74vw,300px);height:min(74vw,300px);bottom:-4%}
+#challengeOverlay .ch-card[data-game="bell"] .ch-side{width:21%}
+#challengeOverlay .ch-card[data-game="knife"] #chSpr{width:min(60vw,248px);height:min(76vw,320px)}
+.hub-card.mode-daily .hub-daily-art{position:absolute!important;right:8px;bottom:-4px;left:auto;top:auto}
+.hub-card.mode-daily .hub-daily-art2{position:absolute!important;right:96px;top:8px;left:auto}
+@media (max-height:740px){#challengeOverlay .ch-scene{flex-basis:26dvh;min-height:26dvh}#challengeOverlay .ch-how{padding:7px 12px}#challengeOverlay .ch-step{padding:6px 4px}#challengeOverlay .ch-step.silver{padding-top:10px}#challengeOverlay .ch-step.gold{padding-top:13px}#challengeOverlay .ch-strip>div{padding:6px 4px}#challengeOverlay .si-btns .ctl-btn,#challengeOverlay .si-btns #chStartBtn{padding:12px 6px}}
+.hub-card.mode-daily{min-height:132px}
+.hub-card.mode-daily:not(.locked) .hc-sub{display:none}
+.hub-card.mode-daily #hubChallengeBadge{display:none!important}
+.hub-card.mode-daily .hc-banner{position:absolute;right:10px;top:10px}
+.hub-card.mode-daily .hub-daily-art{width:118px;height:118px}
+.hub-card.mode-daily{min-height:144px}
