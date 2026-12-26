@@ -1211,6 +1211,14 @@ test('Vault loophole audit: unified gem cap, wager gates, bet cap, celebrations'
   assert.ok(eng.includes('attachVaultCelebration(wrun,"wheel"'), 'Wheel celebration wired');
   assert.ok(eng.includes('drawVaultCelebration(c,run,MINES_W,MINES_H)'), 'Mines big word drawn');
   assert.ok(eng.includes('drawVaultCelebration(c,run,WHEEL_W,WHEEL_H)'), 'Wheel big word drawn');
+  // Emoji back (2026-12-27), icon sizing cap kept, no medallion hub,
+  // wheel numbers on dark chips
+  const ui = fs.readFileSync(new URL('../src/game/uiIcons.js', import.meta.url), 'utf8');
+  assert.ok(ui.includes("gem: '💎'") && ui.includes("coin: '🪙'"), 'emoji currency back');
+  assert.ok(!eng.includes('WHEEL_HUB_IMG') && !eng.includes('wheel-hub.webp'), 'medallion hub removed');
+  assert.ok(eng.includes('dark chip'), 'wheel label chips');
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('img.ui-ico-img{width:1.25em!important'), 'icon sizing fix kept');
 });
 
 

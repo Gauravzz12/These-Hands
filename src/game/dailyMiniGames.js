@@ -992,7 +992,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#3a1c00';
         ctx.lineWidth = 9;
-        ctx.strokeText(clearBanner.text, 0, 0);
+        ctx.strokeText(iconTokenText(clearBanner.text), 0, 0);
         ctx.fillStyle = '#ffe066';
         ctx.fillText(iconTokenText(clearBanner.text), 0, 0);
         ctx.restore();
@@ -1438,7 +1438,7 @@ export function startMiniGame({ game, level = 1, onFinish }) {
       ctx.scale(totalScale, totalScale);
       ctx.strokeStyle = '#3a1c00';
       ctx.lineWidth = 6;
-      ctx.strokeText(f.t, 0, 0);
+      ctx.strokeText(iconTokenText(f.t), 0, 0);
       ctx.fillStyle = f.c;
       ctx.fillText(iconTokenText(f.t), 0, 0);
       ctx.restore();

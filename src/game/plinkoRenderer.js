@@ -9,7 +9,7 @@ import {
   plinkoDispenserGeom,
   plinkoWallHalfAtY,
 } from './plinko.js';
-import { drawCanvasIcon } from './uiIcons.js';
+import { drawCanvasIcon, iconTokenText } from './uiIcons.js';
 
 function defaultRrect(c, x, y, w, h, r) {
   c.beginPath();
@@ -719,7 +719,7 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
     c.textBaseline = 'middle';
     c.strokeStyle = '#fffaf0';
     c.lineWidth = 4;
-    c.strokeText(pop.text, pop.x, pop.y);
+    c.strokeText(iconTokenText(pop.text), pop.x, pop.y);
     c.fillStyle = pop.color || '#b45309';
     c.fillText(pop.text, pop.x, pop.y);
     c.restore();

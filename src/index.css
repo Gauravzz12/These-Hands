@@ -13258,11 +13258,12 @@ html, body { overflow-x: clip; }
 .hub-card.mode-daily .hub-daily-art{width:118px;height:118px}
 .hub-card.mode-daily{min-height:144px}
 
-/* Emoji-free UI icons (uiIcons.js tokens). !important + img/svg element
+/* UI icons (uiIcons.js tokens, emoji since 2026-12-27). !important + img/svg element
    selectors: generic card rules like .si-card img{width:96px} otherwise
    outrank these and blow coin/gem sprites up to 96px inside Daily/Prize/
    Vault cards, pushing PLAY buttons off-screen (owner 2026-12-27). */
 .ui-ico-wrap{display:inline-flex;align-items:center;justify-content:center;vertical-align:-0.18em;margin:0 0.08em;line-height:0}
+.ui-emoji{font-size:1em;line-height:1;vertical-align:-0.08em}
 svg.ui-ico{width:1.15em!important;height:1.15em!important;max-width:1.15em;max-height:1.15em;flex:none}
 img.ui-ico-img{width:1.25em!important;height:1.25em!important;max-width:1.25em;max-height:1.25em;object-fit:contain;flex:none;vertical-align:-0.25em}
 .ico-green{color:#22c55e}.ico-red{color:#ef4444}.ico-orange{color:#f97316}

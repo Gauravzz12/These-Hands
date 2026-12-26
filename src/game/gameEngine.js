@@ -2679,8 +2679,6 @@ function isVaultRoundActive(){
 }
 const CRANK_IMG=typeof Image!=="undefined"?new Image():null;
 if(CRANK_IMG)CRANK_IMG.src=CRANK_HAND_URI;
-const WHEEL_HUB_IMG=typeof Image!=="undefined"?new Image():null;
-if(WHEEL_HUB_IMG)WHEEL_HUB_IMG.src="/vault/wheel-hub.webp";
 function drawVaultHand(c,x,y,h,rot,opts){
   const o=opts||{};
   let img=o.dizzy?(HAND_SLEEP||HAND_MAIN):HAND_MAIN;
@@ -3388,12 +3386,12 @@ function drawVaultCelebration(c,run,W,H){
     c.textAlign="center";c.textBaseline="middle";
     c.lineJoin="round";
     c.strokeStyle="#7c2d12";c.lineWidth=9;
-    c.strokeText(cel.word,0,0);
+    c.strokeText(iconTokenText(cel.word),0,0);
     c.fillStyle=cel.tier>=3?"#ffb224":"#ff6b5b";
     c.fillText(iconTokenText(cel.word),0,0);
     c.font="900 "+(fs*0.52)+"px Bungee, Nunito, sans-serif";
     c.strokeStyle="#7c2d12";c.lineWidth=6;
-    c.strokeText(cel.sub,0,fs*0.78);
+    c.strokeText(iconTokenText(cel.sub),0,fs*0.78);
     c.fillStyle="#fff7e6";
     c.fillText(iconTokenText(cel.sub),0,fs*0.78);
     c.restore();
@@ -3554,7 +3552,7 @@ function drawMinesBoard(c,run){
     c.font="900 13px Bungee, Nunito, sans-serif";
     c.textAlign="center";c.textBaseline="middle";
     c.strokeStyle="#fffaf0";c.lineWidth=4;
-    c.strokeText(pop.text,pop.x,pop.y);
+    c.strokeText(iconTokenText(pop.text),pop.x,pop.y);
     c.fillStyle=pop.color||"#15803d";
     c.fillText(iconTokenText(pop.text),pop.x,pop.y);
     c.restore();
@@ -3696,37 +3694,40 @@ function drawWheelBoard(c,run){
       c.stroke();c.restore();
     }else if(landedIdx>=0){
       c.save();
-      c.fillStyle="rgba(255,247,234,0.42)";c.fill();
+      c.fillStyle="rgba(255,247,234,0.16)";c.fill();
       c.strokeStyle="rgba(69,26,3,0.42)";c.lineWidth=1.4;c.stroke();
       c.restore();
     }else{
       c.strokeStyle="rgba(69,26,3,0.42)";c.lineWidth=1.4;c.stroke();
     }
 
-    // Radial label, sized to the slice arc
+    // Radial label on a dark chip (owner 2026-12-27: numbers low
+    // visibility). Narrow slices cannot fit big text inside their arc,
+    // so the chip carries contrast and narrow labels stagger inward
+    // instead of shrinking to unreadable.
     const mid=(a0+a1)/2;
-    const arc=seg.weight*twoPi*R;
     c.save();
     c.translate(cx,cy);
     const flipLabel=Math.cos(mid)<0;
     c.rotate(flipLabel?mid+Math.PI:mid);
-    c.textAlign=flipLabel?"left":"right";c.textBaseline="middle";
-    const labelX=flipLabel?-(R-12):(R-12);
+    c.textAlign="center";c.textBaseline="middle";
     if(seg.mult>0){
-      const fs=seg.jackpot?13:Math.max(9.5,Math.min(16,arc*0.42));
+      const fs=seg.jackpot?18:seg.mult>=5?17:seg.mult>=2?16:15;
       c.font="900 "+fs+"px Nunito, sans-serif";
-      c.strokeStyle="rgba(255,250,240,0.85)";c.lineWidth=3;
-      c.strokeText(seg.label,labelX,0);
-      c.fillStyle=seg.color;
-      c.fillText(seg.label,labelX,0);
+      const tw=c.measureText(seg.label).width;
+      const chipW=tw+16,chipH=fs+9;
+      const stagger=(seg.weight<0.032&&i%2===1)?34:0;
+      const chipCx=(flipLabel?-1:1)*(R-14-chipW/2-stagger);
+      c.fillStyle=seg.jackpot?"#7c2d12":"rgba(43,26,8,0.92)";
+      c.strokeStyle=seg.jackpot?"#ffd60a":"rgba(255,240,200,0.9)";c.lineWidth=seg.jackpot?2.2:1.4;
+      rrect(c,chipCx-chipW/2,-chipH/2,chipW,chipH,chipH/2);c.fill();c.stroke();
+      c.fillStyle=seg.jackpot?"#ffe98a":"#fffaf0";
+      c.fillText(seg.label,chipCx,1);
       if(seg.jackpot){
-        c.font="900 11px Nunito, sans-serif";
-        drawCanvasIcon(c,"gem",labelX+(flipLabel?c.measureText(seg.label).width+10:-c.measureText(seg.label).width-10),0,13);
+        drawCanvasIcon(c,"gem",chipCx+(flipLabel?chipW/2+13:-(chipW/2+13)),0,17);
       }
     }else{
-      c.fillStyle="rgba(107,84,58,0.68)";
-      c.font="900 "+Math.max(11,Math.min(16,arc*0.4))+"px Nunito, sans-serif";
-      drawCanvasIcon(c,"skull",flipLabel?-(R-14):(R-14),0,17,"#6b543a");
+      drawCanvasIcon(c,"skull",flipLabel?-(R-26):(R-26),0,23);
     }
     c.restore();
   }
@@ -3739,18 +3740,17 @@ function drawWheelBoard(c,run){
     c.beginPath();c.arc(px,py,3.2,0,Math.PI*2);c.fill();c.stroke();
   }
 
-  // Generated golden medallion hub (pulses on big win)
-  const hubPulse=(landedIdx>=0&&run.lastResult&&run.lastResult.seg.mult>=2&&run.winT<1.2)?1+0.10*Math.sin(run.winT*18):1;
-  const hubSize=104*hubPulse;
+  // Small centre cap only (owner 2026-12-27: remove the big circular
+  // medallion hub) — slices stay visible right into the middle.
   c.save();
   c.translate(cx,cy);
-  c.rotate(Math.sin(run.elapsed*1.6)*0.04+(run.spinning?Math.sin(run.spinU*Math.PI)*0.10:0));
-  c.shadowColor="rgba(92,67,36,0.35)";c.shadowBlur=10;c.shadowOffsetY=4;
-  if(WHEEL_HUB_IMG&&WHEEL_HUB_IMG.width){
-    c.drawImage(WHEEL_HUB_IMG,-hubSize/2,-hubSize/2,hubSize,hubSize*WHEEL_HUB_IMG.height/WHEEL_HUB_IMG.width);
-  }else{
-    c.fillStyle="#f59e0b";c.beginPath();c.arc(0,0,30,0,Math.PI*2);c.fill();
-  }
+  c.shadowColor="rgba(92,67,36,0.35)";c.shadowBlur=6;c.shadowOffsetY=2;
+  c.fillStyle="#8a5a1d";c.beginPath();c.arc(0,0,25,0,Math.PI*2);c.fill();
+  c.shadowBlur=0;c.shadowOffsetY=0;
+  c.strokeStyle="#451a03";c.lineWidth=2.5;c.stroke();
+  c.fillStyle="#f7dc8a";c.beginPath();c.arc(0,0,17,0,Math.PI*2);c.fill();
+  c.strokeStyle="rgba(69,26,3,0.55)";c.lineWidth=1.6;c.stroke();
+  c.fillStyle="#451a03";c.beginPath();c.arc(0,0,5.5,0,Math.PI*2);c.fill();
   c.restore();
   // Result badge under hub
   if(!run.spinning&&run.lastResult){
@@ -3761,8 +3761,8 @@ function drawWheelBoard(c,run){
     const txt=seg.mult>0?seg.label:"BUST";
     const tw=c.measureText(txt).width+22;
     c.fillStyle=seg.mult>0?"#451a03":"#7f1d1d";
-    rrect(c,cx-tw/2,cy+44,tw,26,13);c.fill();
-    c.fillStyle="#ffe98a";c.fillText(txt,cx,cy+58);
+    rrect(c,cx-tw/2,cy+32,tw,26,13);c.fill();
+    c.fillStyle="#ffe98a";c.fillText(txt,cx,cy+46);
     c.restore();
   }
 
@@ -3816,7 +3816,7 @@ function drawWheelBoard(c,run){
     c.font="900 16px Bungee, Nunito, sans-serif";
     c.textAlign="center";c.textBaseline="middle";
     c.strokeStyle="#fffaf0";c.lineWidth=5;
-    c.strokeText(pop.text,pop.x,pop.y);
+    c.strokeText(iconTokenText(pop.text),pop.x,pop.y);
     c.fillStyle=pop.color||"#b45309";
     c.fillText(iconTokenText(pop.text),pop.x,pop.y);
     c.restore();

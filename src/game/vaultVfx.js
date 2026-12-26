@@ -669,7 +669,7 @@ export function drawVaultVfx(ctx, vfx, game, run = null, opts = null) {
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = pop.stroke || '#fffaf0';
     ctx.lineWidth = 4;
-    ctx.strokeText(pop.text, pop.x, pop.y);
+    ctx.strokeText(iconTokenText(pop.text), pop.x, pop.y);
     ctx.fillStyle = pop.color || '#065f46';
     ctx.fillText(iconTokenText(pop.text), pop.x, pop.y);
     ctx.restore();
