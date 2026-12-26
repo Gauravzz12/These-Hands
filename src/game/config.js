@@ -1803,7 +1803,7 @@ export const CONFIG = {
       "ref": "gem_mountain"
     }
   ],
-  "appVersion": "3.5.6 · UI Fixes"
+  "appVersion": "3.5.7 · Emoji + Wheel"
 };
 
 export const GROUPS = [
