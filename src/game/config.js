@@ -1803,7 +1803,7 @@ export const CONFIG = {
       "ref": "gem_mountain"
     }
   ],
-  "appVersion": "3.5.4 · Daily Mini-Games"
+  "appVersion": "3.5.5 · Vault Update"
 };
 
 export const GROUPS = [
