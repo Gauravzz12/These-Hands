@@ -1699,7 +1699,7 @@ export const CONFIG = {
     "chestDayMult": 0.6,
     "chestDayRamp": 0.15,
     "chestDay7Mult": 2.5,
-    "chestBountyCapMult": 4,
+    "chestDayCapMults": [1.5, 2, 2.5, 3, 3.5, 4],
     "chestDay7BountyCapMult": 10,
     "chestDay7Gems": 25,
     "chestMinCoins": 150,
@@ -2900,14 +2900,16 @@ export function calcAvgUpgradeCost(playerLevel = 1, attrs = {}) {
 /* Daily login chest (owner 2026-12-25: 310M reward cheesed 5 stages).
    Basis (avg upgrade cost) explodes far past bounty income late game, so
    the old 1.5x-7.5x basis paid ~50-100x a stage bounty. Now: smaller
-   multipliers AND a hard cap vs highest defeated bounty -- normal days
-   max 4x bounty (~1-2 stages of progress), day 7 max 10x. Ad-double
-   still doubles the capped amount. */
+   multipliers AND a hard cap vs highest defeated bounty, day 7 max 10x.
+   Cap escalates per day (1.5x -> 4x, owner 2026-12-27): a flat 4x cap
+   made every day display the same coins once basis inflated past it,
+   hiding the 15%/day ramp. Ad-double still doubles the capped amount. */
 export function calcDailyChestReward({ day = 1, basis = 0, coinMult = 1, bounty = 0 } = {}) {
   const d = Math.max(1, Math.min(7, Math.round(day) || 1));
   const cfg = CONFIG.daily || {};
   const mult = Math.sqrt(Math.max(1, coinMult || 1));
-  const cap = Math.max(0, bounty || 0) * (d === 7 ? (cfg.chestDay7BountyCapMult ?? 10) : (cfg.chestBountyCapMult ?? 4));
+  const dayCapMult = (cfg.chestDayCapMults || [1.5, 2, 2.5, 3, 3.5, 4])[d - 1] ?? 4;
+  const cap = Math.max(0, bounty || 0) * (d === 7 ? (cfg.chestDay7BountyCapMult ?? 10) : dayCapMult);
   if (d === 7) {
     const raw = Math.round((basis || 0) * (cfg.chestDay7Mult ?? 2.5) * mult);
     return { coins: Math.max(1000, cap > 0 ? Math.min(raw, Math.round(cap)) : raw), gems: cfg.chestDay7Gems ?? 25 };

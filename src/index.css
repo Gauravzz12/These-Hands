@@ -13258,10 +13258,38 @@ html, body { overflow-x: clip; }
 .hub-card.mode-daily .hub-daily-art{width:118px;height:118px}
 .hub-card.mode-daily{min-height:144px}
 
-/* Emoji-free UI icons (uiIcons.js tokens) */
+/* Emoji-free UI icons (uiIcons.js tokens). !important + img/svg element
+   selectors: generic card rules like .si-card img{width:96px} otherwise
+   outrank these and blow coin/gem sprites up to 96px inside Daily/Prize/
+   Vault cards, pushing PLAY buttons off-screen (owner 2026-12-27). */
 .ui-ico-wrap{display:inline-flex;align-items:center;justify-content:center;vertical-align:-0.18em;margin:0 0.08em;line-height:0}
-.ui-ico{width:1.15em;height:1.15em;flex:none}
-.ui-ico-img{width:1.25em;height:1.25em;object-fit:contain;flex:none;vertical-align:-0.25em}
+svg.ui-ico{width:1.15em!important;height:1.15em!important;max-width:1.15em;max-height:1.15em;flex:none}
+img.ui-ico-img{width:1.25em!important;height:1.25em!important;max-width:1.25em;max-height:1.25em;object-fit:contain;flex:none;vertical-align:-0.25em}
 .ico-green{color:#22c55e}.ico-red{color:#ef4444}.ico-orange{color:#f97316}
 .ico-yellow{color:#eab308}.ico-purple{color:#a855f7}.ico-gold{color:#d97706}
 .ico-silver{color:#9ca3af}.ico-bronze{color:#b45309}.ico-black{color:#374151}
+
+/* Daily intro fit (owner 2026-12-27: PLAY cut off bottom). Scene is the
+   flexible part: it shrinks on short phones instead of pushing the
+   BACK/PLAY row off-screen; content rows keep their size. */
+#challengeOverlay .ch-scene{flex:0 1 34dvh;min-height:118px}
+#challengeOverlay .si-btns{flex:none}
+@media (max-height:700px){
+  #challengeOverlay .ch-scene{flex-basis:24dvh;min-height:104px}
+  #challengeOverlay .ch-card .si-name{font-size:clamp(23px,7vw,30px)}
+  #challengeOverlay .ch-how{margin-top:8px;padding:7px 12px}
+  #challengeOverlay .ch-cond-desc{font-size:13.5px}
+  #challengeOverlay .ch-ladder-label{margin:9px 0 5px}
+  #challengeOverlay .ch-step i{font-size:19px}
+  #challengeOverlay .ch-strip{margin-top:8px}
+  #challengeOverlay .ch-rules-note{margin-top:7px}
+  #challengeOverlay .si-btns{padding-top:9px}
+  #challengeOverlay .si-btns .ctl-btn,#challengeOverlay .si-btns #chStartBtn{padding:12px 6px}
+}
+@media (max-height:600px){
+  #challengeOverlay .ch-scene{flex-basis:19dvh;min-height:88px}
+  #challengeOverlay .ch-strip small{display:none}
+  #challengeOverlay .ch-rules-note{display:none}
+  #challengeOverlay .ch-step.silver{padding-top:8px}
+  #challengeOverlay .ch-step.gold{padding-top:10px}
+}

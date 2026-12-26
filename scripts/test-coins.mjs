@@ -103,8 +103,13 @@ test('slap coins: banked to loss cap, excess pending win-to-keep, no counter dro
 test('daily chest capped vs bounty + Guard upgrade prices (2026-12-25 cheese fix)', () => {
   // Stage-40-like: basis 40.7M, bounty 6.8M -- old day7 paid ~305M.
   const basis = 40_700_000, bounty = 6_800_000;
-  assert.equal(calcDailyChestReward({ day: 1, basis, bounty }).coins, 24_420_000);
-  assert.equal(calcDailyChestReward({ day: 6, basis, bounty }).coins, 27_200_000); // 4x bounty cap
+  // Escalating per-day caps 1.5x..4x bounty (2026-12-27: flat 4x cap
+  // showed 27.2M on every day once basis inflated past it).
+  const week = [1, 2, 3, 4, 5, 6, 7].map((day) => calcDailyChestReward({ day, basis, bounty }).coins);
+  assert.deepEqual(week, [10_200_000, 13_600_000, 17_000_000, 20_400_000, 23_800_000, 27_200_000, 68_000_000]);
+  // Even with a far larger basis every day stays distinct and escalating.
+  const inflated = [1, 2, 3, 4, 5, 6, 7].map((day) => calcDailyChestReward({ day, basis: basis * 10, bounty }).coins);
+  assert.deepEqual(inflated, week);
   assert.deepEqual(calcDailyChestReward({ day: 7, basis, bounty }), { coins: 68_000_000, gems: 25 }); // 10x cap
   assert.equal(calcDailyChestReward({ day: 2, basis: 800, bounty: 450 }).gems, 5);
   assert.ok(calcDailyChestReward({ day: 1, basis: 800, bounty: 450 }).coins >= 150);
