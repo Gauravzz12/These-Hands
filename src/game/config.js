@@ -1803,7 +1803,7 @@ export const CONFIG = {
       "ref": "gem_mountain"
     }
   ],
-  "appVersion": "3.5.5 · Vault Update"
+  "appVersion": "3.5.6 · UI Fixes"
 };
 
 export const GROUPS = [
