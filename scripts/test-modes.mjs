@@ -763,13 +763,13 @@ test('Prize Fight unlocks after Monkey #10, not Mime #7', () => {
   assert.ok(!eng.includes('Mime (#7)') && !app.includes('MIME (#7)'), 'no stale Mime unlock copy');
 });
 
-test('Daily Challenge unlocks after Monkey #10, not Teddy #5; Plinko stays Sumo #15', () => {
+test('Daily Challenge and Vault Arcade unlock after Monkey #10, not Teddy #5', () => {
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.ok(eng.includes('function challengeUnlocked(){return G.testMode||G.defeated.has(9)}'), 'daily gate is Monkey idx 9');
   assert.ok(app.includes('id="hubChallengeSub">DEFEAT THE MONKEY (#10) TO UNLOCK'), 'daily hub copy');
   assert.ok(!eng.includes('DAILY CHALLENGE unlocks after beating Grumpy Teddy'), 'no stale daily copy');
-  assert.ok(/function plinkoUnlocked\(\)\{return G\.testMode\|\|G\.defeated\.has\(14\)\}/.test(eng), 'plinko unlocks after Sumo idx 14');
+  assert.ok(/function plinkoUnlocked\(\)\{return G\.testMode\|\|G\.defeated\.has\(9\)\}/.test(eng), 'plinko unlocks after Monkey idx 9');
 });
 
 test('perfect slap bypasses mode crit gates (no crit damage)', () => {
@@ -1322,9 +1322,9 @@ test('reset wipes Plinko runs; impossible pre-Sumo runs migrated out (achievemen
     'G.ownedFinishers=[]', 'G.autoSlap=false', 'G.groupRewards=[]', 'G.achievements=[]', 'G.stats=defaultStats()']) {
     assert.ok(reset.includes(frag), 'doReset missing ' + frag);
   }
-  // Load migration: runs>0 before Sumo (#15) defeated and no prestige is
+  // Load migration: runs>0 before Monkey (#10) defeated and no prestige is
   // impossible legitimately -> clear runs + unclaimed Plinko achievements.
-  assert.ok(eng.includes('G.plinko.runs>0&&!G.defeated.has(14)&&!(saved.prestigeCount>0)'));
+  assert.ok(eng.includes('G.plinko.runs>0&&!G.defeated.has(9)&&!(saved.prestigeCount>0)'));
   assert.ok(eng.includes('id.indexOf("L_bossRush_")!==0||G.claimedAchievements.indexOf(id)>=0'));
   // Plinko ladder reads the runs counter at 1/5/15.
   assert.ok(eng.includes('["bossRush","Bosses & Elites",()=>((G.plinko&&G.plinko.runs)||0)'));
@@ -1390,7 +1390,7 @@ test('Audit regressions: back button overlays, Prize bust/revive, Daily stabilit
   assert.ok(!eng.includes('& Boss Rush Mode!'));
   assert.ok(!app.includes('never in Endless, Boss Rush or Blitz'));
   assert.ok(!titles.includes('Plinko 30× Jackpot'));
-  assert.ok(eng.includes('Special Modes (re-unlock at #10 / #15)'));
+  assert.ok(eng.includes('Special Modes (re-unlock at #10)'));
   assert.ok(eng.includes('if(G.tab!=="battle")return;G.__meAdBypass=true;'));
 });
 

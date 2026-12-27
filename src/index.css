@@ -13325,3 +13325,62 @@ img.ui-ico-img{width:1.25em!important;height:1.25em!important;max-width:1.25em;m
 #plinkoOverlay #crAutoSeg{padding:2px;gap:1px}
 #plinkoOverlay #crAutoSeg button{font-size:10px;padding:7px 0;letter-spacing:0;min-width:0}
 @media (max-width:380px){#plinkoOverlay #crAutoSeg button{font-size:9px}}
+
+/* ===== Calm Active-Status Strip (Hub) ===== */
+.hub-active-strip{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px;padding:0 2px;align-items:center}
+.has-chip{appearance:none;border:2px solid #221407;border-radius:999px;background:#fff8ea;color:#221407;font-family:"Nunito",sans-serif;font-size:10px;font-weight:900;letter-spacing:.3px;line-height:1;padding:5px 9px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 0 #221407;transition:transform .08s ease;white-space:nowrap}
+.has-chip:active{transform:translateY(1px);box-shadow:0 1px 0 #221407}
+.has-chip .has-ico{font-size:11px;line-height:1}
+.has-chip.gold{background:#ffdf6b;color:#221407}
+.has-chip.dmg{background:#ffd2c2;color:#7c1d0d}
+.has-chip.trial{background:#e7d8ff;color:#3d1678}
+.has-chip.prize{background:#dbeafe;color:#1e3a8a}
+.has-chip.ready{background:#dcfce7;color:#166534}
+.has-chip.qual{background:#fef08a;color:#713f12}
+.has-chip.relic{background:#f5e6cc;color:#4a2b0d}
+.has-chip.muted{background:rgba(255,248,234,.75);color:#5c4228}
+
+/* ===== Live PB / Weekly Qualifier Bars (Blitz & Prize Fight) ===== */
+#modeHud.mh-rich{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 10px 6px}
+#modeHud .mh-line{font-weight:900;font-size:11px;line-height:1.1;white-space:nowrap}
+#modeHud .mh-goal{display:flex;align-items:center;gap:6px;width:100%;min-width:138px;max-width:210px}
+#modeHud .mh-goal-track{flex:1;height:5px;background:rgba(34,20,7,.35);border-radius:999px;overflow:hidden;border:1px solid rgba(34,20,7,.5)}
+#modeHud .mh-goal-track i{display:block;height:100%;background:linear-gradient(90deg,#ffd60a,#ffb703);border-radius:999px;transition:width .12s linear}
+#modeHud .mh-goal span{font-size:9px;font-weight:900;letter-spacing:.25px;white-space:nowrap}
+#modeHud .mh-goal.done .mh-goal-track i{background:linear-gradient(90deg,#22c55e,#86efac)}
+#modeHud.pz{background:#1d3557;color:#fff8ea;border:2px solid #ffca3a;border-radius:12px;box-shadow:0 2px 0 #14243b}
+.pz-goal-bar{background:#fff8ea;border:2px solid #221407;border-radius:12px;padding:6px 10px;margin:6px 0 8px}
+.pz-goal-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;font-weight:900;color:#3d2612;margin-bottom:4px;letter-spacing:.3px}
+.pz-goal-top b{color:#b45309;white-space:nowrap}
+.pz-goal-track{height:7px;background:#e8dcc2;border:1.5px solid #221407;border-radius:999px;overflow:hidden}
+.pz-goal-track i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#ffd60a);border-radius:999px;transition:width .2s ease}
+.pz-goal-bar.done{background:#fef9c3}
+.pz-goal-bar.done .pz-goal-top b{color:#15803d}
+.pz-goal-bar.done .pz-goal-track i{background:linear-gradient(90deg,#22c55e,#4ade80)}
+
+/* ===== Daily Mini-Game Streak + 4-Game Medal Grid ===== */
+#challengeOverlay .ch-strip{grid-template-columns:repeat(4,1fr);gap:6px}
+.ch-medals-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.ch-medal{background:rgba(255,248,234,.11);border:1.5px solid rgba(255,248,234,.28);border-radius:11px;padding:5px 3px;text-align:center;line-height:1.15;min-width:0}
+.ch-medal.today{border-color:#ffd60a;background:rgba(255,214,10,.18)}
+.ch-medal.gold{border-color:#ffd60a}
+.ch-medal.silver{border-color:#cbd5e1}
+.ch-medal.bronze{border-color:#d97706}
+.ch-medal .cm-ico{display:block;font-size:13px}
+.ch-medal .cm-nm{display:block;font-size:8px;font-weight:900;letter-spacing:.35px;color:#ffe9a8;margin-top:1px}
+.ch-medal b{display:block;font-family:"Bungee",sans-serif;font-size:11.5px;color:#fff8ea;margin-top:1px}
+@media (max-width:380px){#challengeOverlay .ch-strip{gap:4px}#challengeOverlay .ch-strip b{font-size:12.5px}.ch-medal b{font-size:10.5px}}
+@media (max-height:740px){.ch-medals-row{margin-top:6px}.ch-medal{padding:4px 2px}}
+
+/* ===== Vault Daily Caps Line & Header Fit ===== */
+.va-caps-line{text-align:center;font-size:9.5px;font-weight:900;letter-spacing:.35px;color:#5c4228;padding:4px 6px 6px;line-height:1.2}
+#plinkoOverlay .va-caps-line{color:#5c4228}
+#plinkoOverlay #pkTitle{font-size:clamp(14px,4.3vw,18px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plinkoOverlay #pkTitle .va-3games-pill{display:none}
+
+/* ===== Dragon Ascension Two-Step Confirmation ===== */
+.asc-warn-badge{background:#fee2e2!important;color:#991b1b!important;border-color:#991b1b!important}
+.asc-ack-row{display:flex;align-items:center;gap:9px;background:#fff8ea;border:2px solid #221407;border-radius:12px;padding:9px 10px;margin:10px 0 8px;font-size:11.5px;font-weight:800;color:#221407;text-align:left;cursor:pointer;line-height:1.25}
+.asc-ack-row input{width:19px;height:19px;flex:none;accent-color:#dc2626;cursor:pointer}
+.asc-danger-btn{width:100%;background:#dc2626!important;color:#fff!important;border-color:#221407!important}
+.asc-danger-btn:disabled{opacity:.42;filter:grayscale(.35);cursor:not-allowed}

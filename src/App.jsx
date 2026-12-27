@@ -201,6 +201,7 @@ export default function App() {
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </span>
           </button>
+          <div id="hubActiveStrip" className="hub-active-strip" style={{ display: 'none' }} aria-label="Active boosts and progress"></div>
 
           <div className="notif-prompt-banner" id="notifPromptBanner" style={{ display: 'none' }} role="region" aria-label="Enable reminders">
             <div className="npb-ico" aria-hidden="true">[[ico:bell]]</div>
@@ -250,7 +251,7 @@ export default function App() {
               <span className="hub-mode-badge mode-new-badge" id="hubChallengeBadge" style={{'display': 'none'}}>DAILY</span>
               <span className="hc-title" id="hubDailyTitle">WHACK-A-MOLE</span>
               <span className="hc-identity" id="hubDailyHow">Whack moles · dodge the bombs!</span>
-              <span className="hub-daily-chips"><span id="hubDailyChipTime">[[ico:timer]] 30s</span><span>[[ico:gem]] UP TO +10</span><span id="hubDailyChipTry">[[ico:ticket]] 1 FREE TRY</span></span>
+              <span className="hub-daily-chips"><span id="hubDailyChipTime">[[ico:timer]] 30s</span><span>[[ico:gem]] UP TO +10</span><span id="hubDailyChipTry">[[ico:ticket]] 1 FREE TRY</span><span id="hubDailyChipStreak" style={{ display: 'none' }}>[[ico:flame]] 0d</span></span>
               <span className="hc-sub" id="hubChallengeSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
               <span className="hc-status" id="hubChallengeStatus" style={{ display: 'none' }}></span>
               <span role="button" tabIndex={0} className="hc-refill-btn" id="hubChallengeRefill" style={{ display: 'none' }}>[[ico:clapper]] RETRY · AD</span>
@@ -301,7 +302,7 @@ export default function App() {
                   <span className="hc-vault-chip crash">[[ico:rocket]] CRASH</span>
                   <span className="hc-vault-chip dice">[[ico:dice]] DICE</span>
                 </span>
-                <span className="hc-sub" id="hubPlinkoSub">DEFEAT THE SUMO (#15) TO UNLOCK</span>
+                <span className="hc-sub" id="hubPlinkoSub">DEFEAT THE MONKEY (#10) TO UNLOCK</span>
                 <span className="hc-status" id="hubPlinkoStatus" style={{ display: 'none' }}></span>
                 <span role="button" tabIndex={0} className="hc-refill-btn" id="hubPlinkoRefill" style={{ display: 'none' }}>[[ico:clapper]] REFILL · AD</span>
               </span>
@@ -1302,9 +1303,11 @@ export default function App() {
           <div className="ch-ladder" id="chTierRow"></div>
           <div className="ch-strip">
             <div><span>[[ico:star]] YOUR BEST</span><b id="chBestVal">—</b><small id="chBestLine">Set one today!</small></div>
+            <div><span>[[ico:flame]] STREAK</span><b id="chStreakVal">0d</b><small id="chStreakLine">Win daily!</small></div>
             <div><span>[[ico:ticket]] ATTEMPTS</span><b id="chAttemptsVal">1 FREE</b><small id="chAttemptsLine">Ad to retry</small></div>
             <div><span>[[ico:sunrise]] TOMORROW</span><b id="chTomorrowVal">—</b><small id="chTomorrowLine">Resets midnight</small></div>
           </div>
+          <div className="ch-medals-row" id="chMedalsRow" aria-label="Mini-game personal bests"></div>
           <div className="ch-rules-note" id="chRulesNote">New mini-game daily · 1 free try · ad to retry</div>
           <div className="ch-status-note" id="chStatusNote" style={{ display: 'none' }}></div>
           <div className="si-btns">
@@ -1321,6 +1324,10 @@ export default function App() {
             <span className="pz-mult-badge" id="pzPotMult">×1.0</span>
           </div>
           <div className="mode-identity">No conditions — pure decisions: Safe heal 15% · 0.6× pot / Risky heal 8% · 1.2× + boon / Brutal no heal · 2.0× + boon</div>
+          <div className="pz-goal-bar" id="pzGoalBar" style={{ display: 'none' }}>
+            <div className="pz-goal-top"><span id="pzGoalLabel">[[ico:trophy]] WEEKLY QUALIFY</span><b id="pzGoalVal">0 / 3</b></div>
+            <div className="pz-goal-track"><i id="pzGoalFill" style={{ width: '0%' }}></i></div>
+          </div>
           <div className="pz-hp-wrap">
             <div className="pz-hp-lbl"><span>YOUR HP</span><b id="pzHpText">100 / 100</b></div>
             <div className="pz-hp-track"><i id="pzHpFill" style={{ width: '100%' }}></i></div>
@@ -1371,6 +1378,7 @@ export default function App() {
             <div className="pk-stat"><span>NET</span><b id="pkNetVal">0 [[ico:coin]]</b></div>
             <div className="pk-stat"><span id="pkThirdLbl">BALLS</span><b id="pkBallsVal">10</b></div>
           </div>
+          <div className="va-caps-line" id="vaCapsLine" aria-label="Daily Vault caps"></div>
 
           <div className="va-pane active" id="vaPanePlinko">
             <div className="pk-history empty" id="pkHistory" aria-live="polite"></div>
@@ -1620,12 +1628,26 @@ export default function App() {
       </div>
       <div id="ascendOverlay" className="sheet-overlay" role="dialog" aria-label="Dragon Ascension" style={{ display: 'none' }}>
         <div className="mr-card p4-modal-card">
-          <div className="mr-badge">[[ico:dragon]] PRESTIGE-LITE · ASCENSION</div>
-          <div className="mr-head" id="ascHead">DRAGON ASCENSION</div>
-          <div className="mr-sub" id="ascSub">Reset the 60-stage campaign at higher scaling for permanent cumulative power!</div>
-          <div className="p4-asc-box" id="ascPreviewBox"></div>
-          <button className="ctl-btn mr-ad" id="ascConfirmBtn" type="button">[[ico:dragon]] ASCEND NOW (+10 [[ico:gem]])</button>
-          <button className="ctl-btn mr-home" id="ascCloseBtn" type="button">NOT YET</button>
+          <div id="ascStep1">
+            <div className="mr-badge">[[ico:dragon]] PRESTIGE-LITE · ASCENSION</div>
+            <div className="mr-head" id="ascHead">DRAGON ASCENSION</div>
+            <div className="mr-sub" id="ascSub">Reset the 60-stage campaign at higher scaling for permanent cumulative power!</div>
+            <div className="p4-asc-box" id="ascPreviewBox"></div>
+            <button className="ctl-btn mr-ad" id="ascConfirmBtn" type="button">[[ico:dragon]] ASCEND NOW (+10 [[ico:gem]])</button>
+            <button className="ctl-btn mr-home" id="ascCloseBtn" type="button">NOT YET</button>
+          </div>
+          <div id="ascStep2" style={{ display: 'none' }}>
+            <div className="mr-badge asc-warn-badge">[[ico:alert]] FINAL CONFIRMATION</div>
+            <div className="mr-head">RESET CAMPAIGN?</div>
+            <div className="mr-sub">This cannot be undone. Double-check what will be wiped before ascending:</div>
+            <div className="p4-asc-box" id="ascWarnBox"></div>
+            <label className="asc-ack-row" htmlFor="ascAckChk">
+              <input type="checkbox" id="ascAckChk" />
+              <span>I understand my campaign progress will reset to Stage #1</span>
+            </label>
+            <button className="ctl-btn asc-danger-btn" id="ascFinalBtn" type="button" disabled>[[ico:repeat]] YES, ASCEND &amp; RESET</button>
+            <button className="ctl-btn mr-home" id="ascBackBtn" type="button">← GO BACK</button>
+          </div>
         </div>
       </div>
       <div id="eventOverlay" className="sheet-overlay" role="dialog" aria-label="Special Event" style={{ display: 'none' }}>

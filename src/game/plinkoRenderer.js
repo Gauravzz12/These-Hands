@@ -446,7 +446,7 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
   // Top-left Jackpot badge (clear of hopper box & LED counter)
   const topOuterLbl = (run.buckets && run.buckets[0] && run.buckets[0].label) || '40×';
   c.save();
-  const pillTxt = `MAX ${topOuterLbl} · +2[[ico:gem]]`;
+  const pillTxt = iconTokenText(`MAX ${topOuterLbl} · +2[[ico:gem]]`);
   c.font = '900 10px Nunito, sans-serif';
   const pw = c.measureText(pillTxt).width + 16;
   c.fillStyle = 'rgba(253,230,138,0.76)';
@@ -719,9 +719,10 @@ export function drawPlinkoBoardClean(c, run, opts = {}) {
     c.textBaseline = 'middle';
     c.strokeStyle = '#fffaf0';
     c.lineWidth = 4;
-    c.strokeText(iconTokenText(pop.text), pop.x, pop.y);
+    const popTxt = iconTokenText(pop.text);
+    c.strokeText(popTxt, pop.x, pop.y);
     c.fillStyle = pop.color || '#b45309';
-    c.fillText(pop.text, pop.x, pop.y);
+    c.fillText(popTxt, pop.x, pop.y);
     c.restore();
   }
 
