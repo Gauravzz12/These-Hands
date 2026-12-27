@@ -1804,7 +1804,7 @@ export const CONFIG = {
       "ref": "gem_mountain"
     }
   ],
-  "appVersion": "3.5.9 · Crash + Dice"
+  "appVersion": "3.5.10 · Crash + Dice"
 };
 
 export const GROUPS = [
