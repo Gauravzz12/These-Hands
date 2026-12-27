@@ -294,7 +294,7 @@ export default function App() {
               <span className="hc-main">
                 <span className="hub-mode-badge mode-new-badge" id="hubPlinkoBadge" style={{'display': 'none'}}>NEW</span>
                 <span className="hc-title">VAULT ARCADE<span className="va-3games-pill hub">4 GAMES</span></span>
-                <span className="hc-identity">Bet coins · Plinko / Mines / Crash / Dice</span>
+                <span className="hc-identity">Bet coins · win big</span>
               
                 <span className="hc-vault-chips" aria-label="Plinko, Slap Mines, Slap Crash and Slap Dice">
                   <span className="hc-vault-chip plinko">[[ico:coin]] PLINKO</span>

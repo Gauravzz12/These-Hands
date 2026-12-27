@@ -976,6 +976,26 @@ test('Slap Crash: 92% EV at any cash-out, unrigged draw, auto-cash & Monte Carlo
   for (let i = 0; i < N; i++) { const cp = crashPointFromRoll(rng()); if (cp >= 2) { ret += 2; wins++; } }
   assert.ok(ret / N > 0.88 && ret / N < 0.96, `crash MC EV ${(ret / N).toFixed(3)}`);
   assert.ok(wins / N > 0.44 && wins / N < 0.48, `crash MC win rate ${(wins / N).toFixed(3)}`);
+  // Ghost shadow: after cashing out early it climbs to the would-be
+  // crash point (display only, payout unchanged), in <=3s even at 100x
+  assert.ok(r2.ghostDur > 0 && r2.ghostDur <= 3, 'ghost duration bounded');
+  let ghostCrashed = false, prevGhost = r2.ghostMult;
+  for (let f = 0; f < 400 && !r2.ghostDone; f++) {
+    const st = stepCrashRun(r2, 1 / 60, mulberry32(f));
+    assert.ok(r2.ghostMult >= prevGhost - 1e-9, 'ghost only climbs');
+    prevGhost = r2.ghostMult;
+    if (st.ghostCrashed) ghostCrashed = true;
+  }
+  assert.equal(ghostCrashed, true, 'ghost crash event fires');
+  assert.ok(Math.abs(r2.ghostMult - r2.crashPoint) < 1e-9, 'ghost ends at crash point');
+  assert.equal(r2.coinsWon, Math.round(10000 * co.result.mult), 'ghost does not change payout');
+  const rBig = createCrashRun({ bet: 10000 });
+  startCrashRun(rBig, () => 0.999999); // 100x cap
+  for (let f = 0; f < 30; f++) stepCrashRun(rBig, 1 / 60, mulberry32(f));
+  cashOutCrashRun(rBig, mulberry32(1));
+  assert.ok(rBig.ghostDur <= 3, '100x ghost still finishes in 3s');
+  // No ghost on bust
+  assert.equal(r3.ghostDur, 0, 'bust has no ghost');
 });
 
 test('Slap Dice: 92% EV over/under at every chance, unrigged roll & Monte Carlo', () => {
@@ -1010,6 +1030,24 @@ test('Slap Dice: 92% EV over/under at every chance, unrigged roll & Monte Carlo'
   for (let i = 0; i < N; i++) { if (diceIsWin(rng() * 100, { chance: 50, direction: 'under' })) { ret += diceMultiplier(50); wins++; } }
   assert.ok(ret / N > 0.89 && ret / N < 0.95, `dice MC EV ${(ret / N).toFixed(3)}`);
   assert.ok(wins / N > 0.485 && wins / N < 0.515);
+  // Smooth display sweep: no random per-frame jumps, decelerates,
+  // lands exactly on the drawn roll
+  const rs = createDiceRun({ bet: 10000, chance: 50, direction: 'under' });
+  startDiceRoll(rs, () => 0.7373);
+  let prevDisp = rs.displayStart, maxJump = 0, earlyStep = 0, lateStep = 0, frames = 0;
+  while (rs.status === 'rolling' && frames < 300) {
+    stepDiceRun(rs, 1 / 60, mulberry32(frames));
+    frames++;
+    let jump = Math.abs(rs.displayRoll - prevDisp);
+    if (jump > 50) jump = 100 - jump; // wrap-around at 100
+    maxJump = Math.max(maxJump, jump);
+    if (frames === 5) earlyStep = jump;
+    if (rs.status === 'rolling') lateStep = jump;
+    prevDisp = rs.displayRoll;
+  }
+  assert.ok(maxJump < 12, `dice display max frame jump ${maxJump.toFixed(2)} (was random 0-100)`);
+  assert.ok(lateStep < earlyStep, 'dice sweep decelerates into the result');
+  assert.equal(rs.displayRoll, rs.roll, 'dice display lands exactly on roll');
 });
 
 test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard replacements', () => {

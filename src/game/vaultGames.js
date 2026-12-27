@@ -490,6 +490,10 @@ export function createCrashRun(cfg = {}) {
     config: normalizeCrashConfig(cfg),
     status: 'idle', // idle | running | cashed | bust
     crashPoint: 0, mult: 1, runT: 0, lastResult: null,
+    // Ghost shadow: after a cash-out the multiplier keeps climbing
+    // (dashed, translucent) up to the would-be crash point so the
+    // player sees how high it would have gone. Display only.
+    ghostMult: 0, ghostT: 0, ghostDur: 0, ghostDone: false,
     coinsWon: 0, gemsWon: 0, history: [],
     particles: [], popups: [], shakeT: 0, elapsed: 0, endT: 99,
     unlockedWorlds: !!cfg.unlockedWorlds, startedAt: Date.now(),
@@ -499,9 +503,14 @@ export function createCrashRun(cfg = {}) {
 export function startCrashRun(run, rng = Math.random) {
   if (!run || run.status === 'running') return { ok: false, reason: 'already_running' };
   run.config = normalizeCrashConfig(run.config);
+  // Reveal a skipped ghost's crash point in history before relaunch.
+  if (run.ghostDur > 0 && !run.ghostDone && run.history.length) {
+    run.history[run.history.length - 1].label = Math.max(1, run.crashPoint).toFixed(2) + '×';
+  }
   run.crashPoint = crashPointFromRoll(rng());
   run.status = 'running';
   run.mult = 1; run.runT = 0; run.endT = 99;
+  run.ghostMult = 0; run.ghostT = 0; run.ghostDur = 0; run.ghostDone = false;
   run.coinsWon = 0; run.gemsWon = 0; run.lastResult = null;
   run.particles = []; run.popups = []; run.shakeT = 0;
   run.startedAt = Date.now();
@@ -518,7 +527,18 @@ function settleCrash(run, outcome, mult, rng = Math.random) {
   run.gemsWon = jackpot ? CRASH_JACKPOT_GEMS : 0;
   const result = { outcome, mult: m, crashPoint: run.crashPoint, coinsWon: run.coinsWon, gemsWon: run.gemsWon, jackpot };
   run.lastResult = result;
-  run.history.push({ label: Math.max(1, run.crashPoint).toFixed(2) + '×', mult: run.crashPoint, tier: outcome === 'cashed' ? 'good' : 'miss', jackpot });
+  // Ghost shadow climb after cashing out early: compressed time so
+  // even a 100x would-be crash finishes in ~3s, never a long wait.
+  if (outcome === 'cashed' && run.crashPoint > m * 1.01) {
+    run.ghostMult = m; run.ghostT = 0; run.ghostDone = false;
+    const realSecs = Math.log(run.crashPoint / m) / CRASH_GROWTH;
+    run.ghostDur = Math.max(0.9, Math.min(3.0, 0.7 + realSecs * 0.28));
+  } else {
+    run.ghostMult = 0; run.ghostT = 0; run.ghostDur = 0; run.ghostDone = true;
+  }
+  // History chip would spoil the ghost's target — reveal it only
+  // once the ghost actually crashes.
+  run.history.push({ label: run.ghostDur > 0 ? '👻 …' : Math.max(1, run.crashPoint).toFixed(2) + '×', mult: run.crashPoint, tier: outcome === 'cashed' ? 'good' : 'miss', jackpot });
   if (run.history.length > 8) run.history.shift();
   run.shakeT = outcome === 'bust' ? 0.34 : jackpot ? 0.3 : 0.12;
   const n = outcome === 'bust' ? 26 : jackpot ? 36 : 14;
@@ -558,6 +578,30 @@ export function stepCrashRun(run, dtRaw, rng = Math.random) {
   for (let i = run.popups.length - 1; i >= 0; i--) {
     const pop = run.popups[i]; pop.y += pop.vy * dt; pop.life -= dt;
     if (pop.life <= 0) run.popups.splice(i, 1);
+  }
+  // Ghost shadow keeps climbing after a cash-out (display only;
+  // the round is already settled and paid).
+  if (run.status === 'cashed' && run.ghostDur > 0 && !run.ghostDone && run.lastResult) {
+    run.ghostT += dt;
+    const u = Math.min(1, run.ghostT / run.ghostDur);
+    // Ease-out in log space: fast at first, crawling into the crash.
+    const e = 1 - Math.pow(1 - u, 2.2);
+    const from = Math.log(Math.max(1, run.lastResult.mult));
+    const to = Math.log(Math.max(1, run.crashPoint));
+    run.ghostMult = Math.exp(from + (to - from) * e);
+    if (u >= 1) {
+      run.ghostMult = Math.max(1, run.crashPoint);
+      run.ghostDone = true;
+      out.ghostCrashed = true;
+      const last = run.history[run.history.length - 1];
+      if (last) last.label = Math.max(1, run.crashPoint).toFixed(2) + '×';
+      for (let i = 0; i < 16; i++) {
+        const ang = -Math.PI * (0.08 + 0.84 * rng());
+        const spd = 60 + rng() * 120;
+        run.particles.push({ x: CRASH_W / 2, y: 170, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          color: ['#94a3b8', '#d63a2a', '#f97316'][i % 3], r: 3, life: 0.6 + rng() * 0.3, maxLife: 0.9 });
+      }
+    }
   }
   if (run.status !== 'running') return out;
   const prev = run.mult;
@@ -623,7 +667,7 @@ export function createDiceRun(cfg = {}) {
   return {
     config: normalizeDiceConfig(cfg),
     status: 'idle', // idle | rolling | won | lost
-    roll: null, displayRoll: 50, rollT: 0, rollDur: 0.9, lastResult: null,
+    roll: null, displayRoll: 50, displayStart: 50, rollT: 0, rollDur: 1.15, lastResult: null,
     coinsWon: 0, gemsWon: 0, history: [],
     particles: [], popups: [], shakeT: 0, elapsed: 0, endT: 99,
     unlockedWorlds: !!cfg.unlockedWorlds, startedAt: Date.now(),
@@ -634,6 +678,7 @@ export function startDiceRoll(run, rng = Math.random) {
   if (!run || run.status === 'rolling') return { ok: false, reason: 'already_rolling' };
   run.config = normalizeDiceConfig(run.config);
   run.roll = rng() * 100;
+  run.displayStart = run.lastResult ? run.displayRoll : 50;
   run.status = 'rolling'; run.rollT = 0; run.endT = 99;
   run.coinsWon = 0; run.gemsWon = 0; run.lastResult = null;
   run.particles = []; run.popups = []; run.shakeT = 0;
@@ -662,8 +707,17 @@ export function stepDiceRun(run, dtRaw, rng = Math.random) {
   run.rollT += dt;
   if (Math.floor(run.rollT / 0.09) > prevTick) out.tick = true;
   const u = Math.min(1, run.rollT / run.rollDur);
-  // Tumble toward the drawn roll; display only, outcome already fixed.
-  run.displayRoll = u >= 1 ? run.roll : (rng() * 100) * (1 - u * u) + run.roll * (u * u);
+  // Smooth sweep toward the drawn roll; display only, outcome fixed.
+  // Numbers count up through one full turn and decelerate cleanly
+  // onto the result (easeOutQuart) — no random per-frame jumping.
+  if (u >= 1) {
+    run.displayRoll = run.roll;
+  } else {
+    const start = run.displayStart ?? 50;
+    const travel = 100 + (((run.roll - start) % 100) + 100) % 100;
+    const e = 1 - Math.pow(1 - u, 4);
+    run.displayRoll = (start + travel * e) % 100;
+  }
   if (u < 1) return out;
   const mult = diceMultiplier(run.config.chance);
   const won = diceIsWin(run.roll, run.config);
@@ -676,7 +730,7 @@ export function stepDiceRun(run, dtRaw, rng = Math.random) {
   run.lastResult = result;
   run.history.push({ label: run.roll.toFixed(1), mult: won ? mult : 0, tier: won ? 'good' : 'miss', jackpot });
   if (run.history.length > 8) run.history.shift();
-  run.shakeT = won ? (jackpot ? 0.3 : 0.12) : 0.22;
+  run.shakeT = won ? (jackpot ? 0.24 : 0.08) : 0.12;
   const n = won ? (jackpot ? 36 : 16) : 12;
   for (let i = 0; i < n; i++) {
     const ang = -Math.PI * (0.08 + 0.84 * rng());

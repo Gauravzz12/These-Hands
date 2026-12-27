@@ -13310,11 +13310,15 @@ img.ui-ico-img{width:1.25em!important;height:1.25em!important;max-width:1.25em;m
 #plinkoOverlay .va-tab-sub{font-size:7px;letter-spacing:.6px}
 #plinkoOverlay .va-span2{grid-column:1/-1}
 #plinkoOverlay #crAutoSeg button{font-size:11px;padding:8px 0}
-.hc-vault-chip{font-size:6.4px}
+/* Hub card is half-width: 4 chips in one row truncated every name
+   (PLIN/MINE/CRAS). 2x2 grid shows all four names in full. */
+#hubPlinkoCard .hc-ico{display:none}
+.hc-vault-chips{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.hc-vault-chip{font-size:9px;padding:3px 2px;letter-spacing:.4px}
 @media (max-width:380px){
   #plinkoOverlay .va-tab-name{font-size:10.5px}
   #plinkoOverlay .va-tab-ico{font-size:17px}
-  .hc-vault-chip{font-size:6.2px}
+  .hc-vault-chip{font-size:8.5px}
 }
 @media (max-height:740px){
   #plinkoOverlay .va-tabs button{padding:6px 1px 5px}

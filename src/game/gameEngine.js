@@ -3167,7 +3167,7 @@ function updateCrashHud(run){
   setVaultNetDisplay(liveNet,(_plinkoSession&&_plinkoSession.gemsWon)||0);
   set("pkThirdLbl","MULTIPLIER");
   delete _vaNumAnim.pkBallsVal;
-  set("pkBallsVal",(running?run.mult:run.lastResult?Math.max(1,run.crashPoint):1).toFixed(2)+"×");
+  set("pkBallsVal",(running?run.mult:run.lastResult&&run.lastResult.outcome==="cashed"&&run.ghostDur>0?run.ghostMult:run.lastResult?Math.max(1,run.crashPoint):1).toFixed(2)+"×");
   vaultAnimateNum("crBetVal",bet,_vaBetFmt);
   const payout=running?Math.round(bet*run.mult):bet;
   set("crPayoutLbl",running?"CASH OUT VALUE":"TOTAL BET");
@@ -3178,7 +3178,7 @@ function updateCrashHud(run){
   if(subEl){
     if(running)subEl.textContent="Climbing… cash out in time!";
     else if(run.lastResult&&run.lastResult.outcome==="bust")subEl.textContent="[[ico:burst]] Crashed at "+Math.max(1,run.crashPoint).toFixed(2)+"× · Launch again!";
-    else if(run.lastResult)subEl.textContent="[[ico:bag]] Cashed "+run.lastResult.mult.toFixed(2)+"× · Won "+formatPlinkoSummaryCoins(run.lastResult.coinsWon)+" [[ico:coin]]";
+    else if(run.lastResult)subEl.textContent="[[ico:bag]] Cashed "+run.lastResult.mult.toFixed(2)+"× · Won "+formatPlinkoSummaryCoins(run.lastResult.coinsWon)+" [[ico:coin]]"+(run.ghostDur>0&&!run.ghostDone?" · ghost climbing…":run.ghostDur>0?" · would've crashed at "+Math.max(1,run.crashPoint).toFixed(2)+"×":"");
     else subEl.textContent="Cash out before crash! "+vaultGemNote(bet,"+2[[ico:gem]] @25×+");
   }
   vaultHistoryChips("crHistory",run.history);
@@ -3452,7 +3452,9 @@ function settleCrashCompletion(run){
   vvBurst("crash",CRASH_W/2,170,r.outcome==="cashed"?r.mult:0,r.jackpot);
   const sess=ensurePlinkoSession();
   if(noteCrashResult(sess,plinkoPlayAdsAllowed())){
-    sess.adWaitUntil=Math.max(sess.adWaitUntil||0,Date.now()+(celTier?1800+celTier*350:1300));
+    // Let the ghost finish climbing before any ad break.
+    const ghostWait=run.ghostDur>0?run.ghostDur*1000+700:0;
+    sess.adWaitUntil=Math.max(sess.adWaitUntil||0,Date.now()+Math.max(celTier?1800+celTier*350:1300,ghostWait));
   }
   const granted=recordVaultRoundResult({
     bet:run.config.bet,coinsWon:r.coinsWon,gemsWon:r.gemsWon,jackpot:!!r.jackpot,
@@ -3800,7 +3802,9 @@ function drawCrashBoard(c,run){
   // Header + big readable multiplier
   c.textAlign="center";c.textBaseline="middle";
   c.font="900 13px Nunito, sans-serif";c.fillStyle="#5b6b82";
-  c.fillText(running?"SLAP CASH OUT BEFORE IT CRASHES!":bust?"IT CRASHED":cashed?"YOU CASHED OUT":"MULTIPLIER CLIMBS · CASH OUT IN TIME",CRASH_W/2,26);
+  const ghosting=cashed&&run.ghostDur>0&&!run.ghostDone;
+  const ghostShown=cashed&&run.ghostDur>0;
+  c.fillText(running?"SLAP CASH OUT BEFORE IT CRASHES!":bust?"IT CRASHED":ghosting?"YOU CASHED OUT · GHOST STILL CLIMBING…":cashed?"YOU CASHED OUT":"MULTIPLIER CLIMBS · CASH OUT IN TIME",CRASH_W/2,26);
   const mTxt=(cashed?run.lastResult.mult:mult).toFixed(2)+"×";
   let fs=72;c.font="900 "+fs+"px Bungee, Nunito, sans-serif";
   while(c.measureText(mTxt).width>380&&fs>34){fs-=4;c.font="900 "+fs+"px Bungee, Nunito, sans-serif"}
@@ -3809,7 +3813,7 @@ function drawCrashBoard(c,run){
   c.fillText(mTxt,CRASH_W/2,92);
   c.font="900 19px Nunito, sans-serif";c.fillStyle="#5b6b82";
   const sub=running?("= "+formatPlinkoSummaryCoins(Math.round(run.config.bet*run.mult))+" coins")
-    :cashed?("+"+formatPlinkoSummaryCoins(run.coinsWon)+" coins"+(run.config.autoCash?" · auto "+run.config.autoCash+"×":""))
+    :cashed?("+"+formatPlinkoSummaryCoins(run.coinsWon)+" coins"+(ghosting?" · ghost "+run.ghostMult.toFixed(2)+"×":ghostShown?" · would've crashed at "+Math.max(1,run.crashPoint).toFixed(2)+"×":run.config.autoCash?" · auto "+run.config.autoCash+"×":""))
     :bust?("bet lost · crash point "+Math.max(1,run.crashPoint).toFixed(2)+"×")
     :(run.config.autoCash?("auto cash out at "+run.config.autoCash+"×"):"manual cash out · tap LAUNCH");
   c.fillText(sub,CRASH_W/2,140);
@@ -3817,7 +3821,12 @@ function drawCrashBoard(c,run){
   const gx=54,gy=176,gw=352,gh=196;
   c.fillStyle="rgba(255,255,255,0.65)";c.strokeStyle="#e7ddc8";c.lineWidth=2;
   rrect(c,gx-14,gy-14,gw+28,gh+42,20);c.fill();c.stroke();
-  const maxMult=Math.max(4,Math.min(CRASH_MAX_MULT,(running?mult:Math.max(mult,3))*1.35));
+  // Solid curve = your climb (ends at cash-out). Ghost curve = dashed
+  // shadow continuing to the would-be crash point after you cash out.
+  const cashMult=cashed?run.lastResult.mult:mult;
+  const ghostTarget=ghostShown?Math.max(1,run.crashPoint):0;
+  const shownTop=ghostShown?Math.max(cashMult,run.ghostMult):(running?mult:Math.max(mult,3));
+  const maxMult=Math.max(4,Math.min(CRASH_MAX_MULT*1.15,shownTop*1.35));
   const yFor=(m)=>gy+gh-(Math.log(Math.max(1,m))/Math.log(maxMult))*gh;
   c.font="900 12px Nunito, sans-serif";c.textAlign="right";
   for(const gm of [1,2,3,5,10,25,50,100]){
@@ -3825,23 +3834,56 @@ function drawCrashBoard(c,run){
     const y=yFor(gm);
     c.strokeStyle=gm===1?"#d8c9a8":"#eee3cb";c.lineWidth=1.5;
     c.beginPath();c.moveTo(gx,y);c.lineTo(gx+gw,y);c.stroke();
-    c.fillStyle="#8a7a5c";c.fillText(gm+"×",gx-6,y);
+    c.fillStyle="#8a7a5c";c.fillText(gm+"\u00d7",gx-6,y);
   }
-  const tEnd=running?run.runT:run.lastResult?Math.log(Math.max(1.01,mult))/0.22:Math.log(3)/0.22;
-  const maxT=Math.max(4,tEnd*1.18);
-  c.beginPath();
-  const steps=64;
-  for(let i=0;i<=steps;i++){
-    const t=tEnd*i/steps,m=Math.exp(0.22*t);
-    const x=gx+(t/maxT)*gw,y=yFor(m);
-    if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
+  const tOf=(m)=>Math.log(Math.max(1.01,m))/0.22;
+  const tEnd=running?run.runT:run.lastResult?tOf(cashed?cashMult:mult):tOf(3);
+  // After cash-out the x-axis eases open so the ghost has room to climb
+  // without the solid curve jumping in one frame.
+  let maxT=Math.max(4,tEnd*1.18);
+  if(ghostShown){
+    const open=Math.min(1,run.endT/0.7),oe=1-Math.pow(1-open,3);
+    maxT=maxT+(Math.max(maxT,tOf(ghostTarget)*1.1)-maxT)*oe;
   }
+  const xFor=(t)=>gx+(t/maxT)*gw;
+  const curve=(t0,t1)=>{
+    c.beginPath();
+    const steps=48;
+    for(let i=0;i<=steps;i++){
+      const t=t0+(t1-t0)*i/steps,m=Math.exp(0.22*t);
+      const x=xFor(t),y=yFor(m);
+      if(i===0)c.moveTo(x,y);else c.lineTo(x,y);
+    }
+  };
+  curve(0,tEnd);
   c.strokeStyle=bust?"#d63a2a":cashed?"#f59e0b":"#0e8a5f";c.lineWidth=6;c.lineCap="round";c.lineJoin="round";
   if(!running&&!run.lastResult)c.setLineDash([10,8]);
   c.stroke();c.setLineDash([]);
-  const tipX=gx+(tEnd/maxT)*gw,tipY=yFor(running?mult:run.lastResult?mult:3);
-  c.font="40px Nunito, sans-serif";c.textAlign="center";
-  c.fillText(iconTokenText(bust?"[[ico:burst]]":"[[ico:rocket]]"),Math.min(gx+gw-8,tipX+16),Math.max(gy+8,tipY-16));
+  const tipX=xFor(tEnd),tipY=yFor(running?mult:cashed?cashMult:run.lastResult?mult:3);
+  if(ghostShown){
+    const gt=tOf(run.ghostMult);
+    curve(tEnd,gt);
+    c.save();c.globalAlpha=0.55;
+    c.strokeStyle="#64748b";c.lineWidth=5;c.setLineDash([2,9]);c.stroke();c.setLineDash([]);
+    c.restore();
+    // Cash-out marker where you got off
+    c.fillStyle="#f59e0b";c.strokeStyle="#fffaf0";c.lineWidth=3;
+    c.beginPath();c.arc(tipX,tipY,8,0,Math.PI*2);c.fill();c.stroke();
+    c.font="900 12px Nunito, sans-serif";c.textAlign="center";c.fillStyle="#b45309";
+    c.fillText("YOU "+cashMult.toFixed(2)+"\u00d7",Math.max(gx+34,Math.min(gx+gw-34,tipX)),tipY+24);
+    // Ghost rocket (translucent) + its live multiplier
+    const gxTip=xFor(gt),gyTip=yFor(run.ghostMult);
+    c.save();c.globalAlpha=0.55;c.font="34px Nunito, sans-serif";c.textAlign="center";
+    c.fillText(iconTokenText(run.ghostDone?"[[ico:burst]]":"[[ico:rocket]]"),Math.min(gx+gw-8,gxTip+14),Math.max(gy+8,gyTip-14));
+    c.restore();
+    c.font="900 14px Nunito, sans-serif";c.textAlign="center";
+    c.fillStyle=run.ghostDone?"#d63a2a":"#64748b";
+    const gLbl=(run.ghostDone?"CRASHED ":"")+run.ghostMult.toFixed(2)+"\u00d7";
+    c.fillText(gLbl,Math.max(gx+40,Math.min(gx+gw-40,gxTip)),Math.max(gy+2,gyTip-42));
+  }else{
+    c.font="40px Nunito, sans-serif";c.textAlign="center";
+    c.fillText(iconTokenText(bust?"[[ico:burst]]":"[[ico:rocket]]"),Math.min(gx+gw-8,tipX+16),Math.max(gy+8,tipY-16));
+  }
   if(run.config.autoCash>0&&run.config.autoCash<=maxMult){
     const ay=yFor(run.config.autoCash);
     c.strokeStyle="#f59e0b";c.lineWidth=2;c.setLineDash([6,5]);
@@ -3859,7 +3901,7 @@ function drawCrashBoard(c,run){
 function drawDiceBoard(c,run){
   if(!c||!run)return;
   c.save();
-  if(run.shakeT>0){const mag=run.shakeT*12;c.translate((Math.random()-0.5)*mag,(Math.random()-0.5)*mag)}
+  if(run.shakeT>0){const mag=run.shakeT*6;c.translate((Math.random()-0.5)*mag,(Math.random()-0.5)*mag)}
   c.fillStyle=vaultBgBoard()[0];c.fillRect(0,0,DICE_W,DICE_H);
   const cfg=run.config,thr=diceThreshold(cfg),mult=diceMultiplier(cfg.chance);
   const rolling=run.status==="rolling",won=run.status==="won",lost=run.status==="lost";
@@ -3868,8 +3910,13 @@ function drawDiceBoard(c,run){
   c.fillText("ROLL "+(cfg.direction==="under"?"UNDER ":"OVER ")+thr+" · "+cfg.chance+"% TO WIN "+mult.toFixed(2)+"×",DICE_W/2,26);
   // Big percentile die
   const dx=DICE_W/2,dy=158,size=178;
-  const wob=rolling?Math.sin(run.elapsed*26)*0.06:0;
-  c.save();c.translate(dx,dy);c.rotate(wob);
+  // Clean motion: one slow tilt that settles as the roll decelerates,
+  // a gentle scale swell, then a soft landing bounce. No jiggle.
+  const ru=rolling?Math.min(1,run.rollT/run.rollDur):1;
+  const wob=rolling?Math.sin(ru*Math.PI*2)*0.035*(1-ru):0;
+  const swell=rolling?1+Math.sin(ru*Math.PI)*0.035
+    :(run.lastResult&&run.endT<0.4?1+0.03*Math.exp(-run.endT*9)*Math.sin(run.endT*16):1);
+  c.save();c.translate(dx,dy);c.rotate(wob);c.scale(swell,swell);
   c.fillStyle="rgba(92,67,36,0.16)";rrect(c,-size/2+4,-size/2+10,size,size,34);c.fill();
   c.fillStyle=won?"#e7f8ef":lost?"#fdeceb":"#ffffff";
   c.strokeStyle=won?"#0e8a5f":lost?"#d63a2a":"#1d3557";c.lineWidth=5;
@@ -4127,6 +4174,7 @@ function startPlinkoLoop(){
         doHaptic(10);
       }
       if(cres.justFinished)settleCrashCompletion(crun);
+      if(cres.ghostCrashed){try{Sound.defeat()}catch{}doHaptic(25);updateVaultHud()}
       maybeShowPlinkoPlayAd(null); // Crash cadence ad, between rounds
       const cctx=prepPlinkoCanvas($("crashCanvas"));
       if(cctx)drawCrashBoard(cctx,crun);
