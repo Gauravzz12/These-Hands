@@ -1272,6 +1272,7 @@ export const CONFIG = {
     "interstitialEveryWins": 3,
     "interstitialEveryLosses": 5,
     "interstitialRewardedGraceSec": 120,
+    "globalAdCooldownSec": 120,
     "interstitialMinPlayTimeSec": 0
   },
   "weakSpot": {
@@ -1951,16 +1952,22 @@ export function cappedBossDamageMult(rawMult) {
   return Math.min(cap, Math.max(1, raw));
 }
 
-// Interstitial gate: campaign cadence triggers every 3 wins OR 5 losses
-// (both exempt from the 5-min timed gap). Mode-exit interstitials
-// (modeEnd / pendingModeInterstitial) are also 100% guaranteed regardless
-// of timers — only ads-removed / disabled stop them. Campaign cadence
-// (3 wins / 5 losses) is likewise guaranteed: rewarded-grace must not
-// silently eat it (owner report 2026-12-20: 3 wins, no ad — a recent
-// rewarded double-coins ad had suppressed the break). Rewarded-grace
-// suppresses only timed ads. Vault arcade mid-session ads
-// and timed checks enforce the strict 300s (5-min) minimum gap via
-// canShowTimedInterstitial / timedCheck.
+// Interstitial gate: campaign cadence triggers every 3 wins OR 5 losses;
+// mode-exit interstitials are guaranteed after a mode run. GLOBAL AD
+// COOLDOWN (owner 2026-12-27): no interstitial within 2 minutes of ANY
+// ad shown (interstitial adLastShown or rewarded adRewardedGraceUntil),
+// including campaign-exit and mode-exit triggers. Counters and
+// pendingModeInterstitial are preserved during the cooldown, so the
+// trigger fires at the next natural break after it expires instead of
+// being eaten. Vault/timed checks additionally enforce the 300s gap.
+export function globalAdCooldownWaitMs(state, now = Date.now(), adsCfg = CONFIG.ads || {}) {
+  const s = state || {};
+  const cdMs = Math.max(0, (adsCfg.globalAdCooldownSec != null ? adsCfg.globalAdCooldownSec : 120) * 1000);
+  const lastInterstitial = Number(s.adLastShown) || 0;
+  const until = Math.max(lastInterstitial > 0 ? lastInterstitial + cdMs : 0, Number(s.adRewardedGraceUntil) || 0);
+  return Math.max(0, until - now);
+}
+
 export function interstitialEligibility(state, now = Date.now(), adsCfg = CONFIG.ads || {}) {
   const s = state || {};
   const winThresh = adsCfg.interstitialEveryWins || 3;
@@ -1968,6 +1975,10 @@ export function interstitialEligibility(state, now = Date.now(), adsCfg = CONFIG
   const threshold = winThresh;
   if (adsCfg.enabled === false) return { ok: false, reason: 'disabled', threshold, winThresh, lossThresh };
   if (s.adsRemoved) return { ok: false, reason: 'ads-removed', threshold, winThresh, lossThresh };
+  const cooldownWait = globalAdCooldownWaitMs(s, now, adsCfg);
+  if (cooldownWait > 0) {
+    return { ok: false, reason: 'global-cooldown', waitMs: cooldownWait, threshold, winThresh, lossThresh };
+  }
   if (s.modeEnd || s.pendingModeInterstitial) {
     return { ok: true, reason: 'mode-guaranteed', threshold, winThresh, lossThresh };
   }

@@ -920,17 +920,22 @@ test('miner tap never starts an undisclosed ad: offer / capped / confirm / owned
 });
 
 
-test('interstitial gate: 3 wins / 5 losses campaign cadence, 5m Vault gap, mode guarantee', () => {
+test('interstitial gate: 3 wins / 5 losses, global 2m ad cooldown, 5m Vault gap, mode guarantee', () => {
   const now = 10_000_000;
   const base = { adsRemoved: false, playTimeSec: 3600, adWins: 0, adLosses: 0, adLastShown: 0, adRewardedGraceUntil: 0 };
 
-  // 3 campaign wins -> eligible (campaign-cadence, exempt from 5m gap).
-  const threeWins = interstitialEligibility({ ...base, adWins: 3, adLastShown: now - 30_000 }, now);
+  // Global cooldown (2026-12-27): any ad in the last 2 minutes blocks
+  // the campaign-exit interstitial, counters preserved for later.
+  const cooled = interstitialEligibility({ ...base, adWins: 3, adLastShown: now - 30_000 }, now);
+  assert.equal(cooled.ok, false);
+  assert.equal(cooled.reason, 'global-cooldown');
+  assert.equal(cooled.waitMs, 90_000);
+  assert.equal(interstitialEligibility({ ...base, adLosses: 5, adLastShown: now - 119_999 }, now).reason, 'global-cooldown');
+  // After 2 minutes the cadence fires (still exempt from the 5m gap).
+  const threeWins = interstitialEligibility({ ...base, adWins: 3, adLastShown: now - 120_000 }, now);
   assert.equal(threeWins.ok, true);
   assert.equal(threeWins.reason, 'campaign-cadence');
-
-  // 5 campaign losses -> eligible (campaign-cadence, exempt from 5m gap).
-  const fiveLosses = interstitialEligibility({ ...base, adLosses: 5, adLastShown: now - 30_000 }, now);
+  const fiveLosses = interstitialEligibility({ ...base, adLosses: 5, adLastShown: now - 121_000 }, now);
   assert.equal(fiveLosses.ok, true);
   assert.equal(fiveLosses.reason, 'campaign-cadence');
 
@@ -939,15 +944,15 @@ test('interstitial gate: 3 wins / 5 losses campaign cadence, 5m Vault gap, mode 
   assert.equal(blocked.ok, false);
   assert.equal(blocked.reason, 'fights');
 
-  // Campaign cadence beats rewarded-grace (2026-12-20 owner report:
-  // 3 wins, no ad — a recent rewarded ad had eaten the break).
-  assert.equal(interstitialEligibility({ ...base, adWins: 3, adRewardedGraceUntil: now + 60_000 }, now).reason, 'campaign-cadence');
-  assert.equal(interstitialEligibility({ ...base, adLosses: 5, adRewardedGraceUntil: now + 60_000 }, now).reason, 'campaign-cadence');
-  // Grace still suppresses timed (non-cadence) checks.
-  assert.equal(interstitialEligibility({ ...base, timedCheck: true, adRewardedGraceUntil: now + 60_000 }, now).reason, 'rewarded-grace');
+  // A rewarded ad in the last 2 minutes also cools down campaign exit.
+  assert.equal(interstitialEligibility({ ...base, adWins: 3, adRewardedGraceUntil: now + 60_000 }, now).reason, 'global-cooldown');
+  assert.equal(interstitialEligibility({ ...base, adLosses: 5, adRewardedGraceUntil: now + 60_000 }, now).reason, 'global-cooldown');
+  assert.equal(interstitialEligibility({ ...base, timedCheck: true, adRewardedGraceUntil: now + 60_000 }, now).reason, 'global-cooldown');
 
-  // Mode-end guarantee beats rewarded-grace, 5m gap, and fight counters.
-  const modeBase = { ...base, adWins: 0, adLosses: 0, playTimeSec: 5, adLastShown: now - 1000, adRewardedGraceUntil: now + 999_000 };
+  // Mode-end guarantee is also held by the global cooldown (pending
+  // flag preserved, fires at next break), then guaranteed after it.
+  assert.equal(interstitialEligibility({ ...base, modeEnd: true, adLastShown: now - 1000 }, now).reason, 'global-cooldown');
+  const modeBase = { ...base, adWins: 0, adLosses: 0, playTimeSec: 5, adLastShown: now - 121_000, adRewardedGraceUntil: 0 };
   const modeRes = interstitialEligibility({ ...modeBase, modeEnd: true }, now);
   assert.equal(modeRes.ok, true);
   assert.equal(modeRes.reason, 'mode-guaranteed');
@@ -971,6 +976,7 @@ test('interstitial gate: 3 wins / 5 losses campaign cadence, 5m Vault gap, mode 
   assert.equal(canShowTimedInterstitial(0, now, { enabled: false }).reason, 'disabled');
 
   assert.equal(CONFIG.ads.interstitialMinGapSec, 300);
+  assert.equal(CONFIG.ads.globalAdCooldownSec, 120);
   assert.equal(CONFIG.ads.interstitialEveryWins, 3);
   assert.equal(CONFIG.ads.interstitialEveryLosses, 5);
   assert.equal(CONFIG.ads.interstitialMinPlayTimeSec, 0);
@@ -981,6 +987,7 @@ test('interstitial gate: 3 wins / 5 losses campaign cadence, 5m Vault gap, mode 
   assert.ok(eng.includes('adLosses'), 'adLosses counter tracked in engine');
   assert.ok(eng.includes('const _runEnd=_fm&&!(_fm.type==="prize"&&win);'), 'daily/prize-bust mode ends trigger guaranteed ad');
   assert.ok(eng.includes('G.pendingModeInterstitial=true;'), 'mode end sets pending guarantee');
+  assert.ok(eng.includes('globalAdCooldownWaitMs({adLastShown:G.adLastShown||0'), 'showInterstitial enforces global cooldown for direct callers');
   assert.ok(eng.includes('pendingModeInterstitial:!!G.pendingModeInterstitial,'), 'pending guarantee saved');
   // 3-win reliability wiring (2026-12-20): counters persist in save,
   // spacing only after a failed cadence attempt (not any ad attempt),
