@@ -185,7 +185,7 @@ function buildNotificationPayloads(state = {}, nowMs = Date.now()) {
         list.push({
           id: 105,
           title: 'Vault Arcade Ready!',
-          body: 'Vault Arcade Ready! Plinko, Mines & Wheel are recharged — come win big!',
+          body: 'Vault Arcade Ready! Plinko, Mines, Crash & Dice are recharged — come win big!',
           channelId: 'th_modes',
           extra: { target: 'plinko' },
           isExactNotification: false,

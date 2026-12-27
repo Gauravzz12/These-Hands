@@ -26,7 +26,7 @@ export const PLINKO_JACKPOT_GEMS = 2;
 // counters (G.daily.counters.plinkoGems, same day-key/reset convention
 // as stage gems). Coin payouts are untouched.
 export const PLINKO_MAX_DAILY_GEMS = 6;
-// Shared Vault daily gem ceiling across ALL three games (Mines/Wheel
+// Shared Vault daily gem ceiling across ALL three games (Mines/Crash/Dice
 // use counters.vaultGems, cap 12): Plinko gems count against it too,
 // so the caps no longer stack to 18/day.
 export const VAULT_MAX_DAILY_GEMS = 12;
@@ -59,7 +59,7 @@ export function grantPlinkoDailyGems(counters, amount) {
 }
 // Owner cadence (2026-12-26): an interstitial after every 5th PLAY
 // press / ball-drop batch in a Plinko session — NOT every 5th ball,
-// and counted for Plinko only (Mines/Wheel have their own counters).
+// and counted for Plinko only (Mines/Crash/Dice have their own counters).
 // Balls per play do not matter. The counter lives on the
 // session object, so it persists across plays inside one visit and resets
 // when a new session is created (exit / close / tab switch). The ad is
@@ -403,7 +403,7 @@ export function createPlinkoRun(cfg = {}) {
     gemsRunCapped: 0,
     // Jackpot gems need a real wager (engine sets gemWagerOk when the
     // play's total wager >= 25% frontier bounty, same gate as
-    // Mines/Wheel gems). Default true for bare runs/sim.
+    // Mines/Crash/Dice gems). Default true for bare runs/sim.
     gemWagerOk: cfg.gemWagerOk !== false,
     gemsWagerGated: 0,
     embersWon: 0,

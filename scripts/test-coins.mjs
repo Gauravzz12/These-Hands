@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { prizeCashOutPayout, prizeBustConsolation, generatePrizeContracts } from '../src/game/prizeFight.js';
-import { createMinesRun, startMinesRun, slapMinesTile, cashOutMinesRun, minesMultiplier, wheelSegments, wheelExpectedValue } from '../src/game/vaultGames.js';
+import { createMinesRun, startMinesRun, slapMinesTile, cashOutMinesRun, minesMultiplier, crashExpectedValue, diceExpectedValue } from '../src/game/vaultGames.js';
 import { dailyChallengeForDate, recordDailyChallengeWin, ensureDailyChallengeState } from '../src/game/challenges.js';
 import { ensureWeeklyBoards, normalizeWeeklySubmissions, WEEKLY_QUALIFY } from '../src/game/events.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
@@ -67,12 +67,12 @@ test('Vault Mines: cashout pays bet x mult exactly, bust pays 0', () => {
   assert.match(engine, /if\(!run\|\|run\._recorded\)return;\n  run\._recorded=true/);
 });
 
-test('Vault Wheel/Plinko: EV < 1, recorded/credited once via delta+guards', () => {
-  for (const r of ['low', 'medium', 'high']) assert.ok(wheelExpectedValue(r) < 1, r);
-  assert.ok(wheelSegments('high').length > 0);
+test('Vault Crash/Dice/Plinko: EV < 1, recorded/credited once via delta+guards', () => {
+  for (const m of [1.5, 2, 5]) assert.ok(crashExpectedValue(m) < 1, String(m));
+  for (const c of [10, 50, 90]) assert.ok(diceExpectedValue(c) < 1, String(c));
   assert.match(engine, /run\._coinsCredited=targetCoins/);
   assert.match(engine, /if\(!run\|\|run\._sessionRecorded\)return/);
-  assert.match(engine, /!wrun\._recorded/);
+  assert.match(engine, /run\._recorded=true/);
 });
 
 test('Campaign/Hard/Worlds: hard repeat pays 0, expected display = KO+slapCap', () => {

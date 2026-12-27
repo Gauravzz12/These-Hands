@@ -9109,7 +9109,7 @@ html, body { overflow-x: clip; }
 #plinkoOverlay #plinkoCanvas{height:100%;width:auto;max-width:100%;aspect-ratio:380/432}
 @media (max-width:380px){#plinkoOverlay .pk-card .si-name{font-size:16px}#plinkoOverlay #pkBestBadge{font-size:9.5px;padding:5px 8px}#plinkoOverlay .pk-head{grid-template-columns:38px 1fr auto;gap:6px}}
 
-/* === Vault Arcade Unified UI (Plinko + Slap Mines + Slap Wheel) === */
+/* === Vault Arcade Unified UI (Plinko + Slap Mines + Slap Crash + Slap Dice) === */
 #plinkoOverlay .pk-head{padding-bottom:10px;align-items:center}
 #plinkoOverlay .pk-subtitle{display:block!important;font-size:11px;color:#7c6a54;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-head-badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
@@ -9137,12 +9137,12 @@ html, body { overflow-x: clip; }
 .mn-step{font-size:10px;font-weight:900;color:#7c6a54;background:#f2ead9;border:1px solid #dfd0b3;border-radius:999px;padding:3px 9px}
 .mn-step.next{background:#fef3c7;border-color:#f59e0b;color:#78350f}
 #plinkoOverlay .va-board-wrap{flex:1 1 auto;min-height:180px;width:100%;display:flex;justify-content:center;align-items:center;margin:2px auto 6px}
-#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{
+#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #crashCanvas,#plinkoOverlay #diceCanvas{
   aspect-ratio:460 / 440;max-width:100%;max-height:100%;
   border:1.5px solid #dfd0b3;border-radius:20px;background:#fdf8ee;
   box-shadow:0 4px 16px rgba(92,67,36,0.08);touch-action:none
 }
-#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{cursor:pointer}
+#plinkoOverlay #minesCanvas,#plinkoOverlay #crashCanvas,#plinkoOverlay #diceCanvas{cursor:pointer}
 #plinkoOverlay .pk-config{background:#fffdf9;border:1.5px solid #e5dbc7;border-radius:18px;padding:12px 14px;gap:10px 12px;margin-top:4px;flex:none}
 #plinkoOverlay .pk-cfg.pk-cfg-wide{grid-column:1 / -1}
 #plinkoOverlay .pk-card.pk-playing #mnConfig{display:none}
@@ -9832,7 +9832,7 @@ html, body { overflow-x: clip; }
 }
 #plinkoOverlay #plinkoCanvas,
 #plinkoOverlay #minesCanvas,
-#plinkoOverlay #wheelCanvas {
+#plinkoOverlay #crashCanvas,#plinkoOverlay #diceCanvas {
   width: min(100cqw, calc(100cqh * 460 / 440));
   height: min(100cqh, calc(100cqw * 440 / 460));
   max-width: 100%;
@@ -9848,7 +9848,7 @@ html, body { overflow-x: clip; }
   cursor: ew-resize;
 }
 #plinkoOverlay #minesCanvas,
-#plinkoOverlay #wheelCanvas {
+#plinkoOverlay #crashCanvas,#plinkoOverlay #diceCanvas {
   cursor: pointer;
 }
 #plinkoOverlay .pk-config {
@@ -10299,7 +10299,7 @@ html, body { overflow-x: clip; }
 
 /* === Vault Arcade background: casino felt + neon (default) ===
    Deep purple->green felt, neon trim, chip rings. Shared family
-   across Plinko/Mines/Wheel, per-game accent via data-vgame.
+   across Plinko/Mines/Crash/Dice, per-game accent via data-vgame.
    Pure CSS layers, no images. Dark panels, high-contrast text. */
 #plinkoOverlay{overflow:hidden;background:#150826}
 #plinkoOverlay::before,#plinkoOverlay::after{
@@ -10321,7 +10321,8 @@ html, body { overflow-x: clip; }
   box-shadow:inset 0 0 0 2px rgba(168,85,247,.55),inset 0 0 42px rgba(168,85,247,.28)}
 #plinkoOverlay .pk-card[data-vgame="plinko"]{--va-accent:#ff6b5b}
 #plinkoOverlay .pk-card[data-vgame="mines"]{--va-accent:#f59e0b}
-#plinkoOverlay .pk-card[data-vgame="wheel"]{--va-accent:#8b5cf6}
+#plinkoOverlay .pk-card[data-vgame="crash"]{--va-accent:#0e8a5f}
+#plinkoOverlay .pk-card[data-vgame="dice"]{--va-accent:#8b5cf6}
 #plinkoOverlay .pk-head{border-bottom:2px solid var(--va-accent)}
 #plinkoOverlay .pk-card .si-name{color:#fff;text-shadow:0 0 14px rgba(244,114,182,.85),0 2px 0 rgba(0,0,0,.5)}
 #plinkoOverlay .pk-subtitle{color:#d8ccff}
@@ -10359,11 +10360,11 @@ html, body { overflow-x: clip; }
   background:#14532d;border-color:#166534;color:#bbf7d0;opacity:.85}
 #plinkoOverlay .pk-card .pk-cash:disabled{
   background:#3b2a12;border-color:#92600f;color:#fcd34d;opacity:.85}
-#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{
+#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #crashCanvas,#plinkoOverlay #diceCanvas{
   background:#10392a;border:2px solid #34d399;box-shadow:0 0 26px rgba(52,211,153,.45),inset 0 0 30px rgba(0,0,0,.35)}
 
 /* === Vault Arcade clarity + juice pass ===
-   3-games chips/pill, bigger labelled tabs, first-open hint,
+   4-games chips/pill, bigger labelled tabs, first-open hint,
    button squash, PLAY pulse, pane slide, coin fly, balance pop.
    Flat solid colours only; reduced-motion turns the motion off. */
 
@@ -10378,7 +10379,8 @@ html, body { overflow-x: clip; }
   font-size:6.9px;font-weight:900;letter-spacing:0;border-radius:999px;padding:2px 0;border:1.5px solid}
 .hc-vault-chip.plinko{background:#ffe4de;border-color:#ff6b5b;color:#9a2a1c}
 .hc-vault-chip.mines{background:#fef0cd;border-color:#f59e0b;color:#7c4a03}
-.hc-vault-chip.wheel{background:#e9e2ff;border-color:#8b5cf6;color:#4c2a8f}
+.hc-vault-chip.crash{background:#dcf5e9;border-color:#0e8a5f;color:#065f46}
+.hc-vault-chip.dice{background:#e9e2ff;border-color:#8b5cf6;color:#4c2a8f}
 
 /* Arcade header pill sits on the dark felt */
 #plinkoOverlay .va-3games-pill{background:#ffb224;border-color:#f59e0b;color:#451a03;
@@ -10396,7 +10398,9 @@ html, body { overflow-x: clip; }
   box-shadow:0 3px 0 #c2432f,0 0 14px rgba(255,107,91,.5)}
 #plinkoOverlay .va-tabs button[data-vgame="mines"].active{background:#f59e0b;color:#451a03;
   box-shadow:0 3px 0 #b45309,0 0 14px rgba(245,158,11,.5)}
-#plinkoOverlay .va-tabs button[data-vgame="wheel"].active{background:#8b5cf6;color:#fff;
+#plinkoOverlay .va-tabs button[data-vgame="crash"].active{background:#0e8a5f;color:#fff;
+  box-shadow:0 3px 0 #065f46,0 0 14px rgba(14,138,95,.5)}
+#plinkoOverlay .va-tabs button[data-vgame="dice"].active{background:#8b5cf6;color:#fff;
   box-shadow:0 3px 0 #5b21b6,0 0 14px rgba(139,92,246,.55)}
 
 /* First-open hint banner (once, dismiss on tap / tab switch / play) */
@@ -10456,7 +10460,7 @@ html, body { overflow-x: clip; }
 @media (max-width:380px){
   #plinkoOverlay .va-tab-name{font-size:10.5px}
   /* Narrow hub card: chips carry the icons, drop the side icon so
-     title + 3 GAMES pill + chips all fit without clipping */
+     title + 4 GAMES pill + chips all fit without clipping */
   #hubPlinkoCard .hc-ico{display:none}
   #hubPlinkoCard .hc-title{font-size:10.5px}
   .hc-vault-chip{font-size:7px}
@@ -10519,7 +10523,7 @@ html, body { overflow-x: clip; }
 .hub-card.mode-card .hc-tag{align-self:flex-start}
 /* Mode-card breathing room: badge/tag pills sat ~2px above the title, so
    the NEW-badge pulse (scale 1.16) visually overlapped the title caps;
-   Vault title + 3 GAMES pill overflowed its column at 412px (pill pushed
+   Vault title + 4 GAMES pill overflowed its column at 412px (pill pushed
    into the card padding, crowding the chips row); Blitz title wrapped to
    two lines at 360px. Flat colours only, art/copy unchanged. */
 .hub-card.mode-card .hc-main{gap:3px}
@@ -11144,7 +11148,8 @@ html, body { overflow-x: clip; }
   animation: vaultChipBob 2.6s ease-in-out infinite;
 }
 .hub-card.mode-vault:not(.locked) .hc-vault-chip.mines { animation-delay: -0.85s; }
-.hub-card.mode-vault:not(.locked) .hc-vault-chip.wheel { animation-delay: -1.7s; }
+.hub-card.mode-vault:not(.locked) .hc-vault-chip.crash { animation-delay: -1.7s; }
+.hub-card.mode-vault:not(.locked) .hc-vault-chip.dice { animation-delay: -2.55s; }
 
 .hub-p4-btn.event {
   position: relative;
@@ -12989,7 +12994,7 @@ html, body { overflow-x: clip; }
 /* borderless large playfield: canvas fills the pane, soft sand board */
 #plinkoOverlay .va-board-wrap{flex:1 1 auto;min-height:0;width:100%;margin:0;
   display:flex;justify-content:center;align-items:center;background:transparent;border:none;box-shadow:none;padding:0}
-#plinkoOverlay canvas,#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{max-width:100%;max-height:100%;background:#fff8ea;border:none;
+#plinkoOverlay canvas,#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #crashCanvas,#plinkoOverlay #diceCanvas{max-width:100%;max-height:100%;background:#fff8ea;border:none;
   border-radius:24px;box-shadow:none}
 #plinkoOverlay .pk-config{flex:none;display:grid;grid-template-columns:1.18fr .82fr;gap:10px 14px;
   background:#fff;border:2px solid #e7ddc8;border-radius:20px;padding:12px 14px;margin:0;
@@ -13294,3 +13299,29 @@ img.ui-ico-img{width:1.25em!important;height:1.25em!important;max-width:1.25em;m
   #challengeOverlay .ch-step.silver{padding-top:8px}
   #challengeOverlay .ch-step.gold{padding-top:10px}
 }
+
+
+/* === Vault 4 games (2026-12-27): Crash + Dice replace Wheel ===
+   Four bottom tabs + four hub chips must fit 360px with readable
+   labels; config span row for the Dice chance slider. */
+#plinkoOverlay .va-tabs{gap:6px;padding:0 2px}
+#plinkoOverlay .va-tabs button{padding:9px 1px 7px}
+#plinkoOverlay .va-tab-name{font-size:11px;letter-spacing:.2px}
+#plinkoOverlay .va-tab-sub{font-size:7px;letter-spacing:.6px}
+#plinkoOverlay .va-span2{grid-column:1/-1}
+#plinkoOverlay #crAutoSeg button{font-size:11px;padding:8px 0}
+.hc-vault-chip{font-size:6.4px}
+@media (max-width:380px){
+  #plinkoOverlay .va-tab-name{font-size:10.5px}
+  #plinkoOverlay .va-tab-ico{font-size:17px}
+  .hc-vault-chip{font-size:6.2px}
+}
+@media (max-height:740px){
+  #plinkoOverlay .va-tabs button{padding:6px 1px 5px}
+  #plinkoOverlay #crAutoSeg button{padding:5px 0;font-size:10.5px}
+}
+
+#plinkoOverlay #crConfig{grid-template-columns:.9fr 1.1fr}
+#plinkoOverlay #crAutoSeg{padding:2px;gap:1px}
+#plinkoOverlay #crAutoSeg button{font-size:10px;padding:7px 0;letter-spacing:0;min-width:0}
+@media (max-width:380px){#plinkoOverlay #crAutoSeg button{font-size:9px}}

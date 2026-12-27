@@ -40,7 +40,7 @@ export const EVENT_COUNTERS = [
   'eventStageWins',
   'perfects',      // perfect slaps landed
   'dailyWins',     // Daily Challenge won
-  'vaultPlays',    // Vault Arcade play consumed (Plinko/Mines/Wheel)
+  'vaultPlays',    // Vault Arcade play consumed (Plinko/Mines/Crash/Dice)
   'prizeFloors',   // Prize Fight floor cleared
   'blitzTier3',    // Golden Blitz run reaching tier >= 3
   'anomalyWins',   // Street Brawl anomaly fight won

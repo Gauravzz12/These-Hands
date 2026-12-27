@@ -1,4 +1,4 @@
-// Pure zero-DOM state machines & fair math for Slap Mines and Slap Wheel
+// Pure zero-DOM state machines & fair math for Slap Mines, Slap Crash and Slap Dice
 // inside the unified Vault Arcade.
 
 export const VAULT_LIMITS = {
@@ -44,7 +44,7 @@ export function vaultCappedGems({ requested = 0, wager = 0, frontierBounty = 0, 
 
 // Embers are premium currency (World Arts cost 12-35): like gems, they
 // need a real wager behind them. Jackpot ember bonus requires a jackpot
-// hit ON a play meeting the wager gate (prevents min-bet Wheel farming).
+// hit ON a play meeting the wager gate (prevents min-bet jackpot farming).
 export function vaultSessionEmbers(sess, unlockedWorlds = false, frontierBounty = 0, dailyEmbers = 0) {
   if (!unlockedWorlds || !sess || !(sess.runs > 0)) return 0;
   if ((Number(sess.totalCost) || 0) < vaultMinGemWager(frontierBounty)) return 0;
@@ -61,8 +61,8 @@ export function vaultMaxWager(frontierBounty = 0) {
 }
 
 // Big-win celebration tiers, matching Plinko's big words.
-// kind: 'mines' (cashout/clear) or 'wheel' (spin result).
-export function vaultCelebrationFor(mult, kind = 'wheel', cleared = false) {
+// kind: 'mines' (cashout/clear), 'crash' (cash-out) or 'dice' (win).
+export function vaultCelebrationFor(mult, kind = 'crash', cleared = false) {
   const m = Number(mult) || 0;
   if (kind === 'mines') {
     if (cleared) return { word: 'VAULT CLEAR!', tier: 3 };
@@ -71,8 +71,14 @@ export function vaultCelebrationFor(mult, kind = 'wheel', cleared = false) {
     if (m >= 4) return { word: 'NICE WIN!', tier: 1 };
     return null;
   }
-  if (m >= 9) return { word: 'JACKPOT!', tier: 3 };
-  if (m >= 6) return { word: 'MEGA WIN!', tier: 2 };
+  if (kind === 'dice') {
+    if (m >= 10) return { word: 'JACKPOT!', tier: 3 };
+    if (m >= 5) return { word: 'MEGA WIN!', tier: 2 };
+    if (m >= 2.5) return { word: 'BIG WIN!', tier: 1 };
+    return null;
+  }
+  if (m >= 25) return { word: 'JACKPOT!', tier: 3 };
+  if (m >= 10) return { word: 'MEGA WIN!', tier: 2 };
   if (m >= 3) return { word: 'BIG WIN!', tier: 1 };
   return null;
 }
@@ -115,11 +121,12 @@ export const MINES_CLEAR_GEMS = 2;
 export const MINES_W = 460;
 export const MINES_H = 440;
 
-export const WHEEL_W = 460;
-export const WHEEL_H = 440;
-export const WHEEL_MIN_BET = VAULT_LIMITS.minBet;
-export const WHEEL_RISKS = ['low', 'medium', 'high'];
-export const WHEEL_JACKPOT_GEMS = 2;
+export const CRASH_W = 460;
+export const CRASH_H = 440;
+export const CRASH_MIN_BET = VAULT_LIMITS.minBet;
+export const DICE_W = 460;
+export const DICE_H = 440;
+export const DICE_MIN_BET = VAULT_LIMITS.minBet;
 
 export function minesBoardGeom() {
   const padY = 46;
@@ -440,294 +447,289 @@ export function stepMinesRun(run, dtRaw) {
 }
 
 // =====================================================================
-// SLAP WHEEL — Gilded Prize Wheel (92% EV at every risk, owner
-// 2026-12-26: match Plinko, bigger top prize, better distribution).
-// Weighted slices: the jackpot is a narrow slice (15x/30x/50x at
-// 1.0%/0.8%/0.8%) so the rest of the wheel can pay often — profit
-// rate 28%/20%/10%, any-return rate 45%/29%/17% (was 15-19% profit,
-// everything else a skull). Outcome is picked by weighted RNG at
-// spin start and never altered; edge lives only in this table.
+// SLAP CRASH — multiplier climbs, slap to cash out before it crashes.
+// 92% EV at ANY cash-out target, unrigged: the crash point is drawn
+// once at round start from P(crash >= m) = 0.92 / m (m >= 1), so
+// cashing at m pays m with probability 0.92/m => EV exactly 0.92.
+// ~8% of rounds crash instantly at 1.00x. Cap 100x auto-cashes.
+// The outcome is never altered after the draw; edge is the 0.92.
 // =====================================================================
 
-// [multiplier, slice weight] — weights sum to 1, sum(mult*weight)=0.92
-const WHEEL_PATTERNS = {
-  low: [[15,0.010],[0,0.090],[0.5,0.050],[2,0.050],[0,0.090],[1,0.035],[3,0.030],[0,0.090],[0.5,0.050],[1.5,0.040],[0,0.090],[5,0.030],[1,0.035],[0,0.090],[2,0.050],[3,0.030],[1.5,0.040],[0,0.100]],
-  medium: [[30,0.008],[0,0.088],[0.5,0.030],[2,0.040],[0,0.088],[4,0.025],[0,0.088],[1,0.030],[8,0.025],[0,0.088],[0.5,0.030],[2,0.040],[0,0.088],[1.5,0.040],[0,0.088],[4,0.025],[0,0.089],[0,0.090]],
-  high: [[50,0.008],[0,0.090],[0.5,0.020],[2,0.015],[0,0.090],[4,0.020],[0,0.090],[1,0.015],[10,0.025],[0,0.090],[0.5,0.020],[2,0.015],[0,0.090],[4,0.020],[0,0.090],[1,0.015],[0,0.090],[0,0.098],[0,0.099]],
-};
+export const CRASH_MAX_MULT = 100;
+export const CRASH_GROWTH = 0.22; // mult = e^(0.22*t): 2x~3.2s, 10x~10.5s
+export const CRASH_JACKPOT_MULT = 25;
+export const CRASH_JACKPOT_GEMS = 2;
+export const CRASH_AUTO_OPTIONS = [0, 1.5, 2, 3, 5];
 
-function wheelRisk(risk) {
-  return WHEEL_RISKS.includes(risk) ? risk : 'medium';
+export function crashPointFromRoll(u) {
+  const x = Math.max(0, Math.min(0.999999, Number(u) || 0));
+  return Math.min(CRASH_MAX_MULT, 0.92 / (1 - x));
+}
+export function crashSurvivalProb(mult) {
+  const m = Number(mult) || 0;
+  if (m <= 0.92) return 1;
+  return Math.min(1, 0.92 / m);
+}
+export function crashExpectedValue(targetMult) {
+  const m = Math.max(1, Math.min(CRASH_MAX_MULT, Number(targetMult) || 1));
+  return m * crashSurvivalProb(m); // exactly 0.92 for 1 <= m <= 100
+}
+export function crashMultAtTime(tSec) {
+  return Math.exp(CRASH_GROWTH * Math.max(0, Number(tSec) || 0));
 }
 
-export function normalizeWheelConfig(cfg = {}, minBet) {
-  const floor = Math.max(1, Math.round(Number(minBet ?? cfg.minBet) || WHEEL_MIN_BET));
+export function normalizeCrashConfig(cfg = {}, minBet) {
+  const floor = Math.max(1, Math.round(Number(minBet ?? cfg.minBet) || CRASH_MIN_BET));
   const bet = Math.max(floor, Math.round(Number(cfg.bet) || floor));
-  return { bet, risk: wheelRisk(cfg.risk), minBet: floor };
+  const autoCash = CRASH_AUTO_OPTIONS.includes(Number(cfg.autoCash)) ? Number(cfg.autoCash) : 0;
+  return { bet, autoCash, minBet: floor };
 }
 
-function wheelSliceStyle(mult, idx) {
-  if (mult >= 15) return { tier: 'jackpot', jackpot: true, bg: '#ffd60a', color: '#451a03' };
-  if (mult >= 5) return { tier: 'high', jackpot: false, bg: '#e85d4a', color: '#fffaf0' };
-  if (mult >= 2.5) return { tier: 'good', jackpot: false, bg: '#f59e0b', color: '#451a03' };
-  if (mult > 1) return { tier: 'good', jackpot: false, bg: '#3ecf9b', color: '#064e3b' };
-  if (mult === 1) return { tier: 'even', jackpot: false, bg: '#a7e8c5', color: '#064e3b' };
-  if (mult > 0) return { tier: 'partial', jackpot: false, bg: '#fde68a', color: '#713f12' };
-  const alt = idx % 2 === 0;
-  return { tier: 'miss', jackpot: false, bg: alt ? '#ede2cb' : '#dfd0b3', color: '#6b543a' };
-}
-
-export function wheelSegments(risk = 'medium') {
-  const rk = wheelRisk(risk);
-  let acc = 0;
-  return WHEEL_PATTERNS[rk].map(([mult, weight], idx) => {
-    const st = wheelSliceStyle(mult, idx);
-    const start = acc;
-    acc += weight;
-    return {
-      idx, mult, weight, start, end: acc,
-      label: mult > 0 ? `${mult}×` : '[[ico:skull]]',
-      tier: st.tier, jackpot: st.jackpot,
-      gems: st.jackpot ? WHEEL_JACKPOT_GEMS : 0,
-      bg: st.bg, color: st.color,
-    };
-  });
-}
-
-export function wheelExpectedValue(risk = 'medium') {
-  return wheelSegments(risk).reduce((sum, s) => sum + s.mult * s.weight, 0);
-}
-
-export function wheelProfitRate(risk = 'medium') {
-  return wheelSegments(risk).filter((s) => s.mult > 1).reduce((sum, s) => sum + s.weight, 0);
-}
-
-export function wheelReturnRate(risk = 'medium') {
-  return wheelSegments(risk).filter((s) => s.mult > 0).reduce((sum, s) => sum + s.weight, 0);
-}
-
-// Slice under the top (12 o'clock) pointer for a wheel rotation.
-// Weighted: slice i spans [start, end) of the circle.
-export function wheelSegmentAtAngle(angle, segments) {
-  const segs = Array.isArray(segments) && segments.length ? segments : wheelSegments('medium');
-  const twoPi = Math.PI * 2;
-  const rel = (((-Math.PI / 2 - (Number(angle) || 0)) % twoPi) + twoPi) % twoPi;
-  const frac = rel / twoPi;
-  for (const s of segs) if (frac >= s.start && frac < s.end) return s;
-  return segs[segs.length - 1];
-}
-
-export function createWheelRun(cfg = {}) {
-  const config = normalizeWheelConfig(cfg);
+export function createCrashRun(cfg = {}) {
   return {
-    config,
-    segments: wheelSegments(config.risk),
-    angle: 0, startAngle: 0, targetAngle: 0, targetIdx: 0,
-    spinT: 0, spinDur: 0, spinSpeed: 0, spinU: 0,
-    spinning: false, slapAnim: null, pointerFlick: 0, tickImpulse: 0,
-    lastTickAt: -1, winT: 99, lastSegIdx: 0, lastResult: null,
-    history: [], particles: [], popups: [], shakeT: 0, elapsed: 0,
+    config: normalizeCrashConfig(cfg),
+    status: 'idle', // idle | running | cashed | bust
+    crashPoint: 0, mult: 1, runT: 0, lastResult: null,
+    coinsWon: 0, gemsWon: 0, history: [],
+    particles: [], popups: [], shakeT: 0, elapsed: 0, endT: 99,
     unlockedWorlds: !!cfg.unlockedWorlds, startedAt: Date.now(),
   };
 }
 
-export function startWheelSpin(run, rng = Math.random) {
-  if (!run || run.spinning) return { ok: false, reason: 'already_spinning' };
-  const segs = run.segments || wheelSegments(run.config.risk);
-  // Weighted pick: roll a point on the circle, land in its slice.
-  const roll = rng();
-  let target = segs[segs.length - 1];
-  for (const s of segs) if (roll >= s.start && roll < s.end) { target = s; break; }
-  const targetIdx = target.idx;
-  // Land inside the slice, clear of its edges (narrow jackpot incl.).
-  const landFrac = target.start + target.weight * (0.22 + rng() * 0.56);
-  const twoPi = Math.PI * 2;
-  const sliceOffset = landFrac * twoPi;
-  const desiredMod = ((-Math.PI / 2 - sliceOffset) % twoPi + twoPi) % twoPi;
-  const curMod = ((run.angle % twoPi) + twoPi) % twoPi;
-  const deltaMod = (desiredMod - curMod + twoPi) % twoPi;
-  const extraSpins = (6 + Math.floor(rng() * 3)) * twoPi;
-
-  run.startAngle = run.angle;
-  run.targetIdx = targetIdx;
-  run.targetAngle = run.angle + extraSpins + deltaMod;
-  run.spinT = 0;
-  run.spinDur = 4.3 + rng() * 0.7;
-  run.spinSpeed = 0;
-  run.spinU = 0;
-  run.tickImpulse = 0;
-  run.spinning = true;
-  run.winT = 99;
-  run.slapAnim = { t: 0, dur: 0.42, impacted: false };
-  run.lastResult = null;
+export function startCrashRun(run, rng = Math.random) {
+  if (!run || run.status === 'running') return { ok: false, reason: 'already_running' };
+  run.config = normalizeCrashConfig(run.config);
+  run.crashPoint = crashPointFromRoll(rng());
+  run.status = 'running';
+  run.mult = 1; run.runT = 0; run.endT = 99;
+  run.coinsWon = 0; run.gemsWon = 0; run.lastResult = null;
+  run.particles = []; run.popups = []; run.shakeT = 0;
   run.startedAt = Date.now();
-  return { ok: true, targetIdx };
+  return { ok: true };
 }
 
-export function stepWheelRun(run, dtRaw, rng = Math.random) {
-  const out = { pegTicks: 0, tickEvents: [], slapImpact: false, justFinished: false, result: null, popup: null };
+function settleCrash(run, outcome, mult, rng = Math.random) {
+  const m = outcome === 'cashed' ? Math.max(1, Math.min(CRASH_MAX_MULT, mult)) : 0;
+  run.status = outcome;
+  run.endT = 0;
+  run.mult = outcome === 'cashed' ? m : Math.max(1, run.crashPoint);
+  run.coinsWon = outcome === 'cashed' ? Math.round(run.config.bet * m) : 0;
+  const jackpot = outcome === 'cashed' && m >= CRASH_JACKPOT_MULT;
+  run.gemsWon = jackpot ? CRASH_JACKPOT_GEMS : 0;
+  const result = { outcome, mult: m, crashPoint: run.crashPoint, coinsWon: run.coinsWon, gemsWon: run.gemsWon, jackpot };
+  run.lastResult = result;
+  run.history.push({ label: Math.max(1, run.crashPoint).toFixed(2) + '×', mult: run.crashPoint, tier: outcome === 'cashed' ? 'good' : 'miss', jackpot });
+  if (run.history.length > 8) run.history.shift();
+  run.shakeT = outcome === 'bust' ? 0.34 : jackpot ? 0.3 : 0.12;
+  const n = outcome === 'bust' ? 26 : jackpot ? 36 : 14;
+  for (let i = 0; i < n; i++) {
+    const ang = -Math.PI * (0.08 + 0.84 * rng());
+    const spd = 90 + rng() * 170;
+    run.particles.push({ x: CRASH_W / 2, y: 170, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      color: outcome === 'bust' ? ['#ef4444', '#f97316', '#451a03'][i % 3] : ['#f59e0b', '#3ecf9b', '#ffd60a'][i % 3],
+      r: 3, life: 0.7 + rng() * 0.35, maxLife: 1.05 });
+  }
+  run.popups.push({ x: CRASH_W / 2, y: 408, vy: -38,
+    text: outcome === 'bust' ? '[[ico:burst]] CRASHED!' : m.toFixed(2) + '×',
+    color: outcome === 'bust' ? '#b91c1c' : '#15803d', life: 1.15, maxLife: 1.15 });
+  return result;
+}
+
+export function cashOutCrashRun(run, rng = Math.random) {
+  if (!run || run.status !== 'running') return { ok: false, reason: 'not_running' };
+  if (run.crashPoint < 1 || run.mult >= run.crashPoint) {
+    return { ok: true, result: settleCrash(run, 'bust', 0, rng) };
+  }
+  return { ok: true, result: settleCrash(run, 'cashed', run.mult, rng) };
+}
+
+export function stepCrashRun(run, dtRaw, rng = Math.random) {
+  const out = { justFinished: false, result: null, crossedMult: 0 };
   if (!run) return out;
   const dt = Math.max(0.001, Math.min(0.05, Number(dtRaw) || 0.016));
   run.elapsed += dt;
   if (run.shakeT > 0) run.shakeT = Math.max(0, run.shakeT - dt);
-  if (run.celebration) {
-    run.celebration.t += dt;
-    if (run.celebration.t >= run.celebration.dur) run.celebration = null;
-  }
-  if (run.pointerFlick > 0) run.pointerFlick = Math.max(0, run.pointerFlick - dt * 9);
-  if (run.tickImpulse > 0) run.tickImpulse = Math.max(0, run.tickImpulse - dt * 7);
-  if (run.winT < 99) run.winT += dt;
-
-  if (run.slapAnim) {
-    run.slapAnim.t += dt;
-    if (!run.slapAnim.impacted && run.slapAnim.t >= 0.14) {
-      run.slapAnim.impacted = true;
-      run.shakeT = 0.18;
-      out.slapImpact = true;
-      for (let i = 0; i < 14; i++) {
-        const ang = -Math.PI * 0.35 + rng() * Math.PI * 0.7;
-        const spd = 80 + rng() * 110;
-        run.particles.push({
-          x: 378, y: 234,
-          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 30,
-          color: i % 2 ? '#fde047' : '#f59e0b',
-          r: 2.8, life: 0.5, maxLife: 0.5,
-        });
-      }
-    }
-    if (run.slapAnim.t >= run.slapAnim.dur) run.slapAnim = null;
-  }
-
+  if (run.endT < 99) run.endT += dt;
+  if (run.celebration) { run.celebration.t += dt; if (run.celebration.t >= run.celebration.dur) run.celebration = null; }
   for (let i = run.particles.length - 1; i >= 0; i--) {
-    const p = run.particles[i];
-    p.x += p.vx * dt; p.y += p.vy * dt;
-    p.vy += (p.shape === 'rect' ? 430 : 290) * dt;
-    if (p.vr) p.rot = (p.rot || 0) + p.vr * dt;
-    p.life -= dt;
+    const p = run.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 330 * dt; p.life -= dt;
     if (p.life <= 0) run.particles.splice(i, 1);
   }
   for (let i = run.popups.length - 1; i >= 0; i--) {
-    const pop = run.popups[i];
-    pop.y += pop.vy * dt;
-    pop.life -= dt;
+    const pop = run.popups[i]; pop.y += pop.vy * dt; pop.life -= dt;
     if (pop.life <= 0) run.popups.splice(i, 1);
   }
-
-  if (run.spinning) {
-    run.spinT += dt;
-    const impactDelay = 0.14;
-    if (run.spinT > impactDelay) {
-      const spinElapsed = run.spinT - impactDelay;
-      const u = Math.min(1, spinElapsed / Math.max(0.5, run.spinDur - impactDelay));
-      // Quintic ease-out: fast launch, long crawling finish so the
-      // last slices tick past the pointer one by one (tension).
-      const eased = 1 - Math.pow(1 - u, 5);
-      const prevAngle = run.angle;
-      run.angle = run.startAngle + (run.targetAngle - run.startAngle) * eased;
-      run.spinU = u;
-      run.spinSpeed = Math.max(0, (run.angle - prevAngle) / dt);
-
-      const curSeg = wheelSegmentAtAngle(run.angle, run.segments);
-      if (curSeg && curSeg.idx !== run.lastSegIdx) {
-        if (run.lastSegIdx >= 0) {
-          out.pegTicks += 1;
-          run.pointerFlick = 1;
-          run.tickImpulse = 1;
-          run.lastTickAt = run.elapsed;
-          out.tickEvents.push({
-            x: 196, y: 40,
-            speedFrac: Math.max(0.2, Math.min(1.5, run.spinSpeed / 18)),
-          });
-        }
-        run.lastSegIdx = curSeg.idx;
-      }
-
-      if (u >= 1) {
-        run.angle = run.targetAngle;
-        run.spinning = false;
-        run.spinSpeed = 0;
-        run.spinU = 1;
-        const seg = wheelSegmentAtAngle(run.angle, run.segments);
-        const coinsWon = Math.round(run.config.bet * seg.mult);
-        const gemsWon = seg.jackpot ? WHEEL_JACKPOT_GEMS : 0;
-        // Honest near-miss: landed in a slice touching the jackpot.
-        const n = run.segments.length;
-        const nearMiss = !seg.jackpot
-          && (run.segments[(seg.idx + 1) % n].jackpot || run.segments[(seg.idx - 1 + n) % n].jackpot);
-        const result = { seg, coinsWon, gemsWon, embersWon: 0, jackpot: seg.jackpot, nearMiss };
-        run.lastResult = result;
-        run.winT = 0;
-        run.history.push({ label: seg.label, mult: seg.mult, tier: seg.tier, jackpot: seg.jackpot });
-        if (run.history.length > 8) run.history.shift();
-        if (seg.mult >= 2 || seg.jackpot) {
-          run.shakeT = seg.jackpot ? 0.34 : 0.15;
-          const pCount = seg.jackpot ? 36 : 14;
-          for (let i = 0; i < pCount; i++) {
-            const ang = -Math.PI * (0.1 + 0.8 * rng());
-            const spd = 95 + rng() * 160;
-            run.particles.push({
-              x: 196, y: 48,
-              vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-              color: seg.jackpot ? '#f59e0b' : seg.bg,
-              r: seg.jackpot ? 3.6 : 2.6,
-              life: 0.7 + rng() * 0.3, maxLife: 1.0,
-            });
-          }
-        }
-        const winPop = {
-          x: 196, y: 44, vy: -36,
-          text: seg.jackpot ? `[[ico:slot]] ${seg.label}` : nearMiss ? '[[ico:scared]] SO CLOSE!' : seg.mult > 0 ? `${seg.label}` : '[[ico:skull]] MISS',
-          color: seg.jackpot ? '#b45309' : nearMiss ? '#dc2626' : seg.mult > 1 ? '#15803d' : seg.mult > 0 ? '#047857' : '#b91c1c',
-          life: 1.15, maxLife: 1.15,
-        };
-        run.popups.push(winPop);
-        result.popup = winPop;
-        out.popup = winPop;
-        out.justFinished = true;
-        out.result = result;
-      }
-    }
+  if (run.status !== 'running') return out;
+  const prev = run.mult;
+  run.runT += dt;
+  run.mult = crashMultAtTime(run.runT);
+  if (Math.floor(run.mult) > Math.floor(prev)) out.crossedMult = Math.floor(run.mult);
+  const auto = run.config.autoCash;
+  // Auto-cash settles at the exact target if the crash point allows it,
+  // even when a frame jumps past it. Crash wins ties below the target.
+  if (auto > 0 && auto <= run.crashPoint && run.mult >= auto) {
+    out.result = settleCrash(run, 'cashed', auto, rng); out.justFinished = true; return out;
+  }
+  const crashT = run.crashPoint <= 1 ? 0.18 : Math.log(run.crashPoint) / CRASH_GROWTH;
+  if (run.runT >= crashT) {
+    out.result = settleCrash(run, 'bust', 0, rng); out.justFinished = true; return out;
+  }
+  if (run.mult >= CRASH_MAX_MULT) {
+    out.result = settleCrash(run, 'cashed', CRASH_MAX_MULT, rng); out.justFinished = true;
   }
   return out;
 }
 
 // =====================================================================
-// VAULT AD CADENCE — per-game interstitials (owner 2026-12-26)
+// SLAP DICE — percentile dice (Stake-style over/under), 92% EV.
+// Pick win chance 5-90% and UNDER/OVER; payout = 0.92 / chance, so
+// EV = chance * payout = exactly 0.92 at every setting. The roll
+// (uniform 0.00-99.99) is drawn once at roll start, never altered.
+// =====================================================================
+
+export const DICE_CHANCE_MIN = 5;
+export const DICE_CHANCE_MAX = 90;
+export const DICE_JACKPOT_MULT = 10;
+export const DICE_JACKPOT_GEMS = 2;
+
+export function normalizeDiceConfig(cfg = {}, minBet) {
+  const floor = Math.max(1, Math.round(Number(minBet ?? cfg.minBet) || DICE_MIN_BET));
+  const bet = Math.max(floor, Math.round(Number(cfg.bet) || floor));
+  let chance = Number(cfg.chance);
+  if (!Number.isFinite(chance)) chance = 50;
+  chance = Math.max(DICE_CHANCE_MIN, Math.min(DICE_CHANCE_MAX, Math.round(chance / 5) * 5));
+  const direction = cfg.direction === 'over' ? 'over' : 'under';
+  return { bet, chance, direction, minBet: floor };
+}
+export function diceMultiplier(chance) {
+  const c = Math.max(DICE_CHANCE_MIN, Math.min(DICE_CHANCE_MAX, Number(chance) || 50));
+  return 92 / c;
+}
+export function diceThreshold(cfg = {}) {
+  const c = normalizeDiceConfig(cfg);
+  return c.direction === 'under' ? c.chance : 100 - c.chance;
+}
+export function diceIsWin(roll, cfg = {}) {
+  const c = normalizeDiceConfig(cfg);
+  const t = c.direction === 'under' ? c.chance : 100 - c.chance;
+  return c.direction === 'under' ? roll < t : roll > t;
+}
+export function diceExpectedValue(chance) {
+  const c = Math.max(DICE_CHANCE_MIN, Math.min(DICE_CHANCE_MAX, Number(chance) || 50));
+  return (c / 100) * diceMultiplier(c); // exactly 0.92
+}
+
+export function createDiceRun(cfg = {}) {
+  return {
+    config: normalizeDiceConfig(cfg),
+    status: 'idle', // idle | rolling | won | lost
+    roll: null, displayRoll: 50, rollT: 0, rollDur: 0.9, lastResult: null,
+    coinsWon: 0, gemsWon: 0, history: [],
+    particles: [], popups: [], shakeT: 0, elapsed: 0, endT: 99,
+    unlockedWorlds: !!cfg.unlockedWorlds, startedAt: Date.now(),
+  };
+}
+
+export function startDiceRoll(run, rng = Math.random) {
+  if (!run || run.status === 'rolling') return { ok: false, reason: 'already_rolling' };
+  run.config = normalizeDiceConfig(run.config);
+  run.roll = rng() * 100;
+  run.status = 'rolling'; run.rollT = 0; run.endT = 99;
+  run.coinsWon = 0; run.gemsWon = 0; run.lastResult = null;
+  run.particles = []; run.popups = []; run.shakeT = 0;
+  run.startedAt = Date.now();
+  return { ok: true };
+}
+
+export function stepDiceRun(run, dtRaw, rng = Math.random) {
+  const out = { justFinished: false, result: null, tick: false };
+  if (!run) return out;
+  const dt = Math.max(0.001, Math.min(0.05, Number(dtRaw) || 0.016));
+  run.elapsed += dt;
+  if (run.shakeT > 0) run.shakeT = Math.max(0, run.shakeT - dt);
+  if (run.endT < 99) run.endT += dt;
+  if (run.celebration) { run.celebration.t += dt; if (run.celebration.t >= run.celebration.dur) run.celebration = null; }
+  for (let i = run.particles.length - 1; i >= 0; i--) {
+    const p = run.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 330 * dt; p.life -= dt;
+    if (p.life <= 0) run.particles.splice(i, 1);
+  }
+  for (let i = run.popups.length - 1; i >= 0; i--) {
+    const pop = run.popups[i]; pop.y += pop.vy * dt; pop.life -= dt;
+    if (pop.life <= 0) run.popups.splice(i, 1);
+  }
+  if (run.status !== 'rolling') return out;
+  const prevTick = Math.floor(run.rollT / 0.09);
+  run.rollT += dt;
+  if (Math.floor(run.rollT / 0.09) > prevTick) out.tick = true;
+  const u = Math.min(1, run.rollT / run.rollDur);
+  // Tumble toward the drawn roll; display only, outcome already fixed.
+  run.displayRoll = u >= 1 ? run.roll : (rng() * 100) * (1 - u * u) + run.roll * (u * u);
+  if (u < 1) return out;
+  const mult = diceMultiplier(run.config.chance);
+  const won = diceIsWin(run.roll, run.config);
+  run.status = won ? 'won' : 'lost';
+  run.endT = 0;
+  run.coinsWon = won ? Math.round(run.config.bet * mult) : 0;
+  const jackpot = won && mult >= DICE_JACKPOT_MULT;
+  run.gemsWon = jackpot ? DICE_JACKPOT_GEMS : 0;
+  const result = { outcome: won ? 'won' : 'lost', roll: run.roll, mult: won ? mult : 0, coinsWon: run.coinsWon, gemsWon: run.gemsWon, jackpot };
+  run.lastResult = result;
+  run.history.push({ label: run.roll.toFixed(1), mult: won ? mult : 0, tier: won ? 'good' : 'miss', jackpot });
+  if (run.history.length > 8) run.history.shift();
+  run.shakeT = won ? (jackpot ? 0.3 : 0.12) : 0.22;
+  const n = won ? (jackpot ? 36 : 16) : 12;
+  for (let i = 0; i < n; i++) {
+    const ang = -Math.PI * (0.08 + 0.84 * rng());
+    const spd = 85 + rng() * 160;
+    run.particles.push({ x: DICE_W / 2, y: 165, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      color: won ? ['#f59e0b', '#3ecf9b', '#ffd60a'][i % 3] : ['#94a3b8', '#ef4444'][i % 2],
+      r: 3, life: 0.65 + rng() * 0.35, maxLife: 1 });
+  }
+  run.popups.push({ x: DICE_W / 2, y: 408, vy: -38,
+    text: won ? mult.toFixed(2) + '×' : '[[ico:skull]] MISS',
+    color: won ? '#15803d' : '#b91c1c', life: 1.15, maxLife: 1.15 });
+  out.justFinished = true; out.result = result;
+  return out;
+}
+
+// =====================================================================
+// VAULT AD CADENCE — per-game interstitials (owner 2026-12-26/27)
 // Each game counts ONLY its own plays: an interstitial after every
-// 5th Plinko PLAY press (plinko.js), every 5th completed Mines round
-// and every 5th Wheel spin. Counters are separate fields on the
-// shared Vault session object, so switching tabs never mixes or
-// resets another game's count; they die with the session on exit
-// (the exit ad fires then, never stacked). Ads-removed players never
-// queue; a genuine no-fill spends the trigger (engine side).
+// 5th Plinko PLAY press (plinko.js), every 5th completed Mines
+// round, every 5th Crash round and every 5th Dice roll. Counters
+// are separate fields on the shared Vault session object, so
+// switching tabs never mixes or resets another game's count; they
+// die with the session on exit (the exit ad fires then, never
+// stacked). Ads-removed players never queue; a genuine no-fill
+// spends the trigger (engine side).
 // =====================================================================
 
 export const MINES_AD_EVERY_PLAYS = 5;
-export const WHEEL_AD_EVERY_SPINS = 5;
+export const CRASH_AD_EVERY_PLAYS = 5;
+export const DICE_AD_EVERY_PLAYS = 5;
 
 export function createVaultAdCadence() {
-  return { minesPlays: 0, wheelSpins: 0 };
+  return { minesPlays: 0, crashPlays: 0, dicePlays: 0 };
+}
+
+function noteVaultGamePlay(cadence, field, every, adsAllowed) {
+  if (!cadence) return 0;
+  cadence[field] = Math.max(0, Math.floor(cadence[field] || 0)) + 1;
+  if (cadence[field] % every !== 0) return 0;
+  if (!adsAllowed) return 0;
+  cadence.pendingAds = Math.max(0, Math.floor(cadence.pendingAds || 0)) + 1;
+  return 1;
 }
 
 // outcome: 'cashout' (cashed out or full clear) or 'loss' (bust) —
-// either way it is one completed Mines play. Queues one ad on every
-// 5th Mines play. Returns 1 if an ad was queued.
+// either way it is one completed Mines play.
 export function noteMinesResult(cadence, outcome, adsAllowed = true) {
-  if (!cadence) return 0;
   if (outcome !== 'cashout' && outcome !== 'loss') return 0;
-  cadence.minesPlays = Math.max(0, Math.floor(cadence.minesPlays || 0)) + 1;
-  if (cadence.minesPlays % MINES_AD_EVERY_PLAYS !== 0) return 0;
-  if (!adsAllowed) return 0;
-  cadence.pendingAds = Math.max(0, Math.floor(cadence.pendingAds || 0)) + 1;
-  return 1;
+  return noteVaultGamePlay(cadence, 'minesPlays', MINES_AD_EVERY_PLAYS, adsAllowed);
 }
-
-// Queues one ad after every 5th completed spin. Returns 1 if queued.
-export function noteWheelSpin(cadence, adsAllowed = true) {
-  if (!cadence) return 0;
-  cadence.wheelSpins = Math.max(0, Math.floor(cadence.wheelSpins || 0)) + 1;
-  if (cadence.wheelSpins % WHEEL_AD_EVERY_SPINS !== 0) return 0;
-  if (!adsAllowed) return 0;
-  cadence.pendingAds = Math.max(0, Math.floor(cadence.pendingAds || 0)) + 1;
-  return 1;
+export function noteCrashResult(cadence, adsAllowed = true) {
+  return noteVaultGamePlay(cadence, 'crashPlays', CRASH_AD_EVERY_PLAYS, adsAllowed);
+}
+export function noteDiceResult(cadence, adsAllowed = true) {
+  return noteVaultGamePlay(cadence, 'dicePlays', DICE_AD_EVERY_PLAYS, adsAllowed);
 }

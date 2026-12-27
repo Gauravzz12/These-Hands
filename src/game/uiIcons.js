@@ -17,7 +17,7 @@ const EMOJI = {
   flask: '🧪', wind: '💨', bug: '🐛', tv: '📺', wave: '🌊', anger: '💢',
   bottle: '🍾', rock: '🪨', desert: '🏜️', scroll: '📜', ban: '🚫',
   dot: '⚫', cloud: '☁️', sunrise: '🌅', drop: '💧', mega: '📣',
-  dove: '🕊️', medal: '🏅', scared: '😱', wheel: '🎡', tap: '👆',
+  dove: '🕊️', medal: '🏅', scared: '😱', rocket: '🚀', tap: '👆',
   chart: '📈', book: '📖', pencil: '✏️', up: '⬆️', back: '↩️',
   mirror: '🪞', eye: '👁️', tent: '⛺', clipboard: '📋', tools: '🛠️',
   store: '🏪', map: '🗺️', trash: '🗑️', hammer: '🔨', brick: '🧱',
