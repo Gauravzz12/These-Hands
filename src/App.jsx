@@ -202,6 +202,11 @@ export default function App() {
             </span>
           </button>
           <div id="hubActiveStrip" className="hub-active-strip" style={{ display: 'none' }} aria-label="Active boosts and progress"></div>
+          <button type="button" className="hub-all-modes" data-goto="modes" aria-label="Open all special modes">
+            <span className="ham-ico">[[ico:gamepad]]</span>
+            <span className="ham-txt"><span className="ham-title">ALL MODES</span><span className="ham-sub">DAILY · PRIZE · BLITZ · VAULT · WORLDS</span></span>
+            <span className="ham-arrow">›</span>
+          </button>
 
           <div className="notif-prompt-banner" id="notifPromptBanner" style={{ display: 'none' }} role="region" aria-label="Enable reminders">
             <div className="npb-ico" aria-hidden="true">[[ico:bell]]</div>
@@ -217,23 +222,6 @@ export default function App() {
 
           <div id="chestCard" className="chest-card-wrap chest-banner" style={{'display': 'none'}} role="region" aria-label="Daily rewards banner"></div>
 
-          <div className="hub-p4-strip" id="hubEventsRow">
-            <button type="button" className="hub-p4-btn event" id="hubEventBtn" style={{ display: 'none' }}>
-              <span className="hp4-ico" id="hubEventIco">[[ico:party]]</span>
-              <span className="hp4-txt">
-                <span className="hp4-title" id="hubEventTitle">SPECIAL EVENT</span>
-                <span className="hp4-sub" id="hubEventSub">[[ico:ticket]] 0 TOKENS</span>
-              </span>
-            </button>
-            <button type="button" className="hub-p4-btn ranks" id="hubLeaderboardBtn">
-              <span className="hp4-ico">[[ico:trophy]]</span>
-              <span className="hp4-txt">
-                <span className="hp4-title">LEADERBOARD</span>
-                <span className="hp4-sub" id="hubLbSub">PRIZE FIGHT &amp; BLITZ</span>
-              </span>
-            </button>
-          </div>
-
           <button type="button" className="hub-card ascend-card mode-card mode-ascension" id="hubAscendCard" style={{ display: 'none' }}>
             <span className="hc-ico gold">[[ico:dragon]]</span>
             <span className="hc-main">
@@ -242,7 +230,58 @@ export default function App() {
             </span>
           </button>
 
-          <div className="hub-sec-label">SPECIAL MODES</div>
+          <div className="hub-stats-card" id="hubStatsCard" data-goto="awards" style={{ cursor: 'pointer' }}>
+            <div className="hsc-head">
+              <span className="hsc-title">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '6px' }}>
+                  <path d="M12 2l2.4 7.2L22 9.3l-5.8 4.9 1.8 7.8L12 17.5 5.9 22l1.8-7.8L2 9.3l7.6-.1L12 2z" fill="#f59e0b"/>
+                </svg>
+                HERO RECORD
+                <span className="hsc-claim-pill" id="hscClaimPill" style={{ display: 'none' }}>[[ico:gift]] CLAIM</span>
+              </span>
+              <span className="hsc-badge" id="hscBadge">ROOKIE SLAPPER</span>
+            </div>
+            <div className="hsc-row">
+              <div className="hsc-stat">
+                <span className="hsc-val" id="hscKills">0</span>
+                <span className="hsc-lbl">KNOCKOUTS</span>
+              </div>
+              <div className="hsc-stat">
+                <span className="hsc-val" id="hscSlaps">0</span>
+                <span className="hsc-lbl">TOTAL SLAPS</span>
+              </div>
+              <div className="hsc-stat">
+                <span className="hsc-val" id="hscCombo">0</span>
+                <span className="hsc-lbl">BEST COMBO</span>
+              </div>
+              <div className="hsc-stat">
+                <span className="hsc-val" id="hscCoins">0</span>
+                <span className="hsc-lbl">COINS WON</span>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'none' }} aria-hidden="true">
+            <span id="hubCoinCount">0</span>
+            <span id="hubGemCount">0</span>
+            <span id="hubLevelVal">1</span>
+            <span id="hubTestTag"></span>
+            <span id="hubDoneTag"></span>
+            <span id="hubDragonTag"></span>
+            <span id="hubSpecSub"></span>
+            <span id="hubAwardsSub"></span>
+            <span id="hubSettingsSub"></span>
+            <span id="hubHelpSub"></span>
+          </div>
+        </div>
+      </section>
+
+      <section id="pageModes" className="page" aria-label="Special Modes">
+        <div className="modes-head">
+          <div className="modes-title">[[ico:gamepad]] SPECIAL MODES</div>
+          <div className="modes-sub">DAILY GEMS · PRIZES · VAULT WINS</div>
+        </div>
+        <div className="hub-content modes-content">
           <button className="hub-card challenge-featured mode-card mode-daily" id="hubChallengeCard" type="button" data-game="whack">
             <img className="hub-daily-art" id="hubDailyArt" src="/minigames/mole.webp" alt=""/>
             <img className="hub-daily-art2" id="hubDailyArt2" src="/minigames/mallet.webp" alt=""/>
@@ -330,49 +369,23 @@ export default function App() {
           </button>
 
 
-          <div className="hub-stats-card" id="hubStatsCard" data-goto="awards" style={{ cursor: 'pointer' }}>
-            <div className="hsc-head">
-              <span className="hsc-title">
-                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" style={{ verticalAlign: 'middle', marginRight: '6px' }}>
-                  <path d="M12 2l2.4 7.2L22 9.3l-5.8 4.9 1.8 7.8L12 17.5 5.9 22l1.8-7.8L2 9.3l7.6-.1L12 2z" fill="#f59e0b"/>
-                </svg>
-                HERO RECORD
-                <span className="hsc-claim-pill" id="hscClaimPill" style={{ display: 'none' }}>[[ico:gift]] CLAIM</span>
+          <div className="hub-p4-strip" id="hubEventsRow">
+            <button type="button" className="hub-p4-btn event" id="hubEventBtn" style={{ display: 'none' }}>
+              <span className="hp4-ico" id="hubEventIco">[[ico:party]]</span>
+              <span className="hp4-txt">
+                <span className="hp4-title" id="hubEventTitle">SPECIAL EVENT</span>
+                <span className="hp4-sub" id="hubEventSub">[[ico:ticket]] 0 TOKENS</span>
               </span>
-              <span className="hsc-badge" id="hscBadge">ROOKIE SLAPPER</span>
-            </div>
-            <div className="hsc-row">
-              <div className="hsc-stat">
-                <span className="hsc-val" id="hscKills">0</span>
-                <span className="hsc-lbl">KNOCKOUTS</span>
-              </div>
-              <div className="hsc-stat">
-                <span className="hsc-val" id="hscSlaps">0</span>
-                <span className="hsc-lbl">TOTAL SLAPS</span>
-              </div>
-              <div className="hsc-stat">
-                <span className="hsc-val" id="hscCombo">0</span>
-                <span className="hsc-lbl">BEST COMBO</span>
-              </div>
-              <div className="hsc-stat">
-                <span className="hsc-val" id="hscCoins">0</span>
-                <span className="hsc-lbl">COINS WON</span>
-              </div>
-            </div>
+            </button>
+            <button type="button" className="hub-p4-btn ranks" id="hubLeaderboardBtn">
+              <span className="hp4-ico">[[ico:trophy]]</span>
+              <span className="hp4-txt">
+                <span className="hp4-title">LEADERBOARD</span>
+                <span className="hp4-sub" id="hubLbSub">PRIZE FIGHT &amp; BLITZ</span>
+              </span>
+            </button>
           </div>
 
-          <div style={{ display: 'none' }} aria-hidden="true">
-            <span id="hubCoinCount">0</span>
-            <span id="hubGemCount">0</span>
-            <span id="hubLevelVal">1</span>
-            <span id="hubTestTag"></span>
-            <span id="hubDoneTag"></span>
-            <span id="hubDragonTag"></span>
-            <span id="hubSpecSub"></span>
-            <span id="hubAwardsSub"></span>
-            <span id="hubSettingsSub"></span>
-            <span id="hubHelpSub"></span>
-          </div>
         </div>
       </section>
 
@@ -1586,7 +1599,7 @@ export default function App() {
           </div>
           <button className="ctl-btn sr-claim" id="muPlayBtn" type="button">[[ico:play]] PLAY NOW</button>
           <button className="ctl-btn mu-later" id="muLaterBtn" type="button">LATER</button>
-          <div className="sr-hint">Find it any time under SPECIAL MODES on the hub — it wears a NEW badge until you play it.</div>
+          <div className="sr-hint">Find it any time in the MODES tab — it wears a NEW badge until you play it.</div>
         </div>
       </div>
       <div id="draftOverlay" role="dialog" aria-label="Cornerman draft" style={{'display': 'none'}}>
@@ -1692,6 +1705,10 @@ export default function App() {
         <button className="bnav-btn" data-tab="attrs" data-goto="attrs" aria-label="Grow stats and skills">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 7h-4v11h-6V10H5l7-7z" fill="currentColor"/></svg>
           <span>GROW</span><span className="bnav-badge" id="bnavGrowBadge" style={{ display: 'none' }}>0</span>
+        </button>
+        <button className="bnav-btn" data-tab="modes" data-goto="modes" aria-label="Special modes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 6h9A5.5 5.5 0 0 1 22 11.5c0 2.9-2.1 5.5-4.7 5.5-1.5 0-2.6-.8-3.5-2H10.2c-.9 1.2-2 2-3.5 2C4.1 17 2 14.4 2 11.5A5.5 5.5 0 0 1 7.5 6zm-.3 3.2v2H5.2v1.6h2v2h1.6v-2h2v-1.6h-2v-2H7.2zm9.6-.7a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3zm2.5 2.6a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3z" fill="currentColor"/></svg>
+          <span>MODES</span><span className="bnav-badge" id="bnavModesBadge" style={{ display: 'none' }}>1</span>
         </button>
         <button className="bnav-btn" data-tab="levels" data-goto="levels" aria-label="Stages">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="currentColor"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor"/></svg>
