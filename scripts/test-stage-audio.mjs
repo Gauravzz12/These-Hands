@@ -5,6 +5,7 @@ import { WORLDS } from '../src/game/worlds.js';
 import {
   STAGE_AUDIO_PROFILES,
   COMBO_MILESTONES,
+  FIGHT_END_CONDITIONS,
   resolveEnemyAudio,
   resolveStageMusicKey,
   resolveStageSpace,
@@ -14,6 +15,9 @@ import {
   playStageKo,
   playComboMilestone,
   stepStageMusic,
+  shouldBattleMusicPlay,
+  resolveVictoryCondition,
+  playFightEndSfx,
 } from '../src/game/stageAudio.js';
 
 function createMockAudioCtx() {
@@ -267,4 +271,62 @@ test('every chapter has a distinct bounded reverb space', () => {
   assert.equal(resolveStageSpace({ group: 3 }).id, 'castle');
   assert.ok(resolveStageSpace({ group: 10 }).decay > resolveStageSpace({ group: 5 }).decay, 'deep sea wetter/longer than dry dojo');
   assert.equal(resolveStageSpace({ world: 1 }).id, 'shadow');
+});
+
+test('shouldBattleMusicPlay stops music on fight end, overlays, and non-battle tabs', () => {
+  for (const phase of ['loading', 'bossIntro', 'spawning', 'fighting']) {
+    assert.equal(shouldBattleMusicPlay({ tab: 'battle', phase, over: null, menuOpen: false, modeResultOpen: false }), true, phase);
+  }
+  for (const phase of ['dying', 'lost', 'over']) {
+    assert.equal(shouldBattleMusicPlay({ tab: 'battle', phase, over: null, menuOpen: false, modeResultOpen: false }), false, phase);
+  }
+  assert.equal(shouldBattleMusicPlay({ tab: 'battle', phase: 'fighting', over: 'victory', menuOpen: false }), false);
+  assert.equal(shouldBattleMusicPlay({ tab: 'battle', phase: 'fighting', over: 'lose', menuOpen: false }), false);
+  assert.equal(shouldBattleMusicPlay({ tab: 'battle', phase: 'fighting', over: null, menuOpen: true }), false);
+  assert.equal(shouldBattleMusicPlay({ tab: 'battle', phase: 'fighting', over: null, modeResultOpen: true }), false);
+  assert.equal(shouldBattleMusicPlay({ tab: 'home', phase: 'fighting', over: null, menuOpen: false }), false);
+});
+
+test('resolveVictoryCondition picks finale, boss, perfect/first, or standard victory', () => {
+  assert.equal(resolveVictoryCondition({ enemy: { group: 11, boss: true }, stars: 3, isFirstClear: true, isFinale: true }), 'finaleVictory');
+  assert.equal(resolveVictoryCondition({ enemy: { group: 5, boss: true }, stars: 1, isFirstClear: false }), 'bossVictory');
+  assert.equal(resolveVictoryCondition({ enemy: { group: 2, miniBoss: true }, stars: 2 }), 'bossVictory');
+  assert.equal(resolveVictoryCondition({ enemy: { world: 0, worldBoss: true }, stars: 3 }), 'bossVictory');
+  assert.equal(resolveVictoryCondition({ enemy: { group: 0 }, stars: 3, isFirstClear: false }), 'perfectVictory');
+  assert.equal(resolveVictoryCondition({ enemy: { group: 0 }, stars: 1, isFirstClear: true }), 'perfectVictory');
+  assert.equal(resolveVictoryCondition({ enemy: { group: 0 }, stars: 2, isFirstClear: false }), 'victory');
+});
+
+test('playFightEndSfx synthesizes every end condition cleanly across stages with no invalid WebAudio params', () => {
+  const { ctx, stats } = createMockAudioCtx();
+  const dest = ctx.createGain();
+  const sound = { ctx, master: dest, muted: false };
+  const sampleEnemies = [
+    { name: 'Training Dummy', group: 0 },
+    { name: 'Rubber Duck', group: 0 },
+    { name: 'Cardboard Knight', group: 0 },
+    { name: 'Knight', group: 3 },
+    { name: 'Rusty Bot', group: 9 },
+    { name: 'Bubble Crab', group: 10 },
+    { name: 'Dragon Lord', group: 11 },
+    { name: 'Ravana', world: 0, wslot: 5 },
+    { name: 'The Dark Slapper', world: 1, wslot: 5 },
+    null,
+  ];
+  for (const enemy of sampleEnemies) {
+    for (const cond of FIGHT_END_CONDITIONS) {
+      playFightEndSfx(sound, cond, {
+        enemy,
+        nearMiss: cond === 'defeat',
+        chestEarned: cond === 'flee',
+      });
+    }
+  }
+  // Muted sound is a safe no-op
+  const oscBefore = stats.osc;
+  playFightEndSfx({ ctx, master: dest, muted: true }, 'victory', { enemy: { group: 0 } });
+  assert.equal(stats.osc, oscBefore);
+  assert.ok(stats.osc > 100);
+  assert.equal(stats.badFreq, 0);
+  assert.equal(stats.badGain, 0);
 });

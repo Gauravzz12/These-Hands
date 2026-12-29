@@ -884,3 +884,239 @@ export function stepStageMusic(music, sound, ctxState) {
     music.nextT += plan.stepDur;
   }
 }
+
+// ---------- Fight-End Music Gating & Condition SFX ----------
+
+export const FIGHT_END_CONDITIONS = [
+  'victory',
+  'perfectVictory',
+  'bossVictory',
+  'finaleVictory',
+  'defeat',
+  'timeout',
+  'flee',
+  'prizeWin',
+  'modeWin',
+  'revive',
+];
+
+export function shouldBattleMusicPlay({
+  tab,
+  phase,
+  over,
+  menuOpen,
+  modeResultOpen,
+} = {}) {
+  if (tab !== 'battle') return false;
+  if (menuOpen) return false;
+  if (over) return false;
+  if (modeResultOpen) return false;
+  if (phase === 'dying' || phase === 'lost' || phase === 'over') return false;
+  return true;
+}
+
+export function resolveVictoryCondition({
+  enemy,
+  stars = 0,
+  isFirstClear = false,
+  isFinale = false,
+} = {}) {
+  if (isFinale) return 'finaleVictory';
+  if (enemy && (enemy.boss || enemy.miniBoss || enemy.worldBoss)) return 'bossVictory';
+  if (stars >= 3 || isFirstClear) return 'perfectVictory';
+  return 'victory';
+}
+
+export function playFightEndSfx(sound, condition, ctxState) {
+  if (!sound || !sound.ctx || sound.muted || !sound.master) return;
+  const ctx = sound.ctx;
+  const dest = sound.master;
+  const t0 = ctx.currentTime;
+  const state = ctxState || {};
+  const { stage, foley } = resolveEnemyAudio(state.enemy);
+  const noteAt = (scaleIdx, octShift = 0) => {
+    const semi = stage.scale[((scaleIdx % stage.scale.length) + stage.scale.length) % stage.scale.length];
+    return midiToHz(stage.rootMidi + semi + octShift * 12);
+  };
+
+  switch (condition) {
+    case 'victory': {
+      // Bright 4-note ascending fanfare in the stage's own key + warm triad + ornament
+      const seq = [0, 2, 4, 7];
+      for (let k = 0; k < seq.length; k++) {
+        const hz = noteAt(seq[k], k === 3 ? 1 : 0);
+        safeOsc(ctx, dest, hz, hz, 0.14, 'triangle', 0.15, t0 + k * 0.085);
+        safeOsc(ctx, dest, hz * 2, hz * 2, 0.08, 'sine', 0.04, t0 + k * 0.085);
+      }
+      const tc = t0 + 0.34;
+      safeOsc(ctx, dest, noteAt(0, 0), noteAt(0, 0), 0.38, 'triangle', 0.12, tc);
+      safeOsc(ctx, dest, noteAt(2, 0), noteAt(2, 0), 0.38, 'triangle', 0.10, tc);
+      safeOsc(ctx, dest, noteAt(4, 0), noteAt(4, 0), 0.38, 'triangle', 0.11, tc);
+      safeOsc(ctx, dest, noteAt(0, 1), noteAt(0, 1), 0.30, 'square', 0.06, tc);
+      playStageOrnamentNode(ctx, dest, stage.ornament, tc, 0.85, 1.0);
+      break;
+    }
+
+    case 'perfectVictory': {
+      // Richer 3-star / first-clear fanfare + crystal sparkle cascade
+      const seq = [0, 2, 4, 7];
+      for (let k = 0; k < seq.length; k++) {
+        const hz = noteAt(seq[k], k === 3 ? 1 : 0);
+        safeOsc(ctx, dest, hz, hz, 0.16, 'triangle', 0.16, t0 + k * 0.08);
+        safeOsc(ctx, dest, hz * 1.5, hz * 1.5, 0.12, 'sine', 0.06, t0 + k * 0.08);
+      }
+      const tc = t0 + 0.33;
+      safeOsc(ctx, dest, noteAt(0, 0), noteAt(0, 0), 0.48, 'triangle', 0.13, tc);
+      safeOsc(ctx, dest, noteAt(2, 0), noteAt(2, 0), 0.48, 'triangle', 0.11, tc);
+      safeOsc(ctx, dest, noteAt(4, 0), noteAt(4, 0), 0.48, 'triangle', 0.12, tc);
+      safeOsc(ctx, dest, noteAt(0, 1), noteAt(0, 1), 0.42, 'square', 0.065, tc);
+      // Shimmering high-octave glints
+      const sparkle = [noteAt(4, 1), noteAt(0, 2), noteAt(2, 2)];
+      for (let k = 0; k < sparkle.length; k++) {
+        safeOsc(ctx, dest, sparkle[k], sparkle[k] * 1.005, 0.14, 'sine', 0.09, tc + 0.06 + k * 0.065);
+      }
+      safeNoise(ctx, dest, 0.24, 'highpass', 4200, 6800, 0.7, 0.06, tc);
+      playStageOrnamentNode(ctx, dest, stage.ornament, tc + 0.02, 1.0, 1.08);
+      break;
+    }
+
+    case 'bossVictory': {
+      // Deep timpani boom + bold heroic brass fanfare + octave climax chord
+      safeOsc(ctx, dest, 98, 38, 0.42, 'sine', 0.46, t0);
+      safeNoise(ctx, dest, 0.18, 'lowpass', 620, 140, 0.8, 0.28, t0);
+      const seq = [0, 2, 4, 4, 7];
+      const times = [0.04, 0.15, 0.26, 0.38, 0.50];
+      for (let k = 0; k < seq.length; k++) {
+        const hz = noteAt(seq[k], k === 4 ? 1 : 0);
+        safeOsc(ctx, dest, hz, hz, k === 4 ? 0.46 : 0.13, 'sawtooth', 0.10, t0 + times[k]);
+        safeOsc(ctx, dest, hz * 0.5, hz * 0.5, k === 4 ? 0.48 : 0.13, 'triangle', 0.15, t0 + times[k]);
+      }
+      const tc = t0 + 0.50;
+      safeOsc(ctx, dest, noteAt(0, 0), noteAt(0, 0), 0.56, 'triangle', 0.16, tc);
+      safeOsc(ctx, dest, noteAt(4, 0), noteAt(4, 0), 0.56, 'triangle', 0.14, tc);
+      safeOsc(ctx, dest, noteAt(0, 1), noteAt(0, 1), 0.56, 'square', 0.09, tc);
+      safeNoise(ctx, dest, 0.36, 'highpass', 3800, 6500, 0.7, 0.08, tc);
+      playStageOrnamentNode(ctx, dest, stage.ornament, tc, 1.0, 1.0);
+      break;
+    }
+
+    case 'finaleVictory': {
+      // Grand coronation sequence: double timpani roll + 6-note anthem + sparkle cascade
+      safeOsc(ctx, dest, 92, 36, 0.28, 'sine', 0.46, t0);
+      safeOsc(ctx, dest, 110, 40, 0.42, 'sine', 0.52, t0 + 0.14);
+      const seq = [0, 2, 4, 5, 7, 0];
+      const times = [0.22, 0.33, 0.44, 0.55, 0.66, 0.80];
+      for (let k = 0; k < seq.length; k++) {
+        const oct = k === 5 ? 2 : k >= 4 ? 1 : 0;
+        const hz = noteAt(seq[k], oct);
+        safeOsc(ctx, dest, hz, hz, k === 5 ? 0.72 : 0.14, 'sawtooth', 0.11, t0 + times[k]);
+        safeOsc(ctx, dest, hz * 0.5, hz * 0.5, k === 5 ? 0.76 : 0.16, 'triangle', 0.15, t0 + times[k]);
+      }
+      const tc = t0 + 0.80;
+      safeOsc(ctx, dest, noteAt(0, 0), noteAt(0, 0), 0.78, 'triangle', 0.16, tc);
+      safeOsc(ctx, dest, noteAt(2, 0), noteAt(2, 0), 0.78, 'triangle', 0.13, tc);
+      safeOsc(ctx, dest, noteAt(4, 0), noteAt(4, 0), 0.78, 'triangle', 0.14, tc);
+      safeOsc(ctx, dest, noteAt(0, 1), noteAt(0, 1), 0.72, 'square', 0.08, tc);
+      safeNoise(ctx, dest, 0.48, 'highpass', 4000, 7400, 0.7, 0.09, tc);
+      for (let k = 0; k < 6; k++) {
+        const shz = noteAt(k * 2, k >= 3 ? 2 : 1);
+        safeOsc(ctx, dest, shz, shz * 1.005, 0.14, 'sine', 0.065, tc + 0.08 + k * 0.06);
+      }
+      playStageOrnamentNode(ctx, dest, stage.ornament, tc, 1.0, 1.0);
+      break;
+    }
+
+    case 'defeat': {
+      // Punchy defeat drop + stage-flavored downward cadence
+      safeOsc(ctx, dest, 180, 48, 0.36, 'sawtooth', 0.22, t0);
+      if (foley === 'duck' || foley === 'chicken' || foley === 'mime' || foley === 'toy') {
+        // Playful sad cartoon slide
+        safeOsc(ctx, dest, 560, 290, 0.20, 'triangle', 0.16, t0 + 0.04);
+        safeOsc(ctx, dest, 420, 165, 0.42, 'sawtooth', 0.12, t0 + 0.24);
+      } else if (foley === 'steel' || foley === 'mech') {
+        // Metallic clank / robot power-down
+        safeOsc(ctx, dest, 720, 190, 0.42, 'square', 0.10, t0 + 0.04);
+        safeOsc(ctx, dest, 310, 92, 0.46, 'sawtooth', 0.14, t0 + 0.18);
+      } else if (foley === 'water' || foley === 'stone' || foley === 'dragon') {
+        // Deep resonant sink
+        safeOsc(ctx, dest, 146, 52, 0.56, 'sine', 0.34, t0);
+        safeOsc(ctx, dest, noteAt(2, -1), noteAt(0, -1), 0.48, 'triangle', 0.18, t0 + 0.18);
+      } else {
+        // Classic 4-note downward minor cadence
+        const seq = [noteAt(3, 0), noteAt(2, 0), noteAt(1, 0), noteAt(0, 0) * 0.89];
+        for (let k = 0; k < seq.length; k++) {
+          const d = k === 3 ? 0.48 : 0.16;
+          safeOsc(ctx, dest, seq[k], k === 3 ? seq[k] * 0.82 : seq[k], d, k === 3 ? 'triangle' : 'square', 0.11, t0 + 0.04 + k * 0.16);
+        }
+      }
+      // Subtle warm "so close!" spark if enemy survived at <=15% HP
+      if (state.nearMiss) {
+        const nm = noteAt(0, 0);
+        safeOsc(ctx, dest, nm, nm, 0.20, 'sine', 0.09, t0 + 0.56);
+        safeOsc(ctx, dest, nm * 1.5, nm * 1.5, 0.26, 'triangle', 0.09, t0 + 0.64);
+      }
+      break;
+    }
+
+    case 'timeout': {
+      // Unmistakable boxing-ring triple bell (DING-DING-DING!) + buzzer
+      for (let k = 0; k < 3; k++) {
+        const tb = t0 + k * 0.17;
+        safeOsc(ctx, dest, 1480, 1470, 0.22, 'triangle', 0.17, tb);
+        safeOsc(ctx, dest, 2210, 2195, 0.16, 'sine', 0.10, tb);
+        safeOsc(ctx, dest, 3120, 3090, 0.10, 'sine', 0.06, tb);
+      }
+      safeOsc(ctx, dest, 210, 130, 0.36, 'sawtooth', 0.15, t0 + 0.50);
+      safeOsc(ctx, dest, 105, 68, 0.36, 'square', 0.09, t0 + 0.50);
+      break;
+    }
+
+    case 'flee': {
+      // Playful cartoon zip-away whistle + flutter noise
+      safeOsc(ctx, dest, 520, 1850, 0.18, 'sine', 0.16, t0);
+      safeOsc(ctx, dest, 1850, 480, 0.28, 'sine', 0.13, t0 + 0.18);
+      safeNoise(ctx, dest, 0.22, 'bandpass', 1800, 620, 1.5, 0.12, t0 + 0.05);
+      if (state.chestEarned) {
+        safeOsc(ctx, dest, 1240, 1240, 0.08, 'square', 0.09, t0 + 0.38);
+        safeOsc(ctx, dest, 1860, 1860, 0.16, 'triangle', 0.11, t0 + 0.45);
+      }
+      break;
+    }
+
+    case 'prizeWin':
+    case 'modeWin': {
+      // Arcade jackpot cash-in flourish
+      const seq = condition === 'prizeWin'
+        ? [523, 659, 784, 1047, 1319]
+        : [523, 659, 784, 988, 1047];
+      for (let k = 0; k < seq.length; k++) {
+        safeOsc(ctx, dest, seq[k], seq[k], 0.14, 'triangle', 0.14, t0 + k * 0.06);
+        safeOsc(ctx, dest, seq[k] * 2, seq[k] * 2, 0.09, 'sine', 0.055, t0 + k * 0.06);
+      }
+      const tc = t0 + seq.length * 0.06;
+      safeOsc(ctx, dest, 523, 523, 0.42, 'triangle', 0.13, tc);
+      safeOsc(ctx, dest, 659, 659, 0.42, 'triangle', 0.11, tc);
+      safeOsc(ctx, dest, 784, 784, 0.42, 'triangle', 0.11, tc);
+      safeOsc(ctx, dest, 1047, 1047, 0.36, 'square', 0.06, tc);
+      safeNoise(ctx, dest, 0.28, 'highpass', 4800, 7200, 0.7, 0.06, tc);
+      break;
+    }
+
+    case 'revive': {
+      // Uplifting heroic resurrection sweep + major triad chime
+      safeOsc(ctx, dest, 260, 880, 0.32, 'triangle', 0.18, t0);
+      safeOsc(ctx, dest, 390, 1320, 0.28, 'sine', 0.09, t0 + 0.04);
+      safeOsc(ctx, dest, 523, 523, 0.32, 'triangle', 0.13, t0 + 0.24);
+      safeOsc(ctx, dest, 659, 659, 0.32, 'triangle', 0.12, t0 + 0.30);
+      safeOsc(ctx, dest, 784, 784, 0.38, 'square', 0.07, t0 + 0.36);
+      safeOsc(ctx, dest, 1047, 1047, 0.40, 'sine', 0.10, t0 + 0.36);
+      break;
+    }
+
+    default: {
+      safeOsc(ctx, dest, 523, 523, 0.12, 'triangle', 0.12, t0);
+      safeOsc(ctx, dest, 659, 659, 0.16, 'triangle', 0.12, t0 + 0.09);
+      break;
+    }
+  }
+}
