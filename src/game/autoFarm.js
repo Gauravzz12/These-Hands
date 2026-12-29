@@ -20,14 +20,14 @@ export function autoModeMeta(mode) {
     return {
       label: 'ADVANCE',
       shortLabel: 'ADVANCE',
-      toast: '⚡ Auto-Advance ON — advances to next stage on win.',
+      toast: '[[ico:bolt]] Auto-Advance ON — advances to next stage on win.',
     };
   }
   if (mode === 'farm') {
     return {
       label: 'FARM',
       shortLabel: 'FARM',
-      toast: '🔁 Auto-Farm ON — loops current stage on win for coins!',
+      toast: '[[ico:repeat]] Auto-Farm ON — loops current stage on win for coins!',
     };
   }
   return {

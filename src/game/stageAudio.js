@@ -572,7 +572,7 @@ export function playStageSlap(sound, kind, ctxState) {
   const dest = sound.master;
   const t0 = ctx.currentTime;
 
-  // Numeric call (e.g., Vault Mines/Wheel Sound.slap(1.12)) -> crisp clean slap
+  // Numeric call (e.g., Vault Mines/Crash/Dice Sound.slap(1.12)) -> crisp clean slap
   if (typeof kind === 'number') {
     const p = Math.max(0.6, Math.min(1.8, kind));
     safeNoise(ctx, dest, 0.075, 'bandpass', 2000 * p, 1000 * p, 0.9, 0.68, t0, true);

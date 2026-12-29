@@ -2,14 +2,14 @@
 import { normalizeOpponentPool } from './challenges.js';
 
 export const PRIZE_BOONS = [
-  { id: 'ironWraps', short: '+18% damage', icon: '🥊', img: '/icons/buff-loadedWraps.webp', name: 'IRON WRAPS', desc: '+18% slap damage for this run (stacks).', stack: true },
-  { id: 'cornerShield', short: '25% shield / floor', icon: '🛡️', img: '/icons/buff-towel.webp', name: 'CORNER SHIELD', desc: 'Start every floor with a 25% Max HP shield.', once: true },
-  { id: 'vampTape', short: 'Heal 2% / 6 slaps', icon: '🩸', img: '/icons/buff-tonic.webp', name: 'VAMPIRIC TAPE', desc: 'Heal 2% Max HP every 6th primary slap.', once: true },
-  { id: 'critOil', short: '+12% crit, +25% crit dmg', icon: '⚡', img: '/icons/buff-heavyHands.webp', name: 'CRIT OIL', desc: '+12% Crit Chance & +25% Crit DMG (stacks).', stack: true },
-  { id: 'specialSpark', short: 'Specials reset, +20% dmg', icon: '✨', img: '/icons/buff-salts.webp', name: 'SPECIAL SPARK', desc: 'Specials reset each floor & deal +20% damage.', once: true },
-  { id: 'bellRinger', short: 'Stun 1.5s, foes slower', icon: '🔔', img: '/icons/buff-bell.webp', name: 'BELL RINGER', desc: 'Opponents start stunned 1.5s & swing 12% slower.', once: true },
-  { id: 'luckyDice', short: '+25% pot coins', icon: '🎲', img: '/icons/buff-highRoller.webp', name: 'LUCKY DICE', desc: '+25% Prize Pot coins on future floors (stacks).', stack: true },
-  { id: 'secondBreath', short: 'Heal 35% now', icon: '❤️', img: '/icons/buff-secondHeart.webp', name: 'SECOND BREATH', desc: 'Heal 35% Max HP immediately.', repeat: true },
+  { id: 'ironWraps', short: '+18% damage', icon: '[[ico:glove]]', img: '/icons/buff-loadedWraps.webp', name: 'IRON WRAPS', desc: '+18% slap damage for this run (stacks).', stack: true },
+  { id: 'cornerShield', short: '25% shield / floor', icon: '[[ico:shield]]', img: '/icons/buff-towel.webp', name: 'CORNER SHIELD', desc: 'Start every floor with a 25% Max HP shield.', once: true },
+  { id: 'vampTape', short: 'Heal 2% / 6 slaps', icon: '[[ico:drop]]', img: '/icons/buff-tonic.webp', name: 'VAMPIRIC TAPE', desc: 'Heal 2% Max HP every 6th primary slap.', once: true },
+  { id: 'critOil', short: '+12% crit, +25% crit dmg', icon: '[[ico:bolt]]', img: '/icons/buff-heavyHands.webp', name: 'CRIT OIL', desc: '+12% Crit Chance & +25% Crit DMG (stacks).', stack: true },
+  { id: 'specialSpark', short: 'Specials reset, +20% dmg', icon: '[[ico:sparkles]]', img: '/icons/buff-salts.webp', name: 'SPECIAL SPARK', desc: 'Specials reset each floor & deal +20% damage.', once: true },
+  { id: 'bellRinger', short: 'Stun 1.5s, foes slower', icon: '[[ico:bell]]', img: '/icons/buff-bell.webp', name: 'BELL RINGER', desc: 'Opponents start stunned 1.5s & swing 12% slower.', once: true },
+  { id: 'luckyDice', short: '+25% pot coins', icon: '[[ico:dice]]', img: '/icons/buff-highRoller.webp', name: 'LUCKY DICE', desc: '+25% Prize Pot coins on future floors (stacks).', stack: true },
+  { id: 'secondBreath', short: 'Heal 35% now', icon: '[[ico:heart]]', img: '/icons/buff-secondHeart.webp', name: 'SECOND BREATH', desc: 'Heal 35% Max HP immediately.', repeat: true },
 ];
 
 export function prizeBoonById(id) {
@@ -20,11 +20,11 @@ export function prizeStreakMult(floorsCleared) {
   const n = Math.max(0, Math.floor(Number(floorsCleared) || 0));
   if (n <= 0) return 0;
   if (n === 1) return 1.0;
-  if (n === 2) return 1.3;
-  if (n === 3) return 1.65;
-  if (n === 4) return 2.1;
-  if (n === 5) return 2.6;
-  return Math.round((2.6 + (n - 5) * 0.55) * 100) / 100;
+  if (n === 2) return 1.15;
+  if (n === 3) return 1.35;
+  if (n === 4) return 1.6;
+  if (n === 5) return 1.9;
+  return Math.round((1.9 + (n - 5) * 0.3) * 100) / 100;
 }
 
 function pickRandom(arr, rng) {
@@ -68,57 +68,57 @@ export function generatePrizeContracts({
     boonBrutal = pickRandom(altB, rng) || boonBrutal;
   }
 
-  const hpRamp = Math.pow(1.14, safeFloor - 1);
-  const atkRamp = Math.pow(1.09, safeFloor - 1);
-  const bountyScale = 1 + (safeFloor - 1) * 0.35;
+  const hpRamp = Math.pow(1.22, safeFloor - 1); // owner 2026-12-26: was too easy
+  const atkRamp = Math.pow(1.16, safeFloor - 1);
+  const bountyScale = 1 + (safeFloor - 1) * 0.2;
   const baseBounty = Math.max(30, Number(frontierBounty) || 30);
 
   return [
     {
       tier: 'safe',
       label: 'SAFE',
-      badge: '🟢 SAFE',
+      badge: '[[ico:dot-green]] SAFE',
       enemyIdx: pickedIdxs[0],
-      hpMult: +(0.95 * hpRamp).toFixed(3),
-      atkMult: +(0.95 * atkRamp).toFixed(3),
-      intervalMult: 1.0,
+      hpMult: +(1.15 * hpRamp).toFixed(3),
+      atkMult: +(1.10 * atkRamp).toFixed(3),
+      intervalMult: 0.92,
       difficulty: 'normal',
       condId: null,
       boonId: null,
-      coinAdd: Math.max(50, Math.round(baseBounty * 1.0 * bountyScale)),
+      coinAdd: Math.max(30, Math.round(baseBounty * 0.6 * bountyScale)),
       gemAdd: 0,
       emberAdd: 0,
-      healFrac: 0.25,
+      healFrac: 0.15,
     },
     {
       tier: 'risky',
       label: 'RISKY',
-      badge: '🟠 RISKY',
+      badge: '[[ico:dot-orange]] RISKY',
       enemyIdx: pickedIdxs[1],
-      hpMult: +(1.02 * hpRamp).toFixed(3),
-      atkMult: +(1.02 * atkRamp).toFixed(3),
-      intervalMult: 0.97,
+      hpMult: +(1.32 * hpRamp).toFixed(3),
+      atkMult: +(1.26 * atkRamp).toFixed(3),
+      intervalMult: 0.88,
       difficulty: 'hard',
       condId: null,
       boonId: boonRisky ? boonRisky.id : null,
-      coinAdd: Math.max(110, Math.round(baseBounty * 2.2 * bountyScale)),
+      coinAdd: Math.max(60, Math.round(baseBounty * 1.2 * bountyScale)),
       gemAdd: safeFloor % 2 === 0 ? 1 : 0,
       emberAdd: unlockedWorlds ? 1 : 0,
-      healFrac: 0.15,
+      healFrac: 0.08,
     },
     {
       tier: 'brutal',
       label: 'BRUTAL',
-      badge: '🔴 BRUTAL',
+      badge: '[[ico:dot-red]] BRUTAL',
       enemyIdx: pickedIdxs[2],
-      hpMult: +(1.06 * hpRamp).toFixed(3),
-      atkMult: +(1.04 * atkRamp).toFixed(3),
-      intervalMult: 0.96,
+      hpMult: +(1.55 * hpRamp).toFixed(3),
+      atkMult: +(1.42 * atkRamp).toFixed(3),
+      intervalMult: 0.84,
       difficulty: 'brutal',
       condId: null,
       boonId: boonBrutal ? boonBrutal.id : null,
-      coinAdd: Math.max(200, Math.round(baseBounty * 4.0 * bountyScale)),
-      gemAdd: 2,
+      coinAdd: Math.max(100, Math.round(baseBounty * 2.0 * bountyScale)),
+      gemAdd: 1,
       emberAdd: unlockedWorlds ? 2 : 0,
       healFrac: 0,
     },
@@ -139,7 +139,7 @@ export function prizeCashOutPayout(pot, floorsCleared, coinMult = 1) {
 export function prizeBustConsolation(pot, coinMult = 1) {
   const rawCoins = (pot && pot.coins) || 0;
   return {
-    coins: Math.round(rawCoins * 0.20 * Math.max(1, Number(coinMult) || 1)),
+    coins: Math.round(rawCoins * 0.10 * Math.max(1, Number(coinMult) || 1)),
     gems: 0,
     embers: 0,
   };

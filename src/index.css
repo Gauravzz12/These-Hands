@@ -1308,7 +1308,7 @@ transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease;
 .tnode.locked { background: #efe4cc; border-color: #7c6852; }
 .tnode.locked img { filter: grayscale(.35) brightness(.92); opacity: .78; }
 .tnode.locked::after {
-  content: "🔒";
+  content: "";
   position: absolute;
   right: -4px;
   bottom: -4px;
@@ -9109,7 +9109,7 @@ html, body { overflow-x: clip; }
 #plinkoOverlay #plinkoCanvas{height:100%;width:auto;max-width:100%;aspect-ratio:380/432}
 @media (max-width:380px){#plinkoOverlay .pk-card .si-name{font-size:16px}#plinkoOverlay #pkBestBadge{font-size:9.5px;padding:5px 8px}#plinkoOverlay .pk-head{grid-template-columns:38px 1fr auto;gap:6px}}
 
-/* === Vault Arcade Unified UI (Plinko + Slap Mines + Slap Wheel) === */
+/* === Vault Arcade Unified UI (Plinko + Slap Mines + Slap Crash + Slap Dice) === */
 #plinkoOverlay .pk-head{padding-bottom:10px;align-items:center}
 #plinkoOverlay .pk-subtitle{display:block!important;font-size:11px;color:#7c6a54;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-head-badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
@@ -9137,12 +9137,12 @@ html, body { overflow-x: clip; }
 .mn-step{font-size:10px;font-weight:900;color:#7c6a54;background:#f2ead9;border:1px solid #dfd0b3;border-radius:999px;padding:3px 9px}
 .mn-step.next{background:#fef3c7;border-color:#f59e0b;color:#78350f}
 #plinkoOverlay .va-board-wrap{flex:1 1 auto;min-height:180px;width:100%;display:flex;justify-content:center;align-items:center;margin:2px auto 6px}
-#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{
+#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #crashCanvas,#plinkoOverlay #diceCanvas{
   aspect-ratio:460 / 440;max-width:100%;max-height:100%;
   border:1.5px solid #dfd0b3;border-radius:20px;background:#fdf8ee;
   box-shadow:0 4px 16px rgba(92,67,36,0.08);touch-action:none
 }
-#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{cursor:pointer}
+#plinkoOverlay #minesCanvas,#plinkoOverlay #crashCanvas,#plinkoOverlay #diceCanvas{cursor:pointer}
 #plinkoOverlay .pk-config{background:#fffdf9;border:1.5px solid #e5dbc7;border-radius:18px;padding:12px 14px;gap:10px 12px;margin-top:4px;flex:none}
 #plinkoOverlay .pk-cfg.pk-cfg-wide{grid-column:1 / -1}
 #plinkoOverlay .pk-card.pk-playing #mnConfig{display:none}
@@ -9832,7 +9832,7 @@ html, body { overflow-x: clip; }
 }
 #plinkoOverlay #plinkoCanvas,
 #plinkoOverlay #minesCanvas,
-#plinkoOverlay #wheelCanvas {
+#plinkoOverlay #crashCanvas,#plinkoOverlay #diceCanvas {
   width: min(100cqw, calc(100cqh * 460 / 440));
   height: min(100cqh, calc(100cqw * 440 / 460));
   max-width: 100%;
@@ -9848,7 +9848,7 @@ html, body { overflow-x: clip; }
   cursor: ew-resize;
 }
 #plinkoOverlay #minesCanvas,
-#plinkoOverlay #wheelCanvas {
+#plinkoOverlay #crashCanvas,#plinkoOverlay #diceCanvas {
   cursor: pointer;
 }
 #plinkoOverlay .pk-config {
@@ -10299,7 +10299,7 @@ html, body { overflow-x: clip; }
 
 /* === Vault Arcade background: casino felt + neon (default) ===
    Deep purple->green felt, neon trim, chip rings. Shared family
-   across Plinko/Mines/Wheel, per-game accent via data-vgame.
+   across Plinko/Mines/Crash/Dice, per-game accent via data-vgame.
    Pure CSS layers, no images. Dark panels, high-contrast text. */
 #plinkoOverlay{overflow:hidden;background:#150826}
 #plinkoOverlay::before,#plinkoOverlay::after{
@@ -10321,7 +10321,8 @@ html, body { overflow-x: clip; }
   box-shadow:inset 0 0 0 2px rgba(168,85,247,.55),inset 0 0 42px rgba(168,85,247,.28)}
 #plinkoOverlay .pk-card[data-vgame="plinko"]{--va-accent:#ff6b5b}
 #plinkoOverlay .pk-card[data-vgame="mines"]{--va-accent:#f59e0b}
-#plinkoOverlay .pk-card[data-vgame="wheel"]{--va-accent:#8b5cf6}
+#plinkoOverlay .pk-card[data-vgame="crash"]{--va-accent:#0e8a5f}
+#plinkoOverlay .pk-card[data-vgame="dice"]{--va-accent:#8b5cf6}
 #plinkoOverlay .pk-head{border-bottom:2px solid var(--va-accent)}
 #plinkoOverlay .pk-card .si-name{color:#fff;text-shadow:0 0 14px rgba(244,114,182,.85),0 2px 0 rgba(0,0,0,.5)}
 #plinkoOverlay .pk-subtitle{color:#d8ccff}
@@ -10359,11 +10360,11 @@ html, body { overflow-x: clip; }
   background:#14532d;border-color:#166534;color:#bbf7d0;opacity:.85}
 #plinkoOverlay .pk-card .pk-cash:disabled{
   background:#3b2a12;border-color:#92600f;color:#fcd34d;opacity:.85}
-#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{
+#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #crashCanvas,#plinkoOverlay #diceCanvas{
   background:#10392a;border:2px solid #34d399;box-shadow:0 0 26px rgba(52,211,153,.45),inset 0 0 30px rgba(0,0,0,.35)}
 
 /* === Vault Arcade clarity + juice pass ===
-   3-games chips/pill, bigger labelled tabs, first-open hint,
+   4-games chips/pill, bigger labelled tabs, first-open hint,
    button squash, PLAY pulse, pane slide, coin fly, balance pop.
    Flat solid colours only; reduced-motion turns the motion off. */
 
@@ -10378,7 +10379,8 @@ html, body { overflow-x: clip; }
   font-size:6.9px;font-weight:900;letter-spacing:0;border-radius:999px;padding:2px 0;border:1.5px solid}
 .hc-vault-chip.plinko{background:#ffe4de;border-color:#ff6b5b;color:#9a2a1c}
 .hc-vault-chip.mines{background:#fef0cd;border-color:#f59e0b;color:#7c4a03}
-.hc-vault-chip.wheel{background:#e9e2ff;border-color:#8b5cf6;color:#4c2a8f}
+.hc-vault-chip.crash{background:#dcf5e9;border-color:#0e8a5f;color:#065f46}
+.hc-vault-chip.dice{background:#e9e2ff;border-color:#8b5cf6;color:#4c2a8f}
 
 /* Arcade header pill sits on the dark felt */
 #plinkoOverlay .va-3games-pill{background:#ffb224;border-color:#f59e0b;color:#451a03;
@@ -10396,7 +10398,9 @@ html, body { overflow-x: clip; }
   box-shadow:0 3px 0 #c2432f,0 0 14px rgba(255,107,91,.5)}
 #plinkoOverlay .va-tabs button[data-vgame="mines"].active{background:#f59e0b;color:#451a03;
   box-shadow:0 3px 0 #b45309,0 0 14px rgba(245,158,11,.5)}
-#plinkoOverlay .va-tabs button[data-vgame="wheel"].active{background:#8b5cf6;color:#fff;
+#plinkoOverlay .va-tabs button[data-vgame="crash"].active{background:#0e8a5f;color:#fff;
+  box-shadow:0 3px 0 #065f46,0 0 14px rgba(14,138,95,.5)}
+#plinkoOverlay .va-tabs button[data-vgame="dice"].active{background:#8b5cf6;color:#fff;
   box-shadow:0 3px 0 #5b21b6,0 0 14px rgba(139,92,246,.55)}
 
 /* First-open hint banner (once, dismiss on tap / tab switch / play) */
@@ -10456,7 +10460,7 @@ html, body { overflow-x: clip; }
 @media (max-width:380px){
   #plinkoOverlay .va-tab-name{font-size:10.5px}
   /* Narrow hub card: chips carry the icons, drop the side icon so
-     title + 3 GAMES pill + chips all fit without clipping */
+     title + 4 GAMES pill + chips all fit without clipping */
   #hubPlinkoCard .hc-ico{display:none}
   #hubPlinkoCard .hc-title{font-size:10.5px}
   .hc-vault-chip{font-size:7px}
@@ -10519,7 +10523,7 @@ html, body { overflow-x: clip; }
 .hub-card.mode-card .hc-tag{align-self:flex-start}
 /* Mode-card breathing room: badge/tag pills sat ~2px above the title, so
    the NEW-badge pulse (scale 1.16) visually overlapped the title caps;
-   Vault title + 3 GAMES pill overflowed its column at 412px (pill pushed
+   Vault title + 4 GAMES pill overflowed its column at 412px (pill pushed
    into the card padding, crowding the chips row); Blitz title wrapped to
    two lines at 360px. Flat colours only, art/copy unchanged. */
 .hub-card.mode-card .hc-main{gap:3px}
@@ -10578,7 +10582,7 @@ html, body { overflow-x: clip; }
 
 #ascendOverlay .mr-sub{color:#ffeecf;text-shadow:0 2px 0 rgba(23,10,46,.8)}
 
-/* Daily Challenge: info grid fills the bottom half (readiness/tiers/tip/tomorrow) */
+/* Daily mini-game intro: info grid fills the bottom half (best/tiers/attempts/tomorrow) */
 #challengeOverlay #chSpr{width:min(50vw,205px);height:min(50vw,205px);margin-top:14px}
 #challengeOverlay .ch-cond-box{margin-top:14px;padding:12px 14px}
 #challengeOverlay .ch-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;flex:1 1 auto;align-content:stretch}
@@ -11144,7 +11148,8 @@ html, body { overflow-x: clip; }
   animation: vaultChipBob 2.6s ease-in-out infinite;
 }
 .hub-card.mode-vault:not(.locked) .hc-vault-chip.mines { animation-delay: -0.85s; }
-.hub-card.mode-vault:not(.locked) .hc-vault-chip.wheel { animation-delay: -1.7s; }
+.hub-card.mode-vault:not(.locked) .hc-vault-chip.crash { animation-delay: -1.7s; }
+.hub-card.mode-vault:not(.locked) .hc-vault-chip.dice { animation-delay: -2.55s; }
 
 .hub-p4-btn.event {
   position: relative;
@@ -12989,7 +12994,7 @@ html, body { overflow-x: clip; }
 /* borderless large playfield: canvas fills the pane, soft sand board */
 #plinkoOverlay .va-board-wrap{flex:1 1 auto;min-height:0;width:100%;margin:0;
   display:flex;justify-content:center;align-items:center;background:transparent;border:none;box-shadow:none;padding:0}
-#plinkoOverlay canvas,#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #wheelCanvas{max-width:100%;max-height:100%;background:#fff8ea;border:none;
+#plinkoOverlay canvas,#plinkoOverlay #plinkoCanvas,#plinkoOverlay #minesCanvas,#plinkoOverlay #crashCanvas,#plinkoOverlay #diceCanvas{max-width:100%;max-height:100%;background:#fff8ea;border:none;
   border-radius:24px;box-shadow:none}
 #plinkoOverlay .pk-config{flex:none;display:grid;grid-template-columns:1.18fr .82fr;gap:10px 14px;
   background:#fff;border:2px solid #e7ddc8;border-radius:20px;padding:12px 14px;margin:0;
@@ -13144,3 +13149,242 @@ html, body { overflow-x: clip; }
 #awayCard.boosted #awayClaim{background:var(--gold);color:#221407;border:3px solid var(--ap-ink);box-shadow:4px 4px 0 var(--ap-ink);font-family:"Bungee","Nunito",sans-serif;font-size:18px;min-height:58px;border-radius:16px}
 #awayCard .away-double-btn:disabled{opacity:.55}
 @media (max-width:380px){#awayCard .away-amt{font-size:34px}#awayCard .away-head{font-size:23px}#awayCard .away-double-btn{font-size:20px;min-height:70px}}
+.mini-overlay{position:fixed;inset:0;background:rgba(24,12,2,.82);display:none;align-items:center;justify-content:center;z-index:90;padding:10px}
+.mini-overlay.open{display:flex}
+.mini-card{background:linear-gradient(180deg,#fff8ea,#ffe9bd);border:4px solid #5b3a12;border-radius:26px;padding:12px;width:min(440px,97vw);max-height:96dvh;overflow:auto;text-align:center;box-shadow:0 22px 60px rgba(0,0,0,.55)}
+.mini-head{display:flex;justify-content:space-between;align-items:center;font-family:Bungee,cursive;color:#5b3a12;font-size:18px}
+.mini-head span{background:#5b3a12;color:#ffd23f;border-radius:999px;padding:3px 12px;font-size:15px}
+.mini-power{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:19px;color:#5b3a12;margin:8px 2px 4px;min-height:26px}
+#miniCombo{color:#e65100;animation:miniPulse .45s infinite alternate}
+@keyframes miniPulse{from{transform:scale(1)}to{transform:scale(1.13)}}
+.mini-bar{position:relative;height:22px;background:#e8d5ae;border:3px solid #5b3a12;border-radius:999px;overflow:visible;margin:4px 0 6px}
+.mini-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7ed321,#ffd23f,#ff8c00);border-radius:999px;transition:width .25s}
+.mini-bar em{position:absolute;top:0;font-style:normal;font-size:14px;font-weight:900;transform:translateX(-50%)}
+.mini-how{font-weight:800;color:#7a5a2e;margin:4px 0 8px;font-size:14px}
+#miniCanvas{width:100%;height:auto;border-radius:20px;border:3px solid #5b3a12;touch-action:none;background:#87ceeb;box-shadow:inset 0 0 0 3px #fff8ea}
+.mini-result{padding:30px 10px}.mini-big{font-size:76px}.mini-gems{font-size:28px;font-weight:900;color:#0a7d42}
+
+#challengeOverlay .ch-best-val{font-size:34px;font-weight:900;color:#3d2e1e;line-height:1.1;margin-top:4px}
+
+/* ── Daily mini-game: themed full-screen intro + hub card (2026-12-26) ── */
+#challengeOverlay{padding:0;background:#160b04}
+#challengeOverlay .ch-card{width:min(100vw,430px);max-width:430px;height:100dvh;max-height:100dvh;border:none;border-radius:0;box-shadow:none;padding:0 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden;text-align:center;color:#fff;background:#2b1608}
+#challengeOverlay .ch-scene{position:relative;margin:0 -16px;min-height:37dvh;flex:0 0 37dvh;background-size:cover;background-position:center 38%;overflow:hidden}
+#challengeOverlay .ch-scene::after{content:"";position:absolute;inset:auto 0 0;height:46%;background:linear-gradient(180deg,transparent,#2b1608)}
+#challengeOverlay .ch-card[data-game="whack"]{background:#173d12}#challengeOverlay .ch-card[data-game="whack"] .ch-scene{background-image:url("/minigames/bg-garden.webp")}#challengeOverlay .ch-card[data-game="whack"] .ch-scene::after{background:linear-gradient(180deg,transparent,#173d12)}
+#challengeOverlay .ch-card[data-game="memory"]{background:#2a1450}#challengeOverlay .ch-card[data-game="memory"] .ch-scene{background-image:url("/minigames/bg-carnival.webp")}#challengeOverlay .ch-card[data-game="memory"] .ch-scene::after{background:linear-gradient(180deg,transparent,#2a1450)}
+#challengeOverlay .ch-card[data-game="knife"]{background:#241105}#challengeOverlay .ch-card[data-game="knife"] .ch-scene{background-image:url("/minigames/bg-woodtable.webp");background-position:center}#challengeOverlay .ch-card[data-game="knife"] .ch-scene::after{background:linear-gradient(180deg,transparent,#241105)}
+#challengeOverlay .ch-card[data-game="bell"]{background:#4a2a05}#challengeOverlay .ch-card[data-game="bell"] .ch-scene{background-image:url("/minigames/bg-carnival.webp");background-position:center 30%}#challengeOverlay .ch-card[data-game="bell"] .ch-scene::after{background:linear-gradient(180deg,transparent,#4a2a05)}
+#challengeOverlay #chSpr{position:absolute;z-index:2;left:50%;bottom:2%;transform:translateX(-50%);width:min(56vw,238px);height:min(56vw,238px);object-fit:contain;margin:0;filter:drop-shadow(0 16px 12px rgba(0,0,0,.5));animation:chHeroBob 2.2s ease-in-out infinite}
+#challengeOverlay .ch-card[data-game="knife"] #chSpr{width:min(52vw,220px);height:min(68vw,290px)}
+@keyframes chHeroBob{0%,100%{transform:translateX(-50%) translateY(0) rotate(-1deg)}50%{transform:translateX(-50%) translateY(-9px) rotate(1.2deg)}}
+#challengeOverlay .ch-side{position:absolute;z-index:1;bottom:7%;width:27%;max-width:112px;object-fit:contain;filter:drop-shadow(0 10px 8px rgba(0,0,0,.45));animation:chSideBob 2.6s ease-in-out infinite}
+#challengeOverlay .ch-side.left{left:3%;transform:rotate(-7deg)}
+#challengeOverlay .ch-side.right{right:3%;transform:rotate(7deg);animation-delay:-1.3s}
+#challengeOverlay .ch-card[data-game="knife"] .ch-side{width:17%;bottom:22%}
+@keyframes chSideBob{0%,100%{translate:0 0}50%{translate:0 -7px}}
+#challengeOverlay .ch-float{position:absolute;z-index:1;width:38px;object-fit:contain;animation:chFloat 3s ease-in-out infinite;filter:drop-shadow(0 5px 4px rgba(0,0,0,.4))}
+#challengeOverlay .ch-float.f1{top:15%;left:9%}#challengeOverlay .ch-float.f2{top:12%;right:10%;animation-delay:-1.5s;width:34px}
+@keyframes chFloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-11px) rotate(7deg)}}
+#challengeOverlay .ch-head-row{position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;margin:0}
+#challengeOverlay .ch-tier-badge{background:#ffd60a;color:#221407;border:2.5px solid #221407;box-shadow:0 3px 0 #221407;font-size:12px;padding:6px 12px}
+#challengeOverlay .ch-reward-pill{background:#e63946;color:#fff;border:2.5px solid #221407;box-shadow:0 3px 0 #221407;font-size:13px;padding:6px 12px;animation:chPulse 1.6s ease-in-out infinite}
+@keyframes chPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+#challengeOverlay .ch-card .si-name{font-family:"Bungee",sans-serif;font-size:clamp(27px,8.4vw,38px);line-height:1.04;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.55);margin-top:-8px;position:relative;z-index:2}
+#challengeOverlay .si-meta{color:#ffe9a8;font-weight:900;letter-spacing:1.6px;font-size:12px;margin-top:5px;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+#challengeOverlay .ch-how{display:flex;gap:11px;align-items:center;text-align:left;background:#fff8ea;color:#3d2e1e;border:3px solid #221407;border-radius:16px;box-shadow:0 4px 0 #221407;padding:11px 14px;margin-top:13px}
+#challengeOverlay .ch-how>span:first-child{font-size:30px;line-height:1}
+#challengeOverlay .ch-how b{font-family:"Bungee",sans-serif;font-size:12px;letter-spacing:.6px;color:#b45309;display:block}
+#challengeOverlay .ch-cond-desc{display:block;font-size:15px;font-weight:900;line-height:1.3;margin-top:1px}
+#challengeOverlay .ch-ladder-label{font-family:"Bungee",sans-serif;font-size:12px;letter-spacing:1px;color:#ffe9a8;margin:15px 0 7px}
+#challengeOverlay .ch-ladder{display:flex;align-items:flex-end;gap:8px}
+#challengeOverlay .ch-step{flex:1;border:3px solid #221407;border-radius:15px;box-shadow:0 4px 0 #221407;padding:9px 4px 8px;color:#221407}
+#challengeOverlay .ch-step i{font-style:normal;font-size:25px;display:block;line-height:1}
+#challengeOverlay .ch-step span{display:block;font-size:10px;font-weight:900;letter-spacing:.5px;margin-top:4px;opacity:.75}
+#challengeOverlay .ch-step b{display:block;font-family:"Bungee",sans-serif;font-size:17px;margin-top:1px}
+#challengeOverlay .ch-step.bronze{background:#f0b27a}
+#challengeOverlay .ch-step.silver{background:#e5edf7;padding-top:16px}
+#challengeOverlay .ch-step.gold{background:#ffd60a;padding-top:24px;animation:chPulse 1.8s ease-in-out infinite}
+#challengeOverlay .ch-strip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:13px}
+#challengeOverlay .ch-strip>div{background:rgba(255,248,234,.13);border:2px solid rgba(255,248,234,.35);border-radius:14px;padding:8px 5px;min-width:0}
+#challengeOverlay .ch-strip span{display:block;font-size:9.5px;font-weight:900;letter-spacing:.6px;color:#ffe9a8}
+#challengeOverlay .ch-strip b{display:block;font-family:"Bungee",sans-serif;font-size:16px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#challengeOverlay .ch-strip small{display:block;font-size:10px;font-weight:800;opacity:.82;margin-top:2px;line-height:1.25}
+#challengeOverlay .ch-rules-note{background:transparent;border:none;color:rgba(255,248,234,.78);font-size:11px;margin-top:10px;padding:0}
+#challengeOverlay .ch-status-note{background:#dcfce7;border:2.5px solid #221407;color:#14532d;border-radius:12px;box-shadow:0 3px 0 #221407;margin-top:10px;padding:9px}
+#challengeOverlay .si-btns{display:flex;gap:10px;margin-top:auto;padding-top:13px}
+#challengeOverlay .si-btns .ctl-btn{flex:0 0 31%;background:transparent;color:#fff;border:2.5px solid rgba(255,248,234,.65);border-radius:16px;padding:15px 6px;font-weight:900}
+#challengeOverlay .si-btns #chStartBtn{flex:1;background:#22c55e;color:#fff;border:3px solid #221407;box-shadow:0 5px 0 #14532d;border-radius:16px;padding:16px 6px;font-family:"Bungee",sans-serif;font-size:16px;animation:chPulse 1.7s ease-in-out infinite}
+#challengeOverlay .si-btns #chStartBtn:disabled{background:#8a7a63;box-shadow:0 5px 0 #55483a;animation:none}
+@media (max-height:740px){#challengeOverlay .ch-scene{flex-basis:31dvh;min-height:31dvh}#challengeOverlay #chSpr{width:min(46vw,190px);height:min(46vw,190px)}#challengeOverlay .ch-card[data-game="knife"] #chSpr{height:min(58vw,240px)}#challengeOverlay .ch-how{padding:8px 12px;margin-top:9px}#challengeOverlay .ch-ladder-label{margin-top:10px}#challengeOverlay .ch-step.gold{padding-top:15px}#challengeOverlay .ch-strip{margin-top:9px}}
+@media (prefers-reduced-motion:reduce){#challengeOverlay #chSpr,#challengeOverlay .ch-side,#challengeOverlay .ch-float,#challengeOverlay .ch-reward-pill,#challengeOverlay .ch-step.gold,#challengeOverlay .si-btns #chStartBtn{animation:none}}
+
+/* Hub Daily card: today's game art + chips */
+.hub-card.mode-daily{min-height:118px;padding:13px 14px!important}
+.hub-card.mode-daily[data-game="whack"]{background-image:linear-gradient(90deg,rgba(10,38,8,.94) 0%,rgba(20,83,45,.62) 52%,rgba(20,83,45,.08) 84%),url("/minigames/bg-garden.webp")!important;background-position:center 42%!important}
+.hub-card.mode-daily[data-game="memory"]{background-image:linear-gradient(90deg,rgba(32,12,66,.95) 0%,rgba(76,29,149,.62) 52%,rgba(76,29,149,.08) 84%),url("/minigames/bg-carnival.webp")!important;background-position:center 35%!important}
+.hub-card.mode-daily[data-game="knife"]{background-image:linear-gradient(90deg,rgba(34,16,4,.96) 0%,rgba(120,53,15,.66) 52%,rgba(120,53,15,.10) 84%),url("/minigames/bg-woodtable.webp")!important;background-position:center!important}
+.hub-card.mode-daily[data-game="bell"]{background-image:linear-gradient(90deg,rgba(58,32,3,.95) 0%,rgba(180,83,9,.62) 52%,rgba(180,83,9,.08) 84%),url("/minigames/bg-carnival.webp")!important;background-position:center 28%!important}
+.hub-daily-art{position:absolute;right:8px;bottom:-4px;width:104px;height:104px;object-fit:contain;z-index:1;filter:drop-shadow(0 9px 7px rgba(0,0,0,.5));animation:chSideBob 2.4s ease-in-out infinite;pointer-events:none}
+.hub-card.mode-daily[data-game="knife"] .hub-daily-art{width:82px;height:118px;right:20px}
+.hub-daily-art2{position:absolute;right:96px;top:8px;width:44px;height:44px;object-fit:contain;z-index:1;transform:rotate(14deg);filter:drop-shadow(0 5px 4px rgba(0,0,0,.45));pointer-events:none}
+.hub-card.mode-daily .hc-main{max-width:72%}
+.hub-daily-kicker{font-family:"Bungee",sans-serif;font-size:10px;letter-spacing:1.2px;color:#ffd60a;text-shadow:0 2px 0 rgba(0,0,0,.55)}
+.hub-card.mode-daily .hc-title{font-family:"Bungee",sans-serif;font-size:clamp(17px,5.2vw,22px);line-height:1.05;margin-top:2px}
+.hub-card.mode-daily .hc-identity{color:#fff3d6;font-weight:900;font-size:11.5px;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.hub-daily-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.hub-daily-chips span{background:#ffd60a;color:#221407;border:2px solid #221407;border-radius:999px;box-shadow:0 2px 0 #221407;font-size:9.5px;font-weight:900;padding:3px 8px;white-space:nowrap}
+.hub-daily-chips span:nth-child(2){background:#67e8f9}
+.hub-daily-chips span:nth-child(3){background:#86efac}
+.hub-card.mode-daily .hc-sub{margin-top:6px;font-size:10px;letter-spacing:.4px}
+.hub-card.mode-daily .hc-banner{z-index:2}
+@media (max-width:380px){.hub-daily-art{width:88px;height:88px}.hub-daily-art2{right:80px;width:36px;height:36px}.hub-card.mode-daily .hc-main{max-width:70%}}
+@media (prefers-reduced-motion:reduce){.hub-daily-art{animation:none}}
+#challengeOverlay{z-index:220}
+#challengeOverlay .ch-card{background:#2b1608!important;height:100dvh!important;max-height:100dvh!important}
+#challengeOverlay .ch-card[data-game="whack"]{background:#173d12!important}
+#challengeOverlay .ch-card[data-game="memory"]{background:#2a1450!important}
+#challengeOverlay .ch-card[data-game="knife"]{background:#241105!important}
+#challengeOverlay .ch-card[data-game="bell"]{background:#4a2a05!important}
+#challengeOverlay .ch-scene{flex-basis:34dvh;min-height:34dvh}
+#challengeOverlay .si-btns{flex-direction:row-reverse}
+#challengeOverlay .si-btns #chBackBtn{color:#fff!important}
+#challengeOverlay .ch-strip b{font-size:14px}
+#challengeOverlay .ch-card[data-game="bell"] #chSpr{width:min(74vw,300px);height:min(74vw,300px);bottom:-4%}
+#challengeOverlay .ch-card[data-game="bell"] .ch-side{width:21%}
+#challengeOverlay .ch-card[data-game="knife"] #chSpr{width:min(60vw,248px);height:min(76vw,320px)}
+.hub-card.mode-daily .hub-daily-art{position:absolute!important;right:8px;bottom:-4px;left:auto;top:auto}
+.hub-card.mode-daily .hub-daily-art2{position:absolute!important;right:96px;top:8px;left:auto}
+@media (max-height:740px){#challengeOverlay .ch-scene{flex-basis:26dvh;min-height:26dvh}#challengeOverlay .ch-how{padding:7px 12px}#challengeOverlay .ch-step{padding:6px 4px}#challengeOverlay .ch-step.silver{padding-top:10px}#challengeOverlay .ch-step.gold{padding-top:13px}#challengeOverlay .ch-strip>div{padding:6px 4px}#challengeOverlay .si-btns .ctl-btn,#challengeOverlay .si-btns #chStartBtn{padding:12px 6px}}
+.hub-card.mode-daily{min-height:132px}
+.hub-card.mode-daily:not(.locked) .hc-sub{display:none}
+.hub-card.mode-daily #hubChallengeBadge{display:none!important}
+.hub-card.mode-daily .hc-banner{position:absolute;right:10px;top:10px}
+.hub-card.mode-daily .hub-daily-art{width:118px;height:118px}
+.hub-card.mode-daily{min-height:144px}
+
+/* UI icons (uiIcons.js tokens, emoji since 2026-12-27). !important + img/svg element
+   selectors: generic card rules like .si-card img{width:96px} otherwise
+   outrank these and blow coin/gem sprites up to 96px inside Daily/Prize/
+   Vault cards, pushing PLAY buttons off-screen (owner 2026-12-27). */
+.ui-ico-wrap{display:inline-flex;align-items:center;justify-content:center;vertical-align:-0.18em;margin:0 0.08em;line-height:0}
+.ui-emoji{font-size:1em;line-height:1;vertical-align:-0.08em}
+svg.ui-ico{width:1.15em!important;height:1.15em!important;max-width:1.15em;max-height:1.15em;flex:none}
+img.ui-ico-img{width:1.25em!important;height:1.25em!important;max-width:1.25em;max-height:1.25em;object-fit:contain;flex:none;vertical-align:-0.25em}
+.ico-green{color:#22c55e}.ico-red{color:#ef4444}.ico-orange{color:#f97316}
+.ico-yellow{color:#eab308}.ico-purple{color:#a855f7}.ico-gold{color:#d97706}
+.ico-silver{color:#9ca3af}.ico-bronze{color:#b45309}.ico-black{color:#374151}
+
+/* Daily intro fit (owner 2026-12-27: PLAY cut off bottom). Scene is the
+   flexible part: it shrinks on short phones instead of pushing the
+   BACK/PLAY row off-screen; content rows keep their size. */
+#challengeOverlay .ch-scene{flex:0 1 34dvh;min-height:118px}
+#challengeOverlay .si-btns{flex:none}
+@media (max-height:700px){
+  #challengeOverlay .ch-scene{flex-basis:24dvh;min-height:104px}
+  #challengeOverlay .ch-card .si-name{font-size:clamp(23px,7vw,30px)}
+  #challengeOverlay .ch-how{margin-top:8px;padding:7px 12px}
+  #challengeOverlay .ch-cond-desc{font-size:13.5px}
+  #challengeOverlay .ch-ladder-label{margin:9px 0 5px}
+  #challengeOverlay .ch-step i{font-size:19px}
+  #challengeOverlay .ch-strip{margin-top:8px}
+  #challengeOverlay .ch-rules-note{margin-top:7px}
+  #challengeOverlay .si-btns{padding-top:9px}
+  #challengeOverlay .si-btns .ctl-btn,#challengeOverlay .si-btns #chStartBtn{padding:12px 6px}
+}
+@media (max-height:600px){
+  #challengeOverlay .ch-scene{flex-basis:19dvh;min-height:88px}
+  #challengeOverlay .ch-strip small{display:none}
+  #challengeOverlay .ch-rules-note{display:none}
+  #challengeOverlay .ch-step.silver{padding-top:8px}
+  #challengeOverlay .ch-step.gold{padding-top:10px}
+}
+
+
+/* === Vault 4 games (2026-12-27): Crash + Dice replace Wheel ===
+   Four bottom tabs + four hub chips must fit 360px with readable
+   labels; config span row for the Dice chance slider. */
+#plinkoOverlay .va-tabs{gap:6px;padding:0 2px}
+#plinkoOverlay .va-tabs button{padding:9px 1px 7px}
+#plinkoOverlay .va-tab-name{font-size:11px;letter-spacing:.2px}
+#plinkoOverlay .va-tab-sub{font-size:7px;letter-spacing:.6px}
+#plinkoOverlay .va-span2{grid-column:1/-1}
+#plinkoOverlay #crAutoSeg button{font-size:11px;padding:8px 0}
+/* Hub card is half-width: 4 chips in one row truncated every name
+   (PLIN/MINE/CRAS). 2x2 grid shows all four names in full. */
+#hubPlinkoCard .hc-ico{display:none}
+.hc-vault-chips{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.hc-vault-chip{font-size:9px;padding:3px 2px;letter-spacing:.4px}
+@media (max-width:380px){
+  #plinkoOverlay .va-tab-name{font-size:10.5px}
+  #plinkoOverlay .va-tab-ico{font-size:17px}
+  .hc-vault-chip{font-size:8.5px}
+}
+@media (max-height:740px){
+  #plinkoOverlay .va-tabs button{padding:6px 1px 5px}
+  #plinkoOverlay #crAutoSeg button{padding:5px 0;font-size:10.5px}
+}
+
+#plinkoOverlay #crConfig{grid-template-columns:.9fr 1.1fr}
+#plinkoOverlay #crAutoSeg{padding:2px;gap:1px}
+#plinkoOverlay #crAutoSeg button{font-size:10px;padding:7px 0;letter-spacing:0;min-width:0}
+@media (max-width:380px){#plinkoOverlay #crAutoSeg button{font-size:9px}}
+
+/* ===== Calm Active-Status Strip (Hub) ===== */
+.hub-active-strip{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px;padding:0 2px;align-items:center}
+.has-chip{appearance:none;border:2px solid #221407;border-radius:999px;background:#fff8ea;color:#221407;font-family:"Nunito",sans-serif;font-size:10px;font-weight:900;letter-spacing:.3px;line-height:1;padding:5px 9px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 0 #221407;transition:transform .08s ease;white-space:nowrap}
+.has-chip:active{transform:translateY(1px);box-shadow:0 1px 0 #221407}
+.has-chip .has-ico{font-size:11px;line-height:1}
+.has-chip.gold{background:#ffdf6b;color:#221407}
+.has-chip.dmg{background:#ffd2c2;color:#7c1d0d}
+.has-chip.trial{background:#e7d8ff;color:#3d1678}
+.has-chip.prize{background:#dbeafe;color:#1e3a8a}
+.has-chip.ready{background:#dcfce7;color:#166534}
+.has-chip.qual{background:#fef08a;color:#713f12}
+.has-chip.relic{background:#f5e6cc;color:#4a2b0d}
+.has-chip.muted{background:rgba(255,248,234,.75);color:#5c4228}
+
+/* ===== Live PB / Weekly Qualifier Bars (Blitz & Prize Fight) ===== */
+#modeHud.mh-rich{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 10px 6px}
+#modeHud .mh-line{font-weight:900;font-size:11px;line-height:1.1;white-space:nowrap}
+#modeHud .mh-goal{display:flex;align-items:center;gap:6px;width:100%;min-width:138px;max-width:210px}
+#modeHud .mh-goal-track{flex:1;height:5px;background:rgba(34,20,7,.35);border-radius:999px;overflow:hidden;border:1px solid rgba(34,20,7,.5)}
+#modeHud .mh-goal-track i{display:block;height:100%;background:linear-gradient(90deg,#ffd60a,#ffb703);border-radius:999px;transition:width .12s linear}
+#modeHud .mh-goal span{font-size:9px;font-weight:900;letter-spacing:.25px;white-space:nowrap}
+#modeHud .mh-goal.done .mh-goal-track i{background:linear-gradient(90deg,#22c55e,#86efac)}
+#modeHud.pz{background:#1d3557;color:#fff8ea;border:2px solid #ffca3a;border-radius:12px;box-shadow:0 2px 0 #14243b}
+.pz-goal-bar{background:#fff8ea;border:2px solid #221407;border-radius:12px;padding:6px 10px;margin:6px 0 8px}
+.pz-goal-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10px;font-weight:900;color:#3d2612;margin-bottom:4px;letter-spacing:.3px}
+.pz-goal-top b{color:#b45309;white-space:nowrap}
+.pz-goal-track{height:7px;background:#e8dcc2;border:1.5px solid #221407;border-radius:999px;overflow:hidden}
+.pz-goal-track i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#ffd60a);border-radius:999px;transition:width .2s ease}
+.pz-goal-bar.done{background:#fef9c3}
+.pz-goal-bar.done .pz-goal-top b{color:#15803d}
+.pz-goal-bar.done .pz-goal-track i{background:linear-gradient(90deg,#22c55e,#4ade80)}
+
+/* ===== Daily Mini-Game Streak + 4-Game Medal Grid ===== */
+#challengeOverlay .ch-strip{grid-template-columns:repeat(4,1fr);gap:6px}
+.ch-medals-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.ch-medal{background:rgba(255,248,234,.11);border:1.5px solid rgba(255,248,234,.28);border-radius:11px;padding:5px 3px;text-align:center;line-height:1.15;min-width:0}
+.ch-medal.today{border-color:#ffd60a;background:rgba(255,214,10,.18)}
+.ch-medal.gold{border-color:#ffd60a}
+.ch-medal.silver{border-color:#cbd5e1}
+.ch-medal.bronze{border-color:#d97706}
+.ch-medal .cm-ico{display:block;font-size:13px}
+.ch-medal .cm-nm{display:block;font-size:8px;font-weight:900;letter-spacing:.35px;color:#ffe9a8;margin-top:1px}
+.ch-medal b{display:block;font-family:"Bungee",sans-serif;font-size:11.5px;color:#fff8ea;margin-top:1px}
+@media (max-width:380px){#challengeOverlay .ch-strip{gap:4px}#challengeOverlay .ch-strip b{font-size:12.5px}.ch-medal b{font-size:10.5px}}
+@media (max-height:740px){.ch-medals-row{margin-top:6px}.ch-medal{padding:4px 2px}}
+
+/* ===== Vault Daily Caps Line & Header Fit ===== */
+.va-caps-line{text-align:center;font-size:9.5px;font-weight:900;letter-spacing:.35px;color:#5c4228;padding:4px 6px 6px;line-height:1.2}
+#plinkoOverlay .va-caps-line{color:#5c4228}
+#plinkoOverlay #pkTitle{font-size:clamp(14px,4.3vw,18px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plinkoOverlay #pkTitle .va-3games-pill{display:none}
+
+/* ===== Dragon Ascension Two-Step Confirmation ===== */
+.asc-warn-badge{background:#fee2e2!important;color:#991b1b!important;border-color:#991b1b!important}
+.asc-ack-row{display:flex;align-items:center;gap:9px;background:#fff8ea;border:2px solid #221407;border-radius:12px;padding:9px 10px;margin:10px 0 8px;font-size:11.5px;font-weight:800;color:#221407;text-align:left;cursor:pointer;line-height:1.25}
+.asc-ack-row input{width:19px;height:19px;flex:none;accent-color:#dc2626;cursor:pointer}
+.asc-danger-btn{width:100%;background:#dc2626!important;color:#fff!important;border-color:#221407!important}
+.asc-danger-btn:disabled{opacity:.42;filter:grayscale(.35);cursor:not-allowed}

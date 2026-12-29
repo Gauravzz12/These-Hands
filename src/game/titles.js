@@ -60,12 +60,12 @@ export const TITLE_NOUNS = [
   { id: 'slayer',   text: 'Slayer',   rarity: 'legendary', hint: 'Beat Dragon Lord',    test: (f) => f.maxStage >= 60 || f.dragonKills >= 1 },
 ];
 export const TITLE_EMBLEMS = [
-  { id: 'hand',   icon: '🖐️', rarity: 'common',    hint: 'Always',           test: () => true },
-  { id: 'banana', icon: '🍌', rarity: 'rare',      hint: 'Beat Monkey',      test: (f) => f.maxStage >= 10 },
-  { id: 'goose',  icon: '🪿', rarity: 'rare',      hint: 'Beat Goose',       test: (f) => f.maxStage >= 8 },
-  { id: 'crown',  icon: '👑', rarity: 'epic',      hint: 'Prize Floor 5',    test: (f) => f.prizeBestFloor >= 5 },
-  { id: 'trophy', icon: '🏆', rarity: 'epic',      hint: 'Vault Jackpot',    test: (f) => f.plinkoJackpots >= 1 || f.tournamentWins >= 1 },
-  { id: 'dragon', icon: '🐉', rarity: 'legendary', hint: 'Beat Dragon Lord', test: (f) => f.maxStage >= 60 || f.dragonKills >= 1 },
+  { id: 'hand',   icon: '[[ico:hand]]', rarity: 'common',    hint: 'Always',           test: () => true },
+  { id: 'banana', icon: '[[ico:banana]]', rarity: 'rare',      hint: 'Beat Monkey',      test: (f) => f.maxStage >= 10 },
+  { id: 'goose',  icon: '[[ico:goose]]', rarity: 'rare',      hint: 'Beat Goose',       test: (f) => f.maxStage >= 8 },
+  { id: 'crown',  icon: '[[ico:crown]]', rarity: 'epic',      hint: 'Prize Floor 5',    test: (f) => f.prizeBestFloor >= 5 },
+  { id: 'trophy', icon: '[[ico:trophy]]', rarity: 'epic',      hint: 'Vault Jackpot',    test: (f) => f.plinkoJackpots >= 1 || f.tournamentWins >= 1 },
+  { id: 'dragon', icon: '[[ico:dragon]]', rarity: 'legendary', hint: 'Beat Dragon Lord', test: (f) => f.maxStage >= 60 || f.dragonKills >= 1 },
 ];
 
 const byId = (list, id) => list.find((x) => x.id === id) || null;
@@ -89,14 +89,14 @@ export function resolveTitleChoice(choice, feats) {
       : [adj.rarity, noun.rarity].includes('rare') ? 'rare' : 'common';
     return {
       title: `${adj.text} ${noun.text}`, rarity,
-      emblem: emb && emb.test(f) ? emb.icon : '🖐️',
+      emblem: emb && emb.test(f) ? emb.icon : '[[ico:hand]]',
       emblemId: emb && emb.test(f) ? emb.id : 'hand', custom: true,
     };
   }
   const earned = highestEarnedTitle(f);
   return {
     title: earned.title, rarity: earned.rarity,
-    emblem: emb && emb.test(f) ? emb.icon : '🖐️',
+    emblem: emb && emb.test(f) ? emb.icon : '[[ico:hand]]',
     emblemId: emb && emb.test(f) ? emb.id : 'hand', custom: false,
   };
 }

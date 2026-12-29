@@ -1,8 +1,9 @@
-// Pooled retro-arcade canvas VFX module for Vault Arcade (Plinko, Mines, Wheel).
+// Pooled retro-arcade canvas VFX module for Vault Arcade (Plinko, Mines, Crash, Dice).
 // Zero-DOM-safe, fixed-capacity pools (no unbounded arrays), reduced-motion aware.
 
 import { PLINKO_W, PLINKO_H, PLINKO_BUCKET_Y, plinkoGeometry } from './plinko.js';
-import { MINES_W, MINES_H, MINES_TILES, minesTileRect, WHEEL_W, WHEEL_H } from './vaultGames.js';
+import { MINES_W, MINES_H, MINES_TILES, minesTileRect, CRASH_W, CRASH_H, DICE_W, DICE_H } from './vaultGames.js';
+import { iconTokenText } from './uiIcons.js';
 
 const MAX_PARTICLES = 160;
 const MAX_RINGS = 48;
@@ -323,101 +324,31 @@ export function emitMineCashout(vfx, x = MINES_W / 2, y = MINES_H / 2, mult = 1,
   }
 }
 
-export function emitWheelTick(vfx, x = 210, y = 58, speedFrac = 1) {
-  if (!vfx || !Number.isFinite(x) || !Number.isFinite(y)) return;
-  const spdF = Math.max(0.2, Math.min(1.5, Number(speedFrac) || 1));
-  const rm = vfx.reducedMotion;
-
-  pushCapped(vfx.rings, MAX_RINGS, {
-    game: 'wheel',
-    x,
-    y,
-    r: 3,
-    maxR: 12 + spdF * 8,
-    color: '#fde047',
-    lineWidth: 1.8,
-    life: rm ? 0.1 : 0.18,
-    maxLife: rm ? 0.1 : 0.18,
-  });
-
-  if (rm || vfx.particles.length > MAX_PARTICLES * 0.8) return;
-  const count = spdF > 0.6 ? 4 : 2;
-  for (let i = 0; i < count; i++) {
-    const ang = -Math.PI * 0.85 + Math.random() * Math.PI * 0.7;
-    const spd = 50 + Math.random() * (95 * spdF);
-    pushCapped(vfx.particles, MAX_PARTICLES, {
-      game: 'wheel',
-      shape: 'spark',
-      x,
-      y,
-      vx: Math.cos(ang) * spd - 15,
-      vy: Math.sin(ang) * spd - 18,
-      grav: 240,
-      drag: 3.5,
-      r: 1.8 + Math.random() * 1.4,
-      color: i % 2 === 0 ? '#fde047' : '#ff6b5b',
-      life: 0.18 + Math.random() * 0.14,
-      maxLife: 0.32,
-    });
-  }
-}
-
-export function emitWheelWin(vfx, x = 210, y = 78, mult = 0, isJackpot = false, color = '#ffb224') {
+// Generic win burst for Crash/Dice (ring + confetti at x,y).
+export function emitVaultBurst(vfx, game, x = 230, y = 170, mult = 0, isJackpot = false) {
   if (!vfx || !Number.isFinite(x) || !Number.isFinite(y)) return;
   const m = Number(mult) || 0;
   const rm = vfx.reducedMotion;
-
   pushCapped(vfx.rings, MAX_RINGS, {
-    game: 'wheel',
-    x,
-    y,
-    r: 8,
-    maxR: m > 0 ? (isJackpot ? 96 : 62) : 34,
-    color: m > 0 ? (isJackpot ? '#ffd60a' : color) : '#94a3b8',
+    game, x, y, r: 8, maxR: m > 0 ? (isJackpot ? 110 : 72) : 38,
+    color: m > 0 ? (isJackpot ? '#ffd60a' : '#3ecf9b') : '#94a3b8',
     lineWidth: m > 0 ? 3.2 : 2,
-    life: rm ? 0.22 : m > 0 ? 0.52 : 0.28,
-    maxLife: rm ? 0.22 : m > 0 ? 0.52 : 0.28,
+    life: rm ? 0.22 : 0.52, maxLife: rm ? 0.22 : 0.52,
   });
-
   if (rm || m <= 0) return;
-
-  const beams = isJackpot ? 4 : m >= 3 ? 2 : 1;
-  for (let b = 0; b < beams; b++) {
-    pushCapped(vfx.beams, MAX_BEAMS, {
-      game: 'wheel',
-      x: 210,
-      y: 224,
-      angle: -Math.PI / 2 + (b - (beams - 1) / 2) * 0.18,
-      len: 178,
-      spread: 0.16,
-      color: isJackpot ? '#ffd60a' : '#fef08a',
-      life: 0.85,
-      maxLife: 0.85,
-    });
-  }
-
   const count = isJackpot ? 34 : m >= 3 ? 22 : 12;
   for (let i = 0; i < count; i++) {
     const ang = -Math.PI * (0.08 + 0.84 * Math.random());
     const spd = 95 + Math.random() * (isJackpot ? 175 : 120);
     const coin = isJackpot && i % 3 === 0;
     pushCapped(vfx.particles, MAX_PARTICLES, {
-      game: 'wheel',
-      shape: coin ? 'coin' : 'rect',
-      x,
-      y,
-      vx: Math.cos(ang) * spd,
-      vy: Math.sin(ang) * spd,
-      grav: coin ? 520 : 380,
-      drag: coin ? 0.35 : 1.5,
-      r: 3.4,
-      w: 4 + Math.random() * 3,
-      h: 6 + Math.random() * 4,
-      rot: Math.random() * Math.PI,
-      vr: (Math.random() - 0.5) * 14,
+      game, shape: coin ? 'coin' : 'rect', x, y,
+      vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      grav: coin ? 520 : 380, drag: coin ? 0.35 : 1.5, r: 3.4,
+      w: 4 + Math.random() * 3, h: 6 + Math.random() * 4,
+      rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 14,
       color: coin ? '#ffd60a' : CONFETTI_PALETTE[i % CONFETTI_PALETTE.length],
-      life: 0.72 + Math.random() * 0.45,
-      maxLife: 1.17,
+      life: 0.72 + Math.random() * 0.45, maxLife: 1.17,
     });
   }
 }
@@ -527,65 +458,11 @@ function drawMinesRunOverlays(ctx, vfx, run, opts) {
   }
 }
 
-function drawWheelRunOverlays(ctx, vfx, run, opts) {
-  if (!run) return;
-  const cx = (opts && opts.cx) || 210;
-  const cy = (opts && opts.cy) || 224;
-  const R = (opts && opts.R) || 166;
-
-  // 1. Spin speed-glow arc around outer bezel while spinning
-  if (run.spinning && !vfx.reducedMotion) {
-    const speedNorm = Number.isFinite(run.spinSpeed)
-      ? Math.min(1, run.spinSpeed / 18)
-      : Math.max(0.1, 1 - (run.spinT || 0) / Math.max(0.5, run.spinDur || 3.5));
-    if (speedNorm > 0.05) {
-      ctx.save();
-      const baseAng = (run.angle || 0) - 0.6;
-      const arcSpan = 0.45 + speedNorm * 1.15;
-      for (let k = 0; k < 2; k++) {
-        const off = k * Math.PI;
-        ctx.strokeStyle = `rgba(255, 214, 10, ${(speedNorm * (0.48 - k * 0.14)).toFixed(2)})`;
-        ctx.lineWidth = 3.5 - k;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(cx, cy, R + 15 + k * 4, baseAng + off, baseAng + off + arcSpan);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-  }
-
-  // 2. Wedge landing spotlight over top 12-o'clock winning slice
-  if (!run.spinning && run.lastResult && run.lastResult.seg && run.lastResult.seg.mult > 0) {
-    const winAge = run.winT == null ? 9 : run.winT;
-    if (winAge < 3.0) {
-      const fade = winAge < 2.2 ? 1 : Math.max(0, (3.0 - winAge) / 0.8);
-      const pulse = vfx.reducedMotion ? 0.85 : 0.72 + 0.28 * Math.sin(vfx.elapsed * 8);
-      const n = Math.max(12, (run.segments && run.segments.length) || 16);
-      const halfSlice = Math.PI / n;
-      ctx.save();
-      ctx.globalAlpha = fade * pulse * 0.34;
-      const grad = ctx.createRadialGradient(cx, cy, 24, cx, cy, R + 18);
-      grad.addColorStop(0, 'rgba(255, 247, 214, 0.15)');
-      grad.addColorStop(0.7, 'rgba(255, 214, 10, 0.72)');
-      grad.addColorStop(1, 'rgba(255, 178, 36, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, R + 18, -Math.PI / 2 - halfSlice * 1.15, -Math.PI / 2 + halfSlice * 1.15);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-}
-
 export function drawVaultVfx(ctx, vfx, game, run = null, opts = null) {
   if (!ctx || !vfx || !game) return;
 
   if (game === 'plinko') drawPlinkoRunOverlays(ctx, vfx, run);
   else if (game === 'mines') drawMinesRunOverlays(ctx, vfx, run, opts);
-  else if (game === 'wheel') drawWheelRunOverlays(ctx, vfx, run, opts);
 
   // Light beams
   for (const bm of vfx.beams) {
@@ -668,11 +545,11 @@ export function drawVaultVfx(ctx, vfx, game, run = null, opts = null) {
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = pop.stroke || '#fffaf0';
     ctx.lineWidth = 4;
-    ctx.strokeText(pop.text, pop.x, pop.y);
+    ctx.strokeText(iconTokenText(pop.text), pop.x, pop.y);
     ctx.fillStyle = pop.color || '#065f46';
-    ctx.fillText(pop.text, pop.x, pop.y);
+    ctx.fillText(iconTokenText(pop.text), pop.x, pop.y);
     ctx.restore();
   }
 }
 
-export { PLINKO_W, PLINKO_H, MINES_W, MINES_H, WHEEL_W, WHEEL_H };
+export { PLINKO_W, PLINKO_H, MINES_W, MINES_H, CRASH_W, CRASH_H, DICE_W, DICE_H };

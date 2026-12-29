@@ -9,24 +9,24 @@ import {
 
 const DAY = 86400000;
 const def = {
-  id: 'frost_test', name: 'FROST TEST', ico: '❄️', tagline: 'test',
+  id: 'frost_test', name: 'FROST TEST', ico: '[[ico:snow]]', tagline: 'test',
   start: '2026-12-24', end: '2027-01-02', teaserDays: 3,
   theme: { accent: '#38bdf8', banner: null },
   costumes: {
-    default: { emoji: '🎅', anchor: { x: 0, y: 0 }, scale: 0.45 },
-    byIdx: { 9: { emoji: '🍌' } },
+    default: { emoji: '[[ico:gift]]', anchor: { x: 0, y: 0 }, scale: 0.45 },
+    byIdx: { 9: { emoji: '[[ico:banana]]' } },
     byGroup: { 2: { src: '/fx/hat.webp', scale: 0.5 } },
   },
   boss: { enemyIdx: 14, name: 'YETI', difficulty: 'hard', bountyFrontierMult: 2 },
   stages: [{ id: 's1', name: 'SNOW 1', enemyIdx: 4 }],
   missions: [
-    { id: 'm_def', ico: '🥊', name: 'Defeat 5', counter: 'defeats', target: 5, tokens: 10 },
-    { id: 'm_boss', ico: '👹', name: 'Beat boss', counter: 'bossWins', target: 1, tokens: 15 },
+    { id: 'm_def', ico: '[[ico:glove]]', name: 'Defeat 5', counter: 'defeats', target: 5, tokens: 10 },
+    { id: 'm_boss', ico: '[[ico:ogre]]', name: 'Beat boss', counter: 'bossWins', target: 1, tokens: 15 },
   ],
   shop: [
-    { id: 'skin', ico: '🧤', name: 'Santa Glove', desc: '', cost: 20, limit: 1, kind: 'skin', skinId: 'santa' },
-    { id: 'emblem', ico: '❄️', name: 'Frost Emblem', desc: '', cost: 10, limit: 1, kind: 'emblem', emblemId: 'emblem_frost' },
-    { id: 'coins', ico: '🪙', name: 'Crate', desc: '', cost: 6, limit: 2, kind: 'coins', frontierMult: 4 },
+    { id: 'skin', ico: '[[ico:glove]]', name: 'Santa Glove', desc: '', cost: 20, limit: 1, kind: 'skin', skinId: 'santa' },
+    { id: 'emblem', ico: '[[ico:snow]]', name: 'Frost Emblem', desc: '', cost: 10, limit: 1, kind: 'emblem', emblemId: 'emblem_frost' },
+    { id: 'coins', ico: '[[ico:coin]]', name: 'Crate', desc: '', cost: 6, limit: 2, kind: 'coins', frontierMult: 4 },
   ],
   dailyTokenCap: 24,
   tokenCoinFrontierMult: 0.05,
@@ -126,9 +126,9 @@ test('expiry: leftover tokens convert to coins, skin/emblem survive, banner off'
 });
 
 test('costume resolution: byIdx > byGroup > default, fallback null', () => {
-  assert.equal(costumeForEnemy(def, { idx: 9, name: 'Monkey', group: 1 }).emoji, '🍌');
+  assert.equal(costumeForEnemy(def, { idx: 9, name: 'Monkey', group: 1 }).emoji, '[[ico:banana]]');
   assert.equal(costumeForEnemy(def, { idx: 11, name: 'X', group: 2 }).src, '/fx/hat.webp');
-  assert.equal(costumeForEnemy(def, { idx: 0, name: 'Dummy', group: 0 }).emoji, '🎅');
+  assert.equal(costumeForEnemy(def, { idx: 0, name: 'Dummy', group: 0 }).emoji, '[[ico:gift]]');
   assert.equal(costumeForEnemy({ costumes: {} }, { idx: 0 }), null);
   assert.equal(costumeForEnemy(null, { idx: 0 }), null);
   const c = costumeForEnemy(def, { idx: 0, group: 0 });

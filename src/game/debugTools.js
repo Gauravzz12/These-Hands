@@ -10,15 +10,15 @@ export function inferResultMood(o = {}) {
 
 export function resultEmblemFor(o = {}, mood = inferResultMood(o)) {
   if (o && o.emblem) return String(o.emblem);
-  if (mood === 'loss') return '💀';
-  if (mood === 'flee') return '💨';
+  if (mood === 'loss') return '[[ico:skull]]';
+  if (mood === 'flee') return '[[ico:wind]]';
   const text = `${(o && o.badge) || ''} ${(o && o.head) || ''}`;
-  if (mood === 'jackpot') return /PLINKO|JACKPOT/i.test(text) ? '🎰' : '🏆';
-  if (/PLINKO|VAULT/i.test(text)) return '🪙';
-  if (/PRIZE/i.test(text)) return '💰';
-  if (/BLITZ/i.test(text)) return '⚡';
-  if (/CHALLENGE/i.test(text)) return '⚔️';
-  return '🏆';
+  if (mood === 'jackpot') return /PLINKO|JACKPOT/i.test(text) ? '[[ico:slot]]' : '[[ico:trophy]]';
+  if (/PLINKO|VAULT/i.test(text)) return '[[ico:coin]]';
+  if (/PRIZE/i.test(text)) return '[[ico:bag]]';
+  if (/BLITZ/i.test(text)) return '[[ico:bolt]]';
+  if (/CHALLENGE/i.test(text)) return '[[ico:swords]]';
+  return '[[ico:trophy]]';
 }
 
 function clampInt(val, min, max, fallback = min) {

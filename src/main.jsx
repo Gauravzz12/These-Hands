@@ -6,6 +6,8 @@ import '@fontsource/nunito/latin-800.css'
 import '@fontsource/nunito/latin-900.css'
 import './index.css'
 import App from './App.jsx'
+import { installIconTokens } from './game/uiIcons.js'
+installIconTokens();
 import { NativeBridge } from './services/nativeBridge.js'
 
 // Initialize native mobile bridges (Capacitor, AdMob, Back Button)

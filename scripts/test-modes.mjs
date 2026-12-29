@@ -82,26 +82,37 @@ import {
   slapMinesTile,
   cashOutMinesRun,
   stepMinesRun,
-  WHEEL_MIN_BET,
-  WHEEL_RISKS,
-  WHEEL_JACKPOT_GEMS,
-  normalizeWheelConfig,
-  wheelSegments,
-  wheelExpectedValue,
-  wheelProfitRate,
-  wheelSegmentAtAngle,
-  createWheelRun,
-  startWheelSpin,
-  stepWheelRun,
+  CRASH_MIN_BET,
+  CRASH_MAX_MULT,
+  CRASH_JACKPOT_GEMS,
+  normalizeCrashConfig,
+  crashPointFromRoll,
+  crashSurvivalProb,
+  crashExpectedValue,
+  createCrashRun,
+  startCrashRun,
+  stepCrashRun,
+  cashOutCrashRun,
+  DICE_MIN_BET,
+  DICE_JACKPOT_GEMS,
+  normalizeDiceConfig,
+  diceMultiplier,
+  diceThreshold,
+  diceIsWin,
+  diceExpectedValue,
+  createDiceRun,
+  startDiceRoll,
+  stepDiceRun,
   createVaultAdCadence,
   noteMinesResult,
-  noteWheelSpin,
+  noteCrashResult,
+  noteDiceResult,
   vaultMaxWager,
   vaultCelebrationFor,
   spawnVaultConfetti,
-  MINES_AD_EVERY_CASHOUTS,
-  MINES_AD_EVERY_LOSSES,
-  WHEEL_AD_EVERY_SPINS,
+  MINES_AD_EVERY_PLAYS,
+  CRASH_AD_EVERY_PLAYS,
+  DICE_AD_EVERY_PLAYS,
 } from '../src/game/vaultGames.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
 import { isForwardKey } from '../src/game/retention.js';
@@ -239,30 +250,30 @@ test('Prize Fight: contracts, streak multiplier, cash-out vs bust consolation', 
     assert.ok(![2, 10, 22].includes(idx), 'avoids recent enemies');
   }
   assert.ok(contracts.every(c=>c.condId===null), 'Prize is decisions only: no conditions on any contract');
-  assert.deepEqual(contracts.map(c=>c.healFrac),[0.25,0.15,0]);
+  assert.deepEqual(contracts.map(c=>c.healFrac),[0.15,0.08,0]);
   assert.ok(!['cornerShield', 'vampTape'].includes(contracts[1].boonId));
   assert.ok(!['cornerShield', 'vampTape'].includes(contracts[2].boonId));
   assert.ok(contracts[2].coinAdd > contracts[1].coinAdd && contracts[1].coinAdd > contracts[0].coinAdd);
-  assert.ok(contracts[2].gemAdd >= 2);
+  assert.ok(contracts[2].gemAdd >= 1);
   assert.ok(contracts[2].emberAdd > 0, 'unlockedWorlds grants embers');
 
   const pot = { coins: 1000, gems: 4, embers: 2 };
   const cash = prizeCashOutPayout(pot, 4, 2);
-  assert.equal(cash.mult, 2.1);
-  assert.equal(cash.coins, 4200);
+  assert.equal(cash.mult, 1.6);
+  assert.equal(cash.coins, 3200);
   assert.equal(cash.gems, 4);
   assert.equal(cash.embers, 2);
 
   const bust = prizeBustConsolation(pot, 2);
-  assert.equal(bust.coins, 400, 'bust pays 20% consolation coins');
+  assert.equal(bust.coins, 200, 'bust pays 10% consolation coins');
   assert.equal(bust.gems, 0, 'bust forfeits gems');
   assert.equal(bust.embers, 0, 'bust forfeits embers');
 });
 
-test('Vault Plinko: Stake-shaped tiles scaled to ~85% EV (risk x rows 8-16), centre drop, real physics & full run', () => {
+test('Vault Plinko: Stake-shaped tiles scaled to ~92% EV (risk x rows 8-16), centre drop, real physics & full run', () => {
   // Config: player decides bet (min 5K) and balls (1-100), risk, rows
   assert.equal(PLINKO_MIN_BET, 5000, "minimum bet 5K (owner 2026-12-21)");
-  assert.equal(MINES_MIN_BET, 5000); assert.equal(WHEEL_MIN_BET, 5000);
+  assert.equal(MINES_MIN_BET, 5000); assert.equal(CRASH_MIN_BET, 5000); assert.equal(DICE_MIN_BET, 5000);
   assert.deepEqual(normalizePlinkoConfig({ bet: 100, balls: 999, risk: 'x', rows: 9 }),
     { bet: 5000, balls: 100, risk: 'medium', rows: 9, minBet: 5000 }, 'bet floors at 5K');
   // Balance below 5K: effective floor drops to all-in, never locked out
@@ -272,7 +283,8 @@ test('Vault Plinko: Stake-shaped tiles scaled to ~85% EV (risk x rows 8-16), cen
   assert.equal(vaultEffectiveMinBet(0), 1);
   assert.equal(normalizePlinkoConfig({ bet: 100, balls: 10 }, vaultEffectiveMinBet(3000, 10)).bet, 300);
   assert.equal(normalizeMinesConfig({ bet: 100 }, vaultEffectiveMinBet(3000)).bet, 3000);
-  assert.equal(normalizeWheelConfig({ bet: 100 }, vaultEffectiveMinBet(3000)).bet, 3000);
+  assert.equal(normalizeCrashConfig({ bet: 100 }, vaultEffectiveMinBet(3000)).bet, 3000);
+  assert.equal(normalizeDiceConfig({ bet: 100 }, vaultEffectiveMinBet(3000)).bet, 3000);
   assert.equal(normalizePlinkoConfig({ rows: 99 }).rows, 16, 'rows clamp to 16');
   assert.equal(normalizePlinkoConfig({ rows: 2 }).rows, 8, 'rows clamp to 8');
   assert.deepEqual(PLINKO_ROW_OPTIONS, [8, 9, 10, 11, 12, 13, 14, 15, 16]);
@@ -304,15 +316,16 @@ test('Vault Plinko: Stake-shaped tiles scaled to ~85% EV (risk x rows 8-16), cen
       for (let k = half; k > 0; k--) {
         assert.ok(buckets[k - 1].mult >= buckets[k].mult, `${rows}/${risk} mults increase outward at ${k}`);
       }
-      // Stake strips scaled ~0.85x: ~85% EV under a binomial centre
-      // drop (Stake's ~99% RTP let players earn on average).
+      // Stake strips scaled to ~92% EV under a binomial centre drop
+      // (owner 2026-12-26, raised from ~85%: players never felt they
+      // could win; edge tiles kept, extra return in mid/centre tiles).
       let theoEv = 0;
       for (let k = 0; k <= rows; k++) {
         let binom = 1;
         for (let i = 0; i < k; i++) binom = (binom * (rows - i)) / (i + 1);
         theoEv += (binom / 2 ** rows) * buckets[k].mult;
       }
-      assert.ok(theoEv >= 0.83 && theoEv <= 0.87, `${rows}/${risk} scaled theoretical EV ${(theoEv * 100).toFixed(2)}% in 83-87%`);
+      assert.ok(theoEv >= 0.915 && theoEv <= 0.925, `${rows}/${risk} scaled theoretical EV ${(theoEv * 100).toFixed(2)}% in 91.5-92.5%`);
     }
   }
   // Scaled outer/centre tiles spot-checks across the grid.
@@ -324,11 +337,11 @@ test('Vault Plinko: Stake-shaped tiles scaled to ~85% EV (risk x rows 8-16), cen
   assert.equal(plinkoBuckets('high', 16)[0].mult, 850);
   assert.equal(plinkoBuckets('high', 16)[8].mult, 0.2);
   assert.deepEqual(plinkoBuckets('high', 16).map((b) => b.mult),
-    [850, 105, 21, 7.4, 3.3, 1.7, 0.2, 0.2, 0.2, 0.2, 0.2, 1.7, 3.3, 7.4, 21, 105, 850]);
+    [850, 124, 25, 8.1, 3.7, 1.8, 0.2, 0.2, 0.2, 0.2, 0.2, 1.8, 3.7, 8.1, 25, 124, 850]);
   assert.deepEqual(plinkoBuckets('low', 8).map((b) => b.mult),
-    [4.8, 1.8, 0.9, 0.9, 0.4, 0.9, 0.9, 1.8, 4.8]);
+    [4.8, 1.9, 1, 1, 0.4, 1, 1, 1.9, 4.8]);
   assert.deepEqual(plinkoBuckets('medium', 12).map((b) => b.mult),
-    [28, 9.5, 3.5, 1.7, 0.9, 0.5, 0.3, 0.5, 0.9, 1.7, 3.5, 9.5, 28]);
+    [28, 11, 3.9, 2, 1, 0.5, 0.3, 0.5, 1, 2, 3.9, 11, 28]);
   assert.equal(plinkoBucketIndexForX(20, 8), 0);
   assert.equal(plinkoBucketIndexForX(PLINKO_W - 20, 8), 8);
   assert.equal(PLINKO_H, 440);
@@ -464,45 +477,30 @@ test('Vault Plinko summary: math visibly adds up, max 2 decimals, clean unit rol
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(!eng.includes('Real-physics'), 'physics copy removed from summary');
   assert.ok(eng.includes('sess.balls+=(run.totalBallsDropped'), 'session tracks balls dropped, not just plays');
-  assert.ok(eng.includes('vaultSessionEmbers(sess,worldsUnlocked(),vaultFrontierBounty())'), 'ember bonus once per session at end, wager-gated (min-bet farm)');
+  assert.ok(eng.includes('vaultSessionEmbers(sess,worldsUnlocked(),vaultFrontierBounty(),_dcV.vaultEmbers||0)'), 'ember bonus once per session at end, wager-gated and daily-capped');
 });
 
-test('Vault Plinko ads: interstitial after every 3rd PLAY press in a session', () => {
-  assert.equal(PLINKO_AD_EVERY_PLAYS, 3);
-  // Per PLAY/batch, not per ball: balls per play are irrelevant, so three
-  // presses queue exactly one ad whether they drop 1, 25 or 100 balls.
+test('Vault Plinko ads: interstitial after every 5th PLAY press, Plinko counter only', () => {
+  assert.equal(PLINKO_AD_EVERY_PLAYS, 5);
   const sess = createPlinkoAdCadence();
-  assert.equal(notePlinkoPlayPress(sess), 0, '1st play queues nothing');
-  assert.equal(notePlinkoPlayPress(sess), 0, '2nd play queues nothing');
+  for (let i = 1; i <= 4; i++) assert.equal(notePlinkoPlayPress(sess), 0, `play ${i} queues nothing`);
   assert.equal(sess.pendingAds, 0);
-  assert.equal(notePlinkoPlayPress(sess), 1, '3rd PLAY press queues one ad');
-  assert.equal(sess.plays, 3);
+  assert.equal(notePlinkoPlayPress(sess), 1, '5th PLAY press queues one ad');
+  assert.equal(sess.plays, 5);
   assert.equal(sess.pendingAds, 1);
-  // Consume is attempt-time: a no-fill spends the trigger, next attempt is
-  // the next 3rd press; only one ad at a time.
   assert.equal(consumePlinkoPendingAd(sess), true);
   assert.equal(consumePlinkoPendingAd(sess), false, 'no second ad while one is showing');
-  finishPlinkoPendingAd(sess); // shown or no-fill: either way trigger spent
+  finishPlinkoPendingAd(sess);
   assert.equal(consumePlinkoPendingAd(sess), false, 'queue drained');
-  assert.equal(notePlinkoPlayPress(sess), 0, '4th play queues nothing');
-  assert.equal(notePlinkoPlayPress(sess), 0, '5th play queues nothing');
-  assert.equal(notePlinkoPlayPress(sess), 1, '6th PLAY press queues the next ad');
-  assert.equal(sess.pendingAds, 1);
-  // Ads-removed / ads-disabled: presses still counted, nothing queued.
+  for (let i = 6; i <= 9; i++) assert.equal(notePlinkoPlayPress(sess), 0);
+  assert.equal(notePlinkoPlayPress(sess), 1, '10th PLAY press queues the next ad');
   const noAds = createPlinkoAdCadence();
-  for (let i = 0; i < 6; i++) assert.equal(notePlinkoPlayPress(noAds, false), 0);
-  assert.equal(noAds.plays, 6);
+  for (let i = 0; i < 10; i++) assert.equal(notePlinkoPlayPress(noAds, false), 0);
+  assert.equal(noAds.plays, 10);
   assert.equal(noAds.pendingAds, 0);
-  // New session resets the counter.
   const fresh = createPlinkoAdCadence();
   assert.equal(fresh.plays, 0);
   assert.equal(notePlinkoPlayPress(fresh), 0, 'reset: 1st play in a new session queues nothing');
-  assert.equal(notePlinkoPlayPress(fresh), 0);
-
-  // Engine wiring: press counted in tryStartPlinko, ad only between plays
-  // (never mid-drop), celebration wait preserved across the preview swap,
-  // next play blocked while queued/showing, exit ad kept, no per-ball
-  // trigger left anywhere.
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(eng.includes('notePlinkoPlayPress(sess,plinkoPlayAdsAllowed())'),
     'PLAY presses counted per session in tryStartPlinko');
@@ -512,10 +510,10 @@ test('Vault Plinko ads: interstitial after every 3rd PLAY press in a session', (
   assert.ok(eng.includes('return Ads.enabled()&&!G.adsRemoved'), 'ads-removed / ads-disabled never queue play ads');
   assert.ok(eng.includes('run.celebration') && eng.includes('sess.adWaitUntil'), 'ad queues behind big-word celebration');
   assert.ok(eng.includes('maybeShowPlinkoPlayAd(_plinkoRun)'), 'ad attempted right after run completes');
-  assert.ok(eng.includes('_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // every-3rd-play ad first'),
+  assert.ok(eng.includes('_plinkoSession.adShowing||_plinkoSession.pendingAds>0))return false; // every-5th-play ad first'),
     'next play blocked until the queued ad has shown');
   assert.ok(eng.includes('G.plinkoExitAdPending=true') && eng.includes('onPrimary:()=>exitPlinkoToHub()'),
-    'exit ad remains alongside the every-3rd-play ad');
+    'exit ad remains alongside the every-5th-play ad');
   assert.ok(eng.includes('_plinkoSession.pendingAds=0'), 'queued play ads die with the session at exit');
   assert.ok(!eng.includes('notePlinkoLandedBalls') && !eng.includes('spawnPaused'),
     'per-ball cadence fully removed');
@@ -576,13 +574,13 @@ test('Vault Plinko jackpot gems: 6/day cap across runs, partial credit, next-day
   const pLand = landJackpot(pRun);
   assert.equal(pLand.gems, 1, 'partial credit: 1 of 2 gems');
   assert.equal(pRun.gemsDailyCapped, 1);
-  assert.ok(pRun.popups.some((pop) => pop.text.includes('+1💎')), 'popup shows gems actually credited');
+  assert.ok(pRun.popups.some((pop) => pop.text.includes('+1[[ico:gem]]')), 'popup shows gems actually credited');
   assert.equal(grantPlinkoDailyGems(partial, pLand.gems), 1);
   assert.equal(partial.plinkoGems, 6);
   const pLand2 = landJackpot(pRun);
   assert.equal(pLand2.gems, 0, 'allowance exhausted mid-run');
-  assert.ok(!pRun.popups[pRun.popups.length - 1].text.includes('💎'), 'capped popup promises no gems');
-  assert.ok(pRun.celebration && !pRun.celebration.sub.includes('💎'), 'capped celebration promises no gems');
+  assert.ok(!pRun.popups[pRun.popups.length - 1].text.includes('[[ico:gem]]'), 'capped popup promises no gems');
+  assert.ok(pRun.celebration && !pRun.celebration.sub.includes('[[ico:gem]]'), 'capped celebration promises no gems');
   assert.ok(pLand2.coins > 0, 'capped jackpot still pays coins');
 
   // Next-day reset via the game's existing day-key convention
@@ -613,8 +611,8 @@ test('Vault Plinko jackpot gems: 6/day cap across runs, partial credit, next-day
     coinsWon: 10000, totalCost: 5000, balls: 10, runs: 2,
     bestBallCoins: 5000, gemsWon: 1, gemsDailyCapped: 3, jackpotsHit: 2,
   });
-  assert.ok(cappedSummary.stats.some(([k, v]) => k === 'JACKPOT GEMS' && v === '+1 💎'));
-  assert.ok(cappedSummary.stats.some(([k, v]) => k === 'JACKPOT GEMS TODAY' && v === '6/6 💎 MAX'),
+  assert.ok(cappedSummary.stats.some(([k, v]) => k === 'JACKPOT GEMS' && v === '+1 [[ico:gem]]'));
+  assert.ok(cappedSummary.stats.some(([k, v]) => k === 'JACKPOT GEMS TODAY' && v === '6/6 [[ico:gem]] MAX'),
     'summary explains the daily cap');
   const uncappedSummary = plinkoSummary({
     coinsWon: 10000, totalCost: 5000, balls: 10, bestBallCoins: 5000, gemsWon: 2, jackpotsHit: 1,
@@ -739,8 +737,8 @@ test('Mode scaling: calibrated tiers (25/27/29s DPS, kills in 4.8/4.5/4.2 swings
   assert.ok(conditionDpsFactor({ disableSpecials: true }) < 1, 'disabled specials counted');
   // Contract multipliers on top of base tiers (Safe ~75% floor 1 target).
   const cs = generatePrizeContracts({ floor: 1, frontierBounty: 100, opponentPool: [1, 2, 3], rng: mulberry32(3) });
-  assert.deepEqual(cs.map((c) => c.hpMult), [0.95, 1.02, 1.06]);
-  assert.deepEqual(cs.map((c) => c.atkMult), [0.95, 1.02, 1.04]);
+  assert.deepEqual(cs.map((c) => c.hpMult), [1.15, 1.32, 1.55]); // 2026-12-26 harder
+  assert.deepEqual(cs.map((c) => c.atkMult), [1.10, 1.26, 1.42]);
 });
 
 test('Wiring guards: defeated pool, asset preload gate, Daily card wrap', () => {
@@ -765,13 +763,13 @@ test('Prize Fight unlocks after Monkey #10, not Mime #7', () => {
   assert.ok(!eng.includes('Mime (#7)') && !app.includes('MIME (#7)'), 'no stale Mime unlock copy');
 });
 
-test('Daily Challenge unlocks after Monkey #10, not Teddy #5; Plinko stays Sumo #15', () => {
+test('Daily Challenge and Vault Arcade unlock after Monkey #10, not Teddy #5', () => {
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.ok(eng.includes('function challengeUnlocked(){return G.testMode||G.defeated.has(9)}'), 'daily gate is Monkey idx 9');
   assert.ok(app.includes('id="hubChallengeSub">DEFEAT THE MONKEY (#10) TO UNLOCK'), 'daily hub copy');
   assert.ok(!eng.includes('DAILY CHALLENGE unlocks after beating Grumpy Teddy'), 'no stale daily copy');
-  assert.ok(/function plinkoUnlocked\(\)\{return G\.testMode\|\|G\.defeated\.has\(14\)\}/.test(eng), 'plinko unlocks after Sumo idx 14');
+  assert.ok(/function plinkoUnlocked\(\)\{return G\.testMode\|\|G\.defeated\.has\(9\)\}/.test(eng), 'plinko unlocks after Monkey idx 9');
 });
 
 test('perfect slap bypasses mode crit gates (no crit damage)', () => {
@@ -846,7 +844,7 @@ test('new daily gate mechanics: alternate/combo/budget/perfect/phase/nth/opening
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(eng.includes('prevHand:G._lastCondHand'), 'engine passes prev hand');
   assert.ok(eng.includes('_condGate.dmgMult!==1'), 'engine applies bonus multipliers too');
-  assert.ok(eng.includes('rhythm:"Alternate left-right'), 'rhythm tip present');
+  assert.ok(!eng.includes('chReadyLine'), 'mini-game intro has no fight readiness');
 });
 
 test('every daily condition has rotating fight tips', () => {
@@ -856,8 +854,9 @@ test('every daily condition has rotating fight tips', () => {
     for (const t of tips) assert.ok(typeof t === 'string' && t.length > 15, `${c.id} tip too thin`);
   }
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
-  assert.ok(eng.includes('tipsForCondition(dc.cond)'), 'daily screen shows per-condition tips');
-  assert.ok(eng.includes('tap for more'), 'tips rotate on tap');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  assert.ok(!app.includes('READINESS') && !app.includes('FIGHT TIP'), 'mini-game intro has no fight UI');
+  assert.ok(app.includes('YOUR BEST') && eng.includes('miniBest'), 'mini-game intro shows best score');
 });
 
 test('Slap Mines: combinatorial math, cashout/bust/full-clear & hand slap anim', () => {
@@ -945,84 +944,193 @@ test('Slap Mines: combinatorial math, cashout/bust/full-clear & hand slap anim',
   assert.equal(rClear.embersWon, 0, 'embers come once at session exit, not per Mines clear');
 });
 
-test('Slap Wheel: fair segments, hand-slap spin physics & Monte Carlo EV', () => {
-  assert.deepEqual(normalizeWheelConfig({ bet: 500, risk: 'bad' }), { bet: 5000, risk: 'medium', minBet: 5000 });
-
-  for (const risk of WHEEL_RISKS) {
-    const segs = wheelSegments(risk);
-    assert.ok(segs.length >= 16);
-    for (const s of segs) {
-      assert.ok(s.mult === 0 || s.mult >= 1, `${risk} slice ${s.idx} has no 0.x clutter: ${s.mult}`);
-    }
-    const ev = wheelExpectedValue(risk);
-    const pRate = wheelProfitRate(risk);
-    assert.ok(Math.abs(ev - 0.875) < 1e-9, `${risk} exact EV=${ev} should equal 0.875`);
-    assert.ok(pRate >= 0.15 && pRate <= 0.19, `${risk} profit rate=${pRate} in [0.15, 0.19]`);
+test('Slap Crash: 92% EV at any cash-out, unrigged draw, auto-cash & Monte Carlo', () => {
+  assert.deepEqual(normalizeCrashConfig({ bet: 500, autoCash: 9 }), { bet: 5000, autoCash: 0, minBet: 5000 });
+  for (const m of [1, 1.5, 2, 3, 5, 10, 25, 100]) {
+    assert.ok(Math.abs(crashExpectedValue(m) - 0.92) < 1e-12, `crash EV at ${m}x exact 0.92`);
+    assert.ok(Math.abs(crashSurvivalProb(m) - 0.92 / m) < 1e-12);
   }
-
-  // Hand-slap spin physics -> exact landing on target segment
-  const wRun = createWheelRun({ bet: 20000, risk: 'high', unlockedWorlds: true });
-  const startRes = startWheelSpin(wRun, mulberry32(42));
-  assert.equal(startRes.ok, true);
-  assert.ok(wRun.slapAnim && wRun.spinning, 'wheel spin triggers hand slap animation');
-
-  let impactSeen = false;
-  let pegTicksTotal = 0;
-  let finalOut = null;
-  const rng = mulberry32(77);
-  for (let f = 0; f < 400; f++) {
-    const step = stepWheelRun(wRun, 1 / 60, rng);
-    if (step.slapImpact) impactSeen = true;
-    pegTicksTotal += step.pegTicks;
-    if (step.justFinished) { finalOut = step.result; break; }
+  assert.ok(crashPointFromRoll(0) < 1, 'lowest roll = instant crash');
+  assert.equal(crashPointFromRoll(0.999999), CRASH_MAX_MULT, 'cap 100x');
+  // Auto-cash settles at exact target when crash point allows
+  const run = createCrashRun({ bet: 10000, autoCash: 2 });
+  startCrashRun(run, () => 0.8); // crash = 0.92/0.2 = 4.6x
+  assert.ok(Math.abs(run.crashPoint - 4.6) < 1e-9);
+  let out = null;
+  for (let f = 0; f < 600 && !out; f++) { const st = stepCrashRun(run, 1 / 60, mulberry32(f)); if (st.justFinished) out = st.result; }
+  assert.equal(out.outcome, 'cashed'); assert.equal(out.mult, 2); assert.equal(out.coinsWon, 20000);
+  // Manual cash-out before crash; bust if crash point < 1
+  const r2 = createCrashRun({ bet: 10000 });
+  startCrashRun(r2, () => 0.9); // 9.2x
+  for (let f = 0; f < 60; f++) stepCrashRun(r2, 1 / 60, mulberry32(f));
+  const co = cashOutCrashRun(r2, mulberry32(3));
+  assert.equal(co.result.outcome, 'cashed'); assert.ok(co.result.mult > 1.2 && co.result.mult < 1.3);
+  const r3 = createCrashRun({ bet: 10000 });
+  startCrashRun(r3, () => 0.01); // instant crash
+  let out3 = null;
+  for (let f = 0; f < 60 && !out3; f++) { const st = stepCrashRun(r3, 1 / 60, mulberry32(f)); if (st.justFinished) out3 = st.result; }
+  assert.equal(out3.outcome, 'bust'); assert.equal(out3.coinsWon, 0);
+  // Monte Carlo: cash at 2x over 40k rounds -> ~92% EV, ~46% win rate
+  const rng = mulberry32(4242);
+  let ret = 0, wins = 0; const N = 40000;
+  for (let i = 0; i < N; i++) { const cp = crashPointFromRoll(rng()); if (cp >= 2) { ret += 2; wins++; } }
+  assert.ok(ret / N > 0.88 && ret / N < 0.96, `crash MC EV ${(ret / N).toFixed(3)}`);
+  assert.ok(wins / N > 0.44 && wins / N < 0.48, `crash MC win rate ${(wins / N).toFixed(3)}`);
+  // Ghost shadow: after cashing out early it climbs to the would-be
+  // crash point (display only, payout unchanged), in <=3s even at 100x
+  assert.ok(r2.ghostDur > 0 && r2.ghostDur <= 3, 'ghost duration bounded');
+  let ghostCrashed = false, prevGhost = r2.ghostMult;
+  for (let f = 0; f < 400 && !r2.ghostDone; f++) {
+    const st = stepCrashRun(r2, 1 / 60, mulberry32(f));
+    assert.ok(r2.ghostMult >= prevGhost - 1e-9, 'ghost only climbs');
+    prevGhost = r2.ghostMult;
+    if (st.ghostCrashed) ghostCrashed = true;
   }
-  assert.equal(impactSeen, true, 'hand slap impacts wheel rim before spin accelerates');
-  assert.ok(pegTicksTotal >= 20, `pointer ticks over rim pins (${pegTicksTotal})`);
-  assert.ok(finalOut && finalOut.seg.idx === startRes.targetIdx, 'wheel lands on exact rolled target slice');
-  assert.equal(wRun.spinning, false);
-  assert.equal(wheelSegmentAtAngle(wRun.angle, wRun.segments).idx, startRes.targetIdx);
-  assert.equal(finalOut.embersWon, 0, 'per-spin Wheel grants zero embers');
-  if (finalOut.jackpot) assert.equal(finalOut.gemsWon, WHEEL_JACKPOT_GEMS);
-
-  // 3000-spin Monte Carlo empirically matches 87.5% EV and 15-19% win frequency
-  const mcRng = mulberry32(9001);
-  const mcRun = createWheelRun({ bet: 10000, risk: 'medium' });
-  let totalBet = 0, totalReturn = 0, profits = 0;
-  const spins = 3000;
-  for (let s = 0; s < spins; s++) {
-    const sp = startWheelSpin(mcRun, mcRng);
-    const landed = mcRun.segments[sp.targetIdx];
-    mcRun.spinning = false;
-    const paid = Math.round(mcRun.config.bet * landed.mult);
-    totalBet += mcRun.config.bet;
-    totalReturn += paid;
-    if (paid > mcRun.config.bet) profits++;
-  }
-  const mcEv = totalReturn / totalBet;
-  const mcWin = profits / spins;
-  assert.ok(mcEv >= 0.78 && mcEv <= 0.97, `Wheel Monte Carlo EV ${(mcEv * 100).toFixed(1)}% in [78%, 97%]`);
-  assert.ok(mcWin >= 0.16 && mcWin <= 0.22, `Wheel Monte Carlo profit rate ${(mcWin * 100).toFixed(1)}% in [16%, 22%]`);
+  assert.equal(ghostCrashed, true, 'ghost crash event fires');
+  assert.ok(Math.abs(r2.ghostMult - r2.crashPoint) < 1e-9, 'ghost ends at crash point');
+  assert.equal(r2.coinsWon, Math.round(10000 * co.result.mult), 'ghost does not change payout');
+  const rBig = createCrashRun({ bet: 10000 });
+  startCrashRun(rBig, () => 0.999999); // 100x cap
+  for (let f = 0; f < 30; f++) stepCrashRun(rBig, 1 / 60, mulberry32(f));
+  cashOutCrashRun(rBig, mulberry32(1));
+  assert.ok(rBig.ghostDur <= 3, '100x ghost still finishes in 3s');
+  // No ghost on bust
+  assert.equal(r3.ghostDur, 0, 'bust has no ghost');
 });
 
-test('Wiring guards: Vault Arcade 3-game switcher, hand sprites & unified controls', () => {
+test('Slap Dice: 92% EV over/under at every chance, unrigged roll & Monte Carlo', () => {
+  assert.deepEqual(normalizeDiceConfig({ bet: 500, chance: 52, direction: 'x' }),
+    { bet: 5000, chance: 50, direction: 'under', minBet: 5000 });
+  assert.equal(normalizeDiceConfig({ chance: 1 }).chance, 5);
+  assert.equal(normalizeDiceConfig({ chance: 99 }).chance, 90);
+  for (let chance = 5; chance <= 90; chance += 5) {
+    assert.ok(Math.abs(diceExpectedValue(chance) - 0.92) < 1e-12, `dice EV chance ${chance} exact 0.92`);
+  }
+  assert.equal(diceMultiplier(50), 1.84);
+  assert.equal(diceMultiplier(5), 18.4);
+  assert.equal(diceThreshold({ chance: 30, direction: 'under' }), 30);
+  assert.equal(diceThreshold({ chance: 30, direction: 'over' }), 70);
+  assert.equal(diceIsWin(29.99, { chance: 30, direction: 'under' }), true);
+  assert.equal(diceIsWin(30, { chance: 30, direction: 'under' }), false);
+  assert.equal(diceIsWin(70.01, { chance: 30, direction: 'over' }), true);
+  // Full roll settles on the drawn value
+  const run = createDiceRun({ bet: 10000, chance: 50, direction: 'under' });
+  startDiceRoll(run, () => 0.25);
+  let out = null;
+  for (let f = 0; f < 200 && !out; f++) { const st = stepDiceRun(run, 1 / 60, mulberry32(f)); if (st.justFinished) out = st.result; }
+  assert.equal(out.roll, 25); assert.equal(out.outcome, 'won'); assert.equal(out.coinsWon, 18400);
+  // Jackpot gems at 10x+ payout
+  const rj = createDiceRun({ bet: 10000, chance: 5, direction: 'under' });
+  startDiceRoll(rj, () => 0.01);
+  let outj = null;
+  for (let f = 0; f < 200 && !outj; f++) { const st = stepDiceRun(rj, 1 / 60, mulberry32(f)); if (st.justFinished) outj = st.result; }
+  assert.equal(outj.jackpot, true); assert.equal(outj.gemsWon, DICE_JACKPOT_GEMS);
+  // Monte Carlo at 50% chance
+  const rng = mulberry32(777); let ret = 0, wins = 0; const N = 40000;
+  for (let i = 0; i < N; i++) { if (diceIsWin(rng() * 100, { chance: 50, direction: 'under' })) { ret += diceMultiplier(50); wins++; } }
+  assert.ok(ret / N > 0.89 && ret / N < 0.95, `dice MC EV ${(ret / N).toFixed(3)}`);
+  assert.ok(wins / N > 0.485 && wins / N < 0.515);
+  // Smooth display sweep: no random per-frame jumps, decelerates,
+  // lands exactly on the drawn roll
+  const rs = createDiceRun({ bet: 10000, chance: 50, direction: 'under' });
+  startDiceRoll(rs, () => 0.7373);
+  let prevDisp = rs.displayStart, maxJump = 0, earlyStep = 0, lateStep = 0, frames = 0;
+  while (rs.status === 'rolling' && frames < 300) {
+    stepDiceRun(rs, 1 / 60, mulberry32(frames));
+    frames++;
+    let jump = Math.abs(rs.displayRoll - prevDisp);
+    if (jump > 50) jump = 100 - jump; // wrap-around at 100
+    maxJump = Math.max(maxJump, jump);
+    if (frames === 5) earlyStep = jump;
+    if (rs.status === 'rolling') lateStep = jump;
+    prevDisp = rs.displayRoll;
+  }
+  assert.ok(maxJump < 12, `dice display max frame jump ${maxJump.toFixed(2)} (was random 0-100)`);
+  assert.ok(lateStep < earlyStep, 'dice sweep decelerates into the result');
+  assert.equal(rs.displayRoll, rs.roll, 'dice display lands exactly on roll');
+});
+
+test('Wiring guards: Daily Challenge strict no-revive/no-boost & Hub/Leaderboard replacements', () => {
+  const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+
+  // Daily Challenge forbids revives, close-boss revive, 2x ad dmg boost, and slap coins
+  assert.ok(eng.includes('function reviveFight(){if(isChallengeFight())return;'), 'reviveFight blocks Daily Challenge');
+  assert.ok(eng.includes('!isChallengeFight()?null:bossCloseReviveInfo(win)') || eng.includes('isChallengeFight()?null:bossCloseReviveInfo(win)'), 'boss close revive disabled in Daily Challenge');
+  assert.ok(eng.includes('!win&&!isChallengeFight()&&e&&!_brInfo'), 'regular ad revive hidden in Daily Challenge');
+  assert.ok(eng.includes('fm.type==="challenge"))return false'), 'adDmgBoostActive excludes challenge mode');
+  assert.ok(eng.includes('fm.type==="challenge"') && eng.includes('slapCoinGain'), 'challenge pays Gems only, no slap coins');
+  assert.ok(eng.includes('"challenge_retry"') && eng.includes('DAILY_CAPS.challengeRetry'), 'challenge retries gated by rewarded ad & daily cap');
+
+  // End-card retry & 2x coins disabled in Daily Challenge
+  assert.ok(eng.includes('FM3&&FM3.type==="challenge"') && eng.includes('CHALLENGE FAILED'), 'challenge end card handles retry/exhausted state cleanly');
+
+  // Un-debuffed scaling guard in spawnEnemy and challenge preview
+  assert.ok(eng.includes('_suppressMods=true;'), 'level scaling reads un-debuffed player DPS/HP');
+
+  // Hub UI cards replaced Boss Rush / Endless / Tournament
+  assert.ok(app.includes('id="hubChallengeCard"'), 'Hub renders featured Daily Challenge card');
+  assert.ok(app.includes('id="hubPrizeCard"'), 'Hub renders Prize Fight card');
+  assert.ok(app.includes('id="hubPlinkoCard"'), 'Hub renders Vault Plinko card');
+  assert.ok(app.includes('id="plinkoOverlay"') && app.includes('id="plinkoCanvas"'), 'Plinko modal and canvas exist');
+  // Vault final light spacious theme (dark cabinet/lobby removed); exit ad, rows stepper & max controls wired
+  assert.ok(!app.includes('data-vtheme-btn') && !css.includes('[data-vtheme='), 'Vault dark layout picker removed, single light theme');
+  assert.ok(css.includes('Vault Arcade FINAL light spacious') && eng.includes('"#fff8ea","#fff8ea","#fff8ea"'), 'Vault plain light cream board, no dark/green felt');
+  const renderer = fs.readFileSync(new URL('../src/game/plinkoRenderer.js', import.meta.url), 'utf8');
+  assert.ok(!renderer.includes('drawPlinkoSideDecor') && !css.includes('radial-gradient(circle 120px at 8% 12%'), 'Vault background plain: no bunting/confetti/stars/coin stacks/blobs/dot grid');
+  assert.ok(eng.includes('G.plinkoExitAdPending=true'), 'Plinko finish arms exit ad, shows result ad-free');
+  assert.ok(eng.includes('onPrimary:()=>exitPlinkoToHub()'), 'Plinko result exit fires the ad');
+  assert.ok(eng.includes('function settlePlinkoAndExit()'), 'mid-drop exit settles balls, winnings kept');
+  assert.ok(app.includes('id="pkHistory"') && app.includes('id="pkNetVal"') && app.includes('id="pkBetMax"'), 'Plinko NET HUD, history ribbon, MAX bet wired');
+  assert.ok(app.includes('id="pkRowsMinus"') && app.includes('id="pkRowsPlus"') && app.includes('id="pkRowsVal"'), 'rows 8-16 stepper wired');
+  assert.ok(!eng.includes('setPlinkoAim') && !app.includes('Drag board to aim'), 'no aim: centre drop only');
+  assert.ok(eng.includes('outer 850× jackpot'), 'hub copy max multiplier 850x');
+  assert.ok(eng.includes('function creditPlinkoRunDelta(') && eng.includes('function completePlinkoDrop('), 'Plinko credits coins/gems in real time & restores config post-drop');
+  assert.ok(css.includes('#plinkoOverlay .pk-card.pk-playing .pk-config'), 'Plinko CSS hides config panel during drops');
+  assert.equal(app.includes('id="hubTournamentCard"'), false, 'old Slap Tournament Hub card removed');
+  assert.equal(app.includes('id="tournamentOverlay"'), false, 'old Tournament overlay removed');
+  assert.equal(app.includes('id="hubEndlessCard"'), false, 'old Endless Hub card removed');
+  assert.equal(app.includes('id="hubRushCard"'), false, 'old Boss Rush Hub card removed');
+
+  // Weekly Leaderboard defaults to Prize Fight and Firestore rules permit 'prize'
+  assert.equal(normalizeBoard(), 'prize');
+  assert.equal(normalizeBoard('prize'), 'prize');
+  assert.equal(normalizeBoard('blitz'), 'blitz');
+  assert.ok(rules.includes("'prize'"), 'firestore.rules permits prize board');
+});
+
+test('pause menu lists enemy status effects with descriptions', () => {
+  const src = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
+  assert.match(src, /e\.trait\)\{const _td=traitForIdx/);
+  assert.match(src, /"STUNNED","Cannot act/);
+  assert.match(src, /INCOMING","Boss special telegraphing/);
+  assert.match(src, /enemystun:"Stunned:/);
+  assert.match(src, /No active effects/);
+});
+
+test('Wiring guards: Vault Arcade 4-game switcher, hand sprites & unified controls', () => {
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
 
   assert.ok(app.includes('id="vaGameTabs"'), 'Vault Arcade tab switcher present in App.jsx');
-  assert.ok(app.includes('id="minesCanvas"') && app.includes('id="wheelCanvas"'), 'Mines & Wheel canvases present');
-  assert.ok(app.includes('id="mnCashBtn"') && app.includes('id="whSpinBtn"'), 'Mines Cash Out & Wheel Spin buttons present');
-  assert.ok(eng.includes('function drawVaultHand(') && eng.includes('function drawMinesBoard(') && eng.includes('function drawWheelBoard('), 'shared hand drawer and game renderers exist');
+  assert.ok(app.includes('id="minesCanvas"') && app.includes('id="crashCanvas"') && app.includes('id="diceCanvas"'), 'Mines/Crash/Dice canvases present');
+  assert.ok(app.includes('id="mnCashBtn"') && app.includes('id="crCashBtn"') && app.includes('id="dcRollBtn"'), 'Cash Out & Roll buttons present');
+  assert.ok(!app.includes('wheelCanvas') && !eng.includes('drawWheelBoard'), 'Wheel removed');
+  assert.ok(eng.includes('function drawVaultHand(') && eng.includes('function drawMinesBoard(') && eng.includes('function drawCrashBoard(') && eng.includes('function drawDiceBoard('), 'shared hand drawer and game renderers exist');
   assert.ok(eng.includes('function switchVaultGame(') && eng.includes('function settlePlinkoAndExit('), 'Vault game switcher and unified exit settlement exist');
-  assert.ok(css.includes('.va-tabs') && css.includes('#minesCanvas') && css.includes('#wheelCanvas'), 'Vault Arcade CSS rules present');
+  assert.ok(css.includes('.va-tabs') && css.includes('#minesCanvas') && css.includes('#crashCanvas') && css.includes('#diceCanvas'), 'Vault Arcade CSS rules present');
 });
 
-test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', () => {
+test('Vault Arcade anti-exploit & shared limits across Plinko, Mines, Crash & Dice', () => {
   assert.deepEqual(VAULT_LIMITS, {
     maxSessionPlays: 10,
     maxSessionGems: 6,
     maxDailyGems: 12,
     maxSessionEmbers: 3,
+    maxDailyEmbers: 6,
     minBet: 5000,
     maxMinesMult: 400,
     cooldownMs: 3600000,
@@ -1043,79 +1151,64 @@ test('Vault Arcade anti-exploit & shared limits across Plinko, Mines & Wheel', (
   assert.equal(vaultCappedGems({ requested: 2, wager: 25000, frontierBounty: 100000, sessionGems: 0, dailyGems: 12 }), 0, 'daily cap exhausted');
 
   // Single-shot Ember grants
-  assert.equal(vaultSessionEmbers({ runs: 1, jackpotsHit: 0 }, false), 0, 'locked worlds earn 0 embers');
-  assert.equal(vaultSessionEmbers({ runs: 0, jackpotsHit: 1 }, true), 0, '0-play visit earns 0 embers');
-  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 0, totalCost: 5000 }, true), 1);
-  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2, totalCost: 5000 }, true), 3);
-  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2, totalCost: 50000 }, true, 1000000), 0, 'min-bet session at endgame frontier earns 0 embers');
-  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2, totalCost: 250000 }, true, 1000000), 3, 'wager-gated session earns embers');
+  assert.equal(vaultSessionEmbers({ runs: 1, qualifiedJackpotsHit: 0 }, false), 0, 'locked worlds earn 0 embers');
+  assert.equal(vaultSessionEmbers({ runs: 0, qualifiedJackpotsHit: 1 }, true), 0, '0-play visit earns 0 embers');
+  assert.equal(vaultSessionEmbers({ runs: 3, qualifiedJackpotsHit: 0, totalCost: 5000 }, true), 1);
+  assert.equal(vaultSessionEmbers({ runs: 3, jackpotsHit: 2, qualifiedJackpotsHit: 0, totalCost: 250000 }, true, 1000000), 1, 'min-bet jackpot cannot unlock +3 ember bonus');
+  assert.equal(vaultSessionEmbers({ runs: 3, qualifiedJackpotsHit: 2, totalCost: 5000 }, true), 3);
+  assert.equal(vaultSessionEmbers({ runs: 3, qualifiedJackpotsHit: 2, totalCost: 50000 }, true, 1000000), 0, 'min-bet session at endgame frontier earns 0 embers');
+  assert.equal(vaultSessionEmbers({ runs: 3, qualifiedJackpotsHit: 2, totalCost: 250000 }, true, 1000000), 3, 'wager-gated session earns embers');
+  assert.equal(vaultSessionEmbers({ runs: 3, qualifiedJackpotsHit: 2, totalCost: 250000 }, true, 1000000, 6), 0, 'daily ember cap respected');
 
   // Engine & UI wiring guards
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   assert.ok(app.includes('id="vaPlaysPill"') && app.includes('id="mnLadder"'), 'plays remaining pill & Mines ladder present');
   assert.ok(eng.includes('function consumeVaultPlay(') && eng.includes('function grantVaultCappedGems('), 'anti-exploit play/gem gates wired');
-  assert.ok(eng.includes('vaultSessionEmbers(') && eng.includes('wrun._recorded=true'), 'once-per-session embers & single-record Wheel guard wired');
-  assert.ok(eng.includes('minesCfg:G.minesCfg') && eng.includes('wheelCfg:G.wheelCfg'), 'Mines & Wheel configs persisted in Save.store()');
-  assert.ok(eng.includes('if(!G.testMode&&!(G.plinkoReadyAt>Date.now()))'), '1h cooldown armed immediately on first play');
+  assert.ok(eng.includes('vaultSessionEmbers(') && eng.includes('run._recorded=true'), 'once-per-session embers & single-record guard wired');
+  assert.ok(eng.includes('minesCfg:G.minesCfg') && eng.includes('crashCfg:G.crashCfg') && eng.includes('diceCfg:G.diceCfg'), 'Mines/Crash/Dice configs persisted in Save.store()');
+  assert.ok(eng.includes('if(!G.testMode&&!(G.plinkoReadyAt>trustedNowMs()))'), '1h cooldown armed immediately on first play');
 });
 
-test('Vault ads: Mines every 3 cashouts or 5 losses, Wheel every 5th spin', () => {
-  assert.equal(MINES_AD_EVERY_CASHOUTS, 3);
-  assert.equal(MINES_AD_EVERY_LOSSES, 5);
-  assert.equal(WHEEL_AD_EVERY_SPINS, 5);
-  const sess = { pendingAds: 0, ...createVaultAdCadence() };
-  assert.equal(noteMinesResult(sess, 'cashout'), 0);
-  assert.equal(noteMinesResult(sess, 'loss'), 0);
-  assert.equal(noteMinesResult(sess, 'cashout'), 0);
-  assert.equal(noteMinesResult(sess, 'cashout'), 1, '3rd cashout queues ad');
-  assert.equal(sess.pendingAds, 1);
-  assert.equal(sess.minesCashouts, 0, 'both counters reset on trigger');
-  assert.equal(sess.minesLosses, 0, 'loss counter reset too');
-  for (let i = 0; i < 4; i++) assert.equal(noteMinesResult(sess, 'loss'), 0);
-  assert.equal(noteMinesResult(sess, 'loss'), 1, '5th loss queues ad');
-  assert.equal(sess.pendingAds, 2);
-  // Mixed: losses first to 4, then cashouts trigger and wipe losses.
-  for (let i = 0; i < 4; i++) noteMinesResult(sess, 'loss');
-  noteMinesResult(sess, 'cashout'); noteMinesResult(sess, 'cashout');
-  assert.equal(noteMinesResult(sess, 'cashout'), 1);
-  assert.equal(sess.minesLosses, 0);
+test('Vault ads: each game counted separately, ad every 5th own play; shared session', () => {
+  assert.equal(MINES_AD_EVERY_PLAYS, 5);
+  assert.equal(CRASH_AD_EVERY_PLAYS, 5);
+  assert.equal(DICE_AD_EVERY_PLAYS, 5);
+  assert.equal(PLINKO_AD_EVERY_PLAYS, 5);
+  // One shared session object, four independent counters: mixing
+  // games never advances another game's cadence.
+  const sess = { pendingAds: 0, ...createPlinkoAdCadence(), ...createVaultAdCadence() };
+  for (let i = 0; i < 4; i++) assert.equal(noteMinesResult(sess, i % 2 ? 'loss' : 'cashout'), 0);
+  for (let i = 0; i < 4; i++) assert.equal(noteCrashResult(sess), 0);
+  for (let i = 0; i < 4; i++) assert.equal(noteDiceResult(sess), 0);
+  for (let i = 0; i < 4; i++) assert.equal(notePlinkoPlayPress(sess), 0);
+  assert.equal(sess.pendingAds, 0, '4+4+4+4 mixed plays queue nothing: counters are per-game');
+  assert.equal(noteMinesResult(sess, 'loss'), 1, '5th Mines play queues ad');
+  assert.equal(noteCrashResult(sess), 1, '5th Crash play queues ad');
+  assert.equal(noteDiceResult(sess), 1, '5th Dice play queues ad');
+  assert.equal(notePlinkoPlayPress(sess), 1, '5th Plinko play queues ad');
+  assert.equal(sess.pendingAds, 4);
+  assert.equal(sess.minesPlays, 5); assert.equal(sess.crashPlays, 5);
+  assert.equal(sess.dicePlays, 5); assert.equal(sess.plays, 5);
+  for (let i = 0; i < 4; i++) noteCrashResult(sess);
+  assert.equal(noteCrashResult(sess), 1, '10th Crash play queues next ad');
+  assert.equal(noteMinesResult(sess, 'bogus'), 0, 'unknown outcome ignored');
   // Ads-removed: counters still cycle, nothing queues.
   const noAds = { pendingAds: 0, ...createVaultAdCadence() };
-  for (let i = 0; i < 3; i++) assert.equal(noteMinesResult(noAds, 'cashout', false), 0);
+  for (let i = 0; i < 5; i++) { noteMinesResult(noAds, 'cashout', false); noteCrashResult(noAds, false); noteDiceResult(noAds, false); }
   assert.equal(noAds.pendingAds, 0);
-  assert.equal(noteMinesResult(noAds, 'bogus'), 0, 'unknown outcome ignored');
-  // Wheel: every 5th completed spin.
-  const wh = { pendingAds: 0, ...createVaultAdCadence() };
-  for (let i = 0; i < 4; i++) assert.equal(noteWheelSpin(wh), 0);
-  assert.equal(noteWheelSpin(wh), 1, '5th spin queues ad');
-  for (let i = 0; i < 4; i++) assert.equal(noteWheelSpin(wh), 0);
-  assert.equal(noteWheelSpin(wh), 1, '10th spin queues next ad');
-  assert.equal(wh.pendingAds, 2);
-  const whNo = { pendingAds: 0, ...createVaultAdCadence() };
-  for (let i = 0; i < 5; i++) assert.equal(noteWheelSpin(whNo, false), 0);
-  assert.equal(whNo.pendingAds, 0);
-  // Engine wiring.
+  // Engine wiring: Crash/Dice share the 10-play session (not unlimited).
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
-  assert.ok(eng.includes('noteMinesResult(sess,run.status==="bust"?"loss":"cashout",plinkoPlayAdsAllowed())'),
-    'Mines results counted at settle');
-  assert.ok(eng.includes('noteWheelSpin(sess,plinkoPlayAdsAllowed())'), 'Wheel spins counted at finish');
-  assert.ok(eng.includes('maybeShowPlinkoPlayAd(null)'), 'Mines/Wheel ads polled between rounds');
-  assert.ok(eng.includes('isVaultRoundActive())return false; // Mines/Wheel ads also wait'),
-    'ads never interrupt an active Mines/Wheel round');
-  assert.ok(eng.includes('queued Mines ad first') && eng.includes('queued Wheel ad first'),
-    'next Mines/Wheel play blocked until queued ad shows');
-  // Cadence ads are exempt from the 5-min timed gap: enforcing it left
-  // PLAY stuck on AD BREAK with no ad showing (owner 2026-12-19).
+  assert.ok(eng.includes('noteMinesResult(sess,run.status==="bust"?"loss":"cashout",plinkoPlayAdsAllowed())'), 'Mines counted at settle');
+  assert.ok(eng.includes('noteCrashResult(sess,plinkoPlayAdsAllowed())'), 'Crash counted at settle');
+  assert.ok(eng.includes('noteDiceResult(sess,plinkoPlayAdsAllowed())'), 'Dice counted at settle');
+  assert.ok(eng.includes('isVaultRoundActive())return false; // Mines/Crash/Dice ads also wait'), 'ads never interrupt active round');
+  assert.ok(eng.includes('queued Crash ad first') && eng.includes('queued Dice ad first'), 'next play blocked until queued ad shows');
+  assert.ok(!eng.includes('∞ SPINS') && !eng.includes('game==="wheel"'), 'no unlimited bypass left');
+  const crashHud = eng.slice(eng.indexOf('function updateCrashHud'), eng.indexOf('function updateDiceHud'));
+  assert.ok(crashHud.includes('SESSION DONE'), 'Crash shows session-done gate');
   const maybeFn = eng.slice(eng.indexOf('function maybeShowPlinkoPlayAd'), eng.indexOf('function vaultFrontierBounty'));
   assert.ok(!maybeFn.includes('canShowTimedInterstitial'), 'Vault cadence ad not blocked by timed gap');
-  assert.ok(eng.includes('VAULT_AD_MAX_STUCK_MS=9500'), 'Vault ad hard watchdog <=10s');
-  assert.ok(maybeFn.includes('vaultAdRecover'), 'Vault watchdog force-recovers button + ad lock');
-  assert.ok(eng.includes('forceRecoverInterstitial'), 'Ads force-recovery settles pending interstitial');
-  assert.ok(eng.includes('Interstitial attempt timed out'), '9s attempt deadline for hung prepare/show');
-  const bridge = fs.readFileSync(new URL('../src/services/nativeBridge.js', import.meta.url), 'utf8');
-  assert.ok(bridge.includes('forceSettleInterstitial') && bridge.includes('isInterstitialPresented'), 'bridge presented flag + force settle');
-  assert.ok(bridge.includes('refusing overlap'), 'bridge never overwrites a pending interstitial callback');
 });
 
 test('Vault Plinko dispenser box: crank releases balls from the chute', () => {
@@ -1204,8 +1297,9 @@ test('Vault loophole audit: unified gem cap, wager gates, bet cap, celebrations'
       assert.ok(ev <= 0.882, `mines EV bombs=${bombs} opened=${opened} ev=${ev}`);
     }
   }
-  // Wheel EV 87.5% all risks
-  for (const risk of WHEEL_RISKS) assert.ok(Math.abs(wheelExpectedValue(risk) - 0.875) < 1e-9, risk);
+  // Crash/Dice EV exactly 92%
+  for (const m of [1.5, 2, 5, 25]) assert.ok(Math.abs(crashExpectedValue(m) - 0.92) < 1e-12);
+  for (let chance = 5; chance <= 90; chance += 5) assert.ok(Math.abs(diceExpectedValue(chance) - 0.92) < 1e-12);
 
   // Celebration tiers
   assert.equal(vaultCelebrationFor(400, 'mines', true).word, 'VAULT CLEAR!');
@@ -1213,10 +1307,12 @@ test('Vault loophole audit: unified gem cap, wager gates, bet cap, celebrations'
   assert.equal(vaultCelebrationFor(8, 'mines').word, 'BIG WIN!');
   assert.equal(vaultCelebrationFor(4, 'mines').tier, 1);
   assert.equal(vaultCelebrationFor(2, 'mines'), null);
-  assert.equal(vaultCelebrationFor(12, 'wheel').word, 'JACKPOT!');
-  assert.equal(vaultCelebrationFor(6, 'wheel').tier, 2);
-  assert.equal(vaultCelebrationFor(3.5, 'wheel').tier, 1);
-  assert.equal(vaultCelebrationFor(2, 'wheel'), null);
+  assert.equal(vaultCelebrationFor(30, 'crash').word, 'JACKPOT!');
+  assert.equal(vaultCelebrationFor(12, 'crash').tier, 2);
+  assert.equal(vaultCelebrationFor(3.5, 'crash').tier, 1);
+  assert.equal(vaultCelebrationFor(2, 'crash'), null);
+  assert.equal(vaultCelebrationFor(18.4, 'dice').word, 'JACKPOT!');
+  assert.equal(vaultCelebrationFor(6, 'dice').tier, 2);
   const run = { particles: [], shakeT: 0 };
   spawnVaultConfetti(run, 230, 200, 3, () => 0.5);
   assert.equal(run.particles.length, 92);
@@ -1227,9 +1323,15 @@ test('Vault loophole audit: unified gem cap, wager gates, bet cap, celebrations'
   assert.ok(eng.includes('run.gemWagerOk=total>=vaultMinGemWager'), 'Plinko gem wager gate wired');
   assert.ok(!eng.includes('Max bet'), 'no bet cap UI');
   assert.ok(eng.includes('attachVaultCelebration(run,"mines"'), 'Mines celebration wired');
-  assert.ok(eng.includes('attachVaultCelebration(wrun,"wheel"'), 'Wheel celebration wired');
+  assert.ok(eng.includes('attachVaultCelebration(run,"crash"') && eng.includes('attachVaultCelebration(run,"dice"'), 'Crash/Dice celebrations wired');
   assert.ok(eng.includes('drawVaultCelebration(c,run,MINES_W,MINES_H)'), 'Mines big word drawn');
-  assert.ok(eng.includes('drawVaultCelebration(c,run,WHEEL_W,WHEEL_H)'), 'Wheel big word drawn');
+  assert.ok(eng.includes('drawVaultCelebration(c,run,CRASH_W,CRASH_H)') && eng.includes('drawVaultCelebration(c,run,DICE_W,DICE_H)'), 'Crash/Dice big words drawn');
+  // Emoji back (2026-12-27), icon sizing cap kept, no medallion hub
+  const ui = fs.readFileSync(new URL('../src/game/uiIcons.js', import.meta.url), 'utf8');
+  assert.ok(ui.includes("gem: '💎'") && ui.includes("coin: '🪙'"), 'emoji currency back');
+  assert.ok(!eng.includes('wheel-hub.webp') && !eng.includes('drawWheelBoard'), 'wheel fully removed');
+  const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.ok(css.includes('img.ui-ico-img{width:1.25em!important'), 'icon sizing fix kept');
 });
 
 
@@ -1258,9 +1360,9 @@ test('reset wipes Plinko runs; impossible pre-Sumo runs migrated out (achievemen
     'G.ownedFinishers=[]', 'G.autoSlap=false', 'G.groupRewards=[]', 'G.achievements=[]', 'G.stats=defaultStats()']) {
     assert.ok(reset.includes(frag), 'doReset missing ' + frag);
   }
-  // Load migration: runs>0 before Sumo (#15) defeated and no prestige is
+  // Load migration: runs>0 before Monkey (#10) defeated and no prestige is
   // impossible legitimately -> clear runs + unclaimed Plinko achievements.
-  assert.ok(eng.includes('G.plinko.runs>0&&!G.defeated.has(14)&&!(saved.prestigeCount>0)'));
+  assert.ok(eng.includes('G.plinko.runs>0&&!G.defeated.has(9)&&!(saved.prestigeCount>0)'));
   assert.ok(eng.includes('id.indexOf("L_bossRush_")!==0||G.claimedAchievements.indexOf(id)>=0'));
   // Plinko ladder reads the runs counter at 1/5/15.
   assert.ok(eng.includes('["bossRush","Bosses & Elites",()=>((G.plinko&&G.plinko.runs)||0)'));
@@ -1280,7 +1382,7 @@ test('Audit regressions: back button overlays, Prize bust/revive, Daily stabilit
 
   // 2. switchTab settles Vault rounds silently and keeps active Prize Fight runs intact
   assert.ok(eng.includes('function settleVaultSilent()'), 'silent Vault settlement helper exists');
-  assert.ok(eng.includes('if(_plinkoRun||_minesRun||_wheelRun||_plinkoSession)settleVaultSilent()'), 'switchTab settles Vault');
+  assert.ok(eng.includes('if(_plinkoRun||_minesRun||_crashRun||_diceRun||_plinkoSession)settleVaultSilent()'), 'switchTab settles Vault');
   assert.ok(eng.includes('if(_plinkoSession&&_plinkoSession.adShowing)return;settlePlinkoAndExit()'), 'Vault backdrop respects adShowing');
 
   // 3. Prize Fight bust consolation waits until exit/reload (no Revive double-dip) & run persists
@@ -1290,8 +1392,8 @@ test('Audit regressions: back button overlays, Prize bust/revive, Daily stabilit
   assert.ok(eng.includes('G._pendingPrizeBust=null;if(G.fightMode._preBustRun)'), 'reviveFight restores Prize run without double-dip');
 
   // 4. Daily Challenge World foe preview, stability mid-day, badge visibility, refill wiring & midnight guard
-  assert.ok(eng.includes('const fo=modeEnemyDef(dc.challengerIdx);'), 'Daily modal resolves World foes');
-  assert.ok(eng.includes('const tfo=modeEnemyDef(tm.challengerIdx);'), 'Daily tomorrow preview resolves World foes');
+  assert.ok(eng.includes('const mg=miniGameForDate(dc.dateKey);'), 'Daily modal resolves mini-game');
+  assert.ok(eng.includes('const tm=miniGameForDate(todayKey(1));'), 'Daily tomorrow preview resolves mini-game');
   assert.ok(eng.includes('triggerDailyRetryAd()'), 'hubChallengeRefill wired to retry ad');
   assert.ok(eng.includes('_nb(chCard,null,challengeUnlocked()&&!modeWasPlayed("challenge"))'), 'hubChallengeBadge stays visible after first play');
   assert.ok(eng.includes('function modeNeedsRefill(mode)'), 'refillModeWithAd guards already-ready modes');
@@ -1326,7 +1428,7 @@ test('Audit regressions: back button overlays, Prize bust/revive, Daily stabilit
   assert.ok(!eng.includes('& Boss Rush Mode!'));
   assert.ok(!app.includes('never in Endless, Boss Rush or Blitz'));
   assert.ok(!titles.includes('Plinko 30× Jackpot'));
-  assert.ok(eng.includes('Special Modes (re-unlock at #10 / #15)'));
+  assert.ok(eng.includes('Special Modes (re-unlock at #10)'));
   assert.ok(eng.includes('if(G.tab!=="battle")return;G.__meAdBypass=true;'));
 });
 
@@ -1335,7 +1437,7 @@ test('Hard repeat pays 0, displayed payout matches base, peg audio soft', () => 
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   assert.ok(eng.includes('const hardRepeatPayout=isHardPayout&&hardAlreadyCleared(e.idx,e.world,e.wslot)'));
   assert.ok(eng.includes('let payout=hardRepeatPayout?0:'));
-  assert.ok(eng.includes('HARD \u2713 \u00b7 0'), 'hard button shows 0 coins after clear');
+  assert.ok(eng.includes('HARD [[ico:check]] \u00b7 0'), 'hard button shows 0 coins after clear');
   assert.ok(eng.includes('expectedFightCoins(e).total'), 'stage row shows expected payout not raw bounty');
   assert.ok(!eng.includes("fmtNum(e.bounty)+'</span>'+specTag"), 'raw bounty no longer displayed');
   assert.ok(eng.includes('function expectedFightCoins'), 'display helper exists');

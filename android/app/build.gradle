@@ -7,8 +7,8 @@ android {
         applicationId "com.idleslapper.game"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 44
-        versionName "3.5.1"
+        versionCode 54
+        versionName "3.5.9"
         multiDexEnabled true
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -50,6 +50,8 @@ android {
         release {
             if (signingConfigs.release.storeFile != null && signingConfigs.release.storePassword != null) {
                 signingConfig signingConfigs.release
+            } else if (gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") }) {
+                throw new GradleException("Release signing credentials missing: configure keystore.properties or KEYSTORE_PASSWORD.")
             }
             minifyEnabled true
             shrinkResources true

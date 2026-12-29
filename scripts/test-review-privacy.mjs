@@ -46,10 +46,10 @@ await t('deletion: leaderboard entries deleted both boards per week', async () =
   _setLbSessionForTest(null);
 });
 
-await t('deletion: offline session is a clean no-op', async () => {
+await t('deletion: offline session fails closed honestly', async () => {
   _setLbSessionForTest(null);
   const r = await deleteMyLeaderboardEntries(['2026-12-21']);
-  assert.equal(r.ok, true); assert.equal(r.deleted, 0);
+  assert.equal(r.ok, false); assert.equal(r.reason, 'offline'); assert.equal(r.deleted, 0);
 });
 
 console.log(`\n${passed}/5 passed`);

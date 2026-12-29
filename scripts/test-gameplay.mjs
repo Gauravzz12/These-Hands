@@ -253,7 +253,7 @@ test('hand speed cap (0.80s/hand) + power curve + overflow scaling', () => {
 
 test('no impossible attribute-level achievements + purple belt no double-dip', () => {
   const maxAttrSum = Object.values(CONFIG.attrs).reduce((sum, a) => sum + (a.maxLevel || 0), 0);
-  assert.equal(maxAttrSum, 517);
+  assert.equal(maxAttrSum, 499);
 
   const eng = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
   const upgLine = eng.split(/\r?\n/).find((l) => l.includes('["upgrades","Level & Upgrades"'));

@@ -17,7 +17,7 @@
 //   teaserDays: 3,                            // banner teaser before start
 //   theme: { accent:'#hex', accent2:'#hex', banner:'/mode-cards/x.webp' },
 //   costumes: {                               // overlay on enemy sprite
-//     default: { emoji:'🎩' } | { src:'/fx/hat.webp' },
+//     default: { emoji:'[[ico:hat]]' } | { src:'/fx/hat.webp' },
 //     byIdx: { 9: {...} }, byName: {...}, byGroup: {...},
 //     // overlay fields: anchor:{x:0,y:0.02} (x -0.5..0.5 of sprite width,
 //     // y 0=top..1=feet), scale (fraction of sprite height), rotation (rad)
@@ -40,7 +40,7 @@ export const EVENT_COUNTERS = [
   'eventStageWins',
   'perfects',      // perfect slaps landed
   'dailyWins',     // Daily Challenge won
-  'vaultPlays',    // Vault Arcade play consumed (Plinko/Mines/Wheel)
+  'vaultPlays',    // Vault Arcade play consumed (Plinko/Mines/Crash/Dice)
   'prizeFloors',   // Prize Fight floor cleared
   'blitzTier3',    // Golden Blitz run reaching tier >= 3
   'anomalyWins',   // Street Brawl anomaly fight won
@@ -57,38 +57,38 @@ export const SPECIAL_EVENTS = [];
 export const TEST_EVENT = {
   id: 'event_test',
   name: 'TEST FESTIVAL',
-  ico: '🧪',
+  ico: '[[ico:flask]]',
   tagline: 'Framework test event — not for players',
   start: '2000-01-01',
   end: '2000-01-07',
   teaserDays: 3,
   theme: { accent: '#7c3aed', accent2: '#06b6d4', banner: null },
   costumes: {
-    default: { emoji: '🎩', anchor: { x: 0, y: 0.0 }, scale: 0.42 },
-    byIdx: { 9: { emoji: '🍌', anchor: { x: 0.1, y: 0.02 }, scale: 0.4 } },
+    default: { emoji: '[[ico:hat]]', anchor: { x: 0, y: 0.0 }, scale: 0.42 },
+    byIdx: { 9: { emoji: '[[ico:banana]]', anchor: { x: 0.1, y: 0.02 }, scale: 0.4 } },
   },
   boss: {
-    enemyIdx: 14, name: 'TEST BOSS', ico: '🧪', difficulty: 'hard',
+    enemyIdx: 14, name: 'TEST BOSS', ico: '[[ico:flask]]', difficulty: 'hard',
     hpMult: 1.2, atkMult: 1.0, bountyFrontierMult: 2,
-    costume: { emoji: '👑', anchor: { x: 0, y: -0.02 }, scale: 0.5 },
+    costume: { emoji: '[[ico:crown]]', anchor: { x: 0, y: -0.02 }, scale: 0.5 },
   },
   stages: [
     { id: 'test_stage_1', name: 'TEST STAGE 1', enemyIdx: 4, difficulty: 'normal', bountyFrontierMult: 1 },
     { id: 'test_stage_2', name: 'TEST STAGE 2', enemyIdx: 9, difficulty: 'hard', bountyFrontierMult: 1.5 },
   ],
   missions: [
-    { id: 'test_defeats', ico: '🥊', name: 'Defeat 5 enemies', counter: 'defeats', target: 5, tokens: 10 },
-    { id: 'test_perfects', ico: '🎯', name: 'Land 3 perfect slaps', counter: 'perfects', target: 3, tokens: 10 },
-    { id: 'test_boss', ico: '🧪', name: 'Beat the Test Boss', counter: 'bossWins', target: 1, tokens: 15 },
-    { id: 'test_vault', ico: '🎰', name: 'Play Vault Arcade 2×', counter: 'vaultPlays', target: 2, tokens: 8 },
-    { id: 'test_daily', ico: '🌅', name: 'Win a Daily Challenge', counter: 'dailyWins', target: 1, tokens: 12 },
+    { id: 'test_defeats', ico: '[[ico:glove]]', name: 'Defeat 5 enemies', counter: 'defeats', target: 5, tokens: 10 },
+    { id: 'test_perfects', ico: '[[ico:target]]', name: 'Land 3 perfect slaps', counter: 'perfects', target: 3, tokens: 10 },
+    { id: 'test_boss', ico: '[[ico:flask]]', name: 'Beat the Test Boss', counter: 'bossWins', target: 1, tokens: 15 },
+    { id: 'test_vault', ico: '[[ico:slot]]', name: 'Play Vault Arcade 2×', counter: 'vaultPlays', target: 2, tokens: 8 },
+    { id: 'test_daily', ico: '[[ico:sunrise]]', name: 'Win a Daily Challenge', counter: 'dailyWins', target: 1, tokens: 12 },
   ],
   shop: [
-    { id: 'test_skin', ico: '🧤', name: 'Test Glove Skin', desc: 'Permanent event hand skin.', cost: 20, limit: 1, kind: 'skin', skinId: 'event_test' },
-    { id: 'test_emblem', ico: '🧪', name: 'Test Emblem', desc: 'Permanent profile badge.', cost: 10, limit: 1, kind: 'emblem', emblemId: 'emblem_event_test' },
-    { id: 'test_coins', ico: '🪙', name: 'Coin Crate', desc: 'Instant 4× Frontier coins.', cost: 6, limit: 3, kind: 'coins', frontierMult: 4 },
-    { id: 'test_gems', ico: '💎', name: 'Gem Stash', desc: 'Instant +15 gems.', cost: 8, limit: 2, kind: 'gems', gems: 15 },
-    { id: 'test_boost', ico: '⚡', name: '1h 2× Coin Overdrive', desc: '+1 hour of 2× coins.', cost: 5, limit: 2, kind: 'boost', hours: 1 },
+    { id: 'test_skin', ico: '[[ico:glove]]', name: 'Test Glove Skin', desc: 'Permanent event hand skin.', cost: 20, limit: 1, kind: 'skin', skinId: 'event_test' },
+    { id: 'test_emblem', ico: '[[ico:flask]]', name: 'Test Emblem', desc: 'Permanent profile badge.', cost: 10, limit: 1, kind: 'emblem', emblemId: 'emblem_event_test' },
+    { id: 'test_coins', ico: '[[ico:coin]]', name: 'Coin Crate', desc: 'Instant 4× Frontier coins.', cost: 6, limit: 3, kind: 'coins', frontierMult: 4 },
+    { id: 'test_gems', ico: '[[ico:gem]]', name: 'Gem Stash', desc: 'Instant +15 gems.', cost: 8, limit: 2, kind: 'gems', gems: 15 },
+    { id: 'test_boost', ico: '[[ico:bolt]]', name: '1h 2× Coin Overdrive', desc: '+1 hour of 2× coins.', cost: 5, limit: 2, kind: 'boost', hours: 1 },
   ],
   dailyTokenCap: 60,
   tokenCoinFrontierMult: 0.05,
@@ -256,7 +256,7 @@ export function ensureSpecialEventState(saved, defs, nowMs, coinValueFor) {
       state.active = null;
     }
   }
-  if (resolved && resolved.phase === 'active' && !state.active) {
+  if (resolved && resolved.phase === 'active' && !state.active && !state.archive[resolved.def.id]) {
     state.active = freshActiveState(resolved.def.id, nowMs);
   }
   return { state, resolved, conversions };
@@ -303,7 +303,9 @@ export function claimEventMission(state, def, missionId, nowMs) {
   if ((state.active.counters[m.counter] || 0) < m.target) return { ok: false, reason: 'incomplete' };
   const cap = Number(def.dailyTokenCap) || 0;
   const today = localDateKeyOf(nowMs);
-  if (state.active.dailyEarned.dateKey !== today) state.active.dailyEarned = { dateKey: today, amount: 0 };
+  if (!state.active.dailyEarned.dateKey || today > state.active.dailyEarned.dateKey) {
+    state.active.dailyEarned = { dateKey: today, amount: 0 };
+  }
   if (cap > 0 && state.active.dailyEarned.amount + m.tokens > cap) return { ok: false, reason: 'daily-cap' };
   state.active.missionsClaimed[m.id] = true;
   state.active.tokens += m.tokens;
@@ -326,7 +328,9 @@ export function buyEventShopItem(state, def, itemId, nowMs, opts = {}) {
     return { ok: false, reason: 'owned' };
   }
   if (it.kind === 'emblem' && state.emblems.includes(it.emblemId)) return { ok: false, reason: 'owned' };
-  if (bought >= (it.limit || 1)) return { ok: false, reason: 'sold-out' };
+  if (it.kind === 'finisherTrial' && opts.canArmFinisherTrial === false) return { ok: false, reason: 'unavailable' };
+  const lim = it.limit != null ? Math.max(0, Math.floor(Number(it.limit) || 0)) : 1;
+  if (bought >= lim) return { ok: false, reason: 'sold-out' };
   if (state.active.tokens < it.cost) return { ok: false, reason: 'insufficient' };
   state.active.tokens -= it.cost;
   state.active.shopClaims[it.id] = bought + 1;
@@ -344,7 +348,9 @@ export function shopItemState(state, def, opts = {}) {
     const bought = a && a.eventId === def.id ? (a.shopClaims[it.id] || 0) : 0;
     const owned = (it.kind === 'skin' && (grantedSkins.includes(it.skinId) || ownedSkins.includes(it.skinId))) ||
       (it.kind === 'emblem' && emblems.includes(it.emblemId));
-    const capped = owned || bought >= (it.limit || 1);
+    const lim = it.limit != null ? Math.max(0, Math.floor(Number(it.limit) || 0)) : 1;
+    const unavailable = it.kind === 'finisherTrial' && opts.canArmFinisherTrial === false;
+    const capped = owned || unavailable || bought >= lim;
     const tokens = a && a.eventId === def.id ? a.tokens : 0;
     return { ...it, bought, owned, capped, affordable: !capped && tokens >= it.cost };
   });

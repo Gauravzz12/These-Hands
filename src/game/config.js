@@ -74,7 +74,7 @@ export const CONFIG = {
       "name": "Life Leech",
       "baseCost": 540,
       "growth": 1.5822,
-      "maxLevel": 40
+      "maxLevel": 22
     },
     "luck": {
       "name": "Fortune Luck",
@@ -1036,56 +1036,56 @@ export const CONFIG = {
   "worldArts": [
     {
       "id": "echoPalm",
-      "icon": "🔁",
+      "icon": "[[ico:repeat]]",
       "name": "Echo Palm",
       "cost": 20,
       "desc": "Every 8th slap echoes at 60% damage."
     },
     {
       "id": "frenzyHeart",
-      "icon": "💓",
+      "icon": "[[ico:heart]]",
       "name": "Frenzy Heart",
       "cost": 15,
       "desc": "Your frenzy meter fills 30% faster."
     },
     {
       "id": "phoenixHeart",
-      "icon": "🕊️",
+      "icon": "[[ico:dove]]",
       "name": "Phoenix Heart",
       "cost": 35,
       "desc": "Once per fight: survive a fatal blow at 25% HP."
     },
     {
       "id": "battleTrance",
-      "icon": "⚡",
+      "icon": "[[ico:bolt]]",
       "name": "Battle Trance",
       "cost": 25,
       "desc": "+12% slap speed, +25% crit damage."
     },
     {
       "id": "giantsGrip",
-      "icon": "✊",
+      "icon": "[[ico:fist]]",
       "name": "Giant's Grip",
       "cost": 15,
       "desc": "+1 max precision crits per fight (weak-spot cap)."
     },
     {
       "id": "eagleEye",
-      "icon": "👁️",
+      "icon": "[[ico:eye]]",
       "name": "Eagle Eye",
       "cost": 12,
       "desc": "Weak-spot window +0.5s"
     },
     {
       "id": "greedMantra",
-      "icon": "🪙",
+      "icon": "[[ico:coin]]",
       "name": "Greed Mantra",
       "cost": 18,
       "desc": "+25% coins from world fights."
     },
     {
       "id": "bossHunter",
-      "icon": "🏹",
+      "icon": "[[ico:bow]]",
       "name": "Sovereign's Bane",
       "cost": 25,
       "desc": "+15% damage against all bosses."
@@ -1094,7 +1094,7 @@ export const CONFIG = {
   "relics": [
     {
       "id": "warBell",
-      "icon": "🔔",
+      "icon": "[[ico:bell]]",
       "name": "Bronze War Bell",
       "srcW": 0,
       "srcS": 0,
@@ -1108,7 +1108,7 @@ export const CONFIG = {
     },
     {
       "id": "rakshasaFang",
-      "icon": "🗡️",
+      "icon": "[[ico:dagger]]",
       "name": "Rakshasa Fang",
       "srcW": 0,
       "srcS": 1,
@@ -1122,7 +1122,7 @@ export const CONFIG = {
     },
     {
       "id": "stampedeHorn",
-      "icon": "📯",
+      "icon": "[[ico:horn]]",
       "name": "Horn of the Stampede",
       "srcW": 0,
       "srcS": 3,
@@ -1136,7 +1136,7 @@ export const CONFIG = {
     },
     {
       "id": "graveChill",
-      "icon": "🔔",
+      "icon": "[[ico:bell]]",
       "name": "Slumber Bell",
       "srcW": 0,
       "srcS": 2,
@@ -1150,7 +1150,7 @@ export const CONFIG = {
     },
     {
       "id": "skullWhispers",
-      "icon": "💀",
+      "icon": "[[ico:skull]]",
       "name": "Skull of Whispers",
       "srcW": 0,
       "srcS": 4,
@@ -1164,7 +1164,7 @@ export const CONFIG = {
     },
     {
       "id": "tenKingsCrown",
-      "icon": "👑",
+      "icon": "[[ico:crown]]",
       "name": "Crown of Ten Kings",
       "srcW": 0,
       "srcS": 5,
@@ -1178,7 +1178,7 @@ export const CONFIG = {
     },
     {
       "id": "firstFoeSplinter",
-      "icon": "🪵",
+      "icon": "[[ico:wood]]",
       "name": "Splinter of the First Foe",
       "srcW": 1,
       "srcS": 0,
@@ -1192,7 +1192,7 @@ export const CONFIG = {
     },
     {
       "id": "silentGlove",
-      "icon": "🧤",
+      "icon": "[[ico:glove]]",
       "name": "Silent Glove",
       "srcW": 1,
       "srcS": 1,
@@ -1206,7 +1206,7 @@ export const CONFIG = {
     },
     {
       "id": "eclipseSigil",
-      "icon": "🎭",
+      "icon": "[[ico:mask]]",
       "name": "Puppet Strings",
       "srcW": 1,
       "srcS": 2,
@@ -1220,7 +1220,7 @@ export const CONFIG = {
     },
     {
       "id": "venomfangCoil",
-      "icon": "🐍",
+      "icon": "[[ico:snake]]",
       "name": "Venomfang Coil",
       "srcW": 1,
       "srcS": 3,
@@ -1234,7 +1234,7 @@ export const CONFIG = {
     },
     {
       "id": "beadsVoid",
-      "icon": "📿",
+      "icon": "[[ico:beads]]",
       "name": "Beads of the Void",
       "srcW": 1,
       "srcS": 4,
@@ -1248,7 +1248,7 @@ export const CONFIG = {
     },
     {
       "id": "mirrorPalm",
-      "icon": "🪞",
+      "icon": "[[ico:mirror]]",
       "name": "Mirror Palm",
       "srcW": 1,
       "srcS": 5,
@@ -1272,6 +1272,7 @@ export const CONFIG = {
     "interstitialEveryWins": 3,
     "interstitialEveryLosses": 5,
     "interstitialRewardedGraceSec": 120,
+    "globalAdCooldownSec": 120,
     "interstitialMinPlayTimeSec": 0
   },
   "weakSpot": {
@@ -1486,7 +1487,7 @@ export const CONFIG = {
       "cdMax": 18,
       "kind": "barrier",
       "maxLevel": 3,
-      "upgCosts": [25000000, 150000000],
+      "upgCosts": [100000000, 1000000000],
       "desc": "Block 100% of the next normal attack. Signatures pierce it."
     },
     {
@@ -1696,9 +1697,11 @@ export const CONFIG = {
     "speedMult": 1.5
   },
   "daily": {
-    "chestDayMult": 1.5,
-    "chestDayRamp": 0.26,
-    "chestDay7Mult": 7.5,
+    "chestDayMult": 0.6,
+    "chestDayRamp": 0.15,
+    "chestDay7Mult": 2.5,
+    "chestDayCapMults": [1.5, 2, 2.5, 3, 3.5, 4],
+    "chestDay7BountyCapMult": 10,
     "chestDay7Gems": 25,
     "chestMinCoins": 150,
     "adQuestBoardChance": 0.4,
@@ -1751,11 +1754,6 @@ export const CONFIG = {
       "ref": "cosmic"
     },
     {
-      "id": "feature_offline",
-      "kind": "feature",
-      "ref": "offline"
-    },
-    {
       "id": "feature_vip",
       "kind": "feature",
       "ref": "vip"
@@ -1806,7 +1804,7 @@ export const CONFIG = {
       "ref": "gem_mountain"
     }
   ],
-  "appVersion": "3.5.1 · Grind, Hard Mode & Ad-Pull Balance"
+  "appVersion": "3.5.9 · Crash + Dice"
 };
 
 export const GROUPS = [
@@ -1954,16 +1952,22 @@ export function cappedBossDamageMult(rawMult) {
   return Math.min(cap, Math.max(1, raw));
 }
 
-// Interstitial gate: campaign cadence triggers every 3 wins OR 5 losses
-// (both exempt from the 5-min timed gap). Mode-exit interstitials
-// (modeEnd / pendingModeInterstitial) are also 100% guaranteed regardless
-// of timers — only ads-removed / disabled stop them. Campaign cadence
-// (3 wins / 5 losses) is likewise guaranteed: rewarded-grace must not
-// silently eat it (owner report 2026-12-20: 3 wins, no ad — a recent
-// rewarded double-coins ad had suppressed the break). Rewarded-grace
-// suppresses only timed ads. Vault arcade mid-session ads
-// and timed checks enforce the strict 300s (5-min) minimum gap via
-// canShowTimedInterstitial / timedCheck.
+// Interstitial gate: campaign cadence triggers every 3 wins OR 5 losses;
+// mode-exit interstitials are guaranteed after a mode run. GLOBAL AD
+// COOLDOWN (owner 2026-12-27): no interstitial within 2 minutes of ANY
+// ad shown (interstitial adLastShown or rewarded adRewardedGraceUntil),
+// including campaign-exit and mode-exit triggers. Counters and
+// pendingModeInterstitial are preserved during the cooldown, so the
+// trigger fires at the next natural break after it expires instead of
+// being eaten. Vault/timed checks additionally enforce the 300s gap.
+export function globalAdCooldownWaitMs(state, now = Date.now(), adsCfg = CONFIG.ads || {}) {
+  const s = state || {};
+  const cdMs = Math.max(0, (adsCfg.globalAdCooldownSec != null ? adsCfg.globalAdCooldownSec : 120) * 1000);
+  const lastInterstitial = Number(s.adLastShown) || 0;
+  const until = Math.max(lastInterstitial > 0 ? lastInterstitial + cdMs : 0, Number(s.adRewardedGraceUntil) || 0);
+  return Math.max(0, until - now);
+}
+
 export function interstitialEligibility(state, now = Date.now(), adsCfg = CONFIG.ads || {}) {
   const s = state || {};
   const winThresh = adsCfg.interstitialEveryWins || 3;
@@ -1971,6 +1975,10 @@ export function interstitialEligibility(state, now = Date.now(), adsCfg = CONFIG
   const threshold = winThresh;
   if (adsCfg.enabled === false) return { ok: false, reason: 'disabled', threshold, winThresh, lossThresh };
   if (s.adsRemoved) return { ok: false, reason: 'ads-removed', threshold, winThresh, lossThresh };
+  const cooldownWait = globalAdCooldownWaitMs(s, now, adsCfg);
+  if (cooldownWait > 0) {
+    return { ok: false, reason: 'global-cooldown', waitMs: cooldownWait, threshold, winThresh, lossThresh };
+  }
   if (s.modeEnd || s.pendingModeInterstitial) {
     return { ok: true, reason: 'mode-guaranteed', threshold, winThresh, lossThresh };
   }
@@ -2445,7 +2453,7 @@ export { ALL_ENEMIES, ENEMIES } from './enemies.js';
 
 
 // ============================================================================
-// 6. CLEARANCE STARS (1★ / 2★ / 3★) & GROUP / WORLD STAR GATES
+// 6. CLEARANCE STARS (1[[ico:star]] / 2[[ico:star]] / 3[[ico:star]]) & GROUP / WORLD STAR GATES
 // ============================================================================
 export const STAR_COIN_MULTS = {
   1: 0.80,
@@ -2688,7 +2696,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = m.hpFrac * 100 >= v - 1e-6;
       return {
         met,
-        hud: `❤️${hpPct}%/${v}%`,
+        hud: `[[ico:heart]]${hpPct}%/${v}%`,
         result: `${cond.shortLabel} (${hpPct}%)`,
       };
     }
@@ -2696,7 +2704,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = (m.fightTime || 0) <= v + 1e-6;
       return {
         met,
-        hud: `⏱${tDisp}s/${v}s`,
+        hud: `[[ico:timer]]${tDisp}s/${v}s`,
         result: `${cond.shortLabel} (${tDisp}s)`,
       };
     }
@@ -2704,7 +2712,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = ((m.damageTaken || 0) / Math.max(1, m.maxHp || 1)) * 100 <= v + 1e-6;
       return {
         met,
-        hud: `🛡️${dmgTakenPct}%/${v}% DMG`,
+        hud: `[[ico:shield]]${dmgTakenPct}%/${v}% DMG`,
         result: `${cond.shortLabel} (${dmgTakenPct}%)`,
       };
     }
@@ -2712,7 +2720,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = enemyAtks <= v;
       return {
         met,
-        hud: `👊${enemyAtks}/${v} Swings`,
+        hud: `[[ico:fist]]${enemyAtks}/${v} Swings`,
         result: `${cond.shortLabel} (${enemyAtks})`,
       };
     }
@@ -2720,7 +2728,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = slaps <= v;
       return {
         met,
-        hud: `🖐️${slaps}/${v} Slaps`,
+        hud: `[[ico:hand]]${slaps}/${v} Slaps`,
         result: `${cond.shortLabel} (${slaps})`,
       };
     }
@@ -2728,7 +2736,7 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = misses <= v;
       return {
         met,
-        hud: v === 0 ? `🎯${misses}/0 Miss` : `🎯${misses}/${v} Miss`,
+        hud: v === 0 ? `[[ico:target]]${misses}/0 Miss` : `[[ico:target]]${misses}/${v} Miss`,
         result: `${cond.shortLabel} (${misses})`,
       };
     }
@@ -2736,39 +2744,39 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = maxCombo >= v || autoPass;
       return {
         met,
-        hud: `🔥${maxCombo}/${v} Combo`,
-        result: autoPass && maxCombo < v ? `${cond.shortLabel} (${maxCombo}×) ⚡ Blitz KO` : `${cond.shortLabel} (${maxCombo}×)`,
+        hud: `[[ico:flame]]${maxCombo}/${v} Combo`,
+        result: autoPass && maxCombo < v ? `${cond.shortLabel} (${maxCombo}×) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${maxCombo}×)`,
       };
     }
     case 'critsMin': {
       const met = crits >= v || autoPass;
       return {
         met,
-        hud: `💥${crits}/${v} Crits`,
-        result: autoPass && crits < v ? `${cond.shortLabel} (${crits}) ⚡ Blitz KO` : `${cond.shortLabel} (${crits})`,
+        hud: `[[ico:burst]]${crits}/${v} Crits`,
+        result: autoPass && crits < v ? `${cond.shortLabel} (${crits}) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${crits})`,
       };
     }
     case 'powerHitsMin': {
       const met = powerHits >= v || autoPass;
       return {
         met,
-        hud: `💢${powerHits}/${v} Power`,
-        result: autoPass && powerHits < v ? `${cond.shortLabel} (${powerHits}) ⚡ Blitz KO` : `${cond.shortLabel} (${powerHits})`,
+        hud: `[[ico:anger]]${powerHits}/${v} Power`,
+        result: autoPass && powerHits < v ? `${cond.shortLabel} (${powerHits}) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${powerHits})`,
       };
     }
     case 'specialsMin': {
       const met = specialsUsed >= v || autoPass;
       return {
         met,
-        hud: `⚡${specialsUsed}/${v} Spec`,
-        result: autoPass && specialsUsed < v ? `${cond.shortLabel} (${specialsUsed}) ⚡ Blitz KO` : `${cond.shortLabel} (${specialsUsed})`,
+        hud: `[[ico:bolt]]${specialsUsed}/${v} Spec`,
+        result: autoPass && specialsUsed < v ? `${cond.shortLabel} (${specialsUsed}) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${specialsUsed})`,
       };
     }
     case 'noSpecials': {
       const met = specialsUsed === 0;
       return {
         met,
-        hud: met ? '✊0 Spec' : `✊${specialsUsed} Spec!`,
+        hud: met ? '[[ico:fist]]0 Spec' : `[[ico:fist]]${specialsUsed} Spec!`,
         result: met ? '0 Specials' : `0 Specials (used ${specialsUsed})`,
       };
     }
@@ -2776,24 +2784,24 @@ function evalSingleStarScenario(cond, m, overpowerKo) {
       const met = weakHits >= v || autoPass;
       return {
         met,
-        hud: `🎯${weakHits}/${v} Weak`,
-        result: autoPass && weakHits < v ? `${cond.shortLabel} (${weakHits}) ⚡ Blitz KO` : `${cond.shortLabel} (${weakHits})`,
+        hud: `[[ico:target]]${weakHits}/${v} Weak`,
+        result: autoPass && weakHits < v ? `${cond.shortLabel} (${weakHits}) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${weakHits})`,
       };
     }
     case 'stunsMin': {
       const met = stuns >= v || autoPass;
       return {
         met,
-        hud: `💫${stuns}/${v} Stun`,
-        result: autoPass && stuns < v ? `${cond.shortLabel} (${stuns}) ⚡ Blitz KO` : `${cond.shortLabel} (${stuns})`,
+        hud: `[[ico:sparkles]]${stuns}/${v} Stun`,
+        result: autoPass && stuns < v ? `${cond.shortLabel} (${stuns}) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${stuns})`,
       };
     }
     case 'parriesMin': {
       const met = parries >= v || autoPass;
       return {
         met,
-        hud: `🛡️${parries}/${v} Block`,
-        result: autoPass && parries < v ? `${cond.shortLabel} (${parries}) ⚡ Blitz KO` : `${cond.shortLabel} (${parries})`,
+        hud: `[[ico:shield]]${parries}/${v} Block`,
+        result: autoPass && parries < v ? `${cond.shortLabel} (${parries}) [[ico:bolt]] Blitz KO` : `${cond.shortLabel} (${parries})`,
       };
     }
     default:
@@ -2898,6 +2906,44 @@ export function calcAvgUpgradeCost(playerLevel = 1, attrs = {}) {
     avgAttrCost = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   }
   return Math.max(100, Math.round((lvCost + avgAttrCost) / 2));
+}
+
+/* Daily login chest (owner 2026-12-25: 310M reward cheesed 5 stages).
+   Basis (avg upgrade cost) explodes far past bounty income late game, so
+   the old 1.5x-7.5x basis paid ~50-100x a stage bounty. Now: smaller
+   multipliers AND a hard cap vs highest defeated bounty, day 7 max 10x.
+   Cap escalates per day (1.5x -> 4x, owner 2026-12-27): a flat 4x cap
+   made every day display the same coins once basis inflated past it,
+   hiding the 15%/day ramp. Ad-double still doubles the capped amount. */
+export function calcDailyChestReward({ day = 1, basis = 0, coinMult = 1, bounty = 0 } = {}) {
+  const d = Math.max(1, Math.min(7, Math.round(day) || 1));
+  const cfg = CONFIG.daily || {};
+  const mult = Math.sqrt(Math.max(1, coinMult || 1));
+  const dayCapMult = (cfg.chestDayCapMults || [1.5, 2, 2.5, 3, 3.5, 4])[d - 1] ?? 4;
+  const cap = Math.max(0, bounty || 0) * (d === 7 ? (cfg.chestDay7BountyCapMult ?? 10) : dayCapMult);
+  if (d === 7) {
+    const raw = Math.round((basis || 0) * (cfg.chestDay7Mult ?? 2.5) * mult);
+    return { coins: Math.max(1000, cap > 0 ? Math.min(raw, Math.round(cap)) : raw), gems: cfg.chestDay7Gems ?? 25 };
+  }
+  const raw = Math.round((basis || 0) * (cfg.chestDayMult ?? 0.6) * (1 + (cfg.chestDayRamp ?? 0.15) * (d - 1)) * mult);
+  const gems = d === 2 ? 5 : d === 4 ? 10 : d === 6 ? 15 : 0;
+  return { coins: Math.max(cfg.chestMinCoins ?? 150, cap > 0 ? Math.min(raw, Math.round(cap)) : raw), gems };
+}
+
+/* Same cheese, other faucets (audit 2026-12-25): daily-quest coins
+   (0.65x-0.85x basis, 3/day, one ad-doublable) and the need-coins
+   rewarded ad (1.4x basis, 3/day) used the uncapped basis the daily
+   chest was just capped for. At stage 40 (basis 40.7M, bounty 6.8M)
+   that was ~26-35M per quest and ~57M per need-coins ad -- up to
+   ~270M/day, the same 310M cheese through a side door. Cap both vs
+   highest defeated bounty (quests 2x each, need-coins ad 3x each);
+   multipliers unchanged, cap only binds when basis has inflated
+   past bounty income. Weekly missions already scale off bounty
+   (2.4-3.5x, retention.js) and need no cap. */
+export function calcCappedBasisCoins({ basis = 0, mult = 1, coinMult = 1, bounty = 0, capMult = 2 } = {}) {
+  const raw = Math.round((basis || 0) * mult * Math.sqrt(Math.max(1, coinMult || 1)));
+  const cap = Math.round(Math.max(0, bounty || 0) * capMult);
+  return Math.max(150, cap > 0 ? Math.min(raw, cap) : raw);
 }
 
 /* ---------- Fight time limits ----------

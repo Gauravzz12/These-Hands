@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { prizeCashOutPayout, prizeBustConsolation, generatePrizeContracts } from '../src/game/prizeFight.js';
-import { createMinesRun, startMinesRun, slapMinesTile, cashOutMinesRun, minesMultiplier, wheelSegments, wheelExpectedValue } from '../src/game/vaultGames.js';
+import { createMinesRun, startMinesRun, slapMinesTile, cashOutMinesRun, minesMultiplier, crashExpectedValue, diceExpectedValue } from '../src/game/vaultGames.js';
 import { dailyChallengeForDate, recordDailyChallengeWin, ensureDailyChallengeState } from '../src/game/challenges.js';
 import { ensureWeeklyBoards, normalizeWeeklySubmissions, WEEKLY_QUALIFY } from '../src/game/events.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
-import { lossSlapCoinCap, pendingSlapCoins } from '../src/game/config.js';
+import { lossSlapCoinCap, pendingSlapCoins, calcDailyChestReward, calcCappedBasisCoins, CONFIG } from '../src/game/config.js';
 
 const engine = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
 const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -28,12 +28,12 @@ test('coin HUD syncs dynamically on every frame + all displays', () => {
   for (const id of ['hubCoinCount', 'shopCoinsEl', 'skillCoinsEl', 'specCoins']) assert.ok(engine.includes(id), id);
 });
 
-test('Prize: pot only paid on cashout (streak x coinMult), bust = 20%, double-cashout guarded', () => {
-  assert.deepEqual(prizeCashOutPayout({ coins: 1000, gems: 3, embers: 1 }, 3, 2), { mult: 1.65, coins: 3300, gems: 3, embers: 1 });
+test('Prize: pot only paid on cashout (streak x coinMult), bust = 10%, double-cashout guarded', () => {
+  assert.deepEqual(prizeCashOutPayout({ coins: 1000, gems: 3, embers: 1 }, 3, 2), { mult: 1.35, coins: 2700, gems: 3, embers: 1 });
   assert.equal(prizeCashOutPayout({ coins: 1000 }, 0, 2).coins, 0);
-  assert.equal(prizeBustConsolation({ coins: 1000 }, 2).coins, 400);
+  assert.equal(prizeBustConsolation({ coins: 1000 }, 2).coins, 200);
   const cs = generatePrizeContracts({ floor: 1, frontierBounty: 10000, rng: () => 0.5 });
-  assert.deepEqual(cs.map((c) => c.coinAdd), [10000, 22000, 40000]);
+  assert.deepEqual(cs.map((c) => c.coinAdd), [6000, 12000, 20000]);
   assert.match(engine, /run\._cashedOut/);
   assert.match(engine, /settlePrizeBust\(\)\{const pb=G\._pendingPrizeBust;if\(!pb\)return 0;G\._pendingPrizeBust=null/);
 });
@@ -67,12 +67,12 @@ test('Vault Mines: cashout pays bet x mult exactly, bust pays 0', () => {
   assert.match(engine, /if\(!run\|\|run\._recorded\)return;\n  run\._recorded=true/);
 });
 
-test('Vault Wheel/Plinko: EV < 1, recorded/credited once via delta+guards', () => {
-  for (const r of ['low', 'medium', 'high']) assert.ok(wheelExpectedValue(r) < 1, r);
-  assert.ok(wheelSegments('high').length > 0);
+test('Vault Crash/Dice/Plinko: EV < 1, recorded/credited once via delta+guards', () => {
+  for (const m of [1.5, 2, 5]) assert.ok(crashExpectedValue(m) < 1, String(m));
+  for (const c of [10, 50, 90]) assert.ok(diceExpectedValue(c) < 1, String(c));
   assert.match(engine, /run\._coinsCredited=targetCoins/);
   assert.match(engine, /if\(!run\|\|run\._sessionRecorded\)return/);
-  assert.match(engine, /!wrun\._recorded/);
+  assert.match(engine, /run\._recorded=true/);
 });
 
 test('Campaign/Hard/Worlds: hard repeat pays 0, expected display = KO+slapCap', () => {
@@ -98,4 +98,35 @@ test('slap coins: banked to loss cap, excess pending win-to-keep, no counter dro
   assert.ok(engine.includes('G.lossPendingForfeit=_ex'), 'forfeit recorded for defeat card');
   assert.ok(engine.includes('PENDING +"+fmtNum(G.lossPendingForfeit)+" FORFEITED'), 'defeat card explains forfeit');
   assert.ok(engine.includes('coins=bankedCoins()'), 'upgrades spend banked coins only');
+});
+
+test('daily chest capped vs bounty + Guard upgrade prices (2026-12-25 cheese fix)', () => {
+  // Stage-40-like: basis 40.7M, bounty 6.8M -- old day7 paid ~305M.
+  const basis = 40_700_000, bounty = 6_800_000;
+  // Escalating per-day caps 1.5x..4x bounty (2026-12-27: flat 4x cap
+  // showed 27.2M on every day once basis inflated past it).
+  const week = [1, 2, 3, 4, 5, 6, 7].map((day) => calcDailyChestReward({ day, basis, bounty }).coins);
+  assert.deepEqual(week, [10_200_000, 13_600_000, 17_000_000, 20_400_000, 23_800_000, 27_200_000, 68_000_000]);
+  // Even with a far larger basis every day stays distinct and escalating.
+  const inflated = [1, 2, 3, 4, 5, 6, 7].map((day) => calcDailyChestReward({ day, basis: basis * 10, bounty }).coins);
+  assert.deepEqual(inflated, week);
+  assert.deepEqual(calcDailyChestReward({ day: 7, basis, bounty }), { coins: 68_000_000, gems: 25 }); // 10x cap
+  assert.equal(calcDailyChestReward({ day: 2, basis: 800, bounty: 450 }).gems, 5);
+  assert.ok(calcDailyChestReward({ day: 1, basis: 800, bounty: 450 }).coins >= 150);
+  const guard = CONFIG.specials.find((sp) => sp.id === 'barrier');
+  assert.deepEqual(guard.upgCosts, [100_000_000, 1_000_000_000]);
+  assert.match(engine, /calcDailyChestReward\(\{day:d,basis:upgradeRewardBasis\(\),coinMult:baseCoinMultNoBoost\(\),bounty:highestDefeatedBounty\(\)\}\)/);
+});
+
+test('daily quest + need-coins ad capped vs bounty (2026-12-25 cheese audit)', () => {
+  const basis = 40_700_000, bounty = 6_800_000; // stage-40-like, as above
+  // Quest 0.85x basis was 34.6M; capped at 2x bounty.
+  assert.equal(calcCappedBasisCoins({ basis, mult: 0.85, bounty, capMult: 2 }), 13_600_000);
+  // Need-coins ad 1.4x basis was 57M; capped at 3x bounty.
+  assert.equal(calcCappedBasisCoins({ basis, mult: 1.4, bounty, capMult: 3 }), 20_400_000);
+  // Early game: cap does not bind when basis is still near bounty income.
+  assert.equal(calcCappedBasisCoins({ basis: 800, mult: 0.85, bounty: 450, capMult: 2 }), 680);
+  assert.ok(calcCappedBasisCoins({ basis: 10, mult: 0.65, bounty: 0, capMult: 2 }) >= 150);
+  assert.match(engine, /capMult:2\}\)/);
+  assert.match(engine, /capMult:3\}\)/);
 });
