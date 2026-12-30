@@ -6,7 +6,7 @@ import { createMinesRun, startMinesRun, slapMinesTile, cashOutMinesRun, minesMul
 import { dailyChallengeForDate, recordDailyChallengeWin, ensureDailyChallengeState } from '../src/game/challenges.js';
 import { ensureWeeklyBoards, normalizeWeeklySubmissions, WEEKLY_QUALIFY } from '../src/game/events.js';
 import { normalizeBoard } from '../src/game/leaderboard.js';
-import { lossSlapCoinCap, pendingSlapCoins, calcDailyChestReward, calcCappedBasisCoins, CONFIG } from '../src/game/config.js';
+import { calcDailyChestReward, calcCappedBasisCoins, CONFIG } from '../src/game/config.js';
 
 const engine = fs.readFileSync(new URL('../src/game/gameEngine.js', import.meta.url), 'utf8');
 const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
@@ -81,23 +81,20 @@ test('Campaign/Hard/Worlds: hard repeat pays 0, expected display = KO+slapCap', 
   assert.ok(engine.includes(`(e.hard||G.hardMode))return 0`));
 });
 
-test('slap coins: banked to loss cap, excess pending win-to-keep, no counter drop', () => {
-  // Stage-28-style numbers: bounty 2.0M, coinMult 2 => loss cap 1.6M kept,
-  // slap gains above it are pending and forfeited on loss.
-  const cap = lossSlapCoinCap({ bounty: 2000000, coinMult: 2, worldMult: 1 });
-  assert.equal(cap, 1600000);
-  assert.equal(pendingSlapCoins(3200000, cap), 1600000);
-  assert.equal(pendingSlapCoins(1000000, cap), 0);
-  assert.equal(pendingSlapCoins(0, cap), 0);
-  // 8.0M shown in battle -> 6.4M after loss was exactly this clawback:
-  // banked display now excludes the 1.6M pending excess all along.
-  assert.equal(8000000 - pendingSlapCoins(3200000, cap), 6400000);
-  assert.ok(engine.includes('function pendingFightCoins()') && engine.includes('function bankedCoins()'));
-  assert.ok(engine.includes('PENDING · WIN TO KEEP'), 'pending chip labelled');
-  assert.ok(app.includes('pendingCoinChip'));
-  assert.ok(engine.includes('G.lossPendingForfeit=_ex'), 'forfeit recorded for defeat card');
-  assert.ok(engine.includes('PENDING +"+fmtNum(G.lossPendingForfeit)+" FORFEITED'), 'defeat card explains forfeit');
-  assert.ok(engine.includes('coins=bankedCoins()'), 'upgrades spend banked coins only');
+test('slap coins: bank instantly, no pending hold (2026-12-30 owner call)', () => {
+  // Old rule held everything above 40% of bounty x coinMult as PENDING
+  // (win-to-keep, forfeited on loss/quit): bounty 2.0M, coinMult 2 kept
+  // only 1.6M banked, so slaps past that showed +coins but the counter
+  // did not move. Now every slap coin banks immediately; only the
+  // per-fight slap cap in slapCoinGain bounds one fight's payout.
+  assert.ok(!engine.includes('pendingFightCoins'), 'no pending hold');
+  assert.ok(!engine.includes('PENDING'), 'no pending text anywhere in engine');
+  assert.ok(!app.includes('pendingCoinChip'), 'pending chip removed from HUD');
+  assert.ok(engine.includes('function bankedCoins(){return Math.max(0,G.totalCoins||0)}'), 'banked = total');
+  assert.ok(engine.includes('const _bankedGain=gain;'), 'full slap gain flies to counter');
+  assert.ok(!engine.includes('lossPendingForfeit'), 'no loss forfeit');
+  assert.ok(engine.includes('Slap coins kept'), 'defeat card still shows kept slap coins');
+  assert.ok(engine.includes('coins=bankedCoins()'), 'upgrades spend banked coins');
 });
 
 test('daily chest capped vs bounty + Guard upgrade prices (2026-12-25 cheese fix)', () => {
