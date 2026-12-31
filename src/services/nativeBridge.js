@@ -13,6 +13,10 @@ import { NotificationService } from './notifications.js';
 // CONFIG.ads.admob. While a live ID is empty, Google's TEST unit is used
 // for that format and it earns nothing.
 const ADMOB_CFG = (CONFIG && CONFIG.ads && CONFIG.ads.admob) || {};
+// Global ads kill switch (CONFIG.ads.enabled). False since 2026-12-31:
+// Google publisher suspension, see config.js. No AdMob init/preload/show
+// at all while off; flip that one flag to restore.
+const ADS_ENABLED = !(CONFIG && CONFIG.ads && CONFIG.ads.enabled === false);
 const REWARDED_AD_UNIT_ID = ADMOB_CFG.rewardedId || 'ca-app-pub-4838625298188198/2176399244';
 // Official Google AdMob Test Rewarded Ad Unit ID (fallback if live unit unverified)
 const TEST_REWARDED_AD_UNIT_ID = 'ca-app-pub-3940256099942544/5224354917';
@@ -439,6 +443,12 @@ export const NativeBridge = {
       // console, if the user is outside a regulated region, or if the consent
       // SDK errors/times out, this resolves quietly and ads proceed exactly
       // as before. It must never break boot or ad loading.
+      if (!ADS_ENABLED) {
+        console.log('[AdMob] Ads disabled via CONFIG.ads.enabled — skipping consent + AdMob initialization.');
+        this.adUnits = { rewarded: 'disabled', interstitial: 'disabled', banner: 'disabled' };
+        await purchasesPromise;
+        return;
+      }
       await this.requestConsent();
       if (!this.canRequestAds()) {
         console.warn('[AdMob] UMP consent does not allow ad requests — skipping AdMob initialization.');
@@ -593,6 +603,7 @@ export const NativeBridge = {
   },
 
   async prepareRewardedAd() {
+    if (!ADS_ENABLED) return;
     if (!this.isNative || !this.admobInitialized || !this.canRequestAds()) return;
     const isDev = !!(typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV);
     try {
@@ -628,6 +639,7 @@ export const NativeBridge = {
   },
 
   async showRewardedAd(onComplete, _placement = 'default') {
+    if (!ADS_ENABLED) return false;
     if (!this.isNative || !this.canRequestAds()) {
       return false;
     }
@@ -671,6 +683,7 @@ export const NativeBridge = {
 
   // Interstitial: pre-caches next interstitial for instant playback (shown every 4 campaign wins)
   async prepareInterstitialAd() {
+    if (!ADS_ENABLED) return;
     if (!this.isNative || !this.admobInitialized || !this.canRequestAds()) return;
     if (this.interstitialPrepared) return;
     if (this._interstitialPreparePromise) return this._interstitialPreparePromise;
@@ -709,6 +722,7 @@ export const NativeBridge = {
   },
 
   async showInterstitial(onClose) {
+    if (!ADS_ENABLED) { if (typeof onClose === 'function') onClose(false); return false; }
     if (!this.isNative) {
       console.log('[Ads] Interstitial requested (web mode — simulated).');
       if (onClose) onClose(false);
@@ -860,6 +874,7 @@ export const NativeBridge = {
   },
 
   async showBanner(force) {
+    if (!ADS_ENABLED) return false;
     if (!this.isNative) return false;
     this._wantBanner = true;
     this._bannerGen = (this._bannerGen || 0) + 1;

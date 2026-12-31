@@ -1260,8 +1260,11 @@ export const CONFIG = {
       "desc": "Skin power charges every {v} slaps"
     }
   ],
+  // ADS KILL SWITCH: Google publisher account suspended 29 days from
+  // 2026-12-31 (invalid traffic / self-clicking), auto re-enable ~2027-01-28.
+  // Ads disabled at Gaurav's order 2026-12-31. To re-enable: set enabled true.
   "ads": {
-    "enabled": true,
+    "enabled": false,
     "admob": {
       "rewardedId": "ca-app-pub-4838625298188198/2176399244",
       "interstitialId": "ca-app-pub-4838625298188198/4210303088",
@@ -1803,7 +1806,7 @@ export const CONFIG = {
       "ref": "gem_mountain"
     }
   ],
-  "appVersion": "3.5.11 · Modes Tab"
+  "appVersion": "3.5.13 · Ads Off"
 };
 
 export const GROUPS = [

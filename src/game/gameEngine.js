@@ -5497,6 +5497,8 @@ const AD_SPONSORS = [
 
 function playRewardedAd(onComplete, placement) {
   if (!Ads.enabled()) {
+    // Kill switch on: no ad load/show, no free reward, clear feedback.
+    toast("📺 Ads temporarily unavailable", 3000);
     if (onComplete) onComplete(false);
     return;
   }
